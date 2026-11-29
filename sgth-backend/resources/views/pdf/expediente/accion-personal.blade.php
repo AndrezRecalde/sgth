@@ -415,7 +415,7 @@
 <table class="cintillo">
     <tr>
         <td style="width: 50%;">
-            <span class="codigo">{{ $vistaPrevia ? 'BORRADOR' : 'N.º '.($codigoImpreso ?: 'S/N') }}</span>
+            <span class="codigo">{{ $vistaPrevia ? 'VISTA PREVIA' : 'N.º '.($codigoImpreso ?: 'S/N') }}</span>
         </td>
         <td class="lugar-fecha">
             Esmeraldas, {{ $emision ? \Carbon\Carbon::parse($emision)->locale('es')->isoFormat('DD [de] MMMM [del] YYYY') : ($vistaPrevia ? 'la fecha de emisión se fija al suscribir' : '—') }}
@@ -726,7 +726,7 @@
 <table class="cintillo">
     <tr>
         <td style="width: 50%;">
-            <span class="codigo">{{ $vistaPrevia ? 'BORRADOR' : 'N.º '.($codigoImpreso ?: 'S/N') }}</span>
+            <span class="codigo">{{ $vistaPrevia ? 'VISTA PREVIA' : 'N.º '.($codigoImpreso ?: 'S/N') }}</span>
         </td>
         <td class="lugar-fecha">
             {{ trim($apellidosServidor.' '.$nombresServidor) }} · CI {{ $servidor->cedula ?? '—' }}

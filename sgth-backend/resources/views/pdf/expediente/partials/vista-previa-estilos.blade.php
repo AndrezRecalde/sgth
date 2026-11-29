@@ -5,15 +5,18 @@
            dompdf pinta los fijos encima del contenido aunque vayan antes: el
            `z-index: -1` es lo que la deja detrás. Un gris claro, no una
            opacidad, que no todos los visores respetan. */
+        /* El tamaño bajó de 92px y el espaciado de 14px: la marca dice «VISTA
+           PREVIA», cuatro letras más que el «BORRADOR» de antes, y con los
+           valores anteriores se salía del ancho de la hoja. */
         .marca-borrador {
             position: fixed;
             top: 42%;
             left: 0;
             right: 0;
             text-align: center;
-            font-size: 92px;
+            font-size: 64px;
             font-weight: bold;
-            letter-spacing: 14px;
+            letter-spacing: 10px;
             color: #edf1ef;
             z-index: -1;
         }
