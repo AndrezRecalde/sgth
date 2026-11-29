@@ -128,9 +128,28 @@ class AscensoService
         }
 
         if ($rmuDestino <= $rmuActual) {
+            /*
+            | El mensaje decía «el que ocupa **paga** $ X» con la RMU del
+            | PUESTO —su escala—, mientras el cajón de la pantalla enseña la
+            | del CONTRATO. Cuando no coinciden, el usuario veía dos cifras
+            | distintas para lo mismo y ninguna explicación (hallazgo H12).
+            |
+            | La comparación se queda como está: el Art. 68 habla de escalas, y
+            | la escala es la del grupo ocupacional del puesto, no lo pactado
+            | en un contrato. Lo que cambia es que el mensaje lo diga, y que
+            | nombre la otra cifra cuando difiere.
+            */
+            $contrato = $vigente->remuneracion !== null ? (float) $vigente->remuneracion : null;
+            $difiere = $contrato !== null && abs($contrato - (float) $rmuActual) >= 0.01;
+
             throw new ReglaNegocioException(
-                'El ascenso es a un puesto de escala superior: el que ocupa paga $ '.number_format($rmuActual, 2)
-                    .' y el ganado $ '.number_format($rmuDestino, 2).'. Si es de igual remuneración, es un traslado.'
+                'El ascenso es a un puesto de escala superior: la escala del puesto que ocupa es de $ '
+                    .number_format($rmuActual, 2).' y la del ganado, $ '.number_format($rmuDestino, 2)
+                    .'. Si es de igual remuneración, es un traslado.'
+                    .($difiere
+                        ? ' Su contrato dice $ '.number_format($contrato, 2)
+                            .', que es lo pactado; lo que se compara aquí son las escalas.'
+                        : '')
             );
         }
     }

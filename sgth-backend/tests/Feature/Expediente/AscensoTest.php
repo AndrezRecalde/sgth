@@ -500,3 +500,36 @@ test('el documento del ascenso dice la reserva y el acta; el del reintegro, la e
         ->toContain('remuneración anterior')
         ->not->toContain('El último día de la ausencia');
 });
+
+// ── El sueldo que enseña y el que compara (hallazgo H12) ────────
+
+/*
+| El mensaje decía «el que ocupa **paga** $ X» con la RMU del PUESTO —su
+| escala—, mientras el cajón de la pantalla enseña la del CONTRATO. Cuando no
+| coinciden, el usuario veía dos cifras distintas para lo mismo.
+|
+| La comparación no cambia: el Art. 68 habla de escalas, y la escala es la del
+| grupo ocupacional del puesto, no lo pactado en un contrato. Lo que cambia es
+| que el mensaje lo diga.
+*/
+
+test('el mensaje de la escala distingue la del puesto de lo que dice el contrato', function () {
+    // Su contrato pactó algo distinto de la escala de su puesto.
+    $servidor = ($this->servidor)(['remuneracion' => 1234.56]);
+
+    $mensaje = ($this->ascender)($servidor, $this->igual)->assertStatus(422)->json('mensaje');
+
+    expect($mensaje)->toContain('la escala del puesto que ocupa')
+        // Y nombra la otra cifra, que es la que el cajón enseña.
+        ->and($mensaje)->toContain('1,234.56')
+        ->and($mensaje)->toContain('lo que se compara aquí son las escalas')
+        // Ya no llama «paga» a la escala.
+        ->and($mensaje)->not->toContain('el que ocupa paga');
+});
+
+test('sin diferencia entre la escala y el contrato, el mensaje no añade nada', function () {
+    $mensaje = ($this->ascender)(($this->servidor)(), $this->igual)->assertStatus(422)->json('mensaje');
+
+    expect($mensaje)->toContain('la escala del puesto que ocupa')
+        ->and($mensaje)->not->toContain('Su contrato dice');
+});
