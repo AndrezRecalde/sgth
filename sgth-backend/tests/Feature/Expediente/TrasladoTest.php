@@ -322,3 +322,94 @@ test('el documento imprime el informe de la UATH', function () {
     expect($html)->toContain('Informe técnico de la UATH')
         ->and($html)->toContain('INF-UATH-2026-010');
 });
+
+// ── El lugar de trabajo (hallazgo N5) ───────────────────────────
+
+/*
+| Tres cosas encadenadas: el acto pedía la sede, la guardaba y el vínculo no se
+| enteraba; el documento imprimía la propuesta en las dos columnas, así que un
+| traslado que cambia de sede era incapaz de enseñarlo; y sin valor rellenaba
+| «Esmeraldas», un dato que nadie escribió.
+*/
+
+test('el traslado lleva la sede al vínculo, congela la de antes y anularlo la devuelve', function () {
+    $servidor = ($this->servidor)();
+    $servidor->contratoVigente->update(['lugar_trabajo' => 'Dispensario Médico']);
+
+    $traslado = ($this->registrar)(($this->trasladar)($servidor, $this->igual, [
+        'lugar_trabajo' => 'Edificio Central',
+    ])->json('datos.id'));
+
+    // Congelada en el acto, como el puesto, el grupo y la partida: es la
+    // columna «situación actual» del documento.
+    expect($traslado->lugar_trabajo_origen)->toBe('Dispensario Médico')
+        // Y la nueva llega al vínculo. Hasta aquí se quedaba en la acción.
+        ->and($servidor->fresh('contratoVigente')->contratoVigente->lugar_trabajo)
+        ->toBe('Edificio Central');
+
+    $this->estados->transicionar($traslado->fresh(), EstadoAccionPersonal::ANULADA, [
+        'motivo_anulacion' => 'Sede equivocada.',
+    ]);
+
+    expect($servidor->fresh('contratoVigente')->contratoVigente->lugar_trabajo)
+        ->toBe('Dispensario Médico');
+});
+
+test('un acto que no pide sede deja la del vínculo como estaba', function () {
+    $servidor = ($this->servidor)();
+    $servidor->contratoVigente->update(['lugar_trabajo' => 'Dispensario Médico']);
+
+    ($this->registrar)(($this->trasladar)($servidor, $this->igual)->json('datos.id'));
+
+    expect($servidor->fresh('contratoVigente')->contratoVigente->lugar_trabajo)
+        ->toBe('Dispensario Médico');
+});
+
+test('el documento imprime cada sede en su columna, y no inventa la que falta', function () {
+    /** Las dos celdas «Lugar de trabajo», en el orden del papel: actual, propuesta. */
+    $sedes = function (string $html): array {
+        preg_match_all('/Lugar de trabajo<\/span><span class="valor">(.*?)<\/span>/s', $html, $m);
+
+        return array_map(fn ($v) => trim(strip_tags($v)), $m[1]);
+    };
+
+    $imprimir = function (MovimientoPersonal $m, Servidor $s) {
+        $firma = fn (RolFirmaAccionPersonal $rol) => ['rotulo' => $rol->rotuloDocumento(), 'nombre' => null, 'cargo' => null];
+
+        return view('pdf.expediente.accion-personal', [
+            'movimiento'         => $m,
+            'servidor'           => $s,
+            'firmaAutoridad'     => $firma(RolFirmaAccionPersonal::AUTORIDAD_NOMINADORA),
+            'firmaTalentoHumano' => $firma(RolFirmaAccionPersonal::RESPONSABLE_TALENTO_HUMANO),
+            'logo'               => public_path('images/logo-gadpe.png'),
+        ])->render();
+    };
+
+    $conSede = ($this->servidor)();
+    $conSede->contratoVigente->update(['lugar_trabajo' => 'Dispensario Médico']);
+
+    $traslado = MovimientoPersonal::findOrFail(($this->trasladar)($conSede, $this->igual, [
+        'lugar_trabajo' => 'Edificio Central',
+    ])->json('datos.id'));
+
+    // Antes salía «Edificio Central» en las dos: el documento que ordena el
+    // cambio de sede no podía mostrarlo.
+    expect(($sedes)($imprimir($traslado, $conSede)))
+        ->toBe(['Dispensario Médico', 'Edificio Central']);
+
+    // Sin sede ni en el vínculo ni en el acto, el hueco se ve como los demás.
+    // Antes las dos celdas decían «Esmeraldas».
+    //
+    // Puesto aparte, con la escala del de origen: el de mayor grado lo pararía
+    // la regla de igual remuneración, y el `igual` ya tiene su plaza pedida.
+    $otroDestino = Puesto::create([
+        'unidad_administrativa_id' => $this->unidadB->id,
+        'grupo_ocupacional_id'     => $this->origen->grupo_ocupacional_id,
+        'plazas'                   => 1,
+    ]);
+
+    $sinSede = ($this->servidor)();
+    $otro = MovimientoPersonal::findOrFail(($this->trasladar)($sinSede, $otroDestino)->json('datos.id'));
+
+    expect(($sedes)($imprimir($otro, $sinSede)))->toBe(['—', '—']);
+});

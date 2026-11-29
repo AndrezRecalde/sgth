@@ -55,8 +55,9 @@ export function AccionPersonalPie({ m, onClose, onCompletarVinculo, onPedirDicta
   const descargarPdf = async () => {
     setDescargando(true)
     try {
-      const blob = await movimientoService.descargarPdf(Number(m.id))
-      guardarArchivo(blob, `accion_personal_${m.codigo_registro ?? m.id}.pdf`)
+      const { blob, nombre } = await movimientoService.descargarPdf(Number(m.id))
+      // El del backend; el de aquí solo si la cabecera no viaja.
+      guardarArchivo(blob, nombre ?? `accion_personal_${m.codigo_registro ?? m.id}.pdf`)
     } catch (error) {
       notificar.error(
         'No se pudo generar el PDF de la acción de personal',
@@ -75,8 +76,8 @@ export function AccionPersonalPie({ m, onClose, onCompletarVinculo, onPedirDicta
   const verVistaPrevia = async () => {
     setPrevisualizando(true)
     try {
-      const blob = await movimientoService.vistaPrevia(Number(m.id))
-      if (!abrirOGuardarArchivo(blob, `vista_previa_${m.id}.pdf`)) {
+      const { blob, nombre } = await movimientoService.vistaPrevia(Number(m.id))
+      if (!abrirOGuardarArchivo(blob, nombre ?? `vista_previa_${m.id}.pdf`)) {
         notificar.aviso('El navegador bloqueó la pestaña', 'La vista previa se descargó.')
       }
     } catch (error) {

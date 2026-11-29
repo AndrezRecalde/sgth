@@ -336,9 +336,12 @@ test('la hoja de registro interno enseña lo de antes, lo nuevo y lo que no camb
         'clase' => 'cambio_lugar', 'lugar_trabajo' => 'San Mateo', 'resolucion_numero' => 'ADENDA-5',
     ])->json('datos.id'));
 
+    // Y el nombre del archivo dice que es la hoja de registro interno, no una
+    // acción de personal (hallazgo N1).
     $this->get("/api/v1/expediente/movimientos/{$registrado->id}/accion-personal-pdf")
         ->assertOk()
-        ->assertHeader('content-type', 'application/pdf');
+        ->assertHeader('content-type', 'application/pdf')
+        ->assertHeader('content-disposition', 'inline; filename="registro_interno_'.$registrado->codigo_registro.'.pdf"');
 
     $html = view('pdf.expediente.registro-interno', [
         'movimiento'         => $registrado->fresh(['unidadOrigen', 'puestoOrigen.cargo', 'unidadDestino', 'puestoDestino.cargo']),
