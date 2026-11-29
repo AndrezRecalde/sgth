@@ -101,7 +101,7 @@
 
 @include('pdf._membrete-institucional', ['dependencia' => 'Dirección de Talento Humano'])
 
-<div class="footer">{{ $vistaPrevia ? 'BORRADOR' : $movimiento->codigo_registro }}</div>
+<div class="footer">{{ $vistaPrevia ? 'VISTA PREVIA' : $movimiento->codigo_registro }}</div>
 
 <div class="titulo">
     <div class="supra">Constancia</div>
@@ -125,7 +125,7 @@
 
 <table class="cintillo">
     <tr>
-        <td><span class="codigo">{{ $vistaPrevia ? 'BORRADOR' : 'N.º '.$movimiento->codigo_registro }}</span></td>
+        <td><span class="codigo">{{ $vistaPrevia ? 'VISTA PREVIA' : 'N.º '.$movimiento->codigo_registro }}</span></td>
         <td class="lugar-fecha">Esmeraldas, {{ $vistaPrevia && ! $movimiento->fecha_registro ? 'la fecha se fija al registrar' : $fmtFecha($movimiento->fecha_registro) }}</td>
     </tr>
 </table>
