@@ -218,3 +218,29 @@ export function formatFechaMesHora(value?: string | null): string {
     minute: '2-digit',
   })
 }
+
+/**
+ * Cuando un campo de fecha no se puede llenar todavía, desde cuándo se podrá.
+ *
+ * Hay reglas que piden una fecha **posterior a un hecho que aún no ha
+ * ocurrido** —el acta de finiquito es posterior a la terminación, el informe
+ * del instructor posterior al período de prueba— y a la vez no admiten futuro,
+ * porque no se fecha un papel que no se ha escrito. Entre las dos no queda
+ * ningún día: el calendario sale con todos los días en gris y las flechas de
+ * mes deshabilitadas.
+ *
+ * Las reglas son correctas y en la operación real Talento Humano lo hace más
+ * tarde. Lo que faltaba era decirlo: el usuario pulsaba, no pasaba nada, y no
+ * tenía forma de saber si era un error suyo, un fallo o una espera (N13).
+ *
+ * Devuelve `undefined` cuando sí hay días válidos, para no avisar de nada.
+ */
+export function avisoDeEspera(desde?: string | Date | null): string | undefined {
+  if (!desde) return undefined
+
+  const iso = desde instanceof Date ? fromDateValue(desde) : desde.substring(0, 10)
+
+  if (iso <= hoyIso()) return undefined
+
+  return `Todavía no: se podrá registrar desde el ${formatFecha(iso)}.`
+}

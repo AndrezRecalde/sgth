@@ -5,8 +5,16 @@ import { StatusBadge, TableActions } from '@/components/ui'
 import { formatFecha } from '@/lib/fecha'
 import type { AusenciaTemporal, ReintegroAusencia } from '../services/ausenciaTemporalService'
 
-/** El plazo que resta, con el matiz de que una ausencia puede no tener fin. */
-function Restante({ dias }: { dias: number | null }) {
+/**
+ * El plazo que resta, con dos matices: una ausencia puede no tener fin, y
+ * puede no haber empezado todavía. En esa, «quedan N días» se leería como
+ * tiempo de ausencia restante, y lo que importa es cuándo empieza (N6).
+ */
+function Restante({ dias, porVenir, desde }: { dias: number | null; porVenir: boolean; desde: string | null }) {
+  if (porVenir) {
+    return <StatusBadge tone="info">Empieza el {formatFecha(desde)}</StatusBadge>
+  }
+
   if (dias === null) {
     return <StatusBadge>Sin fecha de fin</StatusBadge>
   }
@@ -87,7 +95,7 @@ export const getAusenciaColumns = ({
     render: (a) => (
       <div>
         <Text size="sm">{formatFecha(a.desde)} – {a.hasta ? formatFecha(a.hasta) : 'sin fin'}</Text>
-        <Restante dias={a.dias_restantes} />
+        <Restante dias={a.dias_restantes} porVenir={a.por_venir} desde={a.desde} />
       </div>
     ),
   },
