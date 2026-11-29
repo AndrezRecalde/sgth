@@ -42,7 +42,13 @@ class TransicionarMovimientoRequest extends FormRequest
             'notificacion_resultado'      => ['nullable', 'required_if:notificacion_medio,personal', new Enum(ResultadoNotificacion::class)],
             'notificacion_razon'          => ['nullable', 'required_if:notificacion_resultado,negada', 'string', 'min:5', 'max:500'],
             'notificacion_testigo_nombre' => ['nullable', 'required_if:notificacion_resultado,negada', 'string', 'max:150'],
-            'notificacion_testigo_cedula' => ['nullable', 'required_if:notificacion_resultado,negada', 'string', 'min:6', 'max:13'],
+            // Diez dígitos, como toda cédula del sistema. Estaba como
+            // `string|min:6|max:13`, así que entraba cualquier texto de seis a
+            // trece caracteres y salía impreso en el acta. Importa porque el
+            // testigo es la única prueba de que la negativa ocurrió: si el
+            // servidor la impugna, la institución se apoya en ese nombre y esa
+            // cédula (hallazgo N9).
+            'notificacion_testigo_cedula' => ['nullable', 'required_if:notificacion_resultado,negada', 'digits:10'],
 
             // Anular es un acto sobre otro acto: se exige el motivo, que es lo
             // que queda como justificación en el expediente. La regla vive aquí

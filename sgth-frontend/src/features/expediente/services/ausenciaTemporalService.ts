@@ -32,6 +32,11 @@ export type AusenciaTemporal = {
   subtipo_movimiento: string | null
   etiqueta: string | null
   desde: string | null
+  /**
+   * Todavía no empieza. Sale igual en la lista: el reemplazo se contrata
+   * antes de que el titular se vaya (N6).
+   */
+  por_venir: boolean
   /** Cuándo termina de verdad: la víspera del regreso si ya hay reintegro emitido. */
   hasta: string | null
   /** Null cuando la ausencia no tiene fecha de fin pactada. */

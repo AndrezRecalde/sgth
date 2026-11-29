@@ -78,6 +78,11 @@ export type Dignidad = {
   ocupada_por: string | null
   /** Y hasta cuándo: el período que entra no empieza antes. */
   ocupada_hasta: string | null
+  /**
+   * Si es la Prefectura. A ella no se llega por designación del Consejo
+   * (COOTAD Art. 47 n), así que el selector no la ofrece en ese caso.
+   */
+  es_prefectura: boolean
 }
 
 export type SubrogacionPorLeyData = {
