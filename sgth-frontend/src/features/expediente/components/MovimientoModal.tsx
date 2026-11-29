@@ -5,6 +5,7 @@ import { Alert, Button, Center, Grid, Loader, Stack, Stepper } from '@mantine/co
 import { ModalFooter, SgthModal } from '@/components/ui'
 import { useForm, useWatch, type DefaultValues } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { enfocarPrimerError } from '@/lib/enfocarError'
 import { IconInfoCircle } from '@tabler/icons-react'
 import { crearMovimientoSchema, type MovimientoFormData } from '../schemas/movimiento.schema'
 import { SituacionActualPanel } from './SituacionActualPanel'
@@ -176,6 +177,7 @@ function FormularioAccion({
 
   const { control, handleSubmit, reset, setValue, formState: { errors } } = form
 
+
   const claseElegida = buscarClase(catalogo, useWatch({ control, name: 'clase' }))
   const causalElegida = useWatch({ control, name: 'causal' })
 
@@ -230,8 +232,23 @@ function FormularioAccion({
 
   const soloFaltaLaCausal = !!unicaClase && unicaClase.causales.length > 0
 
+  /*
+  | El formulario es largo y el pie va fijo abajo: un campo obligatorio sin
+  | llenar puede quedar fuera de la parte visible, y entonces pulsar «Registrar
+  | en borrador» no hacía nada visible —el error estaba puesto, en rojo, donde
+  | no se veía—. Así no se distingue «falta un dato» de «el botón no
+  | funciona» (hallazgo N12).
+  |
+  | El formulario sale del propio evento del envío, que es su `target`.
+  */
   return (
-    <form onSubmit={handleSubmit((v) => guardar.mutate(v))} noValidate>
+    <form
+      onSubmit={handleSubmit(
+        (v) => guardar.mutate(v),
+        (_errores, evento) => enfocarPrimerError(evento?.target as HTMLElement | undefined),
+      )}
+      noValidate
+    >
       <Stepper
         active={paso}
         onStepClick={sinPasoDeTipo ? undefined : setPaso}
