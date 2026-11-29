@@ -36,7 +36,7 @@ export type AutoridadElecta = {
   subrogacion: { rol: 'subrogado' | 'subrogante'; con: string; desde: string | null; hasta: string | null; estado: string } | null
   /**
    * La dignidad que va a asumir, cuando el Prefecto se fue para siempre y la
-   * asunción todavía no rige (COOTAD Art. 51; fase 4.1b).
+   * asunción todavía no rige (COOTAD Art. 52 núm. 1; fase 4.1b).
    */
   asuncion: (ActoDelPeriodo & { dignidad: string | null }) | null
   es_prefecto: boolean
@@ -109,7 +109,7 @@ export const autoridadElectaService = {
       .get<ApiResponse<AutoridadEntrante[]>>('/expediente/autoridades-electas/entrantes')
       .then((r) => r.data.datos),
 
-  /** La subrogación por ley del Viceprefecto, en borrador (COOTAD Art. 51; fase 4.1b). */
+  /** La subrogación por ley del Viceprefecto, en borrador (COOTAD Art. 52 núm. 1; fase 4.1b). */
   registrarSubrogacionPorLey: (data: SubrogacionPorLeyData) =>
     api
       .post<ApiResponse<{ subrogacion_id: number; movimiento_id: number | null }>>(

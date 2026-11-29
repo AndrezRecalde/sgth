@@ -84,7 +84,7 @@ export function AutoridadesElectasPanel() {
         aquí el inicio del período, el de la reelegida, que empieza cuando termina
         el actual sin cortar su antigüedad, y la subrogación por ley del
         Viceprefecto, que la licencia del Prefecto de más de tres días prepara
-        sola (COOTAD Art. 51).
+        sola (COOTAD Art. 52 núm. 1).
       </Alert>
 
       {relevosSinCuadrar.map((e) => (
@@ -104,7 +104,7 @@ export function AutoridadesElectasPanel() {
           {asuncionEnTramite?.asuncion ? (
             <>
               El Viceprefecto {asuncionEnTramite.servidor.nombre} asume hasta terminar el período (COOTAD
-              Art. 51), pero su acto sigue{' '}
+              Art. 52 núm. 1), pero su acto sigue{' '}
               {asuncionEnTramite.asuncion.codigo_registro ? 'sin surtir efecto' : 'en trámite'}. Complételo
               desde «Lo que sigue»: mientras tanto <b>ninguna acción de personal se puede suscribir</b>, porque
               es el Prefecto quien firma como autoridad nominadora.
@@ -112,7 +112,7 @@ export function AutoridadesElectasPanel() {
           ) : (
             <>
               Ninguna acción de personal se puede suscribir mientras no lo haya: es quien firma como autoridad
-              nominadora. Si el anterior cesó, registre la asunción definitiva del Viceprefecto (COOTAD Art. 51)
+              nominadora. Si el anterior cesó, registre la asunción definitiva del Viceprefecto (COOTAD Art. 52 núm. 1)
               o el inicio del período de quien entra.
             </>
           )}

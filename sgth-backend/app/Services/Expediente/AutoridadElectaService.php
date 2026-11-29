@@ -62,7 +62,7 @@ class AutoridadElectaService
     /** Los días de licencia del Consejo que caben en un año sin prórroga (COOTAD Art. 47 s). */
     private const DIAS_DE_LICENCIA_AL_ANIO = 60;
 
-    /** Si la ausencia del Prefecto pasa de tantos días, lo subroga el Viceprefecto (COOTAD Art. 51). */
+    /** Si la ausencia del Prefecto pasa de tantos días, lo subroga el Viceprefecto (COOTAD Art. 52 núm. 1). */
     private const DIAS_PARA_SUBROGAR = 3;
 
     /**
@@ -867,7 +867,7 @@ class AutoridadElectaService
     }
 
     /**
-     * La subrogación por ley del Viceprefecto (COOTAD Art. 51): si la ausencia
+     * La subrogación por ley del Viceprefecto (COOTAD Art. 52 núm. 1): si la ausencia
      * del Prefecto pasa de tres días, lo subroga y recibe su remuneración. Es la
      * misma fila de subrogaciones, así que mientras dure firma como autoridad
      * nominadora «(S)»; su acto es de autoridad, con número AU, y conserva el
@@ -898,7 +898,7 @@ class AutoridadElectaService
 
         if ($dias <= self::DIAS_PARA_SUBROGAR) {
             throw new ReglaNegocioException(
-                'El Viceprefecto subroga por ley cuando la ausencia del Prefecto pasa de tres días (COOTAD Art. 51): '
+                'El Viceprefecto subroga por ley cuando la ausencia del Prefecto pasa de tres días (COOTAD Art. 52 núm. 1): '
                     ."esta dura {$dias}."
             );
         }
@@ -913,7 +913,7 @@ class AutoridadElectaService
             'fecha_fin'                 => $fin->toDateString(),
             'motivo'                    => $datos['motivo'],
             'resolucion_numero'         => $datos['resolucion_numero'] ?? null,
-            'observacion'               => $datos['observacion'] ?? 'Subrogación por ley del Viceprefecto (COOTAD Art. 51).',
+            'observacion'               => $datos['observacion'] ?? 'Subrogación por ley del Viceprefecto (COOTAD Art. 52 núm. 1).',
             'movimiento_relacionado_id' => $ausencia?->id,
             // Con sus reglas, no las del módulo general (fase 5.2).
             'por_ley'                   => true,
@@ -956,7 +956,7 @@ class AutoridadElectaService
     /**
      * Registrado el cese anticipado del Prefecto —revocatoria, remoción,
      * renuncia o fallecimiento—, se prepara en borrador la asunción definitiva
-     * del Viceprefecto: asume hasta terminar el período (COOTAD Art. 51). Al
+     * del Viceprefecto: asume hasta terminar el período (COOTAD Art. 52 núm. 1). Al
      * fin del período no, porque termina también el del Viceprefecto.
      */
     public function prepararAsuncion(MovimientoPersonal $cese): ?MovimientoPersonal
@@ -993,7 +993,7 @@ class AutoridadElectaService
                 'tipo_movimiento'           => TipoMovimientoPersonal::ASUNCION_DEFINITIVA->value,
                 'descripcion'               => 'Asume la Prefectura hasta terminar el período, por la ausencia definitiva '
                     .'del Prefecto ('.mb_strtolower($causal->etiqueta())
-                    .($cese->codigo_registro ? ", {$cese->codigo_registro}" : '').'), conforme al Art. 51 del COOTAD.',
+                    .($cese->codigo_registro ? ", {$cese->codigo_registro}" : '').'), conforme al Art. 52 núm. 1 del COOTAD.',
                 'fecha_efectiva'            => $cese->fecha_efectiva->copy()->addDay()->toDateString(),
                 'puesto_destino_id'         => $cese->puesto_origen_id,
                 'unidad_destino_id'         => $cese->unidad_origen_id,
@@ -1004,7 +1004,7 @@ class AutoridadElectaService
                 // El documento del cese es el de la asunción [TH, 2026-11-26]:
                 // la renuncia aceptada, la partida de defunción, la resolución
                 // de revocatoria o de remoción. La asunción no la decide
-                // nadie, la manda el Art. 51; sin heredarlo se quedaba en
+                // nadie, la manda el Art. 52 núm. 1; sin heredarlo se quedaba en
                 // borrador para siempre, porque `exigirDocumentoDeOrigen()` lo
                 // pide al suscribir y ninguna pantalla lo dejaba escribir
                 // (hallazgo H15). Sigue siendo editable en el modal de
@@ -1031,7 +1031,7 @@ class AutoridadElectaService
     /**
      * La asunción definitiva que todavía no rige: el Viceprefecto que va a
      * tomar la Prefectura porque su titular se fue para siempre (COOTAD
-     * Art. 51).
+     * Art. 52 núm. 1).
      *
      * La prepara sola el cese del Prefecto, y hasta el 2026-11-26 no se veía
      * en ningún sitio: la columna «Lo que sigue» del Viceprefecto decía «—»

@@ -33,7 +33,7 @@ class SubrogacionService implements SubrogacionServiceInterface
         // subrogante.
         TramiteSobreSiMismo::impedir((int) $datos['servidor_subrogante_id']);
 
-        // La del Viceprefecto (COOTAD Art. 51; fase 4.1b) tiene sus propias
+        // La del Viceprefecto (COOTAD Art. 52 núm. 1; fase 4.1b) tiene sus propias
         // reglas: su ausencia es la licencia del Consejo, y el puesto del
         // Prefecto no es del nivel jerárquico superior de la escala.
         $porLey = ! empty($datos['por_ley']);
@@ -285,7 +285,7 @@ class SubrogacionService implements SubrogacionServiceInterface
     }
 
     /**
-     * Al Prefecto lo subroga el Viceprefecto por ley (COOTAD Art. 51; fase
+     * Al Prefecto lo subroga el Viceprefecto por ley (COOTAD Art. 52 núm. 1; fase
      * 4.1b): se registra desde «Autoridades electas», no aquí. Es su puesto el
      * que ocupa la autoridad electa en funciones, no cualquier jefatura de la
      * cima del organigrama.
@@ -296,7 +296,7 @@ class SubrogacionService implements SubrogacionServiceInterface
     {
         if (app(AutoridadElectaService::class)->prefecto()?->puesto_id === (int) $datos['puesto_subrogado_id']) {
             throw new ReglaNegocioException(
-                'Al Prefecto lo subroga el Viceprefecto por ley (COOTAD, Art. 51): regístrelo desde '
+                'Al Prefecto lo subroga el Viceprefecto por ley (COOTAD, Art. 52 núm. 1): regístrelo desde '
                     .'Acciones de Personal › Autoridades electas, «Subrogación por ley».'
             );
         }

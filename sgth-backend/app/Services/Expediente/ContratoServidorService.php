@@ -1240,7 +1240,7 @@ class ContratoServidorService
     }
 
     /**
-     * La asunción definitiva (COOTAD Art. 51; fase 4.1b): el Viceprefecto pasa
+     * La asunción definitiva (COOTAD Art. 52 núm. 1; fase 4.1b): el Viceprefecto pasa
      * al puesto del Prefecto, con su remuneración, en el mismo vínculo y hasta
      * el fin del mismo período. La autoridad electa no ocupa plaza, así que no
      * hay vacante que comprobar.

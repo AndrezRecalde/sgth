@@ -34,7 +34,7 @@ uses(TestCase::class, RefreshDatabase::class);
 | Fase 4.1b del diseño de Acciones de Personal: las ausencias de las
 | autoridades electas y su reemplazo (diseño, 9.14; TH 3 y 6). La licencia que
 | concede el Consejo (COOTAD Art. 47 s), la subrogación por ley del
-| Viceprefecto y su asunción definitiva (COOTAD Art. 51), y la constancia
+| Viceprefecto y su asunción definitiva (COOTAD Art. 52 núm. 1), y la constancia
 | impresa del acto de autoridad.
 */
 beforeEach(function () {
@@ -506,4 +506,66 @@ test('el catálogo trae la licencia del Consejo para la autoridad, y la «según
         ->and($clases['licencia_consejo']['pide_periodo'])->toBeTrue()
         ->and($clases['asuncion_definitiva']['se_crea_desde_formulario'])->toBeFalse()
         ->and($clases['licencia_sin_remuneracion']['nombramientos_elegibles'])->not->toContain('eleccion_popular');
+});
+
+// ── La cita del COOTAD (hallazgo N4) ───────────────────────────
+
+/*
+| El Art. 51 solo dice que al Prefecto lo subroga el Viceprefecto «en los casos
+| expresamente señalados en la ley»: no señala ninguno. Los dos casos que el
+| sistema aplica —la ausencia mayor a tres días y el asumir hasta terminar el
+| período— están en el Art. 52, atribuciones del viceprefecto, numeral 1, que
+| es la base legal que el #680 ya dejó impresa en la constancia.
+|
+| Estas dos citas no son comentarios: se guardan en el acto y salen en el papel.
+*/
+
+test('la subrogación por ley registrada a mano cita el Art. 52 núm. 1', function () {
+    // Por este camino la cita es la observación por defecto del servicio. La
+    // que prepara sola la licencia trae la suya —«Preparada al registrarse la
+    // licencia…»—, así que no pasa por aquí.
+    $this->postJson('/api/v1/expediente/autoridades-electas/subrogacion-por-ley', [
+        'motivo'            => 'vacaciones',
+        'resolucion_numero' => 'OF-PREF-2026-221',
+        'fecha_inicio'      => '2026-12-01',
+        'fecha_fin'         => '2026-12-12',
+    ])->assertCreated();
+
+    // La cita va en la fila de la subrogación, que es la que enseña
+    // «Ausencias y reemplazos»; el movimiento no la lleva.
+    $observacion = Subrogacion::where('servidor_subrogante_id', $this->vice->id)
+        ->latest('id')->firstOrFail()->observacion;
+
+    expect($observacion)->toContain('COOTAD Art. 52 núm. 1')
+        ->and($observacion)->not->toContain('Art. 51');
+});
+
+test('el rechazo por ausencia corta cita el Art. 52 núm. 1', function () {
+    $this->postJson('/api/v1/expediente/autoridades-electas/subrogacion-por-ley', [
+        'motivo'            => 'vacaciones',
+        'resolucion_numero' => 'OF-PREF-2026-222',
+        'fecha_inicio'      => '2026-12-01',
+        'fecha_fin'         => '2026-12-03',
+    ])->assertStatus(422)
+        ->assertJsonPath('mensaje', fn (string $m) => str_contains($m, 'COOTAD Art. 52 núm. 1')
+            && ! str_contains($m, 'Art. 51'));
+});
+
+test('la descripción de la asunción definitiva cita el Art. 52 núm. 1', function () {
+    $cese = ($this->registrar)($this->servicio->registrar($this->prefecto->id, [
+        'tipo_movimiento'    => TipoMovimientoPersonal::CESACION_FUNCIONES->value,
+        'subtipo_movimiento' => SubtipoMovimientoPersonal::RENUNCIA->value,
+        'descripcion'        => 'Renuncia aceptada por el Consejo',
+        'fecha_efectiva'     => $this->hoy,
+        'resolucion_numero'  => 'RES-CP-2026-021',
+    ])->id);
+
+    $asuncion = MovimientoPersonal::where('movimiento_relacionado_id', $cese->id)
+        ->where('tipo_movimiento', TipoMovimientoPersonal::ASUNCION_DEFINITIVA->value)
+        ->firstOrFail();
+
+    // Hasta aquí el mismo expediente llevaba la cita buena en la base legal
+    // —«COOTAD Arts. 52 núm. 1 y 336»— y la mala en esta descripción.
+    expect($asuncion->descripcion)->toContain('Art. 52 núm. 1 del COOTAD')
+        ->and($asuncion->descripcion)->not->toContain('Art. 51');
 });
