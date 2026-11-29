@@ -15,6 +15,7 @@ import { useContratoColectivo, usePrepararIncremento, usePrevisualizarIncremento
 import { incrementoEnLoteSchema, type IncrementoEnLoteFormData } from '../schemas/contratoColectivo.schema'
 import type { FilaDelIncremento } from '../services/contratoColectivoService'
 import { dinero } from '@/lib/dinero'
+import { plural } from '@/lib/plural'
 
 const MODOS = [
   { value: 'porcentaje', label: 'Porcentaje' },
@@ -43,7 +44,7 @@ function Formulario({ onClose }: { onClose: () => void }) {
   const preparar = usePrepararIncremento()
 
   const {
-    control, register, handleSubmit, setValue, setError, getValues, formState: { errors },
+    control, register, handleSubmit, setValue, setError, clearErrors, getValues, formState: { errors },
   } = useForm<IncrementoEnLoteFormData>({
     resolver: zodResolver(incrementoEnLoteSchema),
     defaultValues: {
@@ -85,6 +86,14 @@ function Formulario({ onClose }: { onClose: () => void }) {
       setError('valor', { type: 'manual', message: 'Indique el valor' })
       return
     }
+    /*
+    | Un error puesto a mano se queda hasta que alguien lo quite: el campo ya
+    | decía «5 %», la previsualización funcionaba con ese valor y el servidor
+    | lo aceptaba, y «Indique el valor» seguía en rojo debajo. Un error falso
+    | sobre un campo correcto, sin forma de saber que se podía seguir
+    | (hallazgo N18).
+    */
+    clearErrors('valor')
     previsualizar.mutate({ modo: v.modo, valor: v.valor, unidad_administrativa_id: v.unidad_administrativa_id ?? null })
   }
 
@@ -127,7 +136,7 @@ function Formulario({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       title="Incremento en lote"
       onSubmit={handleSubmit(enviar)}
-      submitLabel={vista ? `Preparar ${vista.incluidos.length} borrador(es)` : 'Preparar borradores'}
+      submitLabel={vista ? `Preparar ${plural(vista.incluidos.length, 'borrador', 'borradores')}` : 'Preparar borradores'}
       submitting={preparar.isPending}
       size="xl"
     >
