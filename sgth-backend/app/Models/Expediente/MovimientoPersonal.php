@@ -593,6 +593,15 @@ class MovimientoPersonal extends Model
     }
 
     /**
+     * Quien intentó la notificación en persona. El acta de una negativa lo
+     * imprime: es el funcionario que da fe de que ocurrió (hallazgo N10).
+     */
+    public function notificadoPor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'notificado_por');
+    }
+
+    /**
      * La subrogación o encargo que esta acción respalda, si es de ese tipo.
      *
      * La clave vive del lado de subrogaciones porque la subrogación existe

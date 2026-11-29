@@ -861,6 +861,17 @@
         <td class="label">Firma del testigo</td>
         <td colspan="3" style="height: 26px;">&nbsp;</td>
     </tr>
+    {{-- Cuándo se intentó y quién lo intentó. Las casillas «Recibí» y «Fecha»
+         de arriba quedan en blanco porque nadie firmó, y la negativa no tenía
+         fecha propia: el sistema las guardaba las dos y no las imprimía. En
+         una negativa, que es el caso que puede acabar discutido, el papel es
+         la prueba y no decía cuándo (hallazgo N10). --}}
+    <tr>
+        <td class="label">Fecha del intento</td>
+        <td>{!! $negada ? e($fmtFecha($movimiento->fecha_notificacion)) : '&nbsp;' !!}</td>
+        <td class="label">Lo intentó</td>
+        <td>{!! $negada ? $dato($movimiento->notificadoPor?->nombre_completo) : '&nbsp;' !!}</td>
+    </tr>
 </table>
 @endif
 
