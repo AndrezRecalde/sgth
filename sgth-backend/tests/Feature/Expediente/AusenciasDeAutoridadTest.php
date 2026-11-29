@@ -572,3 +572,41 @@ test('la descripción de la asunción definitiva cita el Art. 52 núm. 1', funct
     expect($asuncion->descripcion)->toContain('Art. 52 núm. 1 del COOTAD')
         ->and($asuncion->descripcion)->not->toContain('Art. 51');
 });
+
+// ── La ausencia es la de este período (hallazgo N17) ────────────
+
+/*
+| `ausenciaEnCurso()` recibía el contrato y consultaba solo por `servidor_id`:
+| nunca miraba de qué vínculo era la licencia. Con la Prefecta ya en un período
+| nuevo, la pestaña le mostraba una licencia del período anterior —el que
+| terminó con su renuncia— como si estuviera ausente ahora.
+*/
+
+test('la licencia del período anterior no sale en el período nuevo', function () {
+    $licencia = ($this->registrar)(($this->licencia)(
+        $this->prefecto, now()->addDays(3)->toDateString(), now()->addDays(20)->toDateString()
+    )->json('datos.id'));
+
+    $filas = fn () => collect($this->getJson('/api/v1/expediente/autoridades-electas')->assertOk()->json('datos'))
+        ->keyBy('servidor.id');
+
+    // Con el vínculo de ahora, la licencia es suya y se ve.
+    expect(($filas())[$this->prefecto->id]['ausencia']['id'])->toBe($licencia->id);
+
+    // Termina ese período y empieza otro, posterior a la licencia.
+    $anterior = $this->prefecto->contratoVigente;
+    $anterior->update(['estado' => 'terminado', 'fecha_fin' => now()->addDays(25)->toDateString()]);
+
+    $nuevo = $anterior->replicate();
+    $nuevo->fill([
+        'estado'       => 'vigente',
+        'fecha_inicio' => now()->addDays(26)->toDateString(),
+        'fecha_fin'    => now()->addYears(4)->toDateString(),
+    ])->save();
+
+    // La licencia empieza antes de este vínculo: no es de este período. Antes
+    // salía igual, porque la consulta solo miraba al servidor.
+    expect(($filas())[$this->prefecto->id]['ausencia'])->toBeNull()
+        // Y la licencia sigue ahí: no se tocó nada, solo dejó de atribuirse.
+        ->and($licencia->fresh()->estado->value)->not->toBe('anulada');
+});

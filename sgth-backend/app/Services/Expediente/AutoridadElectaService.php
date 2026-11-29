@@ -1050,13 +1050,34 @@ class AutoridadElectaService
             ->first();
     }
 
-    /** La licencia del Consejo que no ha terminado, registrada o en trámite. */
+    /**
+     * La licencia del Consejo que no ha terminado, registrada o en trámite,
+     * **de este período**.
+     *
+     * Recibía el contrato y consultaba solo por `servidor_id`: nunca miraba de
+     * qué vínculo era la licencia. Una autoridad que renunció, volvió y empezó
+     * otro período aparecía «de licencia» por una que pertenecía al período
+     * cerrado, y la pantalla afirmaba que estaba ausente en un período en el
+     * que no lo estuvo (hallazgo N17).
+     *
+     * El movimiento no guarda a qué contrato pertenece, así que el período lo
+     * decide la fecha: una licencia es de este vínculo si empieza dentro de
+     * él.
+     */
     private function ausenciaEnCurso(ContratoServidor $contrato): ?MovimientoPersonal
     {
         return MovimientoPersonal::where('servidor_id', $contrato->servidor_id)
             ->where('tipo_movimiento', TipoMovimientoPersonal::LICENCIA_CONSEJO->value)
             ->where('estado', '!=', EstadoAccionPersonal::ANULADA->value)
             ->whereDate('fecha_fin', '>=', now()->toDateString())
+            ->when(
+                $contrato->fecha_inicio,
+                fn ($q) => $q->whereDate('fecha_inicio', '>=', $contrato->fecha_inicio->toDateString())
+            )
+            ->when(
+                $contrato->fecha_fin,
+                fn ($q) => $q->whereDate('fecha_inicio', '<=', $contrato->fecha_fin->toDateString())
+            )
             ->orderBy('fecha_inicio')
             ->orderBy('id')
             ->first();
