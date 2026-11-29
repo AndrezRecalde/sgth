@@ -28,6 +28,9 @@ uses(TestCase::class, RefreshDatabase::class);
 |  - el titular ve sus actos, no lo que se le está preparando.
 */
 beforeEach(function () {
+    // Sin quien firme no se suscribe: la máxima autoridad y Talento Humano,
+    // ancladas y ocupadas, como en producción (hallazgo N14).
+    organigramaDeFirmantesDePrueba();
     foreach (['admin-uath', 'asistente-uath', 'admin-ti'] as $rol) {
         Role::firstOrCreate(['name' => $rol, 'guard_name' => 'sanctum']);
     }

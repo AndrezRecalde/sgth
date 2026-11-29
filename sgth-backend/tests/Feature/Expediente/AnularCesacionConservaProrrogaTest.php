@@ -26,6 +26,9 @@ uses(Tests\TestCase::class, RefreshDatabase::class);
  */
 
 beforeEach(function () {
+    // Sin quien firme no se suscribe: la máxima autoridad y Talento Humano,
+    // ancladas y ocupadas, como en producción (hallazgo N14).
+    organigramaDeFirmantesDePrueba();
     Role::firstOrCreate(['name' => 'admin-uath', 'guard_name' => 'sanctum']);
     $uath = User::factory()->create();
     $uath->assignRole('admin-uath');
