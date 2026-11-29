@@ -26,7 +26,7 @@ interface Props {
 }
 
 /**
- * La subrogación por ley del Viceprefecto (COOTAD Art. 51; fase 4.1b): si la
+ * La subrogación por ley del Viceprefecto (COOTAD Art. 52 núm. 1; fase 4.1b): si la
  * ausencia del Prefecto pasa de tres días, lo subroga y recibe su remuneración.
  * La de una licencia del Consejo se prepara sola; esta es para las vacaciones u
  * otras ausencias. Quién subroga a quién lo decide el sistema.
@@ -95,7 +95,7 @@ function FormularioSubrogacionPorLey({ onClose }: { onClose: () => void }) {
       <Stack gap="md">
         <Alert color="ocean" variant="light" icon={<IconInfoCircle size={16} />}>
           Si la ausencia del Prefecto pasa de tres días, el Viceprefecto lo subroga
-          y recibe su remuneración (COOTAD Art. 51). Se prepara en borrador; al
+          y recibe su remuneración (COOTAD Art. 52 núm. 1). Se prepara en borrador; al
           registrarse, firma como autoridad nominadora «(S)» mientras dure.
         </Alert>
 

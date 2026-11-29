@@ -726,7 +726,7 @@ class MovimientoPersonalService
      *
      * - a un puesto de rol `dignatario` solo se entra por el «Inicio del
      *   período» —con la credencial del CNE o la designación del Consejo— o
-     *   por la asunción definitiva del Viceprefecto (COOTAD Art. 51);
+     *   por la asunción definitiva del Viceprefecto (COOTAD Art. 52 núm. 1);
      * - y esas dos clases no llegan a ningún otro puesto.
      *
      * Sin esto (hallazgo H9 de la prueba del 2026-11-26) el agujero estaba
@@ -796,7 +796,7 @@ class MovimientoPersonalService
             throw new ReglaNegocioException(
                 "El puesto {$cual} es una dignidad de elección popular: a él no se entra con una acción de "
                     .'personal. Se llega por el «Inicio del período», con la credencial del CNE o la designación '
-                    .'del Consejo Provincial, o por la asunción definitiva del Viceprefecto (COOTAD Art. 51).'
+                    .'del Consejo Provincial, o por la asunción definitiva del Viceprefecto (COOTAD Art. 52 núm. 1).'
             );
         }
 

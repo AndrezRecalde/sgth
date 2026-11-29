@@ -664,7 +664,7 @@ class MovimientoPersonalStateService
             $this->contratoServidorService->volverAlPuestoDeAntes($movimiento->movimientoRelacionado);
         } elseif ($tipo->asumeLaPrimeraAutoridad()) {
             // El Viceprefecto asume la Prefectura hasta el fin del período
-            // (COOTAD Art. 51; fase 4.1b).
+            // (COOTAD Art. 52 núm. 1; fase 4.1b).
             $this->contratoServidorService->asumirLaPrimeraAutoridad($movimiento);
         } elseif ($tipo->esAdenda()) {
             // El contrato civil cambia en lo que dice la adenda (fase 4.2).
