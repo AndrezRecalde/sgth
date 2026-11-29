@@ -1338,6 +1338,12 @@ export type PuestoConRelaciones = {
     denominacion_generica?: string | null
     rmu?: number
     regimen?: string
+    /**
+     * Una dignidad se reconoce por el rol del puesto o, si no lo tiene, por el
+     * de su grado: NJS-10 (Prefecto/a) y NJS-7 (Viceprefecto/a) lo llevan, y
+     * es ahí donde el dato existe seguro (N3).
+     */
+    rol_puesto?: components['schemas']['RolPuesto'] | null
     /** El nivel en que se propone una competencia nueva, según el grado (D5). */
     nivel_competencia_sugerido?: NivelCompetencia | null
   } | null

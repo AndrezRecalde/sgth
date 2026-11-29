@@ -50,6 +50,27 @@ export function avisoDelTipoDePuesto(tipoDelPuesto?: TipoPuesto | null, admitido
     : 'Es un puesto de contrato; aquí corresponde uno de plantilla.'
 }
 
+/**
+ * ¿Es una dignidad de elección popular —la Prefectura, la Viceprefectura—?
+ *
+ * Se reconoce por el rol del puesto o, si no lo tiene, por el de su grado:
+ * `GrupoOcupacionalSeeder` marca NJS-10 y NJS-7, y es ahí donde el dato existe
+ * seguro. Es el mismo criterio con que `AutoridadElectaService::dignidades()`
+ * las busca para el formulario que sí les corresponde.
+ *
+ * A una dignidad no se llega por acción de personal: su período empieza con la
+ * credencial del CNE o con la resolución del Consejo, y eso se registra en
+ * «Autoridades electas». El selector la ofrecía igual, dejaba llenar el
+ * formulario entero y el rechazo llegaba al enviar (hallazgo N3).
+ */
+export function esDignidad(puesto?: {
+  rol_puesto?: string | null
+  grupo_ocupacional?: { rol_puesto?: string | null } | null
+} | null): boolean {
+  return puesto?.rol_puesto === 'dignatario'
+    || puesto?.grupo_ocupacional?.rol_puesto === 'dignatario'
+}
+
 /** Lo que el selector avisa cuando solo muestra los puestos de contrato. */
 export const SOLO_PUESTOS_DE_CONTRATO = 'Solo los de contrato: los ocasionales y los profesionales no ocupan plaza.'
 

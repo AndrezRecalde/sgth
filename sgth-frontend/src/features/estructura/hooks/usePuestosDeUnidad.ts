@@ -5,7 +5,7 @@ import { useDebouncedValue } from '@mantine/hooks'
 import type { PuestoConRelaciones } from '@/types/api'
 import {
   SOLO_PUESTOS_DE_CONTRATO, SOLO_PUESTOS_DE_OBREROS, avisoDelRegimenDePuesto,
-  avisoDelTipoDePuesto, regimenDePuestoPara, tipoDePuestoPara,
+  avisoDelTipoDePuesto, esDignidad, regimenDePuestoPara, tipoDePuestoPara,
   type RegimenPuesto,
 } from '../constants/clasificacionPuesto'
 import { usePuestos } from './usePuestos'
@@ -116,8 +116,19 @@ export function usePuestosDeUnidad(
   | todas.
   */
   const regimenAdmitido = regimenDePuestoPara(modalidad, esReemplazo)
+  /*
+  | Y fuera las dignidades de elección popular. A la Prefectura y a la
+  | Viceprefectura no se llega por acción de personal: su período empieza con
+  | la credencial del CNE o con la resolución del Consejo, y eso se registra en
+  | «Autoridades electas», que tiene su propio selector.
+  |
+  | El servidor ya lo rechaza al enviar y esa guarda se queda. Lo que sobraba
+  | era ofrecer la puerta para cerrarla en la cara: en este mismo módulo la
+  | norma es la contraria —esconder lo que no aplica— (hallazgo N3).
+  */
   const delTipo = recibidos.filter((p) => (!admitido || (p.tipo ?? 'plantilla') === admitido)
-    && (!regimenAdmitido || (p.regimen_laboral ?? 'losep') === regimenAdmitido))
+    && (!regimenAdmitido || (p.regimen_laboral ?? 'losep') === regimenAdmitido)
+    && !esDignidad(p))
 
   const puestos = seleccionado && !delTipo.some((p) => p.id === seleccionado.id)
     ? [seleccionado, ...delTipo]
