@@ -43,6 +43,18 @@ const SITUACIONES = [
 
 const enTramite = (l: LoteAccion) => (l.por_estado.borrador ?? 0) + (l.por_estado.suscrita ?? 0)
 const registrados = (l: LoteAccion) => (l.por_estado.registrada ?? 0) + (l.por_estado.notificada ?? 0)
+
+/*
+| «los 1 actos» y «Preparar 1 borrador(es)»: el número sale de una cuenta y la
+| frase estaba escrita en plural, así que con un solo acto se leía a medias
+| (hallazgo N18). Concuerda el verbo también, no solo el sustantivo.
+*/
+const seSuscriben = (n: number) => n === 1
+  ? 'Se suscribe y registra el acto'
+  : `Se suscriben y registran los ${n} actos`
+const seAnulan = (n: number) => n === 1
+  ? 'Se anula el acto'
+  : `Se anulan los ${n} actos`
 const esTraspaso = (l: LoteAccion) => l.tipo === 'traspaso_puesto'
 const esRevision = (l: LoteAccion) => l.tipo === 'revision_clasificacion'
 /** El traspaso y la revisión se registran y se anulan enteros (7.1a, 7.1b). */
@@ -96,13 +108,14 @@ export function ActosEnLotePanel() {
   const pedirRegistro = (l: LoteAccion) => confirmar({
     title: 'Suscribir y registrar el lote',
     message: esTraspaso(l)
-      ? `Se suscriben y registran los ${enTramite(l)} actos del traspaso, todos o ninguno. Desde el `
+      ? `${seSuscriben(enTramite(l))} del traspaso, todos o ninguno. Desde el `
         + `${formatFecha(l.fecha_efectiva)} el puesto y sus ocupantes pasan a ${l.traspaso?.unidad_destino ?? 'la unidad nueva'}.`
       : esRevision(l)
-        ? `Se suscriben y registran los ${enTramite(l)} actos de la revisión, todos o ninguno. Desde el `
+        ? `${seSuscriben(enTramite(l))} de la revisión, todos o ninguno. Desde el `
           + `${formatFecha(l.fecha_efectiva)} cada puesto cambia de grado o de denominación, y sus ocupantes de remuneración.`
-        : `Se suscriben y registran los ${enTramite(l)} actos que siguen en trámite, uno por uno y con las `
-        + `validaciones de siempre. Cada uno sube la remuneración del obrero desde el ${formatFecha(l.fecha_efectiva)}.`,
+        : `${seSuscriben(enTramite(l))} que ${enTramite(l) === 1 ? 'sigue' : 'siguen'} en trámite, `
+        + `con las validaciones de siempre. ${enTramite(l) === 1 ? 'Sube' : 'Cada uno sube'} la remuneración `
+        + `del obrero desde el ${formatFecha(l.fecha_efectiva)}.`,
     confirmLabel: 'Suscribir y registrar',
     onConfirm: () => registrar.mutate(l.id, {
       onSuccess: (r) => { if (r.datos.fallidos.length) setResultado(r.datos) },
@@ -296,8 +309,9 @@ export function ActosEnLotePanel() {
         title="Descartar el lote"
         descripcion={aDescartar
           ? (esEntero(aDescartar)
-            ? `Se anulan los ${enTramite(aDescartar)} actos del lote. El puesto sigue como está.`
-            : `Se anulan los ${enTramite(aDescartar)} actos que siguen en trámite. Lo ya registrado no: se anula uno por uno, desde su acto.`)
+            ? `${seAnulan(enTramite(aDescartar))} del lote. El puesto sigue como está.`
+            : `${seAnulan(enTramite(aDescartar))} que ${enTramite(aDescartar) === 1 ? 'sigue' : 'siguen'} en trámite. `
+              + 'Lo ya registrado no: se anula uno por uno, desde su acto.')
           : ''}
         confirmLabel="Anular lo que sigue en trámite"
         destructiva

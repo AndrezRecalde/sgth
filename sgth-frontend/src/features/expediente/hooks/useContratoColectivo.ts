@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { notificar } from '@/components/ui'
+import { plural } from '@/lib/plural'
 import {
   contratoColectivoService,
   loteAccionService,
@@ -128,7 +129,7 @@ export function usePrepararIncremento() {
   return useMutation({
     mutationFn: (data: IncrementoEnLoteData) => loteAccionService.preparar(data),
     onSuccess: (lote) => {
-      notificar.exito('Incremento en lote preparado', `${lote.total} borrador(es), uno por obrero.`)
+      notificar.exito('Incremento en lote preparado', `${plural(lote.total, 'borrador', 'borradores')}, uno por obrero.`)
       invalidarTodo(qc)
     },
     onError: notificar.alFallarSalvoCampos('No se pudo preparar el incremento'),
