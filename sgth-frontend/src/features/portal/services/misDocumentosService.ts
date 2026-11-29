@@ -1,4 +1,5 @@
 import api from '@/lib/axios'
+import { nombreDelArchivo } from '@/lib/archivo'
 import type { ApiResponse } from '@/types/api'
 
 /**
@@ -28,7 +29,11 @@ const URL = '/autoservicio/mis-documentos'
 export const misDocumentosService = {
   listar: () => api.get<ApiResponse<MiDocumentoLaboral[]>>(URL).then((r) => r.data.datos ?? []),
 
-  pdf: (id: number) => api.get<Blob>(`${URL}/${id}/pdf`, { responseType: 'blob' }).then((r) => r.data),
+  // Con el nombre del backend: el titular se guarda su constancia o su hoja
+  // de registro interno con lo que son, y lo anulado se distingue (N1).
+  pdf: (id: number) => api
+    .get<Blob>(`${URL}/${id}/pdf`, { responseType: 'blob' })
+    .then((r) => ({ blob: r.data, nombre: nombreDelArchivo(r.headers?.['content-disposition']) })),
 
   acusar: (id: number) => api.post<ApiResponse<MiDocumentoLaboral>>(`${URL}/${id}/acuse`).then((r) => r.data.datos),
 }

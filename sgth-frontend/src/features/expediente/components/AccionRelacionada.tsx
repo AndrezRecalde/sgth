@@ -14,6 +14,9 @@ import { ESTADO_LABELS } from '../utils/estadoAccionPersonal'
  * - la remoción del provisional, de qué restitución salió;
  * - y la cesación, si una sentencia la dejó sin efecto.
  *
+ * Cualquier otro enlace se nombra sin interpretarlo: decir de más era el
+ * hallazgo H14 —el cajón afirmaba un reintegro que no existía—.
+ *
  * Sin enlace no pinta nada.
  */
 export function AccionRelacionada({ m }: { m: MovimientoPersonal }) {
@@ -56,5 +59,23 @@ function textoDelEnlace(m: MovimientoPersonal): string | null {
     return `Remoción del provisional: la preparó la restitución${codigo} de quien vuelve a este puesto por sentencia.`
   }
 
-  return `Salida del reemplazo: la preparó el reintegro${codigo} del titular, que vuelve a su puesto.`
+  /*
+  | La salida del reemplazo es la cesación que nace del reintegro del titular
+  | (`ReintegroService`), y por eso se nombra el reintegro.
+  |
+  | Hasta aquí este `return` no tenía condición, así que la frase le caía a
+  | cualquier acto enlazado y le afirmaba un reintegro que no existe: la
+  | asunción definitiva, la subrogación por ley, el reintegro del período de
+  | prueba. Se vio en vivo en una asunción definitiva, que decía haber nacido
+  | «del reintegro AU-2026-0005» cuando AU-2026-0005 era la cesación por
+  | renuncia de la Prefecta y nadie volvía a ningún puesto.
+  */
+  if (otro.clase === 'reintegro') {
+    return `Salida del reemplazo: la preparó el reintegro${codigo} del titular, que vuelve a su puesto.`
+  }
+
+  // Los demás enlaces se nombran sin decir qué papel cumplen. El enlace es
+  // cierto; qué significa lo cuenta la descripción del propio acto, que para
+  // eso se redacta.
+  return `Se enlaza con la ${otro.etiqueta?.toLowerCase() ?? 'acción'}${codigo}.`
 }
