@@ -15,8 +15,9 @@
  * Inventar el nombre en la pantalla perdía todo eso.
  *
  * Devuelve `undefined` si la cabecera no viaja, y entonces quien llama pone su
- * respaldo: en otro origen el navegador la esconde si el backend no la declara
- * en `exposed_headers` del CORS.
+ * respaldo. Hoy viaja: Next hace proxy de `/api/v1`, así que el navegador lo
+ * ve como mismo origen. Servido el API desde otro origen haría falta que el
+ * backend la declare en `exposed_headers` del CORS, que ya lo hace.
  */
 export function nombreDelArchivo(cabecera?: string | null): string | undefined {
   if (!cabecera) return undefined
