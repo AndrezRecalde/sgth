@@ -33,13 +33,19 @@ export function MovimientosTab({ servidorId, tipoNombramiento }: Props) {
   const handleDescargarPdf = async (movimiento: MovimientoPersonal) => {
     setDescargandoId(Number(movimiento.id))
     try {
-      const blob = await movimientoService.descargarPdf(Number(movimiento.id))
-      // `codigo_registro` es el correlativo AP-AAAA-NNNN que el sistema asigna
-      // al registrar. `codigo` es el campo libre del backend, que casi nunca se
-      // llena: el archivo bajaba como «accion_personal_312.pdf» —el id de la
-      // fila— mientras el mismo documento, pedido desde la bandeja, bajaba con
-      // su correlativo.
-      guardarArchivo(blob, `accion_personal_${movimiento.codigo_registro ?? movimiento.id}.pdf`)
+      const { blob, nombre } = await movimientoService.descargarPdf(Number(movimiento.id))
+      /*
+      | El nombre lo pone el backend (hallazgo N1), que distingue los tres
+      | instrumentos y marca lo anulado.
+      |
+      | El de respaldo es el de antes, por si la cabecera no viaja:
+      | `codigo_registro` es el correlativo AP-AAAA-NNNN que el sistema asigna
+      | al registrar, y `codigo` el campo libre que casi nunca se llena, así
+      | que el archivo bajaba como «accion_personal_312.pdf» —el id de la
+      | fila— mientras el mismo documento, pedido desde la bandeja, bajaba con
+      | su correlativo.
+      */
+      guardarArchivo(blob, nombre ?? `accion_personal_${movimiento.codigo_registro ?? movimiento.id}.pdf`)
     } catch (error) {
       notificar.error(
         'No se pudo generar el PDF de la acción de personal',

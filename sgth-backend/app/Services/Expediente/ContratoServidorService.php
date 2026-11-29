@@ -919,6 +919,12 @@ class ContratoServidorService
             // aquí se quedaba en la acción y el vínculo seguía con la de antes.
             'partida_presupuestaria_id' => $movimiento->partida_presupuestaria_id
                 ?? $vigente->partida_presupuestaria_id,
+            // Y la sede, por lo mismo: el traslado la pedía, la guardaba en la
+            // acción y el vínculo se quedaba sin ella. Si la acción no la trae
+            // —una comisión, una licencia—, no se toca.
+            'lugar_trabajo' => filled($movimiento->lugar_trabajo)
+                ? $movimiento->lugar_trabajo
+                : $vigente->lugar_trabajo,
         ]);
 
         $this->sincronizarPuestoDesdeVinculo($movimiento->servidor_id);

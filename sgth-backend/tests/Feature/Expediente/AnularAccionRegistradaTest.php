@@ -437,6 +437,12 @@ test('una acción anulada que llegó a registrarse conserva su documento', funct
         // El archivo se distingue del vigente en la carpeta de quien descarga
         // los dos.
         ->and($pdf['filename'])->toContain('_ANULADA');
+
+    // Y llega hasta la cabecera, que es de donde lo lee el navegador: antes la
+    // pantalla se inventaba el nombre y el sufijo se perdía (hallazgo N1).
+    $this->get("/api/v1/expediente/movimientos/{$traspaso->id}/accion-personal-pdf")
+        ->assertOk()
+        ->assertHeader('content-disposition', 'inline; filename="'.$pdf['filename'].'"');
 });
 
 test('un borrador anulado sigue sin documento: nunca fue nada', function () {

@@ -467,9 +467,12 @@ test('la constancia del acto de autoridad lleva su número AU y la firma de Tale
     expect($licencia->fecha_suscripcion)->not->toBeNull()
         ->and($licencia->firmante_autoridad_nombre)->toBeNull();
 
+    // El nombre del archivo va en la cabecera y dice qué documento es: a una
+    // autoridad electa no se le emite acción de personal (hallazgo N1).
     $this->get("/api/v1/expediente/movimientos/{$licencia->id}/accion-personal-pdf")
         ->assertOk()
-        ->assertHeader('content-type', 'application/pdf');
+        ->assertHeader('content-type', 'application/pdf')
+        ->assertHeader('content-disposition', 'inline; filename="constancia_'.$licencia->codigo_registro.'.pdf"');
 
     $html = view('pdf.expediente.constancia-autoridad', [
         'movimiento'         => $licencia->fresh(),

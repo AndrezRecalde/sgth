@@ -621,7 +621,12 @@
                 <div class="campo"><span class="label">Grupo ocupacional</span><span class="valor">{!! $dato($grupoOrigen->denominacion_generica ?? null) !!}</span></div>
                 <div class="campo"><span class="label">Puesto</span><span class="valor fuerte">{!! $dato($cargoOrigen->nombre ?? null) !!}</span></div>
                 <div class="campo"><span class="label">Grado</span><span class="valor">{!! $dato($grupoOrigen->grado_codigo ?? null) !!}</span></div>
-                <div class="campo"><span class="label">Lugar de trabajo</span><span class="valor">{!! $dato($movimiento->lugar_trabajo ?: 'Esmeraldas') !!}</span></div>
+                {{-- La sede de antes, congelada en el acto como el resto de la
+                     columna. Imprimía `lugar_trabajo` —el propuesto—, así que
+                     las dos columnas decían lo mismo y el traslado que cambia
+                     de sede no podía enseñarlo. El «Esmeraldas» de relleno se
+                     retiró: un dato que nadie escribió no se inventa. --}}
+                <div class="campo"><span class="label">Lugar de trabajo</span><span class="valor">{!! $dato($movimiento->lugar_trabajo_origen) !!}</span></div>
                 <div class="campo"><span class="label">R.M.U.</span><span class="valor fuerte">{!! $dato($fmtRmu($rmuOrigen)) !!}</span></div>
                 <div class="campo"><span class="label">Partida presupuestaria</span><span class="valor">{!! $dato($partidaOrigen) !!}</span></div>
             @endif
@@ -655,7 +660,7 @@
             <div class="campo"><span class="label">Grupo ocupacional</span><span class="valor">{!! $dato($grupoPropuesto->denominacion_generica ?? null) !!}</span></div>
             <div class="campo"><span class="label">Puesto</span><span class="valor fuerte">{!! $dato($cargoPropuesto->nombre ?? null) !!}</span></div>
             <div class="campo"><span class="label">Grado</span><span class="valor">{!! $dato($grupoPropuesto->grado_codigo ?? null) !!}</span></div>
-            <div class="campo"><span class="label">Lugar de trabajo</span><span class="valor">{!! $dato($puestoPropuesto ? ($movimiento->lugar_trabajo ?: 'Esmeraldas') : null) !!}</span></div>
+            <div class="campo"><span class="label">Lugar de trabajo</span><span class="valor">{!! $dato($puestoPropuesto ? $movimiento->lugar_trabajo : null) !!}</span></div>
             <div class="campo"><span class="label">R.M.U.</span><span class="valor fuerte">{!! $dato($fmtRmu($rmuPropuesta)) !!}</span></div>
             <div class="campo"><span class="label">Partida presupuestaria</span><span class="valor">{!! $dato($partidaPropuesta) !!}</span></div>
         @endif

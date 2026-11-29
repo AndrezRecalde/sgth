@@ -32,8 +32,8 @@ export function MisDocumentosLaboralesView() {
   const verDocumento = async (d: MiDocumentoLaboral) => {
     setAbriendo(d.id)
     try {
-      const blob = await misDocumentosService.pdf(d.id)
-      if (!abrirOGuardarArchivo(blob, `${d.codigo_registro}.pdf`)) {
+      const { blob, nombre } = await misDocumentosService.pdf(d.id)
+      if (!abrirOGuardarArchivo(blob, nombre ?? `${d.codigo_registro}.pdf`)) {
         notificar.aviso('El navegador bloqueó la pestaña', 'El documento se descargó.')
       }
     } catch (e) {
