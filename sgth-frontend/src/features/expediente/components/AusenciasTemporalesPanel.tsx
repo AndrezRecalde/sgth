@@ -88,10 +88,10 @@ export function AusenciasTemporalesPanel() {
             ? 'Ninguna ausencia está cubierta'
             : cobertura === 'pendientes'
               ? 'No queda ninguna ausencia sin cubrir'
-              : 'Nadie está temporalmente ausente',
+              : 'Nadie está ni va a estar temporalmente ausente',
           description: cobertura
-            ? 'Quite el filtro para ver todas las ausencias vigentes hoy.'
-            : 'Aquí aparecen las comisiones de servicios y licencias sin remuneración vigentes hoy, para cubrir el hueco con personal de apoyo.',
+            ? 'Quite el filtro para ver todas las ausencias en curso y las que vienen.'
+            : 'Aquí aparecen las comisiones de servicios y licencias sin remuneración en curso, y también las que todavía no empiezan, para contratar el reemplazo antes de que el titular se vaya.',
         }}
       >
         <SgthTable records={ausencias} columns={columns} minHeight={200} />

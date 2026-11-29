@@ -37,6 +37,20 @@ export function MovimientoDatosJudiciales({
   const orden = useWatch({ control, name: 'orden_judicial' }) ?? 'providencia'
   const conSentencia = !obrero || orden === 'sentencia'
 
+  /*
+  | La regla que el servidor impone y la pantalla callaba: la orden judicial es
+  | posterior a la cesación que deja sin efecto, y no se fecha en el futuro
+  | —una sentencia que no se ha dictado no tiene fecha—. Dicho antes de
+  | enviar, el rechazo deja de ser una sorpresa (N13).
+  |
+  | La fecha exacta de esa cesación no llega hasta este componente; el aviso
+  | dice la regla, y el servidor da el día si la fecha no la cumple.
+  */
+  const reglaDeLaFecha = (name: 'fecha_sentencia' | 'fecha_ejecutoria' | 'fecha_providencia') =>
+    name === 'fecha_ejecutoria'
+      ? 'No anterior a la sentencia, y ya ejecutoriada.'
+      : 'Posterior a la cesación que deja sin efecto.'
+
   const fecha = (name: 'fecha_sentencia' | 'fecha_ejecutoria' | 'fecha_providencia', label: string) => (
     <Controller
       name={name}
@@ -44,6 +58,7 @@ export function MovimientoDatosJudiciales({
       render={({ field }) => (
         <DatePickerInput
           label={label}
+          description={reglaDeLaFecha(name)}
           placeholder="Seleccionar fecha"
           valueFormat="DD/MM/YYYY"
           withAsterisk
