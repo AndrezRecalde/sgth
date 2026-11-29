@@ -8,6 +8,7 @@ import {
 } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useContainedInput, type ContainedSize } from '@/hooks/useContainedInput'
+import { useServidorDeBusqueda } from '../hooks/useServidorDeBusqueda'
 import api from '@/lib/axios'
 import type { ApiResponse, ServidorBusqueda } from '@/types/api'
 
@@ -55,19 +56,9 @@ export function BuscarServidorSelect({
   // El texto visible solo se rellenaba al elegir en la lista, así que un
   // formulario que llegaba con servidor ya asignado —editar un registro—
   // pintaba el campo vacío y parecía que no había ninguno. Se resuelve el id
-  // contra la API para poder mostrarlo.
-  //
-  // La clave no es la del expediente (`['expediente', 'servidor', id]`): este
-  // servidor viene recortado, y sembrarlo ahí dejaba la ficha sin sus datos.
-  const { data: servidorSel } = useQuery({
-    queryKey: ['expediente', 'servidor', 'buscar', value],
-    queryFn: () =>
-      api
-        .get<ApiResponse<ServidorBusqueda>>(`/expediente/servidores/buscar/${value}`)
-        .then((r) => r.data.datos),
-    enabled: !!value,
-    staleTime: Infinity,
-  })
+  // contra la API para poder mostrarlo; el hook es el mismo que puede usar la
+  // pantalla para quedarse con el id en vez de con una copia (N11).
+  const { data: servidorSel } = useServidorDeBusqueda(value)
 
   const escrito = search ?? ''
   const textoInput = search ?? (servidorSel ? getNombreCompleto(servidorSel) : '')

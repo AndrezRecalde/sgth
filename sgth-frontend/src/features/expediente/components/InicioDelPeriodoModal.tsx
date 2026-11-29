@@ -82,6 +82,28 @@ function Formulario({ onClose, reeleccion }: Omit<Props, 'opened'>) {
   const elegida = dignidades.find((d) => d.puesto_id === puestoId)
 
   /*
+  | El Consejo designa al Viceprefecto cuando esa dignidad queda vacante
+  | (COOTAD Art. 47 n): a la Prefectura no se llega así. El selector las
+  | ofrecía igual, y la regla vivía solo en la línea de ayuda de arriba
+  | (hallazgo N15). Cuál es la Prefectura lo dice el backend, que es donde
+  | está la definición.
+  */
+  const ofrecidas = designacion ? dignidades.filter((d) => !d.es_prefectura) : dignidades
+
+  /*
+  | Y si ya estaba elegida la Prefectura al cambiar a designación, se suelta:
+  | dejarla puesta en un selector que ya no la ofrece la deja invisible y el
+  | envío se rechazaría por algo que la pantalla no enseña.
+  */
+  useEffect(() => {
+    if (designacion && elegida?.es_prefectura) {
+      setValue('puesto_destino_id', 0, { shouldValidate: true })
+      setValue('unidad_destino_id', 0)
+      setValue('remuneracion_propuesta', null)
+    }
+  }, [designacion, elegida, setValue])
+
+  /*
   | La reelección abre con la dignidad puesta, así que nadie toca el selector y
   | su unidad y su remuneración nunca se rellenaban: el formulario se quedaba
   | inválido por un campo que esta pantalla no enseña y el botón no hacía nada.
@@ -262,7 +284,7 @@ function Formulario({ onClose, reeleccion }: Omit<Props, 'opened'>) {
           label="Dignidad"
           required
           placeholder={isLoading ? 'Cargando…' : 'Seleccionar'}
-          data={dignidades.map((d) => ({ value: String(d.puesto_id), label: d.dignidad ?? `Puesto ${d.puesto_id}` }))}
+          data={ofrecidas.map((d) => ({ value: String(d.puesto_id), label: d.dignidad ?? `Puesto ${d.puesto_id}` }))}
           value={puestoId ? String(puestoId) : null}
           onChange={(v) => elegirDignidad(dignidades.find((d) => d.puesto_id === Number(v)))}
           error={errors.puesto_destino_id?.message}

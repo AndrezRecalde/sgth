@@ -160,6 +160,8 @@ function Formulario({ movimiento, onClose }: Omit<Props, 'opened'>) {
                   <TextInput
                     label="Cédula del testigo"
                     withAsterisk
+                    inputMode="numeric"
+                    maxLength={10}
                     error={errors.testigo_cedula?.message}
                     {...contained}
                     {...register('testigo_cedula')}
