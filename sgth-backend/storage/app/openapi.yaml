@@ -4423,7 +4423,7 @@
         "/v1/expediente/autoridades-electas/subrogacion-por-ley": {
             "post": {
                 "operationId": "autoridadElecta.subrogacionPorLey",
-                "summary": "Registra la subrogaci\u00f3n por ley del Viceprefecto (COOTAD Art. 51; fase\n4.1b): nace en borrador con su acto de autoridad, que sigue el tr\u00e1mite\nde cualquier acci\u00f3n",
+                "summary": "Registra la subrogaci\u00f3n por ley del Viceprefecto (COOTAD Art. 52 núm. 1; fase\n4.1b): nace en borrador con su acto de autoridad, que sigue el tr\u00e1mite\nde cualquier acci\u00f3n",
                 "tags": [
                     "AutoridadElecta"
                 ],

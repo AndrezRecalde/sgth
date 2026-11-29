@@ -745,7 +745,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Registra la subrogación por ley del Viceprefecto (COOTAD Art. 51; fase
+         * Registra la subrogación por ley del Viceprefecto (COOTAD Art. 52 núm. 1; fase
          *     4.1b): nace en borrador con su acto de autoridad, que sigue el trámite
          *     de cualquier acción
          */
