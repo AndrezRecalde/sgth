@@ -64,6 +64,12 @@ class PuestoResource extends JsonResource
                     'denominacion_generica' => $this->grupoOcupacional->denominacion_generica,
                     'rmu'          => $this->grupoOcupacional->rmu,
                     'regimen'      => $this->grupoOcupacional->regimen,
+                    // Una dignidad se reconoce por el rol del puesto o, si no
+                    // lo tiene, por el de su grado: el seeder marca NJS-10
+                    // (Prefecto/a) y NJS-7 (Viceprefecto/a), y es ahí donde el
+                    // dato existe seguro. El selector lo necesita para no
+                    // ofrecer una dignidad en una acción ordinaria (N3).
+                    'rol_puesto'   => $this->grupoOcupacional->rol_puesto,
                     // El nivel que se propone al agregar una competencia (D5).
                     'nivel_competencia_sugerido' => $this->grupoOcupacional->nivelDeCompetenciaSugerido(),
                 ]
