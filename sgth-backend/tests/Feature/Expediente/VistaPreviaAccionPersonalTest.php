@@ -24,7 +24,7 @@ uses(TestCase::class, RefreshDatabase::class);
 
 /*
 | Fase 6.2 del diseño de Acciones de Personal (6.5; TH 27): la vista previa de
-| lo que todavía no se registra —borrador o suscrita—, con la marca BORRADOR,
+| lo que todavía no se registra —borrador o suscrita—, con la marca VISTA PREVIA,
 | sin número y, en el borrador, con los firmantes que firmarían hoy. La ve
 | quien prepara acciones; el titular no ve sus borradores.
 |
@@ -103,10 +103,10 @@ test('el borrador sale con la marca, sin número y con los firmantes que firmar�
 
     $html = ($this->html)($borrador);
 
-    expect($html)->toContain('class="marca-borrador">BORRADOR')
+    expect($html)->toContain('class="marca-borrador">VISTA PREVIA')
         ->and($html)->toContain('Borrador — vista previa sin validez')
         ->and($html)->toContain('Todavía no se suscribe')
-        ->and($html)->toContain('<span class="codigo">BORRADOR</span>')
+        ->and($html)->toContain('<span class="codigo">VISTA PREVIA</span>')
         ->and($html)->not->toContain('N.º S/N')
         ->and($html)->toContain('la fecha de emisión se fija al suscribir')
         ->and($html)->toContain('Zambrano')
@@ -135,6 +135,10 @@ test('la suscrita usa los firmantes sellados y su fecha de suscripción', functi
     $html = ($this->html)($suscrita);
 
     expect($html)->toContain('Está suscrita y todavía no se registra')
+        // El rótulo dice el estado que es. Abría con «Borrador» también aquí,
+        // en la misma línea en que decía «Está suscrita» (hallazgo N16).
+        ->and($html)->toContain('Suscrita — vista previa sin validez')
+        ->and($html)->not->toContain('Borrador — vista previa sin validez')
         ->and($html)->toContain('Roberta Zambrano')
         ->and($html)->toContain('Esmeraldas, 12 de octubre del 2026')
         ->and($html)->not->toContain('Provisional: se sella al suscribir');
@@ -189,8 +193,8 @@ test('la hoja del obrero y la constancia de la autoridad también llevan la marc
     ]);
     $html = ($this->html)($hoja);
     expect($html)->toContain('Hoja de registro interno')
-        ->and($html)->toContain('<span class="codigo">BORRADOR</span>')
-        ->and($html)->toContain('<div class="footer">BORRADOR</div>')
+        ->and($html)->toContain('<span class="codigo">VISTA PREVIA</span>')
+        ->and($html)->toContain('<div class="footer">VISTA PREVIA</div>')
         ->and($html)->toContain('la fecha se fija al registrar');
 
     $autoridad = ($this->servidor)('Autoridad', null, 'eleccion_popular');
