@@ -55,6 +55,40 @@ export const SOLO_PUESTOS_DE_CONTRATO = 'Solo los de contrato: los ocasionales y
 
 export type RegimenPuesto = 'losep' | 'codigo_trabajo'
 
+/**
+ * El régimen de puesto que admite una modalidad. Espeja
+ * `TipoNombramiento::regimenDePuesto()`: el obrero va en el catálogo de
+ * obreros y en ninguno más; el resto —el ocasional y el profesional incluidos,
+ * que son de contrato pero no de obrero— en uno de la LOSEP.
+ *
+ * El reemplazo entra al puesto del titular ausente [TH D13], sea del régimen
+ * que sea, así que no se filtra (`null`). Sin modalidad, tampoco.
+ */
+export function regimenDePuestoPara(modalidad?: string | null, esReemplazo = false): RegimenPuesto | null {
+  if (!modalidad || esReemplazo) return null
+
+  return modalidad === 'codigo_trabajo' ? 'codigo_trabajo' : 'losep'
+}
+
+/**
+ * Por qué el puesto elegido no sirve por su régimen. Como con el tipo, el
+ * selector lo deja a la vista en vez de hacerlo desaparecer: un puesto que se
+ * esfuma de la lista se lee como un número.
+ */
+export function avisoDelRegimenDePuesto(
+  regimenDelPuesto?: RegimenPuesto | null,
+  admitido?: RegimenPuesto | null,
+): string | undefined {
+  if (!regimenDelPuesto || !admitido || regimenDelPuesto === admitido) return undefined
+
+  return admitido === 'codigo_trabajo'
+    ? 'Es un puesto de la LOSEP; aquí corresponde uno del catálogo de obreros.'
+    : 'Es un puesto del catálogo de obreros; aquí corresponde uno de la LOSEP.'
+}
+
+/** Lo que el selector avisa cuando solo muestra los puestos de obreros. */
+export const SOLO_PUESTOS_DE_OBREROS = 'Solo los del catálogo de obreros: un puesto de la LOSEP no se ocupa con un contrato de trabajo.'
+
 export const REGIMENES_PUESTO: { value: RegimenPuesto; label: string }[] = [
   { value: 'losep',          label: 'LOSEP' },
   { value: 'codigo_trabajo', label: 'Código del Trabajo' },

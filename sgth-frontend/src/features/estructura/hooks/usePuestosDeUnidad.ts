@@ -4,7 +4,9 @@ import { useState } from 'react'
 import { useDebouncedValue } from '@mantine/hooks'
 import type { PuestoConRelaciones } from '@/types/api'
 import {
-  SOLO_PUESTOS_DE_CONTRATO, avisoDelTipoDePuesto, tipoDePuestoPara,
+  SOLO_PUESTOS_DE_CONTRATO, SOLO_PUESTOS_DE_OBREROS, avisoDelRegimenDePuesto,
+  avisoDelTipoDePuesto, regimenDePuestoPara, tipoDePuestoPara,
+  type RegimenPuesto,
 } from '../constants/clasificacionPuesto'
 import { usePuestos } from './usePuestos'
 
@@ -104,7 +106,18 @@ export function usePuestosDeUnidad(
   | vista con su aviso, en vez de leerse «57».
   */
   const admitido = tipoDePuestoPara(modalidad, esReemplazo)
-  const delTipo = recibidos.filter((p) => !admitido || (p.tipo ?? 'plantilla') === admitido)
+
+  /*
+  | Y del régimen que admite la modalidad (H13). Estaba escrito a mano en dos
+  | pantallas —el cambio de ocupación del obrero y su reintegro, las dos con un
+  | `.filter(regimen_laboral === 'codigo_trabajo')`— y faltaba en las otras
+  | tres, así que el ingreso, el traslado y el ascenso ofrecían puestos del
+  | régimen contrario y el vínculo quedaba guardado en ellos. Aquí lo heredan
+  | todas.
+  */
+  const regimenAdmitido = regimenDePuestoPara(modalidad, esReemplazo)
+  const delTipo = recibidos.filter((p) => (!admitido || (p.tipo ?? 'plantilla') === admitido)
+    && (!regimenAdmitido || (p.regimen_laboral ?? 'losep') === regimenAdmitido))
 
   const puestos = seleccionado && !delTipo.some((p) => p.id === seleccionado.id)
     ? [seleccionado, ...delTipo]
@@ -122,10 +135,13 @@ export function usePuestosDeUnidad(
     buscando: isFetching,
     /** Texto del aviso de recorte, o undefined si no hay nada que avisar. */
     descripcionRecorte,
-    /** La descripción del campo: el recorte, o que solo se ven los de contrato. */
-    descripcion: descripcionRecorte ?? (admitido === 'contrato' ? SOLO_PUESTOS_DE_CONTRATO : undefined),
-    /** Si el puesto elegido no es del tipo que admite la modalidad, por qué. */
-    avisoDelTipo: avisoDelTipoDePuesto(seleccionado?.tipo, admitido),
+    /** La descripción del campo: el recorte, o qué puestos se están viendo. */
+    descripcion: descripcionRecorte
+      ?? (regimenAdmitido === 'codigo_trabajo' ? SOLO_PUESTOS_DE_OBREROS : undefined)
+      ?? (admitido === 'contrato' ? SOLO_PUESTOS_DE_CONTRATO : undefined),
+    /** Si el puesto elegido no es del tipo o del régimen que admite la modalidad, por qué. */
+    avisoDelTipo: avisoDelTipoDePuesto(seleccionado?.tipo, admitido)
+      ?? avisoDelRegimenDePuesto(seleccionado?.regimen_laboral as RegimenPuesto | undefined, regimenAdmitido),
     searchValue: texto,
     onSearchChange: setTexto,
   }

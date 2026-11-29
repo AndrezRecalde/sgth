@@ -27,8 +27,6 @@ export function MovimientoPuestoDelReintegro({ form }: { form: UseFormReturn<Mov
     // Los de obreros son de plantilla (P9).
   } = usePuestosDeUnidad(unidadId, { seleccionadoId: puestoId, modalidad: 'codigo_trabajo' })
 
-  const puestosDeObreros = puestos.filter((p) => p.regimen_laboral === 'codigo_trabajo')
-
   return (
     <div>
       <SectionHeading title="Puesto al que vuelve" mb={4} />
@@ -70,7 +68,7 @@ export function MovimientoPuestoDelReintegro({ form }: { form: UseFormReturn<Mov
                 // repetirlo aquí descuadraba las dos columnas.
                 description={descripcionRecorte}
                 placeholder={unidadId ? 'El suyo' : 'Elija primero la unidad'}
-                data={puestosDeObreros.map((p) => ({
+                data={puestos.map((p) => ({
                   value: String(p.id), label: p.cargo?.nombre ?? `Puesto ${p.id}`,
                 }))}
                 searchable

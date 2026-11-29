@@ -178,6 +178,40 @@ enum TipoNombramiento: string
     }
 
     /**
+     * El régimen del puesto en que cabe esta modalidad.
+     *
+     * `puestos.regimen_laboral` es el marco legal del puesto en el
+     * distributivo, y solo tiene dos valores: el del Código del Trabajo —el
+     * catálogo de obreros— y el de la LOSEP. Un vínculo del Código del Trabajo
+     * va en uno de obreros y en ninguno más; todos los demás van en uno de la
+     * LOSEP, incluidos el ocasional y los servicios profesionales, que son de
+     * contrato pero no son puestos de obrero.
+     */
+    public function regimenDePuesto(): RegimenLaboral
+    {
+        return $this === self::CODIGO_TRABAJO
+            ? RegimenLaboral::CODIGO_TRABAJO
+            : RegimenLaboral::LOSEP;
+    }
+
+    /**
+     * ¿Cabe esta modalidad en un puesto de ese régimen?
+     *
+     * Es la otra mitad de `admitePuesto()`: aquella mira el tipo —plantilla o
+     * contrato— y esta el régimen. Faltaba, y por eso un servidor LOSEP podía
+     * quedar guardado en un puesto de obreros y un obrero en uno de la LOSEP,
+     * en el ingreso y en todo lo que mueve el vínculo (hallazgo H13).
+     *
+     * El reemplazo entra al puesto del titular ausente [TH D13], sea del
+     * régimen que sea: ahí manda el puesto que se cubre, no la modalidad con
+     * que se contrata a quien lo cubre.
+     */
+    public function admiteRegimenDePuesto(RegimenLaboral $regimen, bool $esReemplazo = false): bool
+    {
+        return $esReemplazo || $regimen === $this->regimenDePuesto();
+    }
+
+    /**
      * Los valores de los nombramientos que NO ocupan plaza, para las consultas
      * que necesitan excluirlos en SQL.
      *

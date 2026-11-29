@@ -110,13 +110,41 @@ function puestoDeContratoDePrueba(
 }
 
 /**
- * El puesto que le corresponde a una modalidad, para las pruebas que crean
- * vínculos de varias sobre la misma unidad: el de plantilla si la admite, si no
- * el de contrato (`TipoNombramiento::admitePuesto()`).
+ * Puesto del catálogo de obreros: el único en que cabe un vínculo del Código
+ * del Trabajo (`TipoNombramiento::regimenDePuesto()`; hallazgo H13). Es de
+ * plantilla, como el resto del distributivo.
  */
-function puestoParaLaModalidad(\App\Enums\TipoNombramiento|string $modalidad, Puesto $plantilla, Puesto $contrato): Puesto
-{
+function puestoDeObreroDePrueba(
+    UnidadAdministrativa $unidad,
+    string $cargo = 'Chofer',
+    array $atributos = [],
+): Puesto {
+    return puestoDePrueba($unidad, $cargo, array_merge(['regimen_laboral' => 'codigo_trabajo'], $atributos));
+}
+
+/**
+ * El puesto que le corresponde a una modalidad, para las pruebas que crean
+ * vínculos de varias sobre la misma unidad: el de obreros si es del Código del
+ * Trabajo (`regimenDePuesto()`), el de plantilla si admite plantilla, si no el
+ * de contrato (`admitePuesto()`).
+ *
+ * El de obreros se crea al vuelo sobre la unidad del de plantilla cuando la
+ * prueba no pasa uno: así los llamantes de antes siguen valiendo.
+ */
+function puestoParaLaModalidad(
+    \App\Enums\TipoNombramiento|string $modalidad,
+    Puesto $plantilla,
+    Puesto $contrato,
+    ?Puesto $obrero = null,
+): Puesto {
     $modalidad = $modalidad instanceof \App\Enums\TipoNombramiento ? $modalidad : \App\Enums\TipoNombramiento::from($modalidad);
+
+    if ($modalidad === \App\Enums\TipoNombramiento::CODIGO_TRABAJO) {
+        return $obrero ?? puestoDeObreroDePrueba(
+            UnidadAdministrativa::findOrFail($plantilla->unidad_administrativa_id),
+            'Obrero de Prueba',
+        );
+    }
 
     return $modalidad->admitePuesto(\App\Enums\TipoPuesto::PLANTILLA) ? $plantilla : $contrato;
 }
