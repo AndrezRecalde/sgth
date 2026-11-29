@@ -72,6 +72,9 @@ beforeEach(function () {
     $this->ganado    = $puesto($this->unidadB, $sp7, ['plazas' => 3, 'partida_presupuestaria_id' => $this->partidaDelGanado->id]);
     $this->igual     = $puesto($this->unidadB, $sp5);
     $this->sinEscala = $puesto($this->unidadB, null);
+    // Una sola plaza, que es como está toda jefatura: ahí se ve si el ascenso
+    // se cuenta a sí mismo al aplicarse.
+    $this->unicaPlaza = $puesto($this->unidadB, $sp7);
 
     $this->contador = 0;
 
@@ -236,6 +239,44 @@ test('al registrarse, el mismo vínculo pasa al puesto ganado, de prueba, y rese
         // La copia del servidor también, que el expediente filtra por ella.
         ->and($servidor->fresh()->tipo_nombramiento)->toBe(TipoNombramiento::PROVISIONAL)
         ->and($servidor->fresh()->puesto_id)->toBe($this->ganado->id);
+});
+
+test('el ascenso con fecha futura surte efecto aunque el puesto tenga una sola plaza', function () {
+    $servidor = ($this->servidor)();
+    $enUnMes = now()->addMonth()->toDateString();
+
+    $id = ($this->ascender)($servidor, $this->unicaPlaza, ['fecha_efectiva' => $enUnMes])
+        ->assertCreated()->json('datos.id');
+    ($this->registrar)($id);
+
+    // Hasta su fecha no pasa nada: el vínculo sigue en el puesto de antes.
+    expect($servidor->fresh('contratoVigente')->contratoVigente->puesto_id)->toBe($this->origen->id);
+
+    $resultado = $this->estados->aplicarVigentes($enUnMes);
+
+    $vigente = $servidor->fresh('contratoVigente')->contratoVigente;
+
+    expect($resultado['fallidas'])->toBe([])
+        ->and(collect($resultado['aplicadas'])->pluck('id'))->toContain($id)
+        ->and($vigente->puesto_id)->toBe($this->unicaPlaza->id)
+        ->and($vigente->tipo_nombramiento)->toBe(TipoNombramiento::PROVISIONAL)
+        ->and($vigente->puesto_reservado_id)->toBe($this->origen->id);
+});
+
+test('excluirse a sí mismo no abre la plaza a un segundo ascenso', function () {
+    $enUnMes = now()->addMonth()->toDateString();
+
+    $primero = ($this->servidor)();
+    ($this->registrar)(
+        ($this->ascender)($primero, $this->unicaPlaza, ['fecha_efectiva' => $enUnMes])->json('datos.id')
+    );
+
+    $segundo = ($this->servidor)();
+    $id = ($this->ascender)($segundo, $this->unicaPlaza, ['fecha_efectiva' => $enUnMes])
+        ->assertCreated()->json('datos.id');
+
+    expect(fn () => ($this->registrar)($id))
+        ->toThrow(ReglaNegocioException::class, 'no tiene plazas disponibles');
 });
 
 test('el puesto reservado sigue ocupado: no se nombra a otro en él', function () {
