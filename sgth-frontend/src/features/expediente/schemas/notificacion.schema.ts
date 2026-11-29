@@ -12,7 +12,10 @@ export const notificacionSchema = z.object({
   resultado: z.enum(['recibida', 'negada']).nullable().optional(),
   razon: z.string().max(500, 'Máximo 500 caracteres').nullable().optional(),
   testigo_nombre: z.string().max(150, 'Máximo 150 caracteres').nullable().optional(),
-  testigo_cedula: z.string().max(13, 'Máximo 13 caracteres').nullable().optional(),
+  // Diez dígitos, como toda cédula del sistema. Admitía de seis a trece
+  // caracteres cualesquiera, y la cédula del testigo sale impresa en el acta
+  // de la negativa (N9).
+  testigo_cedula: z.string().max(10, 'La cédula tiene diez dígitos').nullable().optional(),
 }).superRefine((d, ctx) => {
   if (d.medio !== 'personal') return
 
@@ -26,8 +29,12 @@ export const notificacionSchema = z.object({
     if (!d.testigo_nombre?.trim()) {
       ctx.addIssue({ path: ['testigo_nombre'], code: 'custom', message: 'Indique el nombre del testigo' })
     }
-    if ((d.testigo_cedula?.trim().length ?? 0) < 6) {
+    const cedula = d.testigo_cedula?.trim() ?? ''
+
+    if (!cedula) {
       ctx.addIssue({ path: ['testigo_cedula'], code: 'custom', message: 'Indique la cédula del testigo' })
+    } else if (!/^\d{10}$/.test(cedula)) {
+      ctx.addIssue({ path: ['testigo_cedula'], code: 'custom', message: 'La cédula tiene diez dígitos' })
     }
   }
 })
