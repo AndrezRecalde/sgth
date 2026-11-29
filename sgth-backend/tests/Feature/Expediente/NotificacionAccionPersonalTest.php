@@ -161,7 +161,12 @@ test('en persona: si la recibió, su «Recibí» es el acuse; si se negó, la ra
     $html = ($this->html)($negada);
     expect($html)->toContain('Dice que no está de acuerdo con la fecha.')
         ->and($html)->toContain('Pedro Cortez')
-        ->and($html)->toContain('0801234567');
+        ->and($html)->toContain('0801234567')
+        // Cuándo se intentó y quién lo intentó: el sistema las guardaba las dos
+        // y el acta no las imprimía (hallazgo N10).
+        ->and($html)->toContain('Fecha del intento')
+        ->and($html)->toContain('Lo intentó')
+        ->and($html)->toContain(now()->format('d/m/Y'));
 });
 
 test('lo que se dejó al notificar ya no se reescribe', function () {
