@@ -35,6 +35,9 @@ uses(TestCase::class, RefreshDatabase::class);
 | supera, recibe el nombramiento definitivo.
 */
 beforeEach(function () {
+    // Sin quien firme no se suscribe: la máxima autoridad y Talento Humano,
+    // ancladas y ocupadas, como en producción (hallazgo N14).
+    organigramaDeFirmantesDePrueba();
     Role::firstOrCreate(['name' => 'admin-uath', 'guard_name' => 'sanctum']);
     permisosDeAccionesPersonal();
 
@@ -242,11 +245,12 @@ test('el puesto reservado sigue ocupado: no se nombra a otro en él', function (
     $this->origen->update(['plazas' => 1]);
     ($this->ascendido)($this->hoy);
 
-    // La plantilla de Estructura cuenta lo mismo: el ganado y el reservado.
+    // La plantilla de Estructura cuenta lo mismo: el ganado y el reservado,
+    // más las dos jefaturas del organigrama de firmantes.
     $ocupadas = app(\App\Services\Estructura\PlantillaService::class)->resumen()['plazas']['ocupadas'];
 
     expect($this->origen->fresh()->plazasOcupadas())->toBe(1)
-        ->and($ocupadas)->toBe(2)
+        ->and($ocupadas)->toBe(4)
         ->and($this->origen->fresh()->tieneVacantes())->toBeFalse()
         ->and(fn () => app(ContratoServidorService::class)->validarVacante(
             $this->origen->id, TipoNombramiento::PERMANENTE->value,

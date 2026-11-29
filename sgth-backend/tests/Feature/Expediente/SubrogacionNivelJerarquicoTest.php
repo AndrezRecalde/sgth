@@ -34,6 +34,9 @@ uses(TestCase::class, RefreshDatabase::class);
 | Hoy es el lunes 12 de octubre de 2026.
 */
 beforeEach(function () {
+    // Sin quien firme no se suscribe: la máxima autoridad y Talento Humano,
+    // ancladas y ocupadas, como en producción (hallazgo N14).
+    [$this->prefecto] = array_values(organigramaDeFirmantesDePrueba());
     Role::firstOrCreate(['name' => 'admin-uath', 'guard_name' => 'sanctum']);
     permisosDeAccionesPersonal();
     $this->travelTo(Carbon::parse('2026-10-12 10:00'));
@@ -173,20 +176,11 @@ test('finalizar un encargo sin fin le pone la fecha de hoy', function () {
 // ── El Prefecto ─────────────────────────────────────────────────
 
 test('al Prefecto no se le subroga desde aquí: lo hace el Viceprefecto por ley', function () {
-    $prefectura = UnidadAdministrativa::create([
-        'codigo' => 'PREF-NJS', 'nombre' => 'Prefectura', 'nivel' => 1, 'es_maxima_autoridad' => true,
-    ]);
-    $puestoPrefecto = Puesto::create([
-        'unidad_administrativa_id' => $prefectura->id, 'plazas' => 1, 'es_jefe' => true, 'activo' => true,
-        'cargo_id' => Cargo::firstOrCreate(['nombre' => 'Prefecto/a Provincial'])->id,
-        'grupo_ocupacional_id' => grupoNjsDePrueba()->id,
-    ]);
-    $prefecto = ($this->servidor)();
-    ContratoServidor::create([
-        'servidor_id' => $prefecto->id, 'tipo_nombramiento' => TipoNombramiento::ELECCION_POPULAR->value,
-        'unidad_administrativa_id' => $prefectura->id, 'puesto_id' => $puestoPrefecto->id,
-        'fecha_inicio' => '2023-05-14', 'fecha_fin' => '2027-05-13', 'estado' => 'vigente',
-    ]);
+    // La Prefectura es la que ancló el organigrama: solo hay una.
+    $prefecto = $this->prefecto;
+    $puestoPrefecto = Puesto::findOrFail($prefecto->puesto_id);
+    $prefectura = UnidadAdministrativa::findOrFail($puestoPrefecto->unidad_administrativa_id);
+    $puestoPrefecto->update(['grupo_ocupacional_id' => grupoNjsDePrueba()->id]);
 
     expect(fn () => $this->service->registrar([
         'tipo' => 'subrogacion', 'servidor_subrogante_id' => ($this->servidor)()->id,

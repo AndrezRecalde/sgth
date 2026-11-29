@@ -9,6 +9,7 @@ use App\Enums\InstrumentoActo;
 use App\Enums\MedioNotificacion;
 use App\Enums\PartidaPorModalidad;
 use App\Enums\ResultadoNotificacion;
+use App\Enums\RolFirmaAccionPersonal;
 use App\Enums\SubtipoMovimientoPersonal;
 use App\Enums\SupuestoProvisional;
 use App\Enums\TipoEventoVinculo;
@@ -205,6 +206,12 @@ class MovimientoPersonalStateService
                 $datos['fecha_suscripcion'] ?? null
             );
 
+            $this->exigirFirmantesSellados(
+                $movimiento,
+                RolFirmaAccionPersonal::AUTORIDAD_NOMINADORA,
+                RolFirmaAccionPersonal::RESPONSABLE_TALENTO_HUMANO,
+            );
+
             // Y la base legal que imprime: la que Talento Humano dejó en el
             // borrador o, si la vació, la de su clase (fase 6.1). Desde aquí
             // no cambia, aunque cambie la tabla de la clase.
@@ -216,6 +223,7 @@ class MovimientoPersonalStateService
             // su constancia la firma solo Talento Humano (fase 4.1b).
             $this->exigirDocumentoDeOrigen($movimiento);
             $this->firmanteService->sellarTalentoHumanoEn($movimiento, $datos['fecha_suscripcion'] ?? null);
+            $this->exigirFirmantesSellados($movimiento, RolFirmaAccionPersonal::RESPONSABLE_TALENTO_HUMANO);
 
             // Desde la fase 4.1c su constancia imprime la base legal, así que
             // se congela por el mismo motivo que la de la acción de personal:
@@ -232,6 +240,7 @@ class MovimientoPersonalStateService
             // y la hoja de registro interno, Talento Humano (fase 4.3).
             $this->contratoDeTrabajo->exigirAdenda($movimiento);
             $this->firmanteService->sellarTalentoHumanoEn($movimiento, $datos['fecha_suscripcion'] ?? null);
+            $this->exigirFirmantesSellados($movimiento, RolFirmaAccionPersonal::RESPONSABLE_TALENTO_HUMANO);
         }
 
         $this->solicitarCertificacionMedicaSiHaceFalta($movimiento);
@@ -461,6 +470,48 @@ class MovimientoPersonalStateService
             'No se puede suscribir sin el documento de origen: la resolución del Consejo, el oficio que comunica la '
                 .'ausencia o el resultado del CNE, en «Número de resolución».'
         );
+    }
+
+    /**
+     * Que los firmantes que el acto sella hayan salido con nombre.
+     *
+     * Suscribir sella a quien firma, y lo sellado ya no se edita: el documento
+     * circuló. Con el puesto del firmante vacante —la Prefectura entre el cese
+     * y la asunción, Talento Humano sin director—, `copiar()` escribe el nombre
+     * en null y el acto quedaba firmado por nadie. La plantilla caía entonces
+     * al cargo, así que el renglón del nombre imprimía «Prefecto/a Provincial»
+     * y debajo se repetía: un acto a nombre de un cargo vacante, irreparable
+     * salvo anulando y rehaciendo.
+     *
+     * La regla ya estaba decidida y anunciada: la pestaña de autoridades
+     * electas avisa, al registrar el cese del Prefecto, que «hasta que esa
+     * asunción se registre, ninguna acción de personal se puede suscribir».
+     * Aquí se cumple (hallazgo N14).
+     */
+    private function exigirFirmantesSellados(MovimientoPersonal $movimiento, RolFirmaAccionPersonal ...$roles): void
+    {
+        foreach ($roles as $rol) {
+            $prefijo = match ($rol) {
+                RolFirmaAccionPersonal::AUTORIDAD_NOMINADORA       => 'firmante_autoridad',
+                RolFirmaAccionPersonal::RESPONSABLE_TALENTO_HUMANO => 'firmante_th',
+            };
+
+            if (filled($movimiento->{"{$prefijo}_nombre"})) {
+                continue;
+            }
+
+            $cargo = $movimiento->{"{$prefijo}_cargo"} ?: $rol->cargoPorDefecto();
+
+            throw new ReglaNegocioException(
+                $rol === RolFirmaAccionPersonal::AUTORIDAD_NOMINADORA
+                    ? "No hay autoridad nominadora que firme: el puesto de {$cargo} está vacante. Registre "
+                        .'primero quién lo ocupa —la asunción del Viceprefecto o el inicio del período— y vuelva '
+                        .'a suscribir. Suscribirla ahora dejaría el acto firmado por nadie, y eso ya no se corrige.'
+                    : "No hay quien firme por Talento Humano: el puesto de {$cargo} está vacante. Registre primero "
+                        .'quién lo ocupa y vuelva a suscribir. Suscribirla ahora dejaría el acto firmado por '
+                        .'nadie, y eso ya no se corrige.'
+            );
+        }
     }
 
     /**

@@ -33,6 +33,9 @@ uses(TestCase::class, RefreshDatabase::class);
  * existía y no se enteraba de ninguna de las tres.
  */
 beforeEach(function () {
+    // La constancia y la acción las firma Talento Humano: sin jefe anclado
+    // no se suscriben (hallazgo N14). La Prefectura la ancla cada prueba.
+    unidadAncladaConJefeDePrueba('es_unidad_talento_humano', 'Talento Humano', 'Director/a de Talento Humano');
     Role::firstOrCreate(['name' => 'admin-uath', 'guard_name' => 'sanctum']);
     $this->user = User::factory()->create();
     $this->user->assignRole('admin-uath');

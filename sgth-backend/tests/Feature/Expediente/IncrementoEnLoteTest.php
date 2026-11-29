@@ -28,6 +28,9 @@ uses(TestCase::class, RefreshDatabase::class);
 | desde el lote se suscriben y registran todos, y el que falla queda.
 */
 beforeEach(function () {
+    // Sin quien firme no se suscribe: la máxima autoridad y Talento Humano,
+    // ancladas y ocupadas, como en producción (hallazgo N14).
+    organigramaDeFirmantesDePrueba();
     Role::firstOrCreate(['name' => 'admin-uath', 'guard_name' => 'sanctum']);
     Role::firstOrCreate(['name' => 'asistente-uath', 'guard_name' => 'sanctum']);
     permisosDeAccionesPersonal();
