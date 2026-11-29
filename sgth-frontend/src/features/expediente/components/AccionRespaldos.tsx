@@ -175,18 +175,31 @@ export function AccionRespaldos({ m }: { m: MovimientoPersonal }) {
           </Alert>
         )}
 
+        {/*
+          | Cada firma se pinta solo si ese acto la lleva.
+          |
+          | Una acción de personal la firman la autoridad nominadora y Talento
+          | Humano; la constancia de una autoridad electa y la hoja de registro
+          | interno del obrero, solo Talento Humano. El bloque enseñaba las dos
+          | filas siempre, así que en esos actos salía «Autoridad —», vacía,
+          | como si les faltara un firmante. El documento impreso nunca tuvo
+          | ese problema: imprime una sola línea.
+          |
+          | Confunde donde no conviene: ese hueco hizo leer un defecto donde no
+          | lo había, al redactar el informe de la prueba (hallazgo N19).
+        */}
         {(m.firmante_autoridad_nombre || m.firmante_th_nombre) && (
           <BloqueDetalle>
             <SectionHeading title="Firmantes sellados" mb="xs" />
             <DetailList items={[
-              {
+              ...(m.firmante_autoridad_nombre ? [{
                 label: m.firmante_autoridad_cargo ?? 'Autoridad',
                 value: m.firmante_autoridad_nombre,
-              },
-              {
+              }] : []),
+              ...(m.firmante_th_nombre ? [{
                 label: m.firmante_th_cargo ?? 'Talento Humano',
                 value: m.firmante_th_nombre,
-              },
+              }] : []),
             ]} />
           </BloqueDetalle>
         )}
