@@ -28,7 +28,14 @@ return [
     // El certificado laboral sale como PDF en el cuerpo, así que su código de
     // verificación viaja en una cabecera. Sin exponerla, el navegador no la
     // deja leer y Talento Humano no puede ver el código sin abrir el PDF.
-    'exposed_headers' => ['X-Codigo-Certificado', 'X-Envio-Certificado'],
+    //
+    // `Content-Disposition` va por lo mismo: los controladores que entregan un
+    // PDF ya mandan en ella el nombre del archivo, construido donde se sabe
+    // qué documento es —una constancia de autoridad no es una acción de
+    // personal, y un acto anulado lleva su sufijo—. Sin exponerla el navegador
+    // la esconde, así que cada pantalla se inventaba un nombre y ese trabajo
+    // se perdía (hallazgo N1).
+    'exposed_headers' => ['X-Codigo-Certificado', 'X-Envio-Certificado', 'Content-Disposition'],
 
     'max_age' => 0,
 
