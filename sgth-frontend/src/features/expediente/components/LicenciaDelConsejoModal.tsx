@@ -31,7 +31,7 @@ interface Props {
  * Hasta 60 días acumulados al año, prorrogables por enfermedad catastrófica o
  * calamidad doméstica; el tope lo comprueba el servidor sumando las demás
  * licencias del mismo año. Si es la del Prefecto y pasa de tres días, al
- * registrarse prepara sola la subrogación por ley del Viceprefecto (Art. 51).
+ * registrarse prepara sola la subrogación por ley del Viceprefecto (Art. 52 núm. 1).
  */
 export function LicenciaDelConsejoModal({ opened, onClose, autoridad }: Props) {
   return opened && autoridad ? <Formulario autoridad={autoridad} onClose={onClose} /> : null
@@ -114,7 +114,7 @@ function Formulario({ autoridad, onClose }: { autoridad: AutoridadElecta; onClos
           calamidad doméstica (COOTAD Art. 47 s).
           {autoridad.es_prefecto && (
             <> Si pasa de tres días, al registrarla se prepara sola la subrogación por ley
-            del Viceprefecto (Art. 51).</>
+            del Viceprefecto (Art. 52 núm. 1).</>
           )}
         </Alert>
 

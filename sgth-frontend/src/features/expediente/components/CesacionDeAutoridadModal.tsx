@@ -48,7 +48,7 @@ interface Props {
  * en los dos sitios con reglas distintas es como empezó todo esto.
  *
  * Si quien cesa es el Prefecto, al registrarla el sistema prepara sola la
- * asunción definitiva del Viceprefecto (COOTAD Art. 51).
+ * asunción definitiva del Viceprefecto (COOTAD Art. 52 núm. 1).
  */
 export function CesacionDeAutoridadModal({ opened, onClose, autoridad }: Props) {
   return opened && autoridad ? <Formulario autoridad={autoridad} onClose={onClose} /> : null
@@ -103,7 +103,7 @@ function Formulario({ autoridad, onClose }: { autoridad: AutoridadElecta; onClos
         {autoridad.es_prefecto && (
           <Alert color="amber" variant="light" icon={<IconAlertTriangle size={16} />}>
             Es el Prefecto en funciones: al registrarse, el sistema prepara sola la asunción
-            definitiva del Viceprefecto, que asume hasta terminar el período (COOTAD Art. 51).
+            definitiva del Viceprefecto, que asume hasta terminar el período (COOTAD Art. 52 núm. 1).
             Hasta que esa asunción se registre, <b>ninguna acción de personal se puede
             suscribir</b>, porque no habrá autoridad nominadora.
           </Alert>

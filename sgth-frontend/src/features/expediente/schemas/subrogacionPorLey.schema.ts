@@ -2,7 +2,7 @@ import { z } from 'zod/v4'
 
 /**
  * La subrogación por ley del Viceprefecto que Talento Humano registra a mano
- * (COOTAD Art. 51; fase 4.1b): las vacaciones u otra ausencia del Prefecto que
+ * (COOTAD Art. 52 núm. 1; fase 4.1b): las vacaciones u otra ausencia del Prefecto que
  * no nació de una licencia del Consejo. Que pase de tres días lo dice el
  * backend.
  */

@@ -54,7 +54,7 @@ enum TipoMovimientoPersonal: string
     // o sin remuneración según su resolución (COOTAD Art. 47 s; fase 4.1b).
     case LICENCIA_CONSEJO          = 'licencia_consejo';
     // El Viceprefecto pasa a Prefecto hasta terminar el período, por la
-    // ausencia definitiva del titular (COOTAD Art. 51; fase 4.1b).
+    // ausencia definitiva del titular (COOTAD Art. 52 núm. 1; fase 4.1b).
     case ASUNCION_DEFINITIVA       = 'asuncion_definitiva';
     // Lo que cambia del contrato civil de Servicios Profesionales —la unidad y
     // el puesto, el plazo, los honorarios— lo cambia una adenda que firman las
