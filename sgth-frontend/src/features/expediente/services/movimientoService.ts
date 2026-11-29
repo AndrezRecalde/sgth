@@ -1,4 +1,5 @@
 import api from '@/lib/axios'
+import { nombreDelArchivo } from '@/lib/archivo'
 import type {
   AnotacionAccion, ApiResponse, MovimientoPersonal, PaginatedResponse,
 } from '@/types/api'
@@ -147,16 +148,22 @@ export const movimientoService = {
       )
       .then((r) => r.data.datos),
 
+  /*
+  | Con el nombre que trae el backend, no solo el contenido: es quien sabe si
+  | el documento es una acción de personal, la constancia de una autoridad o
+  | la hoja de registro interno de un obrero, y si el acto está anulado
+  | (hallazgo N1).
+  */
   descargarPdf: (movimientoId: number) =>
     api
       .get(`/expediente/movimientos/${movimientoId}/accion-personal-pdf`, {
         responseType: 'blob',
       })
-      .then((r) => r.data),
+      .then((r) => ({ blob: r.data as Blob, nombre: nombreDelArchivo(r.headers?.['content-disposition']) })),
 
   /** El documento con la marca BORRADOR, de lo que todavía no se registra (fase 6.2). */
   vistaPrevia: (movimientoId: number) =>
     api
       .get<Blob>(`/expediente/movimientos/${movimientoId}/vista-previa`, { responseType: 'blob' })
-      .then((r) => r.data),
+      .then((r) => ({ blob: r.data, nombre: nombreDelArchivo(r.headers?.['content-disposition']) })),
 }
