@@ -680,10 +680,13 @@
             {{-- Firmantes sellados al suscribir la acción: no se resuelven al
                  imprimir, para que una reimpresión no atribuya la firma a quien
                  ocupe hoy el cargo. --}}
+            {{-- Sin nombre, el renglón va vacío: caer al cargo imprimía
+                 «Prefecto/a Provincial» en la línea del nombre y lo repetía
+                 debajo, como si el cargo fuera la persona (hallazgo N14). --}}
             <td style="width: 50%;">
                 <div class="firma-rotulo">{{ $firmaAutoridad['rotulo'] }}</div>
                 <div class="firma-linea"></div>
-                <p class="firma-nombre">{{ $firmaAutoridad['nombre'] ?? $firmaAutoridad['cargo'] }}</p>
+                <p class="firma-nombre">{{ $firmaAutoridad['nombre'] ?: '' }}</p>
                 <p class="firma-cargo">{{ $firmaAutoridad['cargo'] }}</p>
                 @if(!empty($firmaAutoridad['provisional']))
                     <p class="firma-provisional">{{ $firmaAutoridad['nombre'] ? 'Provisional: se sella al suscribir' : 'Sin firmante: así no se podría suscribir' }}</p>
@@ -692,7 +695,7 @@
             <td style="width: 50%;">
                 <div class="firma-rotulo">{{ $firmaTalentoHumano['rotulo'] }}</div>
                 <div class="firma-linea"></div>
-                <p class="firma-nombre">{{ $firmaTalentoHumano['nombre'] ?? $firmaTalentoHumano['cargo'] }}</p>
+                <p class="firma-nombre">{{ $firmaTalentoHumano['nombre'] ?: '' }}</p>
                 <p class="firma-cargo">{{ $firmaTalentoHumano['cargo'] }}</p>
                 @if(!empty($firmaTalentoHumano['provisional']))
                     <p class="firma-provisional">{{ $firmaTalentoHumano['nombre'] ? 'Provisional: se sella al suscribir' : 'Sin firmante: así no se podría suscribir' }}</p>

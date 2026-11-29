@@ -278,6 +278,9 @@ test('el sello marca al firmante que actuó por subrogación', function () {
     [$uTh, $puestoTh, $titular] = ($this->unidadConJefe)('Talento Humano', 'Director de TH');
     $uTh->update(['es_unidad_talento_humano' => true]);
 
+    // La otra firma tiene que existir para que el acto se suscriba (N14).
+    ($this->unidadConJefe)('Prefectura', 'Prefecto Provincial')[0]->update(['es_maxima_autoridad' => true]);
+
     $encargado = ($this->servidorVinculado)();
 
     Subrogacion::create([
@@ -302,6 +305,7 @@ test('el sello marca al firmante que actuó por subrogación', function () {
 test('cambiar de autoridad después no reescribe lo ya firmado', function () {
     [$uPrefectura, $puesto, $prefectoViejo] = ($this->unidadConJefe)('Prefectura', 'Prefecto Provincial');
     $uPrefectura->update(['es_maxima_autoridad' => true]);
+    ($this->unidadConJefe)('Talento Humano', 'Director de TH')[0]->update(['es_unidad_talento_humano' => true]);
 
     $movimiento = ($this->cesacionSuscrita)(($this->servidorVinculado)());
     $selladoOriginal = $movimiento->firmante_autoridad_nombre;
@@ -328,6 +332,9 @@ test('cambiar de autoridad después no reescribe lo ya firmado', function () {
 });
 
 test('el sello no se puede modificar una vez registrada la acción', function () {
+    ($this->unidadConJefe)('Prefectura', 'Prefecto Provincial')[0]->update(['es_maxima_autoridad' => true]);
+    ($this->unidadConJefe)('Talento Humano', 'Director de TH')[0]->update(['es_unidad_talento_humano' => true]);
+
     $movimiento = ($this->cesacionSuscrita)(($this->servidorVinculado)());
     $registrado = $this->stateService->transicionar($movimiento->fresh(), EstadoAccionPersonal::REGISTRADA);
 
@@ -340,6 +347,7 @@ test('el sello no se puede modificar una vez registrada la acción', function ()
 test('el PDF imprime al firmante sellado y no al titular de hoy', function () {
     [$uPrefectura, $puesto, $prefectoQueFirma] = ($this->unidadConJefe)('Prefectura', 'Prefecto Provincial');
     $uPrefectura->update(['es_maxima_autoridad' => true]);
+    ($this->unidadConJefe)('Talento Humano', 'Director de TH')[0]->update(['es_unidad_talento_humano' => true]);
 
     $movimiento = ($this->cesacionSuscrita)(($this->servidorVinculado)());
     $registrado = $this->stateService->transicionar($movimiento->fresh(), EstadoAccionPersonal::REGISTRADA);
@@ -382,6 +390,96 @@ test('el PDF imprime al firmante sellado y no al titular de hoy', function () {
 
     expect($html)->toContain($registrado->firmante_autoridad_nombre)
         ->and($html)->not->toContain($posterior->apellido);
+});
+
+// ── Sin firmante no se suscribe (N14) ───────────────────────────
+
+test('con la Prefectura vacante no se suscribe la acción de personal', function () {
+    [$uPrefectura] = ($this->unidadConJefe)('Prefectura', 'Prefecto Provincial', false);
+    $uPrefectura->update(['es_maxima_autoridad' => true]);
+
+    [$uTh] = ($this->unidadConJefe)('Talento Humano', 'Director de TH');
+    $uTh->update(['es_unidad_talento_humano' => true]);
+
+    expect(fn () => ($this->cesacionSuscrita)(($this->servidorVinculado)()))
+        ->toThrow(ReglaNegocioException::class, 'No hay autoridad nominadora que firme');
+});
+
+test('sin jefe de Talento Humano tampoco se suscribe', function () {
+    [$uPrefectura] = ($this->unidadConJefe)('Prefectura', 'Prefecto Provincial');
+    $uPrefectura->update(['es_maxima_autoridad' => true]);
+
+    [$uTh] = ($this->unidadConJefe)('Talento Humano', 'Director de TH', false);
+    $uTh->update(['es_unidad_talento_humano' => true]);
+
+    expect(fn () => ($this->cesacionSuscrita)(($this->servidorVinculado)()))
+        ->toThrow(ReglaNegocioException::class, 'No hay quien firme por Talento Humano');
+});
+
+test('la acción queda en borrador: el hueco se repara registrando a la autoridad', function () {
+    [$uPrefectura, $puestoPrefectura] = ($this->unidadConJefe)('Prefectura', 'Prefecto Provincial', false);
+    $uPrefectura->update(['es_maxima_autoridad' => true]);
+
+    [$uTh] = ($this->unidadConJefe)('Talento Humano', 'Director de TH');
+    $uTh->update(['es_unidad_talento_humano' => true]);
+
+    $servidor = ($this->servidorVinculado)();
+
+    $movimiento = $this->service->registrar($servidor->id, [
+        'tipo_movimiento'    => TipoMovimientoPersonal::CESACION_FUNCIONES->value,
+        'subtipo_movimiento' => SubtipoMovimientoPersonal::RENUNCIA->value,
+        'descripcion'        => 'Renuncia voluntaria',
+        'fecha_efectiva'     => '2026-08-01',
+    ]);
+
+    try {
+        $this->stateService->transicionar($movimiento, EstadoAccionPersonal::SUSCRITA);
+    } catch (ReglaNegocioException) {
+        // Lo que importa es lo que quedó en la base, no la excepción.
+    }
+
+    // Nada se selló a medias: sigue en borrador y sin firmantes.
+    expect($movimiento->fresh()->estado)->toBe(EstadoAccionPersonal::BORRADOR)
+        ->and($movimiento->fresh()->firmante_autoridad_nombre)->toBeNull()
+        ->and($movimiento->fresh()->fecha_suscripcion)->toBeNull();
+
+    // Ocupada la Prefectura, el mismo borrador se suscribe.
+    $prefecto = ($this->servidorVinculado)();
+    ContratoServidor::create([
+        'servidor_id'              => $prefecto->id,
+        'tipo_nombramiento'        => TipoNombramiento::ELECCION_POPULAR->value,
+        'unidad_administrativa_id' => $uPrefectura->id,
+        'puesto_id'                => $puestoPrefectura->id,
+        'fecha_inicio'             => '2026-01-01',
+        'fecha_fin'                => '2029-12-31',
+        'estado'                   => 'vigente',
+    ]);
+
+    $suscrita = $this->stateService->transicionar($movimiento->fresh(), EstadoAccionPersonal::SUSCRITA);
+
+    expect($suscrita->estado)->toBe(EstadoAccionPersonal::SUSCRITA)
+        ->and($suscrita->firmante_autoridad_id)->toBe($prefecto->id);
+});
+
+test('el documento deja el renglón del nombre vacío, no lo rellena con el cargo', function () {
+    $html = view('pdf.expediente.accion-personal', [
+        'movimiento'     => new \App\Models\Expediente\MovimientoPersonal,
+        'servidor'       => new Servidor,
+        'firmaAutoridad' => [
+            'rotulo' => RolFirmaAccionPersonal::AUTORIDAD_NOMINADORA->rotuloDocumento(),
+            'nombre' => null,
+            'cargo'  => 'PREFECTO/A PROVINCIAL',
+        ],
+        'firmaTalentoHumano' => [
+            'rotulo' => RolFirmaAccionPersonal::RESPONSABLE_TALENTO_HUMANO->rotuloDocumento(),
+            'nombre' => 'Valencia Rodrigo',
+            'cargo'  => 'DIRECTOR/A DE TALENTO HUMANO',
+        ],
+        'logo' => public_path('images/logo-gadpe.png'),
+    ])->render();
+
+    expect($html)->toContain('<p class="firma-nombre"></p>')
+        ->and($html)->toContain('<p class="firma-nombre">Valencia Rodrigo</p>');
 });
 
 // ── Endpoint ────────────────────────────────────────────────────
