@@ -6,6 +6,7 @@ use App\Contracts\Comunicacion\CredencialServiceInterface;
 use App\Enums\CategoriaEventoVinculo;
 use App\Enums\EstadoAccionPersonal;
 use App\Enums\EstadoContrato;
+use App\Enums\RegimenLaboral;
 use App\Enums\SubtipoMovimientoPersonal;
 use App\Enums\TipoEventoVinculo;
 use App\Enums\TipoMovimientoPersonal;
@@ -704,18 +705,47 @@ class ContratoServidorService
     public function validarTipoDePuesto(Puesto $puesto, TipoNombramiento $modalidad, bool $esReemplazo = false): void
     {
         $tipo = $puesto->tipo ?? TipoPuesto::PLANTILLA;
+        $cual = $puesto->cargo?->nombre ? "«{$puesto->cargo->nombre}»" : 'elegido';
 
-        if ($modalidad->admitePuesto($tipo, $esReemplazo)) {
+        if (! $modalidad->admitePuesto($tipo, $esReemplazo)) {
+            throw new ReglaNegocioException($tipo === TipoPuesto::CONTRATO
+                ? "El puesto {$cual} es de contrato: no tiene plazas, y un vínculo «{$modalidad->etiqueta()}» ocupa una. "
+                    .'Elija un puesto de plantilla.'
+                : "El puesto {$cual} es de plantilla, y un vínculo «{$modalidad->etiqueta()}» va en un puesto de contrato. "
+                    .'Solo entra a uno de plantilla si reemplaza a un servidor ausente.');
+        }
+
+        $this->validarRegimenDelPuesto($puesto, $modalidad, $esReemplazo, $cual);
+    }
+
+    /**
+     * Y que caiga en el régimen que le toca.
+     *
+     * El puesto dice bajo qué marco legal existe en el distributivo, y el
+     * nombramiento bajo cuál se vincula la persona. No se comparaban en ningún
+     * punto del flujo: un servidor LOSEP podía quedar guardado en un puesto de
+     * obreros y un obrero en uno de la LOSEP, al crear el vínculo y al moverlo
+     * (hallazgo H13). La regla existía escrita en una sola pantalla —el cambio
+     * de ocupación del obrero, que filtra «del catálogo de obreros»— y en
+     * ninguna otra.
+     */
+    private function validarRegimenDelPuesto(
+        Puesto $puesto,
+        TipoNombramiento $modalidad,
+        bool $esReemplazo,
+        string $cual,
+    ): void {
+        $regimen = RegimenLaboral::tryFrom((string) $puesto->regimen_laboral) ?? RegimenLaboral::LOSEP;
+
+        if ($modalidad->admiteRegimenDePuesto($regimen, $esReemplazo)) {
             return;
         }
 
-        $cual = $puesto->cargo?->nombre ? "«{$puesto->cargo->nombre}»" : 'elegido';
-
-        throw new ReglaNegocioException($tipo === TipoPuesto::CONTRATO
-            ? "El puesto {$cual} es de contrato: no tiene plazas, y un vínculo «{$modalidad->etiqueta()}» ocupa una. "
-                .'Elija un puesto de plantilla.'
-            : "El puesto {$cual} es de plantilla, y un vínculo «{$modalidad->etiqueta()}» va en un puesto de contrato. "
-                .'Solo entra a uno de plantilla si reemplaza a un servidor ausente.');
+        throw new ReglaNegocioException($regimen === RegimenLaboral::CODIGO_TRABAJO
+            ? "El puesto {$cual} es del catálogo de obreros (Código del Trabajo), y un vínculo "
+                ."«{$modalidad->etiqueta()}» se rige por la LOSEP. Elija un puesto de la LOSEP."
+            : "El puesto {$cual} se rige por la LOSEP, y un vínculo «{$modalidad->etiqueta()}» va en un puesto "
+                .'del catálogo de obreros. Elija uno del Código del Trabajo.');
     }
 
     /**

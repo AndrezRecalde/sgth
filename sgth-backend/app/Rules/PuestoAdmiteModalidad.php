@@ -2,6 +2,7 @@
 
 namespace App\Rules;
 
+use App\Enums\RegimenLaboral;
 use App\Enums\TipoNombramiento;
 use App\Enums\TipoPuesto;
 use App\Models\Estructura\Puesto;
@@ -50,6 +51,18 @@ class PuestoAdmiteModalidad implements ValidationRule
             $fail($tipo === TipoPuesto::CONTRATO
                 ? "Un vínculo «{$this->modalidad->etiqueta()}» va en un puesto de plantilla, y este es de contrato."
                 : "Un vínculo «{$this->modalidad->etiqueta()}» va en un puesto de contrato, y este es de plantilla.");
+
+            return;
+        }
+
+        // Y del régimen que le toca: el obrero, en el catálogo de obreros;
+        // el resto, en uno de la LOSEP (hallazgo H13).
+        $regimen = RegimenLaboral::tryFrom((string) $puesto->regimen_laboral) ?? RegimenLaboral::LOSEP;
+
+        if (! $this->modalidad->admiteRegimenDePuesto($regimen)) {
+            $fail($regimen === RegimenLaboral::CODIGO_TRABAJO
+                ? "Un vínculo «{$this->modalidad->etiqueta()}» se rige por la LOSEP, y este puesto es del catálogo de obreros."
+                : "Un vínculo «{$this->modalidad->etiqueta()}» va en un puesto del catálogo de obreros, y este se rige por la LOSEP.");
         }
     }
 }

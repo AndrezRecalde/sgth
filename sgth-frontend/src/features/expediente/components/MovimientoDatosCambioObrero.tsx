@@ -55,10 +55,6 @@ export function MovimientoDatosCambioObrero({ form, servidorId, clase }: Props) 
     // Los de obreros son de plantilla (P9).
   } = usePuestosDeUnidad(unidadId, { seleccionadoId: puestoId, modalidad: 'codigo_trabajo' })
 
-  // Solo el catálogo de obreros: un puesto de la LOSEP no es una ocupación
-  // que el Código del Trabajo pueda dar.
-  const puestosDeObreros = puestos.filter((p) => p.regimen_laboral === 'codigo_trabajo')
-
   const conPuesto = cambio !== 'remuneracion'
 
   return (
@@ -115,7 +111,7 @@ export function MovimientoDatosCambioObrero({ form, servidorId, clase }: Props) 
                           ? 'De la misma denominación: si cambia, es un cambio de ocupación.'
                           : 'Del catálogo de obreros.')}
                         placeholder={unidadId ? 'Seleccionar' : 'Elija primero la unidad'}
-                        data={puestosDeObreros.map((p) => ({
+                        data={puestos.map((p) => ({
                           value: String(p.id), label: p.cargo?.nombre ?? `Puesto ${p.id}`,
                         }))}
                         searchable
