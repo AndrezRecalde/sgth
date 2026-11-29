@@ -146,6 +146,19 @@ class AutoridadElectaService
             );
         }
 
+        /*
+        | El Art. 47 n es solo para la Viceprefectura, y hasta aquí la regla
+        | estaba escrita en la pantalla y en ninguna parte más: el formulario
+        | ofrecía las dos dignidades y este método no miraba cuál se eligió.
+        |
+        | Una designación de la Prefectura no se colaba de milagro —la paraban
+        | el guarda del saliente o el de la duración—, pero con mensajes que
+        | hablan de otra cosa: «El período termina después de empezar», sobre
+        | una fecha de fin que este formulario ni siquiera enseña (hallazgo
+        | N15).
+        */
+        $this->validarQueLaDesignacionEsDeLaViceprefectura($datos);
+
         $prefecto = $this->prefecto();
 
         if (! $prefecto) {
@@ -162,6 +175,49 @@ class AutoridadElectaService
             'acta_posesion_numero'  => null,
             'fecha_fin_propuesta'   => $prefecto->fecha_fin->toDateString(),
         ];
+    }
+
+    /**
+     * A la Prefectura no se llega por designación del Consejo.
+     *
+     * El COOTAD Art. 47 n le da al Consejo designar al Viceprefecto cuando esa
+     * dignidad queda vacante. La Prefectura se gana en elección popular, o la
+     * asume el Viceprefecto por ausencia definitiva (Art. 52 núm. 1), que es
+     * otra acción y tiene su propio formulario.
+     *
+     * Que la Viceprefectura esté libre lo comprueban los guardas del saliente
+     * y del período que cabe: si alguien la ocupa y su período no ha
+     * terminado, el nuevo no entra.
+     */
+    private function validarQueLaDesignacionEsDeLaViceprefectura(array $datos): void
+    {
+        $puestoId = filled($datos['puesto_destino_id'] ?? null) ? (int) $datos['puesto_destino_id'] : null;
+        $prefectura = $this->puestoDeLaPrefectura();
+
+        if ($puestoId === null || $prefectura === null || $puestoId !== (int) $prefectura->id) {
+            return;
+        }
+
+        throw new ReglaNegocioException(
+            'El Consejo Provincial designa al Viceprefecto cuando la Viceprefectura queda vacante '
+                .'(COOTAD Art. 47 n): la Prefectura no se designa. A ella se llega por elección popular, '
+                .'o la asume el Viceprefecto por la ausencia definitiva del Prefecto, que se registra '
+                .'como asunción definitiva.'
+        );
+    }
+
+    /**
+     * El puesto de la Prefectura: la jefatura de la unidad de máxima autoridad.
+     *
+     * Es la misma definición con que `prefecto()` busca a quien lo ocupa y con
+     * la que `FirmanteAccionPersonalService` decide quién firma como autoridad
+     * nominadora, para que las tres hablen de la misma plaza.
+     */
+    public function puestoDeLaPrefectura(): ?Puesto
+    {
+        return Puesto::where('es_jefe', true)
+            ->whereHas('unidadAdministrativa', fn ($u) => $u->where('es_maxima_autoridad', true))
+            ->first();
     }
 
     /** Hasta cuatro años, y termina después de empezar. */
@@ -523,6 +579,10 @@ class AutoridadElectaService
      */
     public function dignidades(): array
     {
+        // Cuál de las dos es la Prefectura, para que el formulario no ofrezca
+        // designar lo que el servicio va a rechazar (N15).
+        $prefectura = $this->puestoDeLaPrefectura();
+
         return Puesto::query()
             ->with(['cargo:id,nombre', 'unidadAdministrativa:id,nombre', 'grupoOcupacional'])
             ->where('activo', true)
@@ -530,7 +590,7 @@ class AutoridadElectaService
                 ->where('rol_puesto', RolPuesto::DIGNATARIO->value)
                 ->orWhereHas('grupoOcupacional', fn ($g) => $g->where('rol_puesto', RolPuesto::DIGNATARIO->value)))
             ->get()
-            ->map(function (Puesto $puesto) {
+            ->map(function (Puesto $puesto) use ($prefectura) {
                 $ocupante = ContratoServidor::with('servidor:id,nombre,apellido')
                     ->where('puesto_id', $puesto->id)
                     ->where('estado', EstadoContrato::VIGENTE->value)
@@ -545,6 +605,8 @@ class AutoridadElectaService
                     'rmu'                      => $puesto->grupoOcupacional?->rmu,
                     'ocupada_por'              => $ocupante ? $this->nombreDe($ocupante->servidor) : null,
                     'ocupada_hasta'            => $ocupante?->fecha_fin?->toDateString(),
+                    // La Prefectura no se designa (COOTAD Art. 47 n).
+                    'es_prefectura'            => $prefectura !== null && (int) $puesto->id === (int) $prefectura->id,
                 ];
             })
             ->sortBy('dignidad')
