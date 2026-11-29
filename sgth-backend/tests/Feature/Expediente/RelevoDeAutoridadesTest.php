@@ -28,6 +28,9 @@ uses(TestCase::class, RefreshDatabase::class);
 | la posesión firma y subroga la que entra.
 */
 beforeEach(function () {
+    // La constancia y la acción las firma Talento Humano: sin jefe anclado
+    // no se suscriben (hallazgo N14). La Prefectura la ancla cada prueba.
+    unidadAncladaConJefeDePrueba('es_unidad_talento_humano', 'Talento Humano', 'Director/a de Talento Humano');
     Role::firstOrCreate(['name' => 'admin-uath', 'guard_name' => 'sanctum']);
     permisosDeAccionesPersonal();
 

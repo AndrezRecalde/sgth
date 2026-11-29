@@ -29,6 +29,9 @@ uses(TestCase::class, RefreshDatabase::class);
 | Hoy es el lunes 12 de octubre de 2026.
 */
 beforeEach(function () {
+    // Sin quien firme no se suscribe: la máxima autoridad y Talento Humano,
+    // ancladas y ocupadas, como en producción (hallazgo N14).
+    organigramaDeFirmantesDePrueba();
     Role::firstOrCreate(['name' => 'admin-uath', 'guard_name' => 'sanctum']);
     permisosDeAccionesPersonal();
     $this->travelTo(Carbon::parse('2026-10-12 10:00'));

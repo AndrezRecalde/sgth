@@ -37,6 +37,9 @@ uses(TestCase::class, RefreshDatabase::class);
 | Hoy es el 15 de junio de 2026; al obrero lo despidieron el 15 de mayo.
 */
 beforeEach(function () {
+    // Sin quien firme no se suscribe: la máxima autoridad y Talento Humano,
+    // ancladas y ocupadas, como en producción (hallazgo N14).
+    organigramaDeFirmantesDePrueba();
     Role::firstOrCreate(['name' => 'admin-uath', 'guard_name' => 'sanctum']);
     permisosDeAccionesPersonal();
     Mail::fake();
