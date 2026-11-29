@@ -120,6 +120,15 @@
         table.datos td.mayus { text-transform: uppercase; }
 
         /* ── Bloques con título ───────────────────────────────── */
+        /* Un encabezado no se queda al pie de una hoja con su tabla en la
+           siguiente. «REGISTRO Y CONTROL» se imprimía al pie de la primera
+           página y su única fila caía sola en la segunda, que quedaba vacía:
+           tres páginas donde caben dos, y un título separado de su contenido.
+           Pasa cuando el párrafo propio del ascenso empuja el bloque; en el
+           traslado y la comisión, más cortos, no se ve (hallazgo N7). */
+        .bloque-junto {
+            page-break-inside: avoid;
+        }
         .bloque-titulo {
             font-size: 9px;
             font-weight: bold;
@@ -710,16 +719,19 @@
     </table>
 </div>
 
-{{-- Registro y control: el número y la fecha con que se registró. --}}
-<div class="bloque-titulo" style="margin-top: 14px;">Registro y control</div>
-<table class="datos">
-    <tr>
-        <td class="label">Registrada con N.º</td>
-        <td>{!! $dato($movimiento->codigo_registro) !!}</td>
-        <td class="label">Fecha de registro</td>
-        <td>{!! $dato($fmtFecha($movimiento->fecha_registro)) !!}</td>
-    </tr>
-</table>
+{{-- Registro y control: el número y la fecha con que se registró. Van
+     juntos: el título no se queda al pie de una hoja sin su tabla (N7). --}}
+<div class="bloque-junto">
+    <div class="bloque-titulo" style="margin-top: 14px;">Registro y control</div>
+    <table class="datos">
+        <tr>
+            <td class="label">Registrada con N.º</td>
+            <td>{!! $dato($movimiento->codigo_registro) !!}</td>
+            <td class="label">Fecha de registro</td>
+            <td>{!! $dato($fmtFecha($movimiento->fecha_registro)) !!}</td>
+        </tr>
+    </table>
+</div>
 
 <div class="page-break"></div>
 
