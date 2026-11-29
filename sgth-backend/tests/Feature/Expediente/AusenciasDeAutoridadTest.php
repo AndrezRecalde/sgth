@@ -569,3 +569,55 @@ test('la descripción de la asunción definitiva cita el Art. 52 núm. 1', funct
     expect($asuncion->descripcion)->toContain('Art. 52 núm. 1 del COOTAD')
         ->and($asuncion->descripcion)->not->toContain('Art. 51');
 });
+
+// ── La designación es solo de la Viceprefectura (hallazgo N15) ──
+
+/*
+| El COOTAD Art. 47 n le da al Consejo designar al Viceprefecto cuando esa
+| dignidad queda vacante. La regla estaba escrita en la línea de ayuda del
+| formulario y en ninguna parte más: el selector ofrecía las dos dignidades y
+| `completarDesignacion()` no miraba cuál se había elegido.
+|
+| No se colaba de milagro —la paraban guardas ajenos—, pero con mensajes que
+| hablan de otra cosa: «El período termina después de empezar», sobre una fecha
+| de fin que este formulario ni siquiera enseña.
+*/
+
+test('el Consejo no designa a la Prefectura, y lo dice por su nombre', function () {
+    $designado = Servidor::create([
+        'cedula' => '8698888888', 'nombre' => 'Designado', 'apellido' => 'A la Prefectura', 'regimen_laboral' => 'losep',
+    ]);
+
+    $respuesta = $this->postJson("/api/v1/expediente/servidores/{$designado->id}/movimientos", [
+        'clase'             => 'inicio_periodo',
+        'causal'            => 'designacion_del_consejo',
+        'descripcion'       => 'Designación por el Consejo Provincial',
+        'fecha_efectiva'    => $this->hoy,
+        'unidad_destino_id' => $this->prefectura->id,
+        'puesto_destino_id' => $this->puestoPrefecto->id,
+        'acto_origen_tipo'   => 'resolucion',
+        'acto_origen_numero' => 'RES-CP-2026-040',
+        'acto_origen_fecha'  => now()->subDays(3)->toDateString(),
+    ])->assertStatus(422);
+
+    $mensaje = $respuesta->json('mensaje');
+
+    expect($mensaje)->toContain('la Prefectura no se designa')
+        ->and($mensaje)->toContain('COOTAD Art. 47 n')
+        // Dice qué corresponde en su lugar, no solo que está mal.
+        ->and($mensaje)->toContain('asunción definitiva')
+        // Y ya no es el guarda de la duración hablando de un campo invisible.
+        ->and($mensaje)->not->toContain('termina después de empezar');
+});
+
+test('el formulario sabe cuál de las dos dignidades es la Prefectura', function () {
+    $dignidades = collect(app(AutoridadElectaService::class)->dignidades());
+
+    $prefectura = $dignidades->firstWhere('puesto_id', $this->puestoPrefecto->id);
+    $viceprefectura = $dignidades->firstWhere('puesto_id', $this->puestoVice->id);
+
+    // De aquí sale el filtro del selector: sin esto la pantalla no puede
+    // saber cuál no ofrecer.
+    expect($prefectura['es_prefectura'])->toBeTrue()
+        ->and($viceprefectura['es_prefectura'])->toBeFalse();
+});
