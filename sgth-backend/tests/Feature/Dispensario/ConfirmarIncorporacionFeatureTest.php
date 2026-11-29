@@ -27,6 +27,9 @@ use Spatie\Permission\Models\Role;
 uses(Tests\TestCase::class, RefreshDatabase::class);
 
 beforeEach(function () {
+    // Sin quien firme no se suscribe: la máxima autoridad y Talento Humano,
+    // ancladas y ocupadas, como en producción (hallazgo N14).
+    organigramaDeFirmantesDePrueba();
     $permiso = Permission::firstOrCreate(['name' => Permiso::GESTIONAR_ONBOARDING->value, 'guard_name' => 'sanctum']);
     // Y los del Expediente: la prueba abre la ficha que crea el ingreso, y
     // ServidorPolicy va por permisos desde el 2026-10-28.
