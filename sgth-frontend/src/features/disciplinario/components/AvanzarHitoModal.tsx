@@ -6,7 +6,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal, SgthModal } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
-import { fromDateValue, toDateValue } from '@/lib/fecha'
+import { avisoDeEspera, fromDateValue, toDateValue } from '@/lib/fecha'
 import { erroresDeCampo } from '@/lib/erroresDeCampo'
 import { useDisciplinarioMutations } from '../hooks/useDisciplinarioMutations'
 import {
@@ -125,6 +125,13 @@ function FormularioHito({
     }
   }
 
+  /*
+  | El hito anterior puede ser futuro —el período de prueba que aún no termina—
+  | y este no admite futuro: entre los dos no queda ningún día y el calendario
+  | sale muerto, sin decir por qué (N13).
+  */
+  const espera = hito.hastaHoy ? avisoDeEspera(hito.previa(sumario)?.slice(0, 10)) : undefined
+
   return (
     <FormModal
       opened={opened}
@@ -147,10 +154,14 @@ function FormularioHito({
           render={({ field }) => (
             <DatePickerInput
               label={hito.etiqueta}
+              disabled={Boolean(espera)}
               // El término del período de prueba se puede dejar en blanco: lo
               // calcula el servidor. #340 lo marcó obligatorio por error.
               required={hito.obligatoria}
-              description={hito.descripcion}
+              // Si el hito anterior es futuro y este no admite futuro, no
+              // queda ningún día válido: se dice desde cuándo en vez de dejar
+              // un calendario muerto (N13).
+              description={espera ? `${hito.descripcion} ${espera}`.trim() : hito.descripcion}
               valueFormat="DD/MM/YYYY"
               minDate={toDateValue(hito.previa(sumario)?.slice(0, 10)) ?? undefined}
               maxDate={hito.hastaHoy ? new Date() : undefined}
