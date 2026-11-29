@@ -33,6 +33,30 @@ export function admiteMarcacion(tipoNombramiento?: string | null): boolean {
 }
 
 /**
+ * ¿La marcación biométrica nace encendida en esta modalidad?
+ *
+ * Espeja `TipoNombramiento::puedeMarcarPorDefecto()` del backend, que sigue la
+ * regla que dio Talento Humano: marcan el permanente, el provisional y el
+ * ocasional. El obrero del Código del Trabajo **admite** marcación pero no se
+ * pre-marca —entre ellos unos marcan y otros no—, así que ahí lo decide quien
+ * registra.
+ *
+ * Es una sugerencia, no una restricción: lo que nunca marca lo dice
+ * `admiteMarcacion()`, y eso el backend lo fuerza.
+ *
+ * El backend solo aplica su propio default si el formulario **no** manda
+ * `puede_marcar`; como lo mandaba siempre, su sugerencia nunca llegaba a
+ * verse y un permanente abría apagado (hallazgo H10).
+ */
+export function marcaPorDefecto(tipoNombramiento?: string | null): boolean {
+  return admiteMarcacion(tipoNombramiento) && [
+    'nombramiento_permanente',
+    'nombramiento_provisional',
+    'servicios_ocasionales',
+  ].includes(tipoNombramiento ?? '')
+}
+
+/**
  * ¿La R.M.U. se teclea o se hereda?
  *
  * En LOSEP la fija el grupo ocupacional del puesto, así que el campo va en

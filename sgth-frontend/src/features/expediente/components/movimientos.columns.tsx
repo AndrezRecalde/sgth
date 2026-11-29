@@ -79,8 +79,12 @@ export const getMovimientoColumns = ({
             onClick: () => onVerDetalle(m),
           },
           {
+            // No siempre es una acción de personal: a una autoridad electa no
+            // se le emite —lleva su constancia— y el obrero lleva su hoja de
+            // registro interno. El menú las llamaba a las tres «Acción de
+            // Personal», el mismo error que el nombre del archivo (N1).
             label: puedeDescargarPdf(m)
-              ? 'Descargar PDF de Acción de Personal'
+              ? 'Descargar el documento'
               : 'Sin documento imprimible',
             icon: <IconFileDownload size={14} />,
             disabled: descargandoId === Number(m.id)

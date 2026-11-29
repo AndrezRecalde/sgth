@@ -8,7 +8,7 @@ import { useContainedInput } from '@/hooks/useContainedInput'
 import { useTodasUnidades } from '@/features/estructura/hooks/useUnidades'
 import { usePuestosDeUnidad } from '@/features/estructura/hooks/usePuestosDeUnidad'
 import { TIPO_NOMBRAMIENTO_OPTIONS } from '../utils/tipoNombramientoOptions'
-import { admiteMarcacion, esLosep, remuneracionEsHeredada } from '../utils/nombramiento'
+import { admiteMarcacion, marcaPorDefecto, esLosep, remuneracionEsHeredada } from '../utils/nombramiento'
 import type { VinculacionInicialFormData } from '../schemas/vinculacionInicial.schema'
 import type { UnidadConRelaciones } from '@/types/api'
 import { toDateValue, fromDateValue, fromDateValueOrNull } from '@/lib/fecha'
@@ -67,7 +67,15 @@ export function VinculacionInicialFormVinculo() {
               data={TIPO_NOMBRAMIENTO_OPTIONS}
               searchable
               value={field.value ?? null}
-              onChange={(v) => field.onChange(v)}
+              onChange={(v) => {
+                field.onChange(v)
+                // La marcación sigue a la modalidad, con la regla de Talento
+                // Humano. El formulario abre en permanente, que marca, y al
+                // cambiar a obrero se quedaba encendida: el backend solo la
+                // fuerza en las tres que no marcan nunca, así que un obrero
+                // entraba pre-marcado contra la regla (hallazgo H10).
+                setValue('vinculo.puede_marcar', marcaPorDefecto(v))
+              }}
               error={errVinculo?.tipo_nombramiento?.message}
               {...contained}
             />

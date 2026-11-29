@@ -6,7 +6,7 @@ import { Controller, useWatch, type UseFormReturn } from 'react-hook-form'
 import { IconInfoCircle } from '@tabler/icons-react'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { useAusenciasTemporales } from '../hooks/useAusenciasTemporales'
-import { admiteMarcacion } from '../utils/nombramiento'
+import { admiteMarcacion, marcaPorDefecto } from '../utils/nombramiento'
 import { TIPO_NOMBRAMIENTO_OPTIONS } from '../utils/tipoNombramientoOptions'
 import type { MovimientoFormData } from '../schemas/movimiento.schema'
 import { MovimientoSupuestoProvisional } from './MovimientoSupuestoProvisional'
@@ -59,6 +59,9 @@ export function MovimientoDatosContratacion({
 
   const ausenciaSel = ausencias.find((a) => a.id === Number(cubreId))
   const marca = admiteMarcacion(nombramiento)
+  // El obrero admite marcación pero no se pre-marca: ahí no hay sugerencia
+  // que dar y el campo lo dice, en vez de prometerla.
+  const sugerida = marcaPorDefecto(nombramiento)
 
   return (
     <>
@@ -79,15 +82,20 @@ export function MovimientoDatosContratacion({
               if (!NOMBRAMIENTOS_DE_REEMPLAZO.includes(v ?? '')) {
                 setValue('cubre_movimiento_id', null)
               }
-              // Y si la modalidad nueva no marca nunca, la casilla se apaga DE
-              // VERDAD. El interruptor se pintaba apagado con
-              // `checked={admite && …}` pero el valor del formulario seguía en
-              // true, y eso es lo que viajaba: al editar el borrador el backend
-              // lo guardaba tal cual y el documento acababa diciendo «Marca
-              // asistencia: Sí» en un contrato civil.
-              if (!admiteMarcacion(v)) {
-                setValue('puede_marcar', false)
-              }
+              /*
+              | La marcación se deriva de la modalidad, igual que la ficha de
+              | salud en la línea siguiente.
+              |
+              | Antes aquí solo se forzaba el apagado cuando la modalidad no
+              | marca nunca —que hacía falta: el interruptor se pintaba apagado
+              | con `checked={admite && …}` pero el valor del formulario
+              | seguía en true, viajaba así, y el documento acababa diciendo
+              | «Marca asistencia: Sí» en un contrato civil—. Lo que nunca
+              | hizo fue **encenderla** donde corresponde, así que un
+              | nombramiento permanente abría apagado mientras el texto de
+              | ayuda prometía una sugerencia que nadie daba (hallazgo H10).
+              */
+              setValue('puede_marcar', marcaPorDefecto(v))
               // En el contrato civil la ficha médica es opcional: abre
               // desmarcada, y se puede marcar igual.
               setValue('requiere_dictamen_medico', !contratoCivilPara.includes(v ?? ''))
@@ -174,9 +182,11 @@ export function MovimientoDatosContratacion({
           // fuerza el valor igualmente.
           <Switch
             label="Marcación biométrica"
-            description={marca
-              ? 'Sugerida según el nombramiento; ajústela si este caso es distinto.'
-              : 'Esta modalidad no marca biométrico.'}
+            description={!marca
+              ? 'Esta modalidad no marca biométrico.'
+              : sugerida
+                ? 'Sugerida según el nombramiento; ajústela si este caso es distinto.'
+                : 'En el Código del Trabajo unos marcan y otros no: decídalo en este caso.'}
             checked={marca && !!field.value}
             disabled={!marca}
             onChange={(e) => field.onChange(e.currentTarget.checked)}

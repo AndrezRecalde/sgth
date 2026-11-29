@@ -1341,6 +1341,11 @@ class MovimientoPersonalStateService
             ...($movimiento->partida_presupuestaria_id && $movimiento->partida_origen_id
                 ? ['partida_presupuestaria_id' => $movimiento->partida_origen_id]
                 : []),
+            // Y la sede, si la cambió: sin esto el vínculo se quedaba en la
+            // sede nueva después de anular el acto que lo mandó allí.
+            ...(filled($movimiento->lugar_trabajo)
+                ? ['lugar_trabajo' => $movimiento->lugar_trabajo_origen]
+                : []),
         ]);
 
         $this->contratoServidorService->sincronizarPuestoDesdeVinculo($movimiento->servidor_id);
