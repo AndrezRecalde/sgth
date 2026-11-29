@@ -8,7 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { erroresDeCampo } from '@/lib/erroresDeCampo'
-import { formatFecha, fromDateValue, toDateValue } from '@/lib/fecha'
+import { avisoDeEspera, formatFecha, fromDateValue, toDateValue } from '@/lib/fecha'
 import { useGuardarActaFiniquito } from '../hooks/useTerminacionesObreros'
 import { actaFiniquitoSchema, type ActaFiniquitoFormData } from '../schemas/actaFiniquito.schema'
 import { nombreDelObrero, type TerminacionObrero } from '../services/terminacionObreroService'
@@ -47,6 +47,14 @@ function FormularioActa({ terminacion, onClose }: { terminacion: TerminacionObre
     },
   })
 
+  /*
+  | El acta es posterior a la terminación y no se fecha en el futuro. Si la
+  | terminación todavía no rige, entre las dos reglas no queda ningún día: el
+  | calendario salía sin un solo día elegible y sin decir desde cuándo (N13).
+  */
+  const desde = terminacion.fecha_efectiva?.slice(0, 10)
+  const espera = avisoDeEspera(desde)
+
   const enviar = async (v: ActaFiniquitoFormData) => {
     try {
       await guardar.mutateAsync({
@@ -70,6 +78,9 @@ function FormularioActa({ terminacion, onClose }: { terminacion: TerminacionObre
       onSubmit={handleSubmit(enviar)}
       submitLabel={acta ? 'Guardar cambios' : 'Registrar acta'}
       submitting={guardar.isPending}
+      // Sin día válido no hay nada que enviar: el botón no promete lo que el
+      // servidor va a rechazar.
+      submitDisabled={Boolean(espera)}
     >
       <Stack gap="sm">
         <Text size="sm" c="dimmed">
@@ -81,6 +92,13 @@ function FormularioActa({ terminacion, onClose }: { terminacion: TerminacionObre
           El acta se genera y se legaliza en el sistema del Ministerio del Trabajo:
           registre aquí su número, su fecha y lo que se pagó.
         </Alert>
+
+        {espera && (
+          <Alert variant="light" color="amber" icon={<IconInfoCircle size={16} />}>
+            La terminación rige desde el {formatFecha(desde)}, y el acta es posterior
+            a ella. {espera}
+          </Alert>
+        )}
 
         <Grid>
           <Grid.Col span={{ base: 12, sm: 6 }}>
@@ -101,7 +119,11 @@ function FormularioActa({ terminacion, onClose }: { terminacion: TerminacionObre
                   label="Fecha del acta"
                   withAsterisk
                   valueFormat="DD/MM/YYYY"
+                  // El límite de abajo es la terminación: antes no hubo nada
+                  // que liquidar. Faltaba, y el rechazo llegaba del servidor.
+                  minDate={toDateValue(desde) ?? undefined}
                   maxDate={new Date()}
+                  disabled={Boolean(espera)}
                   error={errors.fecha?.message}
                   {...contained}
                   value={toDateValue(field.value)}

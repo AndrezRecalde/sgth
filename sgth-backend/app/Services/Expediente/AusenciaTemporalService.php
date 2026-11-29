@@ -29,7 +29,9 @@ class AusenciaTemporalService
 
         $ausencias = MovimientoPersonal::query()
             ->esAusenciaTemporal()
-            ->ausenciaVigenteEn($fecha)
+            // En curso y por venir: un reemplazo se contrata antes de que el
+            // titular se vaya (N6).
+            ->ausenciaEnCursoOPorVenirEn($fecha)
             ->with([
                 'servidor:id,nombre,apellido,cedula',
                 'unidadOrigen:id,nombre',
@@ -37,12 +39,16 @@ class AusenciaTemporalService
                 'unidadDestino:id,nombre',
                 'reintegro',
             ])
+            // Primero las que ya corren, después las que vienen; el id
+            // desempata para que el orden no dependa del plan de la consulta.
+            ->orderBy('fecha_inicio')
             ->orderBy('fecha_fin')
+            ->orderBy('id')
             ->get();
 
         $reemplazos = $this->reemplazosDe($ausencias->pluck('id')->all());
 
-        $filas = $ausencias->map(function (MovimientoPersonal $ausencia) use ($reemplazos) {
+        $filas = $ausencias->map(function (MovimientoPersonal $ausencia) use ($reemplazos, $fecha) {
             $reemplazo = $reemplazos->get($ausencia->id);
 
             return [
@@ -52,6 +58,10 @@ class AusenciaTemporalService
                 'subtipo_movimiento' => $ausencia->subtipo_movimiento?->value,
                 'etiqueta'         => $ausencia->etiquetaAusencia(),
                 'desde'            => $ausencia->fecha_inicio?->toDateString(),
+                // Todavía no empieza: el reemplazo se prepara ahora, no cuando
+                // el titular ya se fue (N6).
+                'por_venir'        => $ausencia->fecha_inicio !== null
+                    && $ausencia->fecha_inicio->toDateString() > $fecha,
                 // La fecha en que termina de verdad: si el titular ya tiene su
                 // reintegro, el día anterior al regreso (fase 2.4).
                 'hasta'            => $ausencia->finEfectivo()?->toDateString(),

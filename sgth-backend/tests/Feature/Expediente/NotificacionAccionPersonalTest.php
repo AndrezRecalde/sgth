@@ -183,3 +183,42 @@ test('lo que se dejó al notificar ya no se reescribe', function () {
     expect(fn () => $accion->fresh()->forceFill(['acuse_en' => now()->addDay()])->save())
         ->toThrow(\App\Exceptions\ReglaNegocioException::class, 'no se modifica');
 });
+
+// ── La cédula del testigo (hallazgo N9) ─────────────────────────
+
+/*
+| La regla era `string|min:6|max:13`, así que entraba cualquier texto de seis a
+| trece caracteres y salía impreso en el acta. Importa porque el testigo es la
+| única prueba de que la negativa ocurrió: si el servidor impugna la
+| notificación, la institución se apoya en ese nombre y esa cédula.
+|
+| Al margen: el dígito verificador no se comprueba en ninguna parte del
+| sistema; todas las reglas se quedan en «diez dígitos», y esta no inventa una
+| exigencia que el resto no tiene.
+*/
+
+test('la cédula del testigo son diez dígitos, como todas las del sistema', function () {
+    $negada = ($this->registrada)();
+
+    $negarCon = fn (string $cedula) => ($this->notificar)($negada, [
+        'notificacion_medio'          => 'personal',
+        'notificacion_resultado'      => 'negada',
+        'notificacion_razon'          => 'Dice que no está de acuerdo con la fecha.',
+        'notificacion_testigo_nombre' => 'Pedro Cortez',
+        'notificacion_testigo_cedula' => $cedula,
+    ]);
+
+    // Lo que entraba antes: un texto cualquiera de seis a trece caracteres.
+    $negarCon('NO SE LA')->assertStatus(422)
+        ->assertJsonValidationErrors(['notificacion_testigo_cedula'], 'errores');
+
+    // Y lo que es casi una cédula: de menos y de más.
+    $negarCon('080123456')->assertStatus(422)
+        ->assertJsonValidationErrors(['notificacion_testigo_cedula'], 'errores');
+    $negarCon('08012345678')->assertStatus(422)
+        ->assertJsonValidationErrors(['notificacion_testigo_cedula'], 'errores');
+
+    $negarCon('0801234567')->assertOk();
+
+    expect($negada->fresh()->notificacion_testigo_cedula)->toBe('0801234567');
+});

@@ -135,8 +135,30 @@ test('una comisión registrada aparece como ausencia vigente durante su período
 test('la ausencia desaparece del listado al vencer el período, sin tarea que la apague', function () {
     ($this->comisionRegistrada)();
 
-    expect($this->ausencias->listar(['fecha' => '2028-08-01']))->toBeEmpty()
-        ->and($this->ausencias->listar(['fecha' => '2026-07-31']))->toBeEmpty();
+    expect($this->ausencias->listar(['fecha' => '2028-08-01']))->toBeEmpty();
+});
+
+/*
+| Hasta el hallazgo N6 el listado filtraba por «vigente en la fecha», así que
+| la ausencia que empieza la semana que viene no salía en ninguna parte. Y un
+| reemplazo se contrata ANTES de que el titular se vaya: la pantalla solo
+| enseñaba al que ya se había ido.
+*/
+test('la que todavía no empieza también se ve, y se distingue de la que ya corre', function () {
+    ($this->comisionRegistrada)();
+
+    // La víspera de su primer día: antes, lista vacía.
+    $porVenir = $this->ausencias->listar(['fecha' => '2026-07-31']);
+
+    expect($porVenir)->toHaveCount(1)
+        ->and($porVenir[0]['desde'])->toBe('2026-08-01')
+        ->and($porVenir[0]['por_venir'])->toBeTrue();
+
+    // Ya empezada es una ausencia en curso, como siempre.
+    $enCurso = $this->ausencias->listar(['fecha' => '2027-01-15']);
+
+    expect($enCurso)->toHaveCount(1)
+        ->and($enCurso[0]['por_venir'])->toBeFalse();
 });
 
 test('una comisión que sigue en borrador todavía no cuenta como ausencia', function () {

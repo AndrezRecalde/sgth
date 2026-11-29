@@ -1021,6 +1021,32 @@ class MovimientoPersonal extends Model
     }
 
     /**
+     * Ausencia en curso a una fecha **o que todavía no empieza**.
+     *
+     * Es `ausenciaVigenteEn()` sin el límite de abajo. La pantalla de ausencias
+     * y reemplazos existe para cubrir el hueco con personal de apoyo, y un
+     * reemplazo se contrata **antes** de que el titular se vaya: filtrando por
+     * «vigente hoy» solo se veía al que ya se había ido, y la licencia que
+     * empieza la semana que viene no aparecía en ninguna parte (hallazgo N6).
+     */
+    public function scopeAusenciaEnCursoOPorVenirEn(Builder $query, string $fecha): Builder
+    {
+        return $query->whereIn('estado', [
+            EstadoAccionPersonal::REGISTRADA->value,
+            EstadoAccionPersonal::NOTIFICADA->value,
+        ])
+            ->where(function ($q) use ($fecha) {
+                $q->whereNull('fecha_fin')->orWhereDate('fecha_fin', '>=', $fecha);
+            })
+            ->whereDoesntHave('reintegros', fn (Builder $r) => $r
+                ->whereIn('estado', [
+                    EstadoAccionPersonal::REGISTRADA->value,
+                    EstadoAccionPersonal::NOTIFICADA->value,
+                ])
+                ->whereDate('fecha_efectiva', '<=', $fecha));
+    }
+
+    /**
      * El reintegro que ya se emitió —registrado o notificado—, si lo hay. Uno
      * en trámite todavía no cierra nada.
      */
