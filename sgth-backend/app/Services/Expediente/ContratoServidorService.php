@@ -1429,7 +1429,18 @@ class ContratoServidorService
 
     private function ponerEnElPuestoGanado(ContratoServidor $vigente, MovimientoPersonal $ascenso): void
     {
-        $this->validarVacante((int) $ascenso->puesto_destino_id, TipoNombramiento::PROVISIONAL->value, $vigente->id);
+        // Sin excluirse a sí mismo, el ascenso se cuenta como ocupante de la
+        // plaza que viene a ocupar: `validarVacante()` suma los pendientes de
+        // vigencia que ascienden al mismo puesto, y este es uno de ellos. En
+        // una jefatura —una sola plaza por diseño— eso bastaba para que un
+        // ascenso con fecha futura no pudiera surtir efecto nunca: el día en
+        // que regía fallaba contra sí mismo y quedaba pendiente para siempre.
+        $this->validarVacante(
+            (int) $ascenso->puesto_destino_id,
+            TipoNombramiento::PROVISIONAL->value,
+            $vigente->id,
+            exceptoMovimientoId: $ascenso->id,
+        );
 
         $vigente->update([
             'tipo_nombramiento'         => TipoNombramiento::PROVISIONAL->value,
