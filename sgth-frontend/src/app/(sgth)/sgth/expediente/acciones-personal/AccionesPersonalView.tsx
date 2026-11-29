@@ -21,11 +21,26 @@ import { ContratoColectivoPanel } from '@/features/expediente/components/Contrat
 import { SolicitudesDelPortalPanel } from '@/features/expediente/components/SolicitudesDelPortalPanel'
 import { usePuedePrepararAccion } from '@/features/expediente/hooks/usePuedePrepararAccion'
 import { usePuedeRegistrarActoDeAutoridad } from '@/features/expediente/hooks/usePuedeRegistrarActoDeAutoridad'
-import type { FamiliaDelCatalogo, ServidorBusqueda } from '@/types/api'
+import type { FamiliaDelCatalogo } from '@/types/api'
+import { useServidorDeBusqueda } from '@/features/expediente/hooks/useServidorDeBusqueda'
 import { PageHeader, PageShell } from '@/components/ui'
 
 export function AccionesPersonalView() {
-  const [servidor, setServidor] = useState<ServidorBusqueda | null>(null)
+  /*
+  | Se guarda el id, no una copia del servidor.
+  |
+  | Con la copia, lo que decide qué acciones caben —si tiene vínculo vigente y
+  | con qué nombramiento— se congelaba al elegirlo: anulada una cesación, que
+  | devuelve el vínculo, el formulario seguía ofreciendo solo «Ingreso» y las
+  | demás familias en gris, y solo se corrigía recargando la página entera.
+  | Pasaba en las dos direcciones, también tras registrar la cesación
+  | (hallazgo N11).
+  |
+  | Derivado de la consulta, el servidor se refresca solo cuando una acción de
+  | personal invalida su clave, que es justo cuando puede haber cambiado.
+  */
+  const [servidorId, setServidorId] = useState<number | null>(null)
+  const { data: servidor = null } = useServidorDeBusqueda(servidorId)
 
   // La pestaña de registrar es de quien prepara acciones (diseño, 6.3). A
   // quien solo suscribe o registra le queda la bandeja.
@@ -117,7 +132,7 @@ export function AccionesPersonalView() {
         <Tabs.Panel value="nueva">
           <SelectorServidorCategoria
             servidor={servidor}
-            onServidorChange={setServidor}
+            onServidorChange={(s) => setServidorId(s?.id ?? null)}
             onFamiliaSeleccionada={setFamilia}
           />
 

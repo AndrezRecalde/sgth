@@ -94,6 +94,13 @@ export function useMovimientoMutations() {
       // hacerlo concluía que no había pasado nada (hallazgo H6 de la prueba
       // del 2026-11-26).
       qc.invalidateQueries({ queryKey: ['autoridades-electas'] })
+      // Y el buscador de servidores, que vive bajo su propia clave y por eso
+      // el `['servidores']` de arriba no lo alcanzaba. De ahí salen el
+      // vínculo vigente y el nombramiento con que «Nueva acción de personal»
+      // decide qué familias caben: sin esto, anulada una cesación el
+      // formulario seguía ofreciendo solo «Ingreso» hasta recargar la página
+      // entera (hallazgo N11).
+      qc.invalidateQueries({ queryKey: ['expediente'] })
     },
     onError: (error) => {
       notificar.error(
