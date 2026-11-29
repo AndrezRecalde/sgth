@@ -893,6 +893,13 @@ class MovimientoPersonalService
         // sirve de respaldo para los vínculos anteriores a esa distinción.
         $datos['partida_origen_id'] ??= $vigente->partida_presupuestaria_id
             ?? $vigente->puesto?->partida_presupuestaria_id;
+
+        // La sede de antes. Hasta aquí solo la congelaba el cambio de lugar del
+        // obrero (`ContratoDeTrabajoService`), así que en la vía LOSEP quedaba
+        // vacía y el documento no tenía de dónde sacar la columna «situación
+        // actual»: imprimía el lugar propuesto en las dos, y un traslado que
+        // mueve de sede era incapaz de enseñarlo.
+        $datos['lugar_trabajo_origen'] ??= $vigente->lugar_trabajo;
     }
 
     /**
