@@ -308,6 +308,43 @@ enum SubtipoMovimientoPersonal: string
     }
 
     /**
+     * ¿La causal necesita el documento que la dispone para suscribirse?
+     *
+     * El despido intempestivo se ofrecía como una causal más, junto a la
+     * renuncia y al acuerdo de partes, y era la única terminación del obrero
+     * que compromete una indemnización sin pedir nada que la respalde
+     * (observación O4 de Talento Humano). El desahucio lleva el aviso del
+     * trabajador; el acuerdo, el acta; y el visto bueno, la resolución del
+     * Inspector del Trabajo. Este, el oficio o la resolución de la autoridad
+     * nominadora que lo dispone.
+     *
+     * Va en «Número de resolución», como la adenda del obrero y el documento
+     * firmado del contrato civil, y se pide al suscribir.
+     */
+    public function pideDocumentoQueLaDispone(): bool
+    {
+        return $this === self::DESPIDO_INTEMPESTIVO;
+    }
+
+    /**
+     * Lo que hay que saber antes de elegir esta causal, o null si nada.
+     *
+     * La causal se queda —sin ella el reintegro por despido ineficaz no
+     * tendría origen, ni el bloqueo por maternidad dónde verse—, pero no
+     * puede aparecer en el menú como si fuera una más (observación O4).
+     */
+    public function avisoAlElegir(): ?string
+    {
+        return match ($this) {
+            self::DESPIDO_INTEMPESTIVO => 'El despido sin causa legal obliga a pagar la indemnización del '
+                .'Código del Trabajo, Art. 188, además de la bonificación por desahucio, y compromete '
+                .'recursos públicos. Si hay una falta del trabajador, lo que corresponde es el visto bueno '
+                .'ante el Inspector del Trabajo (Art. 172), que se tramita desde Régimen Disciplinario.',
+            default => null,
+        };
+    }
+
+    /**
      * Las causales del obrero, con su base en el Código del Trabajo: las de su
      * terminación (fase 4.5) y el visto bueno. La hoja de registro interno
      * imprime su base legal.

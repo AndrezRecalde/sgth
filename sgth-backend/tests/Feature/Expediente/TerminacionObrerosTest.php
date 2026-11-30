@@ -4,6 +4,7 @@ namespace Tests\Feature\Expediente;
 
 use App\Enums\ClaseAccionPersonal;
 use App\Enums\EstadoAccionPersonal;
+use App\Exceptions\ReglaNegocioException;
 use App\Enums\RolFirmaAccionPersonal;
 use App\Enums\SubtipoMovimientoPersonal;
 use App\Enums\TipoNombramiento;
@@ -195,6 +196,27 @@ test('al despido intempestivo le corresponde también la indemnización, con su 
         ->and($corresponde['rubros'][0]['detalle'])->toContain('contando la fracción como año completo, hasta 25');
 });
 
+/*
+| El despido intempestivo se ofrecía como una causal más y no pedía nada que
+| lo respaldara, aunque compromete una indemnización (observación O4 de
+| Talento Humano). Ahora lleva el número del oficio o la resolución que lo
+| dispone, y se pide al suscribir, como la adenda.
+*/
+test('el despido intempestivo no se suscribe sin el documento que lo dispone', function () {
+    $id = ($this->terminar)(($this->obrero)(), 'despido_intempestivo')->assertCreated()->json('datos.id');
+
+    expect(fn () => $this->estados->transicionar(MovimientoPersonal::findOrFail($id), EstadoAccionPersonal::SUSCRITA))
+        ->toThrow(ReglaNegocioException::class, 'sin el documento que lo dispone');
+
+    // Nada se selló a medias: sigue en borrador.
+    expect(MovimientoPersonal::findOrFail($id)->estado)->toBe(EstadoAccionPersonal::BORRADOR);
+
+    MovimientoPersonal::findOrFail($id)->update(['resolucion_numero' => 'OF-PREF-2026-118']);
+
+    expect($this->estados->transicionar(MovimientoPersonal::findOrFail($id), EstadoAccionPersonal::SUSCRITA)->estado)
+        ->toBe(EstadoAccionPersonal::SUSCRITA);
+});
+
 test('al registrarse, la liquidación sale por correo a Financiero', function () {
     Mail::fake();
 
@@ -223,7 +245,9 @@ test('al registrarse, la liquidación sale por correo a Financiero', function ()
 });
 
 test('la hoja de registro interno trae lo que corresponde, sin montos', function () {
-    $registrada = ($this->registrar)(($this->terminar)(($this->obrero)(), 'despido_intempestivo')->json('datos.id'));
+    $registrada = ($this->registrar)(($this->terminar)(($this->obrero)(), 'despido_intempestivo', [
+        'resolucion_numero' => 'OF-PREF-2026-118',
+    ])->json('datos.id'));
 
     $html = view('pdf.expediente.registro-interno', [
         'movimiento'         => $registrada->fresh(['unidadOrigen', 'puestoOrigen.cargo']),
@@ -239,6 +263,8 @@ test('la hoja de registro interno trae lo que corresponde, sin montos', function
         ->toContain('Código del Trabajo, Art. 188')
         ->toContain('Código del Trabajo, Arts. 185 y 188')
         ->toContain('5,04 años')
+        // El documento que lo dispone sale en la hoja (observación O4).
+        ->toContain('N.º OF-PREF-2026-118')
         ->not->toContain('Total referencial');
 });
 
