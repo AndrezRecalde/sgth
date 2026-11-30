@@ -264,3 +264,54 @@ test('la bandeja se filtra por instrumento', function () {
         ->assertJsonCount(1, 'datos.data')
         ->assertJsonPath('datos.data.0.instrumento', 'registro_contrato');
 });
+
+// ── El plazo, desde el principio (hallazgo H11) ─────────────────
+
+/*
+| El contrato de servicios ocasionales se pacta con plazo, y hasta el
+| 2026-11-29 no se exigia hasta el ultimo paso: `exigePlazo()` se consultaba en
+| un solo sitio, `ContratoServidorService::validarPlazo()`, que corre al crear
+| el contrato. Talento Humano preparaba, suscribia y registraba la accion para
+| toparse con la falta al aprobar el vinculo.
+*/
+
+test('el plazo del ocasional se pide al crear la accion, no al aprobar el vinculo', function () {
+    ($this->ingreso)(($this->persona)(), 'servicios_ocasionales', ['fecha_fin_propuesta' => null])
+        ->assertStatus(422)
+        ->assertJsonPath('errores.fecha_fin_propuesta.0', fn (string $m) => str_contains($m, 'se pacta con plazo'));
+});
+
+test('servicios profesionales no lo necesita: sin plazo toma el 31 de diciembre de su anio', function () {
+    ($this->ingreso)(($this->persona)(), 'servicios_profesionales', ['fecha_fin_propuesta' => null])
+        ->assertCreated();
+});
+
+test('un nombramiento permanente tampoco: no lleva plazo', function () {
+    ($this->ingreso)(($this->persona)(), 'nombramiento_permanente', ['fecha_fin_propuesta' => null])
+        ->assertCreated();
+});
+
+test('editar el borrador no deja al ocasional sin plazo', function () {
+    $id = ($this->ingreso)(($this->persona)(), 'servicios_ocasionales')->json('datos.id');
+
+    // Borrarlo sin tocar el nombramiento.
+    $this->putJson("/api/v1/expediente/movimientos/{$id}", ['fecha_fin_propuesta' => null])
+        ->assertStatus(422)
+        ->assertJsonPath('mensaje', fn (string $m) => str_contains($m, 'se pacta con plazo'));
+});
+
+test('pasar un borrador a ocasional pide el plazo en el mismo paso', function () {
+    $id = ($this->ingreso)(($this->persona)(), 'nombramiento_permanente', ['fecha_fin_propuesta' => null])
+        ->json('datos.id');
+
+    // Cambiar el nombramiento sin tocar la fecha: el hueco llega por el otro
+    // camino, y la edicion es parcial, asi que se mira el resultado.
+    $this->putJson("/api/v1/expediente/movimientos/{$id}", ['tipo_nombramiento_propuesto' => 'servicios_ocasionales'])
+        ->assertStatus(422)
+        ->assertJsonPath('mensaje', fn (string $m) => str_contains($m, 'se pacta con plazo'));
+
+    $this->putJson("/api/v1/expediente/movimientos/{$id}", [
+        'tipo_nombramiento_propuesto' => 'servicios_ocasionales',
+        'fecha_fin_propuesta'         => now()->addMonths(6)->toDateString(),
+    ])->assertOk()->assertJsonPath('datos.instrumento', 'registro_contrato');
+});

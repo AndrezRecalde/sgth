@@ -46,6 +46,14 @@ export function MovimientoDatosContratacion({
 
   const puedeCubrir = NOMBRAMIENTOS_DE_REEMPLAZO.includes(nombramiento ?? '')
 
+  // El contrato de servicios ocasionales se pacta con plazo, y hasta el
+  // 2026-11-29 no se pedía hasta el último paso: Talento Humano preparaba,
+  // suscribía y registraba la acción para toparse con la falta al aprobar el
+  // vínculo (hallazgo H11). Espeja TipoNombramiento::exigePlazoAlProponer():
+  // Servicios Profesionales lleva plazo igual, pero si se deja vacío toma el
+  // 31 de diciembre de su año, así que no detiene el formulario.
+  const exigePlazo = nombramiento === 'servicios_ocasionales'
+
   // Solo las que hoy siguen sin cubrir: ofrecer una ya cubierta serviría solo
   // para que el backend la rechace.
   // Tampoco las jefaturas: se cubren con subrogación o encargo [TH 19].
@@ -162,7 +170,10 @@ export function MovimientoDatosContratacion({
         render={({ field }) => (
           <DatePickerInput
             label="Fecha de término del contrato"
-            description="Servicios Profesionales toma el 31 de diciembre de su año si se deja vacío."
+            withAsterisk={exigePlazo}
+            description={exigePlazo
+              ? 'El contrato de servicios ocasionales se pacta con plazo: indique hasta cuándo va.'
+              : 'Servicios Profesionales toma el 31 de diciembre de su año si se deja vacío.'}
             valueFormat="DD/MM/YYYY"
             clearable
             value={toDateValue(field.value)}

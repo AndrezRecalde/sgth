@@ -130,6 +130,9 @@ test('asistente-uath puede trabajar las acciones de personal que sus rutas le co
         'requiere_dictamen_medico'    => false,
         'descripcion'                 => 'Ingreso registrado por el asistente',
         'fecha_efectiva'              => '2026-09-01',
+        // El ocasional se pacta con plazo y se pide desde el principio
+        // (hallazgo H11); lo que esta prueba mide es el permiso, no eso.
+        'fecha_fin_propuesta'         => '2027-08-31',
     ])->assertCreated();
 });
 
