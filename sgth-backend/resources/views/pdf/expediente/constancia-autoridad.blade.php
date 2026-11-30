@@ -68,10 +68,7 @@
 
         .firmas { width: 100%; margin-top: 40px; }
         .firmas td { text-align: center; vertical-align: bottom; border: none; padding: 0 12px; }
-        .firma-rotulo {
-            font-size: 8.5px; font-weight: bold; letter-spacing: 1px; text-transform: uppercase;
-            color: #6b7c74; margin-bottom: 46px;
-        }
+        .firma-certificacion { font-size: 10px; width: 78%; margin: 0 auto 46px auto; }
         .firma-linea { border-top: 0.9px solid #1c2321; width: 50%; margin: 0 auto 4px auto; }
         .firma-nombre { font-weight: bold; font-size: 10.5px; margin: 0; }
         .firma-cargo { font-size: 9.5px; color: #3d4d46; margin: 1px 0 0 0; }
@@ -179,10 +176,27 @@
     origen. Talento Humano deja constancia de su registro en el expediente.
 </div>
 
+{{--
+    Una sola firma, y dice qué significa (observación O5 de Talento Humano).
+
+    El pie se había copiado de la acción de personal: el rótulo «Recursos
+    Humanos» sobre la línea, que en aquel documento es el bloque de quien
+    autoriza. El cuerpo certificaba un registro y el pie parecía autorizar el
+    acto, cuando a una autoridad electa nadie de aquí la nombra. Quitar la
+    firma no servía: la constancia le sirve de prueba de su período ante el
+    IESS o un banco, y una hoja que nadie firma no se puede verificar.
+--}}
+@php
+    $conOrigen = $movimiento->resolucion_numero
+        || $movimiento->credencial_cne_numero
+        || $movimiento->acto_origen_numero;
+@endphp
 <table class="firmas">
     <tr>
         <td>
-            <div class="firma-rotulo">{{ $firmaTalentoHumano['rotulo'] }}</div>
+            <p class="firma-certificacion">
+                Certifico que el presente acto consta registrado en el expediente de la autoridad{{ $conOrigen ? ', con el documento de origen que se indica' : '' }}.
+            </p>
             <div class="firma-linea"></div>
             <p class="firma-nombre">{{ $firmaTalentoHumano['nombre'] ?? '' }}</p>
             <p class="firma-cargo">{{ $firmaTalentoHumano['cargo'] }}</p>
