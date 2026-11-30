@@ -1,15 +1,16 @@
 'use client'
 
-import { Alert, Select, Switch, TextInput } from '@mantine/core'
+import { Alert, Select, TextInput } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { Controller, useWatch, type UseFormReturn } from 'react-hook-form'
 import { IconInfoCircle } from '@tabler/icons-react'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { useAusenciasTemporales } from '../hooks/useAusenciasTemporales'
-import { admiteMarcacion, marcaPorDefecto } from '../utils/nombramiento'
+import { marcaPorDefecto } from '../utils/nombramiento'
 import { TIPO_NOMBRAMIENTO_OPTIONS } from '../utils/tipoNombramientoOptions'
 import type { MovimientoFormData } from '../schemas/movimiento.schema'
 import { MovimientoSupuestoProvisional } from './MovimientoSupuestoProvisional'
+import { CampoMarcacion } from './CampoMarcacion'
 import { formatFecha } from '@/lib/fecha'
 import { fromDateValueOrNull, toDateValue } from '@/lib/fecha'
 
@@ -66,10 +67,6 @@ export function MovimientoDatosContratacion({
   }))
 
   const ausenciaSel = ausencias.find((a) => a.id === Number(cubreId))
-  const marca = admiteMarcacion(nombramiento)
-  // El obrero admite marcación pero no se pre-marca: ahí no hay sugerencia
-  // que dar y el campo lo dice, en vez de prometerla.
-  const sugerida = marcaPorDefecto(nombramiento)
 
   return (
     <>
@@ -188,20 +185,7 @@ export function MovimientoDatosContratacion({
         name="puede_marcar"
         control={control}
         render={({ field }) => (
-          // Servicios profesionales, libre nombramiento y elección popular no
-          // marcan nunca: el interruptor se apaga y se bloquea, y el backend
-          // fuerza el valor igualmente.
-          <Switch
-            label="Marcación biométrica"
-            description={!marca
-              ? 'Esta modalidad no marca biométrico.'
-              : sugerida
-                ? 'Sugerida según el nombramiento; ajústela si este caso es distinto.'
-                : 'En el Código del Trabajo unos marcan y otros no: decídalo en este caso.'}
-            checked={marca && !!field.value}
-            disabled={!marca}
-            onChange={(e) => field.onChange(e.currentTarget.checked)}
-          />
+          <CampoMarcacion nombramiento={nombramiento} value={field.value} onChange={field.onChange} />
         )}
       />
     </>

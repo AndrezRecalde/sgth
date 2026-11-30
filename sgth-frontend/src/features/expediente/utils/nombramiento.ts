@@ -88,3 +88,57 @@ export function remuneracionEsHeredada(
 | ya no se copian en el frontend: las sirve el backend en el catálogo de
 | acciones (`hooks/useCatalogoAcciones.ts`, `utils/catalogoAcciones.ts`).
 */
+
+/** Lo que significa el valor de la marcación, para decirlo en pantalla. */
+export interface ConsecuenciaDeLaMarcacion {
+  /** El texto bajo el interruptor: qué pasa con este valor, no qué es el campo. */
+  descripcion: string
+  /** La etiqueta del resultado, para el último paso antes de registrar. */
+  etiqueta: string
+  tono: 'success' | 'warning' | 'neutral'
+}
+
+/**
+ * Qué le pasa a la persona con este valor de la marcación (observación O6).
+ *
+ * El interruptor decía «Sugerida según el nombramiento», que describía de dónde
+ * salía el valor y no lo que provocaba. Quien registra necesita saber lo
+ * segundo: sin marcación, la persona no entra en el consolidado de permisos ni
+ * puede ver sus marcaciones en el portal (`MarcacionController`,
+ * `ConsolidadoPermisoService`).
+ *
+ * Además, si el valor se aparta de lo habitual del nombramiento, se dice; y
+ * en el Código del Trabajo, donde no hay valor habitual, se pide decidirlo.
+ */
+export function consecuenciaDeLaMarcacion(
+  tipoNombramiento: string | null | undefined,
+  marca: boolean,
+): ConsecuenciaDeLaMarcacion {
+  if (!admiteMarcacion(tipoNombramiento)) {
+    return {
+      descripcion: 'Esta modalidad no marca nunca: queda fuera del control de asistencia.',
+      etiqueta: 'No marca asistencia',
+      tono: 'neutral',
+    }
+  }
+
+  // La nota del obrero va solo con el obrero: sin nombramiento elegido
+  // tampoco hay valor habitual, pero ahí no hay nada que decidir todavía.
+  const nota = tipoNombramiento === 'codigo_trabajo'
+    ? ' En el Código del Trabajo unos marcan y otros no: decídalo en este caso.'
+    : !marca && marcaPorDefecto(tipoNombramiento)
+      ? ' Lo habitual en este nombramiento es que marque.'
+      : ''
+
+  return marca
+    ? {
+        descripcion: 'Marca: entra en el control de asistencia y verá sus marcaciones en el portal.' + nota,
+        etiqueta: 'Marca asistencia',
+        tono: 'success',
+      }
+    : {
+        descripcion: 'No marca: queda fuera del control de asistencia y no verá sus marcaciones en el portal.' + nota,
+        etiqueta: 'No marca asistencia',
+        tono: 'warning',
+      }
+}

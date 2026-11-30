@@ -260,6 +260,7 @@ class MovimientoPersonalStateService
             // El del obrero: la adenda la firman el empleador y el trabajador,
             // y la hoja de registro interno, Talento Humano (fase 4.3).
             $this->contratoDeTrabajo->exigirAdenda($movimiento);
+            $this->contratoDeTrabajo->exigirDocumentoQueLaDispone($movimiento);
             $this->firmanteService->sellarTalentoHumanoEn($movimiento, $datos['fecha_suscripcion'] ?? null);
             $this->exigirFirmantesSellados($movimiento, RolFirmaAccionPersonal::RESPONSABLE_TALENTO_HUMANO);
         }

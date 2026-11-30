@@ -111,6 +111,22 @@ test('el catálogo lo leen Talento Humano y su asistente, no un servidor', funct
         ->assertForbidden();
 });
 
+test('el despido intempestivo avisa de lo que compromete y pide su documento', function () {
+    // Se ofrecía como una causal más, en el mismo menú que la renuncia y el
+    // acuerdo de partes, sin advertencia (observación O4 de Talento Humano).
+    $causales = collect(
+        collect($this->getJson('/api/v1/expediente/acciones-personal/catalogo')->assertOk()->json('datos.clases'))
+            ->firstWhere('codigo', 'cesacion')['causales']
+    )->keyBy('codigo');
+
+    expect($causales['despido_intempestivo']['aviso'])->toContain('Art. 188')
+        ->and($causales['despido_intempestivo']['aviso'])->toContain('visto bueno ante el Inspector del Trabajo')
+        ->and($causales['despido_intempestivo']['pide_documento_que_la_dispone'])->toBeTrue()
+        // Las demás terminaciones del obrero no cambian.
+        ->and($causales['desahucio']['aviso'])->toBeNull()
+        ->and($causales['desahucio']['pide_documento_que_la_dispone'])->toBeFalse();
+});
+
 test('el catálogo trae todas las familias y todas las clases, con su familia', function () {
     $datos = $this->getJson('/api/v1/expediente/acciones-personal/catalogo')->json('datos');
 

@@ -38,11 +38,32 @@ const ESTILO: Record<Desenlace, { color: string; icon: React.ReactNode }> = {
   aviso: { color: SEMANTIC_COLOR.warning, icon: <IconAlertTriangle size={16} /> },
 }
 
+/*
+| Cuánto se queda cada desenlace en pantalla (observación O3 de la prueba de
+| Acciones de Personal).
+|
+| Antes ninguno fijaba duración y regía la de Mantine, 4 segundos para todo:
+| lo mismo un «Permiso registrado» de dos palabras que un error de tres
+| renglones. En la prueba se perdieron varios avisos y hubo que repetir
+| pasos para volver a leerlos, y los mensajes de error se alargaron después
+| a propósito para decir el caso y no solo la regla (#707).
+|
+| El error es el único que obliga a hacer algo, así que se queda hasta que
+| lo cierren; ya trae su botón. No se acumulan solos: solo los dispara una
+| acción del usuario, nunca una consulta en segundo plano.
+*/
+const DURACION: Record<Desenlace, number | false> = {
+  exito: 5000,
+  aviso: 9000,
+  error: false,
+}
+
 interface Opciones {
   /**
    * Milisegundos en pantalla, o `false` para que se quede hasta cerrarla.
-   * Solo para mensajes largos o que no se pueden perder: una alerta de
-   * alergia al emitir una receta no se cierra sola.
+   * Manda sobre `DURACION`: solo para mensajes más largos de lo normal, o
+   * para un éxito o un aviso que no se puede perder —una alerta de alergia
+   * al emitir una receta no se cierra sola—.
    */
   autoClose?: number | false
 }
@@ -50,7 +71,7 @@ interface Opciones {
 let secuencia = 0
 
 function mostrar(desenlace: Desenlace, title: string, message?: React.ReactNode, opciones: Opciones = {}) {
-  notifications.show({ title, message, ...ESTILO[desenlace], ...opciones })
+  notifications.show({ title, message, ...ESTILO[desenlace], autoClose: DURACION[desenlace], ...opciones })
 }
 
 export const notificar = {
@@ -90,7 +111,7 @@ export const notificar = {
         title: titulo,
         message: mensaje,
         loading: false,
-        autoClose: 3000,
+        autoClose: DURACION[desenlace],
         withCloseButton: true,
         ...ESTILO[desenlace],
       })

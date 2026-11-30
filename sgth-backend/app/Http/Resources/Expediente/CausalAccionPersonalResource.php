@@ -46,6 +46,10 @@ class CausalAccionPersonalResource extends JsonResource
             // ClaseAccionPersonal::dictamenMedicoPorDefecto($causal), que delega
             // en el subtipo: jubilación e incapacidad abren marcadas.
             'dictamen_medico_por_defecto' => $causal->requiereDictamenMedicoPorDefecto(),
+            // El despido intempestivo: lo que compromete y que pide su
+            // respaldo (observación O4).
+            'aviso'                       => $causal->avisoAlElegir(),
+            'pide_documento_que_la_dispone' => $causal->pideDocumentoQueLaDispone(),
         ];
     }
 }
