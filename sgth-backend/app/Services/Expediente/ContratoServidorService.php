@@ -22,6 +22,8 @@ use App\Models\Expediente\Servidor;
 use App\Models\Expediente\LoteAccion;
 use App\Models\User;
 use App\Observers\PuestoObserver;
+use App\Support\MensajeDeFechas;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -326,9 +328,11 @@ class ContratoServidorService
         $fechaFin = $data['fecha_fin'] ?? now()->toDateString();
 
         if (strtotime($fechaFin) < strtotime((string) $contrato->fecha_inicio)) {
-            throw new ReglaNegocioException(
-                'La fecha de fin no puede ser anterior a la fecha de inicio del contrato.'
-            );
+            throw new ReglaNegocioException(MensajeDeFechas::finAntesDelInicio(
+                'el contrato',
+                Carbon::parse($contrato->fecha_inicio),
+                Carbon::parse($fechaFin),
+            ));
         }
 
         $contrato->update([
@@ -528,9 +532,11 @@ class ContratoServidorService
         $inicio = $datos['fecha_inicio'] ?? null;
 
         if ($fin && $inicio && $fin < $inicio) {
-            throw new ReglaNegocioException(
-                'La fecha de fin no puede ser anterior a la fecha de inicio del contrato.'
-            );
+            throw new ReglaNegocioException(MensajeDeFechas::finAntesDelInicio(
+                'el contrato',
+                Carbon::parse($inicio),
+                Carbon::parse($fin),
+            ));
         }
 
         $nombramiento = TipoNombramiento::tryFrom($this->valorTipoNombramiento($datos['tipo_nombramiento'] ?? ''));

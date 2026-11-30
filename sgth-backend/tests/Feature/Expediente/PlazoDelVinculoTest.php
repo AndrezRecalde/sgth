@@ -48,9 +48,9 @@ test('un ocasional no nace sin término', function () {
         ->toThrow(ReglaNegocioException::class, 'no puede quedarse sin fecha de vencimiento');
 });
 
-test('un vínculo no nace con el término antes del inicio', function () {
+test('un vínculo no nace con el término antes del inicio, y el mensaje dice qué fechas son', function () {
     expect(fn () => $this->contratos->crear($this->servidor->id, ($this->datos)(['fecha_fin' => '2025-12-31'])))
-        ->toThrow(ReglaNegocioException::class, 'anterior a la fecha de inicio');
+        ->toThrow(ReglaNegocioException::class, 'terminaría el 31/12/2025');
 });
 
 test('un ocasional no se reprograma a «sin plazo»; un nombramiento sí puede quedar indefinido', function () {

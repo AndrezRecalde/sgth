@@ -118,8 +118,9 @@ class AccionPersonalPdfService
             }
         } elseif (!in_array($movimiento->estado, $imprimibles, true)) {
             throw new ReglaNegocioException(
-                'Solo se puede generar el PDF de Acción de Personal para movimientos en '
-                    .'estado registrada, notificada o anulada.'
+                'El documento definitivo se emite al registrar la acción, y esta todavía está en '
+                    ."'{$movimiento->estado->etiqueta()}': use la vista previa, que es la que se puede "
+                    .'ver antes de registrar.'
             );
         }
 

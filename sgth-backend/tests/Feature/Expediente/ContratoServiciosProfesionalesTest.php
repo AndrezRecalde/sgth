@@ -360,10 +360,11 @@ test('no se puede dejar sin vencimiento un contrato ocasional', function () {
 test('la nueva fecha no puede ser anterior al inicio del contrato', function () {
     $contrato = ($this->contratoOcasional)('2026-03-01', '2026-12-31');
 
+    // El mensaje dice las dos fechas, no solo la regla (hallazgo H8).
     expect(fn () => $this->contratoService->reprogramarPlazo($contrato, [
         'fecha_fin' => '2026-01-01',
         'motivo'    => 'Fecha incoherente.',
-    ]))->toThrow(ReglaNegocioException::class, 'anterior a la fecha de inicio');
+    ]))->toThrow(ReglaNegocioException::class, 'el contrato empezaría el 01/03/2026 y terminaría el 01/01/2026');
 });
 
 // La del ocasional es el fin del plazo, y hasta la fase 4.2 no la detenía.
