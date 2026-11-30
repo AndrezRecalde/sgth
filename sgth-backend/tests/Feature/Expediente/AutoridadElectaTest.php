@@ -144,9 +144,12 @@ test('pide la credencial del CNE y el fin del período, de hasta cuatro años', 
         ->assertStatus(422)
         ->assertJsonPath('mensaje', fn (string $m) => str_contains($m, 'cuatro años'));
 
+    // El mensaje dice las dos fechas que se pusieron, no la regla (hallazgo H8).
     ($this->iniciar)(($this->persona)(), ['fecha_fin_propuesta' => now()->subDay()->toDateString()])
         ->assertStatus(422)
-        ->assertJsonPath('mensaje', fn (string $m) => str_contains($m, 'termina después de empezar'));
+        ->assertJsonPath('mensaje', fn (string $m) => str_contains($m, 'al revés')
+            && str_contains($m, now()->format('d/m/Y'))
+            && str_contains($m, now()->subDay()->format('d/m/Y')));
 });
 
 test('al ingreso no se le registra la elección popular', function () {

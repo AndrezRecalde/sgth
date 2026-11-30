@@ -18,6 +18,7 @@ use App\Models\Estructura\Puesto;
 use App\Models\Expediente\CargaFamiliar;
 use App\Models\Expediente\MovimientoPersonal;
 use App\Models\Expediente\Servidor;
+use App\Support\MensajeDeFechas;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -1093,7 +1094,9 @@ class MovimientoPersonalService
         $fin    = Carbon::parse($datos['fecha_fin'])->startOfDay();
 
         if ($fin->lt($inicio)) {
-            throw new ReglaNegocioException('La fecha de fin no puede ser anterior a la de inicio.');
+            throw new ReglaNegocioException(
+                MensajeDeFechas::finAntesDelInicio(mb_strtolower($etiqueta), $inicio, $fin)
+            );
         }
 
         match ($causal) {
@@ -1149,11 +1152,23 @@ class MovimientoPersonalService
     /** LOSEP 28 b: el posgrado exige 2 años de servicio a la fecha de inicio. */
     private function validarServicioParaPosgrado(Servidor $servidor, Carbon $inicio, string $etiqueta): void
     {
-        if (! $servidor->fecha_ingreso_institucion
-            || $servidor->fecha_ingreso_institucion->copy()->addYears(2)->gt($inicio)
-        ) {
+        if (! $servidor->fecha_ingreso_institucion) {
             throw new ReglaNegocioException(
-                "{$etiqueta} exige al menos 2 años de servicio en la institución a la fecha de inicio (LOSEP Art. 28 b)."
+                "{$etiqueta} exige al menos 2 años de servicio en la institución (LOSEP Art. 28 b), y este "
+                    .'servidor no tiene registrada su fecha de ingreso.'
+            );
+        }
+
+        $ingreso = $servidor->fecha_ingreso_institucion->copy()->startOfDay();
+        $cumpleLosDos = $ingreso->copy()->addYears(2);
+
+        if ($cumpleLosDos->gt($inicio)) {
+            throw new ReglaNegocioException(
+                "{$etiqueta} exige al menos 2 años de servicio en la institución a la fecha de inicio "
+                    ."(LOSEP Art. 28 b): ingresó el {$ingreso->format('d/m/Y')}, así que al "
+                    .$inicio->format('d/m/Y').' llevaría '
+                    .MensajeDeFechas::tiempoTranscurrido($ingreso, $inicio)
+                    .". Cumple los dos años el {$cumpleLosDos->format('d/m/Y')}."
             );
         }
     }
@@ -1217,7 +1232,9 @@ class MovimientoPersonalService
         $fin    = Carbon::parse($datos['fecha_fin'])->startOfDay();
 
         if ($fin->lt($inicio)) {
-            throw new ReglaNegocioException('La fecha de fin no puede ser anterior a la de inicio.');
+            throw new ReglaNegocioException(
+                MensajeDeFechas::finAntesDelInicio('la '.mb_strtolower($etiqueta), $inicio, $fin)
+            );
         }
 
         if (!$servidor->fecha_ingreso_institucion) {
@@ -1226,15 +1243,28 @@ class MovimientoPersonalService
             );
         }
 
-        if ($servidor->fecha_ingreso_institucion->copy()->addYear()->gt($inicio)) {
+        $ingreso = $servidor->fecha_ingreso_institucion->copy()->startOfDay();
+        $cumpleElAno = $ingreso->copy()->addYear();
+
+        if ($cumpleElAno->gt($inicio)) {
             throw new ReglaNegocioException(
-                "La {$etiqueta} exige al menos 1 año de servicio en la institución a la fecha de inicio (LOSEP Art. {$articulo})."
+                "La {$etiqueta} exige al menos 1 año de servicio en la institución a la fecha de inicio "
+                    ."(LOSEP Art. {$articulo}): ingresó el {$ingreso->format('d/m/Y')}, así que al "
+                    .$inicio->format('d/m/Y').' llevaría '
+                    .MensajeDeFechas::tiempoTranscurrido($ingreso, $inicio)
+                    .". Cumple el año el {$cumpleElAno->format('d/m/Y')}."
             );
         }
 
         if ($subtipo === SubtipoMovimientoPersonal::COMISION_CON_REMUNERACION) {
-            if ($fin->gt($inicio->copy()->addYears(2)->subDay())) {
-                throw new ReglaNegocioException("La {$etiqueta} dura hasta 2 años (LOSEP Art. 30).");
+            $tope = $inicio->copy()->addYears(2)->subDay();
+
+            if ($fin->gt($tope)) {
+                throw new ReglaNegocioException(
+                    "La {$etiqueta} dura hasta 2 años (LOSEP Art. 30): si empieza el "
+                        .$inicio->format('d/m/Y').', termina a más tardar el '.$tope->format('d/m/Y')
+                        .', y aquí se pide hasta el '.$fin->format('d/m/Y').'.'
+                );
             }
 
             return;
