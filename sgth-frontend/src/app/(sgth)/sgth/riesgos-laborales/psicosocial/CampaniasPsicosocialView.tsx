@@ -41,7 +41,7 @@ export function CampaniasPsicosocialView() {
       // se puede denegar: sin esto la promesa se rechazaba en silencio y quien
       // pulsaba no sabía si el enlace se había copiado.
       // Sin cierre automático: el enlace hay que poder leerlo para copiarlo.
-      notificar.error('No se pudo copiar el enlace', `Cópielo a mano: ${url}`, { autoClose: false })
+      notificar.error('No se pudo copiar el enlace', `Cópielo a mano: ${url}`)
     })
   }
 

@@ -115,8 +115,14 @@ progreso.exito('PDF descargado', '…')   // o progreso.error(…)
 eso y ocurrió. Antes esas notificaciones salían en naranja o azul, y el mismo
 «se guardó» tenía cuatro colores según el módulo.
 
-`autoClose` como tercer argumento solo para mensajes largos, o `false` para lo
-que no se puede perder: la alerta de alergia al emitir una receta.
+**Cada desenlace tiene su duración**, fijada en `DURACION` de `notificar.tsx`:
+el éxito 5 segundos, el aviso 9 y **el error no se cierra solo**, porque es el
+único que obliga a hacer algo. Hasta el 2026-11-30 regía el valor de Mantine,
+4 segundos para todo, y los errores largos se perdían antes de leerlos.
+
+`autoClose` como tercer argumento solo para un éxito o un aviso más largo de lo
+normal, o `false` para el que no se puede perder: la alerta de alergia al
+emitir una receta. A un error no hace falta pasárselo.
 
 **El título dice qué pasó y con qué**: "Servidor creado" es mejor que
 "Operación exitosa", y "No se pudo anular el viático" es mucho mejor que
