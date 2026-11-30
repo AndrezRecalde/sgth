@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { crearMovimientoSchema } from './movimiento.schema'
-import type { CatalogoAccionesPersonal, ClaseDelCatalogo } from '@/types/api'
+import type { CatalogoAccionesPersonal, CausalDelCatalogo, ClaseDelCatalogo } from '@/types/api'
 
 /*
 | El plazo del contrato de servicios ocasionales no se pedía hasta el último
@@ -78,5 +78,117 @@ describe('crearMovimientoSchema · el plazo del ocasional', () => {
 
   it('un nombramiento permanente tampoco: no lleva plazo', () => {
     expect(faltaElPlazo('nombramiento_permanente')).toBe(false)
+  })
+})
+
+/*
+| El despido intempestivo se ofrecía como una causal más y no pedía nada que
+| lo respaldara (observación O4). Ahora pide el oficio o la resolución que lo
+| dispone, en el mismo campo que la adenda o el documento firmado.
+*/
+
+const despido: CausalDelCatalogo = {
+  codigo: 'despido_intempestivo',
+  etiqueta: 'Despido intempestivo',
+  base_legal: 'Código del Trabajo, Arts. 185 y 188',
+  base_legal_por_nombramiento: [],
+  nombramientos_elegibles: ['codigo_trabajo'],
+  dictamen_medico_por_defecto: false,
+  aviso: 'El despido sin causa legal obliga a pagar la indemnización del Código del Trabajo, Art. 188.',
+  pide_documento_que_la_dispone: true,
+}
+
+const desahucio: CausalDelCatalogo = {
+  ...despido,
+  codigo: 'desahucio',
+  etiqueta: 'Renuncia (desahucio)',
+  aviso: null,
+  pide_documento_que_la_dispone: false,
+}
+
+const cesacion: ClaseDelCatalogo = {
+  ...ingreso,
+  codigo: 'cesacion',
+  etiqueta: 'Cesación de Funciones',
+  familia: 'cesacion',
+  causales: [despido, desahucio],
+  pide_situacion_propuesta: false,
+  pide_contratacion: false,
+  registro_de_contrato_para: [],
+  contrato_civil_para: [],
+  documento_ct_para: ['codigo_trabajo'],
+}
+
+const faltaElDocumento = (causal: string, resolucion: string | null = null): boolean => {
+  const resultado = crearMovimientoSchema({ ...catalogo, clases: [cesacion] }, 'codigo_trabajo').safeParse({
+    clase: 'cesacion',
+    causal,
+    descripcion: 'Terminación del contrato de trabajo',
+    fecha_efectiva: '2027-01-15',
+    resolucion_numero: resolucion,
+    fecha_presentacion_renuncia: '2026-12-20',
+  })
+
+  return !!resultado.error?.issues.some((i) => i.path[0] === 'resolucion_numero')
+}
+
+describe('crearMovimientoSchema · el documento que dispone el despido', () => {
+  it('el despido intempestivo sin documento no pasa', () => {
+    expect(faltaElDocumento('despido_intempestivo')).toBe(true)
+    expect(faltaElDocumento('despido_intempestivo', '   ')).toBe(true)
+  })
+
+  it('con el oficio o la resolución, pasa', () => {
+    expect(faltaElDocumento('despido_intempestivo', 'OF-PREF-2026-118')).toBe(false)
+  })
+
+  it('las demás terminaciones del obrero no lo piden', () => {
+    expect(faltaElDocumento('desahucio')).toBe(false)
+  })
+})
+
+/*
+| El lugar de trabajo era opcional en todos los actos, y vacío el documento
+| dejaba en blanco el de la situación propuesta (observación O2). Ahora lo
+| piden los que llevan a la persona a un sitio: los que montan ese bloque.
+*/
+describe('crearMovimientoSchema · el lugar de trabajo', () => {
+  const faltaElLugar = (lugar: string | null): boolean => {
+    const resultado = crearMovimientoSchema(catalogo).safeParse({
+      ...datosDe('nombramiento_permanente', null),
+      lugar_trabajo: lugar,
+    })
+
+    return !!resultado.error?.issues.some((i) => i.path[0] === 'lugar_trabajo')
+  }
+
+  it('el ingreso sin lugar no pasa', () => {
+    expect(faltaElLugar(null)).toBe(true)
+    expect(faltaElLugar('')).toBe(true)
+  })
+
+  it('con uno de los tres lugares, pasa', () => {
+    expect(faltaElLugar('Edificio Central')).toBe(false)
+  })
+
+  it('un acto que no lleva a ningún sitio no lo pide', () => {
+    // Una clase que no propone situación no monta el bloque ni el campo.
+    const sinSituacion: ClaseDelCatalogo = {
+      ...ingreso,
+      codigo: 'licencia_sin_remuneracion',
+      etiqueta: 'Licencia sin Remuneración',
+      familia: 'licencias',
+      pide_situacion_propuesta: false,
+      pide_contratacion: false,
+      registro_de_contrato_para: [],
+      contrato_civil_para: [],
+    }
+    const resultado = crearMovimientoSchema({ ...catalogo, clases: [sinSituacion] }, 'nombramiento_permanente').safeParse({
+      clase: 'licencia_sin_remuneracion',
+      descripcion: 'Licencia de prueba',
+      fecha_efectiva: '2027-01-15',
+    })
+
+    expect(resultado.error?.issues.some((i) => i.path[0] === 'lugar_trabajo') ?? false).toBe(false)
   })
 })

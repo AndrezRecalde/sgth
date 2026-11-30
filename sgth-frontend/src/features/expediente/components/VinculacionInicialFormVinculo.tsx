@@ -1,6 +1,6 @@
 'use client'
 
-import { Alert, Grid, NumberInput, Select, Switch, TextInput } from '@mantine/core'
+import { Alert, Grid, NumberInput, Select, TextInput } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { Controller, useFormContext, useWatch } from 'react-hook-form'
 import { IconInfoCircle } from '@tabler/icons-react'
@@ -9,7 +9,8 @@ import { useObligatorio } from '@/hooks/useObligatorio'
 import { useTodasUnidades } from '@/features/estructura/hooks/useUnidades'
 import { usePuestosDeUnidad } from '@/features/estructura/hooks/usePuestosDeUnidad'
 import { TIPO_NOMBRAMIENTO_OPTIONS } from '../utils/tipoNombramientoOptions'
-import { admiteMarcacion, marcaPorDefecto, esLosep, remuneracionEsHeredada } from '../utils/nombramiento'
+import { marcaPorDefecto, esLosep, remuneracionEsHeredada } from '../utils/nombramiento'
+import { CampoMarcacion } from './CampoMarcacion'
 import type { VinculacionInicialFormData } from '../schemas/vinculacionInicial.schema'
 import type { UnidadConRelaciones } from '@/types/api'
 import { toDateValue, fromDateValue, fromDateValueOrNull } from '@/lib/fecha'
@@ -256,23 +257,9 @@ export function VinculacionInicialFormVinculo() {
         <Controller
           name="vinculo.puede_marcar"
           control={control}
-          render={({ field }) => {
-            // Servicios profesionales, libre nombramiento y elección popular no
-            // marcan nunca; el backend lo fuerza igual.
-            const admite = admiteMarcacion(nombramiento)
-
-            return (
-              <Switch
-                label="Marcación biométrica"
-                description={admite
-                  ? 'Define si la persona entra al control de asistencia.'
-                  : 'Esta modalidad no marca biométrico.'}
-                checked={admite && !!field.value}
-                disabled={!admite}
-                onChange={(e) => field.onChange(e.currentTarget.checked)}
-              />
-            )
-          }}
+          render={({ field }) => (
+            <CampoMarcacion nombramiento={nombramiento} value={field.value} onChange={field.onChange} />
+          )}
         />
       </Grid.Col>
     </Grid>

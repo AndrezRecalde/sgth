@@ -11988,6 +11988,12 @@ export interface components {
              *     en el subtipo: jubilación e incapacidad abren marcadas.
              */
             dictamen_medico_por_defecto: boolean;
+            /**
+             * @description El despido intempestivo: lo que compromete y que pide su
+             *     respaldo (observación O4).
+             */
+            aviso: string | null;
+            pide_documento_que_la_dispone: boolean;
         };
         /**
          * CausalVistoBueno
@@ -15141,6 +15147,7 @@ export interface components {
                 denominacion_generica: string | null;
                 rmu: string;
                 regimen: string;
+                rol_puesto: components["schemas"]["RolPuesto"] | null;
                 /** @description El nivel que se propone al agregar una competencia (D5). */
                 nivel_competencia_sugerido: components["schemas"]["NivelCompetencia"] | null;
             };
@@ -16761,7 +16768,13 @@ export interface components {
              *     vínculo (ver MovimientoPersonalStateService::aplicarRegistro()).
              */
             remuneracion_propuesta?: number | null;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description El plazo del ocasional se pide aquí, no al final (hallazgo H11):
+             *     es lo pactado y no hay de dónde deducirlo. Servicios
+             *     Profesionales queda opcional, porque toma el 31 de diciembre de
+             *     su año si se deja vacío.
+             */
             fecha_fin_propuesta?: string | null;
             partida_presupuestaria_id?: number | null;
             /**
@@ -17744,6 +17757,14 @@ export interface components {
             notificacion_resultado?: components["schemas"]["ResultadoNotificacion"];
             notificacion_razon?: string | null;
             notificacion_testigo_nombre?: string | null;
+            /**
+             * @description Diez dígitos, como toda cédula del sistema. Estaba como
+             *     `string|min:6|max:13`, así que entraba cualquier texto de seis a
+             *     trece caracteres y salía impreso en el acta. Importa porque el
+             *     testigo es la única prueba de que la negativa ocurrió: si el
+             *     servidor la impugna, la institución se apoya en ese nombre y esa
+             *     cédula (hallazgo N9).
+             */
             notificacion_testigo_cedula?: string | null;
             /**
              * @description Anular es un acto sobre otro acto: se exige el motivo, que es lo
@@ -20149,6 +20170,11 @@ export interface operations {
                             etiqueta: string | null;
                             desde: string;
                             /**
+                             * @description Todavía no empieza: el reemplazo se prepara ahora, no cuando
+                             *     el titular ya se fue (N6).
+                             */
+                            por_venir: string;
+                            /**
                              * @description La fecha en que termina de verdad: si el titular ya tiene su
                              *     reintegro, el día anterior al regreso (fase 2.4).
                              */
@@ -20629,6 +20655,8 @@ export interface operations {
                             rmu: string;
                             ocupada_por: string | null;
                             ocupada_hasta: string;
+                            /** @description La Prefectura no se designa (COOTAD Art. 47 n). */
+                            es_prefectura: string;
                         }[];
                         meta: null;
                     };

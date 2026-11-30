@@ -148,6 +148,7 @@ test('llega el titular al puesto y el encargo termina la víspera', function () 
     $nuevo = ($this->servidor)();
     $id = $this->postJson("/api/v1/expediente/servidores/{$nuevo->id}/movimientos", [
         'clase' => 'ingreso', 'descripcion' => 'Designación del titular', 'fecha_efectiva' => '2026-11-01',
+        'lugar_trabajo' => 'Edificio Central',
         'tipo_nombramiento_propuesto' => TipoNombramiento::LIBRE_NOMBRAMIENTO->value,
         'unidad_destino_id' => $this->unidad->id, 'puesto_destino_id' => $this->director->id,
         'numero_contrato' => 'LNR-2026-077', 'remuneracion_propuesta' => 2500,

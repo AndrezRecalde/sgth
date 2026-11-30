@@ -67,6 +67,7 @@ test('un ingreso sin tipo_nombramiento_propuesto no puede registrarse', function
     $movimiento = MovimientoPersonal::create([
         'servidor_id'       => $servidor->id,
         'tipo_movimiento'   => 'ingreso',
+        'lugar_trabajo'     => 'Edificio Central',
         'categoria'         => CategoriaEventoVinculo::ACCION_DE_PERSONAL,
         'estado'            => EstadoAccionPersonal::SUSCRITA,
         'descripcion'       => 'Ingreso propuesto sin tipo de nombramiento',
@@ -92,6 +93,7 @@ test('un ingreso sin puesto o unidad propuestos no puede registrarse', function 
     $movimiento = MovimientoPersonal::create([
         'servidor_id'                 => $servidor->id,
         'tipo_movimiento'             => 'ingreso',
+        'lugar_trabajo'               => 'Edificio Central',
         'categoria'                   => CategoriaEventoVinculo::ACCION_DE_PERSONAL,
         'estado'                      => EstadoAccionPersonal::SUSCRITA,
         'tipo_nombramiento_propuesto' => 'nombramiento_provisional',
@@ -137,6 +139,7 @@ test('un traspaso sin puesto_destino_id no puede registrarse', function () {
     $movimiento = MovimientoPersonal::create([
         'servidor_id'     => $servidor->id,
         'tipo_movimiento' => 'traspaso',
+        'lugar_trabajo'   => 'Edificio Central',
         'categoria'       => CategoriaEventoVinculo::ACCION_DE_PERSONAL,
         'estado'          => EstadoAccionPersonal::SUSCRITA,
         'descripcion'     => 'Traspaso sin puesto de destino',
@@ -162,6 +165,7 @@ test('un ingreso completo, al registrarse, crea el ContratoServidor y sincroniza
     $movimiento = MovimientoPersonal::create([
         'servidor_id'                 => $servidor->id,
         'tipo_movimiento'             => 'ingreso',
+        'lugar_trabajo'               => 'Edificio Central',
         'categoria'                   => CategoriaEventoVinculo::ACCION_DE_PERSONAL,
         'estado'                      => EstadoAccionPersonal::BORRADOR,
         'descripcion'                 => 'Ingreso incompleto inicialmente',
@@ -228,6 +232,7 @@ test('un traspaso reubica al servidor conservando el mismo contrato', function (
     $movimiento = MovimientoPersonal::create([
         'servidor_id'       => $servidor->id,
         'tipo_movimiento'   => 'traspaso',
+        'lugar_trabajo'     => 'Edificio Central',
         'categoria'         => CategoriaEventoVinculo::ACCION_DE_PERSONAL,
         'estado'            => EstadoAccionPersonal::SUSCRITA,
         'descripcion'       => 'Traspaso al puesto B',
@@ -303,6 +308,7 @@ test('una prestación de servicios sin puesto_destino_id no puede registrarse', 
     $movimiento = app(\App\Services\Expediente\MovimientoPersonalService::class)
         ->registrar($servidor->id, [
             'tipo_movimiento' => TipoMovimientoPersonal::PRESTACION_SERVICIOS->value,
+            'lugar_trabajo'   => 'Edificio Central',
             'informe_uath_numero' => 'INF-UATH-PRUEBA',
             'descripcion'     => 'Prestación de servicios sin puesto propuesto',
             'fecha_efectiva'  => '2026-08-01',
@@ -344,6 +350,7 @@ test('una prestación de servicios reubica al servidor conservando el mismo cont
     $movimiento = app(\App\Services\Expediente\MovimientoPersonalService::class)
         ->registrar($servidor->id, [
             'tipo_movimiento'   => TipoMovimientoPersonal::PRESTACION_SERVICIOS->value,
+            'lugar_trabajo'     => 'Edificio Central',
             'informe_uath_numero' => 'INF-UATH-PRUEBA',
             'descripcion'       => 'Prestación de servicios en el puesto B',
             'fecha_efectiva'    => '2026-08-01',
@@ -563,6 +570,7 @@ test('la actividad laboral agrupa las acciones bajo el contrato al que pertenece
     $traspaso = $servicio->registrar($servidor->id, [
         'tipo_movimiento'    => \App\Enums\TipoMovimientoPersonal::CAMBIO_ADMINISTRATIVO->value,
         'subtipo_movimiento' => \App\Enums\SubtipoMovimientoPersonal::TRASPASO->value,
+        'lugar_trabajo'      => 'Edificio Central',
         'informe_uath_numero' => 'INF-UATH-PRUEBA',
         'descripcion'        => 'Traspaso',
         'fecha_efectiva'     => '2026-03-15',
@@ -627,6 +635,7 @@ test('la acción congela dónde estaba el servidor al momento de registrarla', f
         ->registrar($servidor->id, [
             'tipo_movimiento'    => \App\Enums\TipoMovimientoPersonal::CAMBIO_ADMINISTRATIVO->value,
             'subtipo_movimiento' => \App\Enums\SubtipoMovimientoPersonal::TRASPASO->value,
+            'lugar_trabajo'      => 'Edificio Central',
             'informe_uath_numero' => 'INF-UATH-PRUEBA',
             'descripcion'        => 'Traspaso al puesto B',
             'fecha_efectiva'     => '2026-05-01',
@@ -657,6 +666,7 @@ test('un ingreso no tiene situación actual que congelar', function () {
     $ingreso = app(\App\Services\Expediente\MovimientoPersonalService::class)
         ->registrar($servidor->id, [
             'tipo_movimiento'             => 'ingreso',
+            'lugar_trabajo'               => 'Edificio Central',
             'tipo_nombramiento_propuesto' => 'nombramiento_permanente',
             'puesto_destino_id'           => $this->puestoA->id,
             'unidad_destino_id'           => $this->unidad->id,

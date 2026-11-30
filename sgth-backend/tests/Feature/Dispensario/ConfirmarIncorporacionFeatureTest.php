@@ -136,6 +136,9 @@ test('dictamen médico apto crea el servidor y deja el ingreso en borrador, pend
             // El de prueba trae el acta del concurso (fase 3.2).
             'acta_concurso_numero' => 'ACTA-CT-2026-0021',
             'acta_concurso_fecha'  => now()->toDateString(),
+            // El lugar de trabajo lo completa Talento Humano: el Dispensario
+            // no lo sabe (observación O2).
+            'lugar_trabajo'        => 'Edificio Central',
         ]);
 
     // Al transicionar manualmente (como haría Talento Humano desde el tab de
@@ -202,6 +205,9 @@ test('candidato interno con vínculo vigente gana el concurso: el ingreso exige 
             // El de prueba trae el acta del concurso (fase 3.2).
             'acta_concurso_numero' => 'ACTA-CT-2026-0022',
             'acta_concurso_fecha'  => now()->toDateString(),
+            // El lugar de trabajo lo completa Talento Humano: el Dispensario
+            // no lo sabe (observación O2).
+            'lugar_trabajo'        => 'Edificio Central',
         ]);
 
     $stateService = app(MovimientoPersonalStateService::class);
@@ -281,6 +287,7 @@ test('el ganador interno de carrera, a un puesto de escala superior, asciende en
     app(MovimientoPersonalService::class)->actualizarBorrador($ascenso, [
         'acta_concurso_numero' => 'ACTA-CNV-2026-001',
         'acta_concurso_fecha'  => now()->toDateString(),
+        'lugar_trabajo'        => 'Edificio Central',
     ]);
     $stateService = app(MovimientoPersonalStateService::class);
     $stateService->transicionar($ascenso->fresh(), EstadoAccionPersonal::SUSCRITA);
@@ -316,6 +323,9 @@ test('ex-servidor inactivo que reingresa vuelve a estado=true automáticamente a
             // El de prueba trae el acta del concurso (fase 3.2).
             'acta_concurso_numero' => 'ACTA-CT-2026-0023',
             'acta_concurso_fecha'  => now()->toDateString(),
+            // El lugar de trabajo lo completa Talento Humano: el Dispensario
+            // no lo sabe (observación O2).
+            'lugar_trabajo'        => 'Edificio Central',
         ]);
 
     $stateService = app(MovimientoPersonalStateService::class);

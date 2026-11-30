@@ -1,10 +1,11 @@
 'use client'
 
-import { Alert, Grid, Stack, Switch, TextInput } from '@mantine/core'
+import { Alert, Grid, Stack, TextInput } from '@mantine/core'
 import { ModalFooter, SgthModal } from '@/components/ui'
 import { Controller, useForm } from 'react-hook-form'
 import { CompletarVinculoPlazo } from './CompletarVinculoPlazo'
 import { CompletarVinculoRemuneracion } from './CompletarVinculoRemuneracion'
+import { CampoMarcacion } from './CampoMarcacion'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { IconAlertTriangle } from '@tabler/icons-react'
 import { useContainedInput } from '@/hooks/useContainedInput'
@@ -167,14 +168,11 @@ function Formulario({
           name="puede_marcar"
           control={control}
           render={({ field }) => (
-            <Switch
-              label="Marcación biométrica"
-              description={marca
-                ? 'Sugerida según el nombramiento; ajústela si este caso es distinto.'
-                : 'Esta modalidad no marca biométrico.'}
-              checked={marca && !!field.value}
-              disabled={!marca}
-              onChange={(e) => field.onChange(e.currentTarget.checked)}
+            <CampoMarcacion
+              nombramiento={nombramiento}
+              value={field.value}
+              onChange={field.onChange}
+              conEtiqueta
             />
           )}
         />

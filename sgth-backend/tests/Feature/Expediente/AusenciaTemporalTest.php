@@ -106,6 +106,7 @@ beforeEach(function () {
     /** Datos base de un ingreso de reemplazo sobre la misma plaza. */
     $this->datosReemplazo = fn (MovimientoPersonal $ausencia, array $extra = []): array => [
         'tipo_movimiento'             => TipoMovimientoPersonal::INGRESO->value,
+        'lugar_trabajo'               => 'Edificio Central',
         'tipo_nombramiento_propuesto' => TipoNombramiento::SERVICIOS_OCASIONALES->value,
         'puesto_destino_id'           => $this->puesto->id,
         'unidad_destino_id'           => $this->unidad->id,
@@ -192,6 +193,7 @@ test('un traspaso no es ausencia temporal: el servidor sí está, solo cambió d
     $traspaso = $this->service->registrar($titular->id, [
         'tipo_movimiento'    => TipoMovimientoPersonal::CAMBIO_ADMINISTRATIVO->value,
         'subtipo_movimiento' => SubtipoMovimientoPersonal::TRASPASO->value,
+        'lugar_trabajo'      => 'Edificio Central',
         'informe_uath_numero' => 'INF-UATH-PRUEBA',
         'descripcion'        => 'Traspaso a Financiera',
         'fecha_efectiva'     => '2026-08-01',

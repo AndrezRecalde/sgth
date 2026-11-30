@@ -3095,6 +3095,10 @@
                                                     "desde": {
                                                         "type": "string"
                                                     },
+                                                    "por_venir": {
+                                                        "type": "string",
+                                                        "description": "Todav\u00eda no empieza: el reemplazo se prepara ahora, no cuando\nel titular ya se fue (N6)."
+                                                    },
                                                     "hasta": {
                                                         "type": "string",
                                                         "description": "La fecha en que termina de verdad: si el titular ya tiene su\nreintegro, el d\u00eda anterior al regreso (fase 2.4)."
@@ -3194,6 +3198,7 @@
                                                     "subtipo_movimiento",
                                                     "etiqueta",
                                                     "desde",
+                                                    "por_venir",
                                                     "hasta",
                                                     "dias_restantes",
                                                     "reintegro",
@@ -4300,6 +4305,10 @@
                                                     },
                                                     "ocupada_hasta": {
                                                         "type": "string"
+                                                    },
+                                                    "es_prefectura": {
+                                                        "type": "string",
+                                                        "description": "La Prefectura no se designa (COOTAD Art. 47 n)."
                                                     }
                                                 },
                                                 "required": [
@@ -4309,7 +4318,8 @@
                                                     "unidad",
                                                     "rmu",
                                                     "ocupada_por",
-                                                    "ocupada_hasta"
+                                                    "ocupada_hasta",
+                                                    "es_prefectura"
                                                 ]
                                             }
                                         },
@@ -4423,7 +4433,7 @@
         "/v1/expediente/autoridades-electas/subrogacion-por-ley": {
             "post": {
                 "operationId": "autoridadElecta.subrogacionPorLey",
-                "summary": "Registra la subrogaci\u00f3n por ley del Viceprefecto (COOTAD Art. 52 núm. 1; fase\n4.1b): nace en borrador con su acto de autoridad, que sigue el tr\u00e1mite\nde cualquier acci\u00f3n",
+                "summary": "Registra la subrogaci\u00f3n por ley del Viceprefecto (COOTAD Art. 52 n\u00fam. 1; fase\n4.1b): nace en borrador con su acto de autoridad, que sigue el tr\u00e1mite\nde cualquier acci\u00f3n",
                 "tags": [
                     "AutoridadElecta"
                 ],
@@ -75339,6 +75349,16 @@
                     "dictamen_medico_por_defecto": {
                         "type": "boolean",
                         "description": "En la cesaci\u00f3n es lo mismo que pregunta\nClaseAccionPersonal::dictamenMedicoPorDefecto($causal), que delega\nen el subtipo: jubilaci\u00f3n e incapacidad abren marcadas."
+                    },
+                    "aviso": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "El despido intempestivo: lo que compromete y que pide su\nrespaldo (observaci\u00f3n O4)."
+                    },
+                    "pide_documento_que_la_dispone": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -75347,7 +75367,9 @@
                     "base_legal",
                     "base_legal_por_nombramiento",
                     "nombramientos_elegibles",
-                    "dictamen_medico_por_defecto"
+                    "dictamen_medico_por_defecto",
+                    "aviso",
+                    "pide_documento_que_la_dispone"
                 ],
                 "title": "CausalAccionPersonalResource"
             },
@@ -87259,6 +87281,17 @@
                             "regimen": {
                                 "type": "string"
                             },
+                            "rol_puesto": {
+                                "anyOf": [
+                                    {
+                                        "description": "Una dignidad se reconoce por el rol del puesto o, si no\nlo tiene, por el de su grado: el seeder marca NJS-10\n(Prefecto/a) y NJS-7 (Viceprefecto/a), y es ah\u00ed donde el\ndato existe seguro. El selector lo necesita para no\nofrecer una dignidad en una acci\u00f3n ordinaria (N3).",
+                                        "$ref": "#/components/schemas/RolPuesto"
+                                    },
+                                    {
+                                        "type": "null"
+                                    }
+                                ]
+                            },
                             "nivel_competencia_sugerido": {
                                 "description": "El nivel que se propone al agregar una competencia (D5).",
                                 "anyOf": [
@@ -87278,6 +87311,7 @@
                             "denominacion_generica",
                             "rmu",
                             "regimen",
+                            "rol_puesto",
                             "nivel_competencia_sugerido"
                         ]
                     },
@@ -93086,7 +93120,8 @@
                             "string",
                             "null"
                         ],
-                        "format": "date-time"
+                        "format": "date-time",
+                        "description": "El plazo del ocasional se pide aqu\u00ed, no al final (hallazgo H11):\nes lo pactado y no hay de d\u00f3nde deducirlo. Servicios\nProfesionales queda opcional, porque toma el 31 de diciembre de\nsu a\u00f1o si se deja vac\u00edo."
                     },
                     "partida_presupuestaria_id": {
                         "type": [
@@ -96107,8 +96142,7 @@
                             "string",
                             "null"
                         ],
-                        "minLength": 6,
-                        "maxLength": 13
+                        "description": "Diez d\u00edgitos, como toda c\u00e9dula del sistema. Estaba como\n`string|min:6|max:13`, as\u00ed que entraba cualquier texto de seis a\ntrece caracteres y sal\u00eda impreso en el acta. Importa porque el\ntestigo es la \u00fanica prueba de que la negativa ocurri\u00f3: si el\nservidor la impugna, la instituci\u00f3n se apoya en ese nombre y esa\nc\u00e9dula (hallazgo N9)."
                     },
                     "motivo_anulacion": {
                         "type": [
