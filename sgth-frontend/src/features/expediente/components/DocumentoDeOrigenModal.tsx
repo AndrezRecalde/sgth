@@ -7,6 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod/v4'
 import { FormModal } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useCamposObligatorios } from '@/hooks/useObligatorio'
 import { erroresDeCampo } from '@/lib/erroresDeCampo'
 import { useMovimientoMutations } from '../hooks/useMovimientoMutations'
 import type { MovimientoPersonal } from '@/types/api'
@@ -52,10 +53,12 @@ function Formulario({ movimiento, onClose }: Omit<Props, 'opened'>) {
   const contained = useContainedInput()
   const { transicionar } = useMovimientoMutations()
 
-  const { register, handleSubmit, setError, formState: { errors } } = useForm<FormData>({
+  const { control, register, handleSubmit, setError, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: { resolucion_numero: movimiento.resolucion_numero ?? '' },
   })
+  // El asterisco de cada campo, del esquema que lo valida (observación O1).
+  const { obligatorio } = useCamposObligatorios(schema, control)
 
   const enviar = async (v: FormData) => {
     try {
@@ -92,6 +95,7 @@ function Formulario({ movimiento, onClose }: Omit<Props, 'opened'>) {
 
         <TextInput
           label="Documento de origen N.º"
+          withAsterisk={obligatorio('resolucion_numero')}
           description="La resolución del Consejo, la renuncia aceptada, la partida de defunción o el resultado del CNE."
           placeholder="Ej. RES-CP-2026-045"
           {...contained}

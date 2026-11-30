@@ -363,6 +363,17 @@ export function crearMovimientoSchema(
       })
     }
 
+    // Y la unidad, donde el puesto se elige dentro de ella: sin unidad el
+    // selector de puesto ni se abre. Solo la exigía el ingreso, así que el
+    // traslado, el ascenso y el cambio de ocupación no la marcaban aunque no
+    // se pueda seguir sin ella (observación O1: el asterisco sale de aquí).
+    if ((clase.pide_situacion_propuesta || clase.cambio_del_obrero === 'ocupacion') && !data.unidad_destino_id) {
+      ctx.addIssue({
+        path: ['unidad_destino_id'], code: 'custom',
+        message: 'Seleccione la unidad administrativa',
+      })
+    }
+
     // Y a qué sede (observación O2): vacío, el documento dejaba en blanco el
     // lugar de la situación propuesta. El backend lo exige al suscribir.
     if (clase.pide_situacion_propuesta && !data.lugar_trabajo?.trim()) {
@@ -373,7 +384,7 @@ export function crearMovimientoSchema(
     }
 
     // El ingreso es la única acción que crea un vínculo, así que es la única
-    // que exige nombramiento y unidad desde el formulario.
+    // que exige nombramiento desde el formulario.
     if (clase.pide_contratacion) {
       if (!data.tipo_nombramiento_propuesto) {
         ctx.addIssue({
@@ -381,13 +392,6 @@ export function crearMovimientoSchema(
           message: 'Seleccione el tipo de nombramiento',
         })
       }
-      if (!data.unidad_destino_id) {
-        ctx.addIssue({
-          path: ['unidad_destino_id'], code: 'custom',
-          message: 'Seleccione la unidad administrativa',
-        })
-      }
-
       // El provisional dice para qué se da (LOSEP 17 b), y el de prueba trae
       // el acta del concurso (fase 3.2).
       if (data.tipo_nombramiento_propuesto === 'nombramiento_provisional') {

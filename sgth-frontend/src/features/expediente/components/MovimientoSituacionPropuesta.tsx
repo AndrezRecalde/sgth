@@ -4,6 +4,7 @@ import { NumberInput, Select, Stack } from '@mantine/core'
 import { Controller, useWatch, type UseFormReturn } from 'react-hook-form'
 import { SectionHeading } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useObligatorio } from '@/hooks/useObligatorio'
 import { useTodasUnidades } from '@/features/estructura/hooks/useUnidades'
 import { usePuestosDeUnidad } from '@/features/estructura/hooks/usePuestosDeUnidad'
 import { SelectPartidaPresupuestaria } from '@/features/estructura/components/SelectPartidaPresupuestaria'
@@ -35,6 +36,7 @@ interface Props {
  */
 export function MovimientoSituacionPropuesta({ form, esIngreso, tipoNombramiento, notaRmu, contratoCivilPara }: Props) {
   const contained = useContainedInput()
+  const obligatorio = useObligatorio<MovimientoFormData>()
   const { control, setValue, formState: { errors } } = form
 
   const unidadDestinoId = useWatch({ control, name: 'unidad_destino_id' })
@@ -94,6 +96,7 @@ export function MovimientoSituacionPropuesta({ form, esIngreso, tipoNombramiento
           render={({ field }) => (
             <Select
               label="Unidad administrativa"
+              withAsterisk={obligatorio('unidad_destino_id')}
               placeholder="Seleccionar"
               data={unidades.map((u) => ({
                 value: String(u.id), label: u.nombre ?? `Unidad ${u.id}`,
@@ -116,6 +119,7 @@ export function MovimientoSituacionPropuesta({ form, esIngreso, tipoNombramiento
           render={({ field }) => (
             <Select
               label="Puesto"
+              withAsterisk={obligatorio('puesto_destino_id')}
               // El listado pide 100 por página, y si la unidad tuviera más se
               // recortaba en silencio: el puesto que falta era indistinguible
               // de uno que no existe. Ya no es un callejón — lo que se teclea
@@ -161,7 +165,7 @@ export function MovimientoSituacionPropuesta({ form, esIngreso, tipoNombramiento
           render={({ field }) => (
             <Select
               label="Lugar de trabajo"
-              withAsterisk
+              withAsterisk={obligatorio('lugar_trabajo')}
               placeholder="Seleccionar"
               data={opcionesLugarDeTrabajo(field.value)}
               searchable
@@ -179,6 +183,7 @@ export function MovimientoSituacionPropuesta({ form, esIngreso, tipoNombramiento
           render={({ field }) => (
             <NumberInput
               label="R.M.U. propuesta"
+              withAsterisk={obligatorio('remuneracion_propuesta')}
               description={descripcionRmu}
               placeholder="0.00"
               min={0}
@@ -200,6 +205,7 @@ export function MovimientoSituacionPropuesta({ form, esIngreso, tipoNombramiento
           control={control}
           render={({ field }) => (
             <SelectPartidaPresupuestaria
+            required={obligatorio('partida_presupuestaria_id')}
               value={field.value}
               onChange={field.onChange}
               // La partida la decide la modalidad, no el puesto: un ocasional y

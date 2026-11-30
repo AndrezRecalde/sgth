@@ -6,6 +6,7 @@ import { Controller, useWatch, type UseFormReturn } from 'react-hook-form'
 import { IconInfoCircle } from '@tabler/icons-react'
 import { SectionHeading } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useObligatorio } from '@/hooks/useObligatorio'
 import {
   esActoDeAutoridad, esDelContratoCivil, esDelRegistroInterno, esReintegroDelObrero, pideDocumentoDeOrigen,
   pideDocumentoFirmado, pideDocumentoQueLaDispone, pideInformeUath, type MovimientoFormData,
@@ -42,6 +43,7 @@ export function MovimientoDatosDelActo({
   ultimoNombramiento?: string | null
 }) {
   const contained = useContainedInput()
+  const obligatorio = useObligatorio<MovimientoFormData>()
   const { control, register, formState: { errors } } = form
 
   const caucionado = useWatch({ control, name: 'caucionado' })
@@ -77,7 +79,8 @@ export function MovimientoDatosDelActo({
   const conAdenda = !!clase?.cambio_del_obrero
   // El despido intempestivo, el oficio o la resolución que lo dispone (O4).
   const conDocumentoQueLaDispone = pideDocumentoQueLaDispone(clase, causal)
-  const documentoObligatorio = conDocumentoDeOrigen || conDocumentoFirmado || conAdenda || conDocumentoQueLaDispone
+  // Si el documento es obligatorio no se calcula aquí: lo dice el esquema,
+  // que tiene las mismas cuatro reglas (observación O1).
 
   const muestraFechas = !!clase?.pide_periodo
   const pideInstitucion = !!clase?.pide_institucion_destino
@@ -92,6 +95,7 @@ export function MovimientoDatosDelActo({
     <>
       <Textarea
         label="Explicación"
+        withAsterisk={obligatorio('descripcion')}
         placeholder="Detalle y justificación de la acción de personal"
         autosize
         minRows={3}
@@ -106,6 +110,7 @@ export function MovimientoDatosDelActo({
         render={({ field }) => (
           <DatePickerInput
             label="Rige a partir de"
+            withAsterisk={obligatorio('fecha_efectiva')}
             placeholder="Seleccionar fecha"
             valueFormat="DD/MM/YYYY"
             value={toDateValue(field.value)}
@@ -126,7 +131,7 @@ export function MovimientoDatosDelActo({
             render={({ field }) => (
               <DatePickerInput
                 label="Presentó la renuncia el"
-                withAsterisk
+                withAsterisk={obligatorio('fecha_presentacion_renuncia')}
                 valueFormat="DD/MM/YYYY"
                 maxDate={new Date()}
                 value={toDateValue(field.value)}
@@ -159,6 +164,7 @@ export function MovimientoDatosDelActo({
               render={({ field }) => (
                 <DatePickerInput
                   label="Desde"
+                  withAsterisk={obligatorio('fecha_inicio')}
                   valueFormat="DD/MM/YYYY"
                   value={toDateValue(field.value)}
                   onChange={(d) => field.onChange(fromDateValueOrNull(d))}
@@ -173,6 +179,7 @@ export function MovimientoDatosDelActo({
               render={({ field }) => (
                 <DatePickerInput
                   label="Hasta"
+                  withAsterisk={obligatorio('fecha_fin')}
                   valueFormat="DD/MM/YYYY"
                   value={toDateValue(field.value)}
                   onChange={(d) => field.onChange(fromDateValueOrNull(d))}
@@ -188,8 +195,8 @@ export function MovimientoDatosDelActo({
       {pideInstitucion && (
         <TextInput
           label="Institución de destino"
+          withAsterisk={obligatorio('institucion_destino')}
           placeholder="La entidad del Estado a la que va el servidor"
-          withAsterisk
           error={errors.institucion_destino?.message}
           {...contained}
           {...register('institucion_destino')}
@@ -199,9 +206,9 @@ export function MovimientoDatosDelActo({
       {pideInformeUath(clase, tipoNombramiento) && (
         <TextInput
           label="Informe técnico de la UATH N.º"
+          withAsterisk={obligatorio('informe_uath_numero')}
           placeholder="Ej. INF-UATH-2026-010"
           description="El traslado se hace previo informe de la UATH, donde consta que el servidor cumple el perfil del puesto (LOSEP Arts. 35 y 36)."
-          withAsterisk
           error={errors.informe_uath_numero?.message}
           {...contained}
           {...register('informe_uath_numero')}
@@ -262,8 +269,8 @@ export function MovimientoDatosDelActo({
             : clase?.causales.length
               ? 'El resultado del CNE, la resolución del Consejo Provincial, la renuncia aceptada o la partida de defunción.'
               : 'La resolución del Consejo Provincial o el oficio que lo origina.'}
-        placeholder={documentoObligatorio ? undefined : 'Opcional'}
-        withAsterisk={documentoObligatorio}
+        placeholder={obligatorio('resolucion_numero') ? undefined : 'Opcional'}
+        withAsterisk={obligatorio('resolucion_numero')}
         error={errors.resolucion_numero?.message}
         {...contained}
         {...register('resolucion_numero')}
@@ -345,6 +352,7 @@ export function MovimientoDatosDelActo({
         <Group grow>
           <TextInput
             label="Caución registrada con No."
+            withAsterisk={obligatorio('caucion_numero')}
             {...contained}
             {...register('caucion_numero')}
             error={errors.caucion_numero?.message}
@@ -368,6 +376,7 @@ export function MovimientoDatosDelActo({
 
       <Textarea
         label="Observación"
+        withAsterisk={obligatorio('observacion')}
         placeholder="Opcional"
         autosize
         minRows={2}

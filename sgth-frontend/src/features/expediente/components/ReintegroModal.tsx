@@ -7,6 +7,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal, SgthModal } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useCamposObligatorios } from '@/hooks/useObligatorio'
 import { erroresDeCampo } from '@/lib/erroresDeCampo'
 import { formatFecha, fromDateValue, hoyIso, sumarDias, toDateValue } from '@/lib/fecha'
 import { useReintegrarAusencia } from '../hooks/useAusenciasTemporales'
@@ -69,6 +70,8 @@ function FormularioReintegro({
         + '.',
     },
   })
+  // El asterisco de cada campo, del esquema que lo valida (observación O1).
+  const { obligatorio } = useCamposObligatorios(reintegroSchema, control)
 
   const guardar = async (valores: ReintegroFormData) => {
     try {
@@ -112,8 +115,8 @@ function FormularioReintegro({
           render={({ field }) => (
             <DatePickerInput
               label="Fecha de regreso"
+              withAsterisk={obligatorio('fecha_regreso')}
               description="El primer día en que vuelve a su puesto."
-              required
               valueFormat="DD/MM/YYYY"
               minDate={toDateValue(primero) ?? undefined}
               maxDate={toDateValue(ultimo) ?? undefined}
@@ -130,8 +133,8 @@ function FormularioReintegro({
 
         <Textarea
           label="Explicación"
+          withAsterisk={obligatorio('descripcion')}
           description="Es el texto que lleva el documento de la acción de personal."
-          required
           autosize
           minRows={3}
           error={errors.descripcion?.message}

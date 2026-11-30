@@ -5,6 +5,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useCamposObligatorios } from '@/hooks/useObligatorio'
 import { erroresDeCampo } from '@/lib/erroresDeCampo'
 import { useGuardarSalarioBasico } from '../hooks/useContratoColectivo'
 import { salarioBasicoSchema, type SalarioBasicoFormData } from '../schemas/contratoColectivo.schema'
@@ -40,6 +41,8 @@ function Formulario({ salario, onClose }: { salario: SalarioBasico | null; onClo
       acuerdo: salario?.acuerdo ?? '',
     },
   })
+  // El asterisco de cada campo, del esquema que lo valida (observación O1).
+  const { obligatorio } = useCamposObligatorios(salarioBasicoSchema, control)
 
   const enviar = async (v: SalarioBasicoFormData) => {
     try {
@@ -75,7 +78,7 @@ function Formulario({ salario, onClose }: { salario: SalarioBasico | null; onClo
               render={({ field }) => (
                 <NumberInput
                   label="Año"
-                  withAsterisk
+                  withAsterisk={obligatorio('anio')}
                   min={2000}
                   max={2100}
                   hideControls
@@ -96,7 +99,7 @@ function Formulario({ salario, onClose }: { salario: SalarioBasico | null; onClo
               render={({ field }) => (
                 <NumberInput
                   label="Salario básico"
-                  withAsterisk
+                  withAsterisk={obligatorio('monto')}
                   min={0}
                   decimalScale={2}
                   hideControls
@@ -111,6 +114,7 @@ function Formulario({ salario, onClose }: { salario: SalarioBasico | null; onClo
         </Grid>
         <TextInput
           label="Acuerdo ministerial"
+          withAsterisk={obligatorio('acuerdo')}
           placeholder="Opcional"
           error={errors.acuerdo?.message}
           {...contained}

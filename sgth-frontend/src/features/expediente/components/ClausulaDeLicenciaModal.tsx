@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal } from '@/components/ui'
 import { useCausasLicencia } from '@/features/asistencia/hooks/useLicencias'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useCamposObligatorios } from '@/hooks/useObligatorio'
 import { erroresDeCampo } from '@/lib/erroresDeCampo'
 import { useGuardarClausulaDeLicencia } from '../hooks/useContratoColectivo'
 import { clausulaDeLicenciaSchema, type ClausulaDeLicenciaFormData } from '../schemas/clausulaDeLicencia.schema'
@@ -62,6 +63,8 @@ function Formulario({ contrato, clausula, onClose }: Omit<Props, 'opened'>) {
       observacion: clausula?.observacion ?? '',
     },
   })
+  // El asterisco de cada campo, del esquema que lo valida (observación O1).
+  const { obligatorio } = useCamposObligatorios(clausulaDeLicenciaSchema, control)
 
   const [clase, codigoCausa, alcance] = useWatch({ control, name: ['clase', 'causa', 'alcance'] })
   const causa = causas.find((c) => c.codigo === codigoCausa)
@@ -112,7 +115,7 @@ function Formulario({ contrato, clausula, onClose }: Omit<Props, 'opened'>) {
 
         {/* Sin el patrón contained: un SegmentedControl no tiene casilla donde
             dibujar la etiqueta. */}
-        <Input.Wrapper label="Qué hace la cláusula">
+        <Input.Wrapper label="Qué hace la cláusula" withAsterisk={obligatorio('clase')}>
           <Controller
             name="clase"
             control={control}
@@ -136,8 +139,8 @@ function Formulario({ contrato, clausula, onClose }: Omit<Props, 'opened'>) {
           <Grid.Col span={{ base: 12, sm: 4 }}>
             <TextInput
               label="Cláusula"
+              withAsterisk={obligatorio('clausula')}
               placeholder="Cláusula 18"
-              withAsterisk
               error={errors.clausula?.message}
               {...contained}
               {...register('clausula')}
@@ -151,10 +154,10 @@ function Formulario({ contrato, clausula, onClose }: Omit<Props, 'opened'>) {
                 render={({ field }) => (
                   <Select
                     label="Causa de la ley que amplía"
+                    withAsterisk={obligatorio('causa')}
                     placeholder="Seleccione la causa"
                     data={causas.map((c) => ({ value: c.codigo, label: c.etiqueta }))}
                     searchable
-                    withAsterisk
                     error={errors.causa?.message}
                     {...contained}
                     value={field.value ?? null}
@@ -168,8 +171,8 @@ function Formulario({ contrato, clausula, onClose }: Omit<Props, 'opened'>) {
             ) : (
               <TextInput
                 label="Nombre de la licencia"
+                withAsterisk={obligatorio('nombre')}
                 placeholder="Como la nombra el contrato"
-                withAsterisk
                 error={errors.nombre?.message}
                 {...contained}
                 {...register('nombre')}
@@ -188,6 +191,8 @@ function Formulario({ contrato, clausula, onClose }: Omit<Props, 'opened'>) {
                 placeholder={causa.exige_alcance ? 'Seleccione' : 'Toda la causa'}
                 data={causa.alcances.map((a) => ({ value: a.codigo, label: a.etiqueta }))}
                 clearable={!causa.exige_alcance}
+                // A mano y no del esquema: si la causa exige decir de quién lo
+                // sabe el catálogo que manda el backend, no el esquema.
                 withAsterisk={causa.exige_alcance}
                 error={errors.alcance?.message}
                 {...contained}
@@ -212,7 +217,7 @@ function Formulario({ contrato, clausula, onClose }: Omit<Props, 'opened'>) {
               render={({ field }) => (
                 <NumberInput
                   label="Días por licencia"
-                  withAsterisk
+                  withAsterisk={obligatorio('dias')}
                   min={1}
                   max={365}
                   allowDecimal={false}
@@ -232,6 +237,7 @@ function Formulario({ contrato, clausula, onClose }: Omit<Props, 'opened'>) {
               render={({ field }) => (
                 <NumberInput
                   label="Días por año"
+                  withAsterisk={obligatorio('dias_por_anio')}
                   placeholder="Sin tope por año"
                   min={1}
                   max={366}
@@ -249,6 +255,7 @@ function Formulario({ contrato, clausula, onClose }: Omit<Props, 'opened'>) {
 
         <Textarea
           label="Observación"
+          withAsterisk={obligatorio('observacion')}
           placeholder="Opcional"
           autosize
           minRows={2}

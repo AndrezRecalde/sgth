@@ -7,6 +7,7 @@ import { Controller, useForm, type Control, type FieldPath } from 'react-hook-fo
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal, SectionHeading } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { CamposObligatorios, useCamposObligatorios, useObligatorio } from '@/hooks/useObligatorio'
 import { erroresDeCampo } from '@/lib/erroresDeCampo'
 import { fromDateValueOrNull, toDateValue } from '@/lib/fecha'
 import { useGuardarContratoColectivo } from '../hooks/useContratoColectivo'
@@ -84,6 +85,10 @@ function Formulario({ contrato, onClose }: { contrato: ContratoColectivo | null;
     }
   }
 
+  // El asterisco de cada campo, del esquema que lo valida (observación O1).
+  // `Fecha` y `Numero` lo leen por contexto: no tienen el esquema.
+  const { obligatorio, contexto } = useCamposObligatorios(contratoColectivoSchema, control)
+
   return (
     <FormModal
       opened
@@ -94,6 +99,7 @@ function Formulario({ contrato, onClose }: { contrato: ContratoColectivo | null;
       submitting={guardar.isPending}
       size="lg"
     >
+      <CamposObligatorios value={contexto}>
       <Stack gap="sm">
         <Alert variant="light" color="ocean" icon={<IconInfoCircle size={16} />}>
           Sin el dictamen del Ministerio de Finanzas, el contrato colectivo se tiene por
@@ -106,7 +112,7 @@ function Formulario({ contrato, onClose }: { contrato: ContratoColectivo | null;
           <Grid.Col span={{ base: 12, sm: 6 }}>
             <TextInput
               label="Contrato colectivo N.º"
-              withAsterisk
+              withAsterisk={obligatorio('numero')}
               error={errors.numero?.message}
               {...contained}
               {...register('numero')}
@@ -119,6 +125,7 @@ function Formulario({ contrato, onClose }: { contrato: ContratoColectivo | null;
               render={({ field }) => (
                 <FileInput
                   label="PDF del contrato"
+                  withAsterisk={obligatorio('archivo')}
                   placeholder={contrato?.tiene_documento ? 'Reemplazar el adjunto' : 'Opcional'}
                   accept="application/pdf"
                   clearable
@@ -137,7 +144,7 @@ function Formulario({ contrato, onClose }: { contrato: ContratoColectivo | null;
             <Fecha control={control} name="fecha_registro_mdt" label="Registrado en el Ministerio del Trabajo el" error={errors.fecha_registro_mdt?.message} pasada />
           </Grid.Col>
           <Grid.Col span={{ base: 12, sm: 6 }}>
-            <Fecha control={control} name="vigencia_desde" label="Rige desde" error={errors.vigencia_desde?.message} obligatoria />
+            <Fecha control={control} name="vigencia_desde" label="Rige desde" error={errors.vigencia_desde?.message} />
           </Grid.Col>
           <Grid.Col span={{ base: 12, sm: 6 }}>
             <Fecha control={control} name="vigencia_hasta" label="Hasta" error={errors.vigencia_hasta?.message} />
@@ -145,6 +152,7 @@ function Formulario({ contrato, onClose }: { contrato: ContratoColectivo | null;
           <Grid.Col span={{ base: 12, sm: 6 }}>
             <TextInput
               label="Dictamen del Ministerio de Finanzas N.º"
+              withAsterisk={obligatorio('dictamen_finanzas_numero')}
               placeholder="Sin él, sus cláusulas no se aplican"
               error={errors.dictamen_finanzas_numero?.message}
               {...contained}
@@ -199,6 +207,7 @@ function Formulario({ contrato, onClose }: { contrato: ContratoColectivo | null;
 
         <Textarea
           label="Observación"
+          withAsterisk={obligatorio('observacion')}
           placeholder="Opcional: las demás cláusulas, que el sistema no calcula"
           autosize
           minRows={2}
@@ -207,22 +216,23 @@ function Formulario({ contrato, onClose }: { contrato: ContratoColectivo | null;
           {...register('observacion')}
         />
       </Stack>
+      </CamposObligatorios>
     </FormModal>
   )
 }
 
 function Fecha({
-  control, name, label, error, obligatoria = false, pasada = false,
+  control, name, label, error, pasada = false,
 }: {
   control: Control<ContratoColectivoFormData>
   name: FieldPath<ContratoColectivoFormData>
   label: string
   error?: string
-  obligatoria?: boolean
   /** Lo ya ocurrido no puede tener fecha futura. */
   pasada?: boolean
 }) {
   const contained = useContainedInput()
+  const obligatoria = useObligatorio<ContratoColectivoFormData>()(name)
 
   return (
     <Controller
@@ -258,6 +268,7 @@ function Numero({
   decimales?: number
 }) {
   const contained = useContainedInput()
+  const obligatorio = useObligatorio<ContratoColectivoFormData>()
 
   return (
     <Controller
@@ -266,6 +277,7 @@ function Numero({
       render={({ field }) => (
         <NumberInput
           label={label}
+          withAsterisk={obligatorio(name)}
           description={description}
           placeholder="Sin cláusula"
           min={0}

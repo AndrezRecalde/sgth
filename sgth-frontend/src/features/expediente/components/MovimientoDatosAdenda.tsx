@@ -57,6 +57,9 @@ export function MovimientoDatosAdenda({ form, servidorId, clase }: Props) {
         <Grid.Col span={{ base: 12, md: 6 }}>
           <BloqueDetalle>
             <SectionHeading title="Lo que cambia la adenda" mb={4} />
+            {/* Sin asteriscos, a propósito: ninguno es obligatorio por sí solo,
+                hace falta uno de ellos. El esquema lo dice en el campo del
+                puesto, y marcarlo ahí lo haría parecer obligatorio (O1). */}
             <Text size="xs" c="dimmed" mb="xs">Deje vacío lo que no cambia.</Text>
 
             <Stack gap="xs">

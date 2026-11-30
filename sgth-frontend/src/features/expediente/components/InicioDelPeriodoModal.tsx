@@ -8,6 +8,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal, notificar } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useCamposObligatorios } from '@/hooks/useObligatorio'
 import { formatFecha, fromDateValueOrNull, toDateValue } from '@/lib/fecha'
 import { useDignidades } from '../hooks/useAutoridadesElectas'
 import { useRegistrarActoDeAutoridad } from '../hooks/useRegistrarActoDeAutoridad'
@@ -74,6 +75,8 @@ function Formulario({ onClose, reeleccion }: Omit<Props, 'opened'>) {
         : '',
     },
   })
+  // El asterisco de cada campo, del esquema que lo valida (observación O1).
+  const { obligatorio } = useCamposObligatorios(inicioDelPeriodoSchema, control)
 
   const [causal, puestoId, unidadId] = useWatch({
     control, name: ['causal', 'puesto_destino_id', 'unidad_destino_id'],
@@ -200,7 +203,7 @@ function Formulario({ onClose, reeleccion }: Omit<Props, 'opened'>) {
   const fecha = (
     name: 'fecha_efectiva' | 'fecha_fin_propuesta' | 'credencial_cne_fecha' | 'acto_origen_fecha',
     label: string,
-    extra: { description?: string; maxDate?: Date; required?: boolean } = {},
+    extra: { description?: string; maxDate?: Date } = {},
   ) => (
     <Controller
       name={name}
@@ -211,7 +214,7 @@ function Formulario({ onClose, reeleccion }: Omit<Props, 'opened'>) {
           description={extra.description}
           placeholder="Seleccionar fecha"
           valueFormat="DD/MM/YYYY"
-          withAsterisk={extra.required}
+          withAsterisk={obligatorio(name)}
           maxDate={extra.maxDate}
           popoverProps={{ withinPortal: true, zIndex: 1100 }}
           value={toDateValue(field.value)}
@@ -254,7 +257,7 @@ function Formulario({ onClose, reeleccion }: Omit<Props, 'opened'>) {
             render={({ field }) => (
               <BuscarServidorSelect
                 label="Autoridad"
-                required
+                required={obligatorio('servidor_id')}
                 value={field.value ?? null}
                 onChange={(id) => field.onChange(id ?? undefined)}
                 error={errors.servidor_id?.message}
@@ -269,8 +272,8 @@ function Formulario({ onClose, reeleccion }: Omit<Props, 'opened'>) {
           render={({ field }) => (
             <Select
               label="Cómo llega al cargo"
+              withAsterisk={obligatorio('causal')}
               description="La designación es solo para la Viceprefectura vacante (COOTAD Art. 47 n)."
-              required
               data={CAUSALES}
               value={field.value}
               onChange={(v) => field.onChange(v ?? 'eleccion')}
@@ -282,7 +285,7 @@ function Formulario({ onClose, reeleccion }: Omit<Props, 'opened'>) {
 
         <Select
           label="Dignidad"
-          required
+          withAsterisk={obligatorio('puesto_destino_id')}
           placeholder={isLoading ? 'Cargando…' : 'Seleccionar'}
           data={ofrecidas.map((d) => ({ value: String(d.puesto_id), label: d.dignidad ?? `Puesto ${d.puesto_id}` }))}
           value={puestoId ? String(puestoId) : null}
@@ -304,14 +307,14 @@ function Formulario({ onClose, reeleccion }: Omit<Props, 'opened'>) {
         <Grid gap="sm">
           <Grid.Col span={{ base: 12, sm: 6 }}>
             {fecha('fecha_efectiva', 'Rige a partir de', {
-              description: 'El día de la posesión.', required: true,
+              description: 'El día de la posesión.',
             })}
           </Grid.Col>
 
           {!designacion && (
             <Grid.Col span={{ base: 12, sm: 6 }}>
               {fecha('fecha_fin_propuesta', 'Fin del período', {
-                description: 'Ese día el vínculo se cierra solo.', required: true,
+                description: 'Ese día el vínculo se cierra solo.',
               })}
             </Grid.Col>
           )}
@@ -322,8 +325,8 @@ function Formulario({ onClose, reeleccion }: Omit<Props, 'opened'>) {
             <Grid.Col span={{ base: 12, sm: 6 }}>
               <TextInput
                 label="Resolución del Consejo N.º"
+                withAsterisk={obligatorio('acto_origen_numero')}
                 placeholder="Ej. RES-CP-2027-031"
-                withAsterisk
                 error={errors.acto_origen_numero?.message}
                 {...contained}
                 {...register('acto_origen_numero')}
@@ -331,7 +334,7 @@ function Formulario({ onClose, reeleccion }: Omit<Props, 'opened'>) {
             </Grid.Col>
             <Grid.Col span={{ base: 12, sm: 6 }}>
               {fecha('acto_origen_fecha', 'Fecha de la resolución', {
-                maxDate: new Date(), required: true,
+                maxDate: new Date(),
               })}
             </Grid.Col>
             <Grid.Col span={12}>
@@ -346,8 +349,8 @@ function Formulario({ onClose, reeleccion }: Omit<Props, 'opened'>) {
             <Grid.Col span={{ base: 12, sm: 6 }}>
               <TextInput
                 label="Credencial del CNE N.º"
+                withAsterisk={obligatorio('credencial_cne_numero')}
                 placeholder="Ej. CNE-2027-0147"
-                withAsterisk
                 error={errors.credencial_cne_numero?.message}
                 {...contained}
                 {...register('credencial_cne_numero')}
@@ -355,12 +358,13 @@ function Formulario({ onClose, reeleccion }: Omit<Props, 'opened'>) {
             </Grid.Col>
             <Grid.Col span={{ base: 12, sm: 6 }}>
               {fecha('credencial_cne_fecha', 'Fecha de la credencial', {
-                maxDate: new Date(), required: true,
+                maxDate: new Date(),
               })}
             </Grid.Col>
             <Grid.Col span={{ base: 12, sm: 6 }}>
               <TextInput
                 label="Acta de posesión N.º"
+                withAsterisk={obligatorio('acta_posesion_numero')}
                 placeholder="Opcional"
                 error={errors.acta_posesion_numero?.message}
                 {...contained}
@@ -376,6 +380,7 @@ function Formulario({ onClose, reeleccion }: Omit<Props, 'opened'>) {
           render={({ field }) => (
             <NumberInput
               label="Remuneración"
+              withAsterisk={obligatorio('remuneracion_propuesta')}
               description="La de la escala de la dignidad; cámbiela si este caso es distinto."
               min={0}
               decimalScale={2}
@@ -391,9 +396,9 @@ function Formulario({ onClose, reeleccion }: Omit<Props, 'opened'>) {
 
         <Textarea
           label="Explicación"
+          withAsterisk={obligatorio('descripcion')}
           description="Es el texto que lleva el documento del acto."
           placeholder="Ej. Posesión del Prefecto Provincial electo para el período 2027–2031."
-          required
           autosize
           minRows={2}
           error={errors.descripcion?.message}

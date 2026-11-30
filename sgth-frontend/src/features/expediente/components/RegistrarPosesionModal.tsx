@@ -2,10 +2,12 @@
 
 import { Stack, Text, TextInput } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
+import { useMemo } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useCamposObligatorios } from '@/hooks/useObligatorio'
 import { erroresDeCampo } from '@/lib/erroresDeCampo'
 import { formatFecha, fromDateValueOrNull, hoyIso, toDateValue } from '@/lib/fecha'
 import { useRegistrarPosesion } from '../hooks/useRegistrarPosesion'
@@ -32,10 +34,14 @@ function Formulario({ movimiento, onClose }: Omit<Props, 'opened'>) {
   const registrar = useRegistrarPosesion()
   const esContrato = movimiento.instrumento === 'registro_contrato'
 
+  const esquema = useMemo(() => crearPosesionSchema(!esContrato), [esContrato])
+
   const { control, register, handleSubmit, setError, formState: { errors } } = useForm<PosesionFormData>({
-    resolver: zodResolver(crearPosesionSchema(!esContrato)),
+    resolver: zodResolver(esquema),
     defaultValues: { fecha_posesion: hoyIso(), lugar_posesion: esContrato ? null : 'Esmeraldas' },
   })
+  // El asterisco de cada campo, del esquema que lo valida (observación O1).
+  const { obligatorio } = useCamposObligatorios(esquema, control)
 
   const enviar = async (v: PosesionFormData) => {
     try {
@@ -75,7 +81,7 @@ function Formulario({ movimiento, onClose }: Omit<Props, 'opened'>) {
           render={({ field }) => (
             <DatePickerInput
               label={esContrato ? 'Se presentó el' : 'Fecha de la posesión'}
-              withAsterisk
+              withAsterisk={obligatorio('fecha_posesion')}
               valueFormat="DD/MM/YYYY"
               minDate={toDateValue(movimiento.fecha_efectiva) ?? undefined}
               maxDate={new Date()}
@@ -89,8 +95,8 @@ function Formulario({ movimiento, onClose }: Omit<Props, 'opened'>) {
         {!esContrato && (
           <TextInput
             label="Lugar"
+            withAsterisk={obligatorio('lugar_posesion')}
             description="Lo imprime el documento, en «Posesión del cargo»."
-            withAsterisk
             error={errors.lugar_posesion?.message}
             {...contained}
             {...register('lugar_posesion')}

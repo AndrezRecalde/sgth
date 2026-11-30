@@ -3,6 +3,7 @@
 import { Select } from '@mantine/core'
 import { Controller, useWatch, type UseFormReturn } from 'react-hook-form'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useObligatorio } from '@/hooks/useObligatorio'
 import { useCatalogoAcciones } from '../hooks/useCatalogoAcciones'
 import type { MovimientoFormData } from '../schemas/movimiento.schema'
 import { MovimientoActaConcurso } from './MovimientoActaConcurso'
@@ -14,6 +15,7 @@ import { MovimientoActaConcurso } from './MovimientoActaConcurso'
  */
 export function MovimientoSupuestoProvisional({ form }: { form: UseFormReturn<MovimientoFormData> }) {
   const contained = useContainedInput()
+  const obligatorio = useObligatorio<MovimientoFormData>()
   const { control, setValue, formState: { errors } } = form
   const catalogo = useCatalogoAcciones()
 
@@ -32,10 +34,10 @@ export function MovimientoSupuestoProvisional({ form }: { form: UseFormReturn<Mo
         render={({ field }) => (
           <Select
             label="Supuesto del nombramiento provisional"
+            withAsterisk={obligatorio('supuesto_provisional_propuesto')}
             description="De prueba es el de quien gana un concurso: a los tres meses recibe el nombramiento definitivo."
             placeholder="Seleccione el supuesto"
             data={opciones}
-            withAsterisk
             value={field.value ?? null}
             onChange={(v) => {
               field.onChange(v)

@@ -4,6 +4,7 @@ import { Alert, Button, Input, Select, Stack, SegmentedControl } from '@mantine/
 import { IconAlertTriangle } from '@tabler/icons-react'
 import { Controller, type UseFormReturn } from 'react-hook-form'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useObligatorio } from '@/hooks/useObligatorio'
 import { BuscarServidorSelect } from './BuscarServidorSelect'
 import { TIPO_OPTIONS } from '../utils/subrogaciones'
 import type { SubrogacionFormData } from '../schemas/subrogacion.schema'
@@ -26,6 +27,7 @@ export function SubrogacionFiguraYPuesto({
   datos: Datos
 }) {
   const contained = useContainedInput()
+  const obligatorio = useObligatorio<SubrogacionFormData>()
   const { control, formState: { errors } } = form
 
   const unidadOptions = datos.unidades.map((u) => ({
@@ -51,7 +53,7 @@ export function SubrogacionFiguraYPuesto({
           posición absoluta dentro de la casilla del input, y un
           SegmentedControl no tiene casilla — la etiqueta acababa dibujada por
           debajo de los dos botones, presente en el DOM y sin verse. */}
-      <Input.Wrapper label="Figura">
+      <Input.Wrapper label="Figura" withAsterisk={obligatorio('tipo')}>
         <Controller
           name="tipo"
           control={control}
@@ -72,6 +74,7 @@ export function SubrogacionFiguraYPuesto({
         render={({ field }) => (
           <BuscarServidorSelect
             label={datos.tipo === 'encargo' ? 'Servidor encargado' : 'Servidor subrogante'}
+            required={obligatorio('servidor_subrogante_id')}
             value={field.value}
             onChange={(id) => {
               field.onChange(id ?? undefined)
@@ -89,6 +92,7 @@ export function SubrogacionFiguraYPuesto({
         render={({ field }) => (
           <Select
             label="Unidad administrativa"
+            withAsterisk={obligatorio('unidad_administrativa_id')}
             placeholder="Seleccionar unidad"
             data={unidadOptions}
             searchable
@@ -106,6 +110,7 @@ export function SubrogacionFiguraYPuesto({
         render={({ field }) => (
           <Select
             label="Puesto"
+            withAsterisk={obligatorio('puesto_subrogado_id')}
             placeholder={datos.unidadSelId ? 'Seleccionar puesto' : 'Seleccione primero la unidad'}
             data={puestoOptions}
             searchable
@@ -128,6 +133,7 @@ export function SubrogacionFiguraYPuesto({
           render={({ field }) => (
             <Select
               label="Titular a subrogar"
+              withAsterisk={obligatorio('servidor_subrogado_id')}
               description={`${datos.ocupantes.length} personas ocupan este puesto`}
               placeholder="Seleccionar titular"
               data={titularOptions}

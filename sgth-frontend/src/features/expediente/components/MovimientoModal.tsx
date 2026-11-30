@@ -6,6 +6,7 @@ import { ModalFooter, SgthModal } from '@/components/ui'
 import { useForm, useWatch, type DefaultValues } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { enfocarPrimerError } from '@/lib/enfocarError'
+import { CamposObligatorios, useCamposObligatorios } from '@/hooks/useObligatorio'
 import { IconInfoCircle } from '@tabler/icons-react'
 import { crearMovimientoSchema, type MovimientoFormData } from '../schemas/movimiento.schema'
 import { SituacionActualPanel } from './SituacionActualPanel'
@@ -176,6 +177,9 @@ function FormularioAccion({
   })
 
   const { control, handleSubmit, reset, setValue, formState: { errors } } = form
+  // El asterisco de cada campo, del mismo esquema que lo valida
+  // (observación O1). Las piezas lo leen con `useObligatorio()`.
+  const { contexto: obligatorios } = useCamposObligatorios(schema, control)
 
 
   const claseElegida = buscarClase(catalogo, useWatch({ control, name: 'clase' }))
@@ -249,6 +253,7 @@ function FormularioAccion({
       )}
       noValidate
     >
+      <CamposObligatorios value={obligatorios}>
       <Stepper
         active={paso}
         onStepClick={sinPasoDeTipo ? undefined : setPaso}
@@ -339,6 +344,7 @@ function FormularioAccion({
           </Stack>
         </Stepper.Step>
       </Stepper>
+      </CamposObligatorios>
     </form>
   )
 }

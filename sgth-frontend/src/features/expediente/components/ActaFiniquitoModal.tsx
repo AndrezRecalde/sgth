@@ -7,6 +7,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useCamposObligatorios } from '@/hooks/useObligatorio'
 import { erroresDeCampo } from '@/lib/erroresDeCampo'
 import { avisoDeEspera, formatFecha, fromDateValue, toDateValue } from '@/lib/fecha'
 import { useGuardarActaFiniquito } from '../hooks/useTerminacionesObreros'
@@ -46,6 +47,8 @@ function FormularioActa({ terminacion, onClose }: { terminacion: TerminacionObre
       archivo: null,
     },
   })
+  // El asterisco de cada campo, del esquema que lo valida (observación O1).
+  const { obligatorio } = useCamposObligatorios(actaFiniquitoSchema, control)
 
   /*
   | El acta es posterior a la terminación y no se fecha en el futuro. Si la
@@ -104,7 +107,7 @@ function FormularioActa({ terminacion, onClose }: { terminacion: TerminacionObre
           <Grid.Col span={{ base: 12, sm: 6 }}>
             <TextInput
               label="Acta N.º"
-              withAsterisk
+              withAsterisk={obligatorio('numero')}
               error={errors.numero?.message}
               {...contained}
               {...register('numero')}
@@ -117,7 +120,7 @@ function FormularioActa({ terminacion, onClose }: { terminacion: TerminacionObre
               render={({ field }) => (
                 <DatePickerInput
                   label="Fecha del acta"
-                  withAsterisk
+                  withAsterisk={obligatorio('fecha')}
                   valueFormat="DD/MM/YYYY"
                   // El límite de abajo es la terminación: antes no hubo nada
                   // que liquidar. Faltaba, y el rechazo llegaba del servidor.
@@ -139,8 +142,8 @@ function FormularioActa({ terminacion, onClose }: { terminacion: TerminacionObre
               render={({ field }) => (
                 <NumberInput
                   label="Valor pagado"
+                  withAsterisk={obligatorio('valor_pagado')}
                   description="El que dice el acta: la liquidación la calcula Financiero."
-                  withAsterisk
                   min={0}
                   decimalScale={2}
                   hideControls
@@ -159,6 +162,7 @@ function FormularioActa({ terminacion, onClose }: { terminacion: TerminacionObre
               render={({ field }) => (
                 <FileInput
                   label="PDF del acta"
+                  withAsterisk={obligatorio('archivo')}
                   placeholder={acta?.tiene_documento ? 'Reemplazar el adjunto' : 'Opcional'}
                   accept="application/pdf"
                   clearable
@@ -174,6 +178,7 @@ function FormularioActa({ terminacion, onClose }: { terminacion: TerminacionObre
 
         <Textarea
           label="Observación"
+          withAsterisk={obligatorio('observacion')}
           placeholder="Opcional"
           autosize
           minRows={2}

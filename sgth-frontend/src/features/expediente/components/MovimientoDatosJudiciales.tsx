@@ -5,6 +5,7 @@ import { DatePickerInput } from '@mantine/dates'
 import { Controller, useWatch, type UseFormReturn } from 'react-hook-form'
 import { SectionHeading } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useObligatorio } from '@/hooks/useObligatorio'
 import { fromDateValueOrNull, toDateValue } from '@/lib/fecha'
 import type { MovimientoFormData } from '../schemas/movimiento.schema'
 
@@ -32,6 +33,7 @@ export function MovimientoDatosJudiciales({
   obrero?: boolean
 }) {
   const contained = useContainedInput()
+  const obligatorio = useObligatorio<MovimientoFormData>()
   const { control, register, setValue, formState: { errors } } = form
 
   const orden = useWatch({ control, name: 'orden_judicial' }) ?? 'providencia'
@@ -61,7 +63,7 @@ export function MovimientoDatosJudiciales({
           description={reglaDeLaFecha(name)}
           placeholder="Seleccionar fecha"
           valueFormat="DD/MM/YYYY"
-          withAsterisk
+          withAsterisk={obligatorio(name)}
           maxDate={new Date()}
           popoverProps={{ withinPortal: true, zIndex: 1100 }}
           value={toDateValue(field.value)}
@@ -103,8 +105,8 @@ export function MovimientoDatosJudiciales({
         <Grid.Col span={{ base: 12, sm: 6 }}>
           <TextInput
             label="Número de la causa"
+            withAsterisk={obligatorio('causa_judicial_numero')}
             placeholder={obrero ? 'Ej. 08371-2026-00456' : 'Ej. 08281-2025-00123'}
-            withAsterisk
             error={errors.causa_judicial_numero?.message}
             {...contained}
             {...register('causa_judicial_numero')}
@@ -113,10 +115,10 @@ export function MovimientoDatosJudiciales({
         <Grid.Col span={{ base: 12, sm: 6 }}>
           <TextInput
             label={obrero ? 'Unidad judicial' : 'Unidad judicial o tribunal'}
+            withAsterisk={obligatorio('unidad_judicial')}
             placeholder={obrero
               ? 'Ej. Unidad Judicial de Trabajo de Esmeraldas'
               : 'Ej. Tribunal Distrital de lo Contencioso Administrativo'}
-            withAsterisk
             error={errors.unidad_judicial?.message}
             {...contained}
             {...register('unidad_judicial')}
@@ -144,6 +146,7 @@ export function MovimientoDatosJudiciales({
               render={({ field }) => (
                 <NumberInput
                   label="Remuneraciones dejadas de percibir"
+                  withAsterisk={obligatorio('remuneraciones_dejadas_de_percibir')}
                   description={obrero
                     ? 'Las que fija la sentencia, sin el recargo. Si no las fija, déjelo vacío: se calculan con la remuneración y los días fuera, más el 10 % (Art. 195.3).'
                     : 'Lo que la sentencia ordena pagar; 0 si no ordena nada. La nómina lo aplicará cuando llegue esa fase.'}
@@ -151,7 +154,6 @@ export function MovimientoDatosJudiciales({
                   min={0}
                   decimalScale={2}
                   hideControls
-                  withAsterisk={!obrero}
                   error={errors.remuneraciones_dejadas_de_percibir?.message}
                   value={field.value ?? ''}
                   onChange={(v) => {

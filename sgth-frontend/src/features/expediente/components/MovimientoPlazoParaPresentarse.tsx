@@ -3,6 +3,7 @@
 import { Select, Text, TextInput } from '@mantine/core'
 import { Controller, useWatch, type UseFormReturn } from 'react-hook-form'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useObligatorio } from '@/hooks/useObligatorio'
 import type { ClaseDelCatalogo } from '@/types/api'
 import type { MovimientoFormData } from '../schemas/movimiento.schema'
 import { fijaTerminoParaPresentarse, presentaEnVeinticuatroHoras } from '../utils/plazoParaPresentarse'
@@ -27,6 +28,7 @@ export function MovimientoPlazoParaPresentarse({
   clase: ClaseDelCatalogo | undefined
 }) {
   const contained = useContainedInput()
+  const obligatorio = useObligatorio<MovimientoFormData>()
   const { control, register, formState: { errors } } = form
   const [nombramiento, dias] = useWatch({ control, name: ['tipo_nombramiento_propuesto', 'dias_para_presentarse'] })
 
@@ -49,6 +51,7 @@ export function MovimientoPlazoParaPresentarse({
         render={({ field }) => (
           <Select
             label="Término para presentarse"
+            withAsterisk={obligatorio('dias_para_presentarse')}
             description="Desde el registro, o desde que rige si es después. Sin presentarse, el nombramiento queda insubsistente (Reglamento a la LOSEP, Art. 20)."
             data={DIAS}
             allowDeselect={false}
@@ -61,8 +64,8 @@ export function MovimientoPlazoParaPresentarse({
       {(dias ?? 3) > 3 && (
         <TextInput
           label="Circunstancias geográficas"
+          withAsterisk={obligatorio('razon_dias_adicionales')}
           description="Por qué necesita más de 3 días para llegar."
-          withAsterisk
           error={errors.razon_dias_adicionales?.message}
           {...contained}
           {...register('razon_dias_adicionales')}

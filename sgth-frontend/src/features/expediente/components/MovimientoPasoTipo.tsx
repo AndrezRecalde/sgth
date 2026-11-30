@@ -5,6 +5,7 @@ import { Controller, type UseFormReturn } from 'react-hook-form'
 import { IconAlertTriangle, IconInfoCircle } from '@tabler/icons-react'
 import { ModalFooter } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useObligatorio } from '@/hooks/useObligatorio'
 import type { MovimientoFormData } from '../schemas/movimiento.schema'
 import type { CatalogoAccionesPersonal, CausalDelCatalogo, ClaseDelCatalogo } from '@/types/api'
 
@@ -41,6 +42,7 @@ export function MovimientoPasoTipo({
   agruparPorFamilia, elegirClase, elegirCausal, onCancel, onContinuar,
 }: Props) {
   const contained = useContainedInput()
+  const obligatorio = useObligatorio<MovimientoFormData>()
   const { control, formState: { errors } } = form
 
   const pideCausal = !!claseElegida && claseElegida.causales.length > 0
@@ -71,6 +73,7 @@ export function MovimientoPasoTipo({
           render={({ field }) => (
             <Select
               label="Tipo de acción de personal"
+              withAsterisk={obligatorio('clase')}
               placeholder="Seleccione el tipo de acción"
               data={opciones}
               value={field.value || null}
@@ -89,6 +92,7 @@ export function MovimientoPasoTipo({
           render={({ field }) => (
             <Select
               label="Causal"
+              withAsterisk={obligatorio('causal')}
               placeholder="Seleccione la causal"
               description={baseLegal
                 ? `Base legal: ${baseLegal}.`

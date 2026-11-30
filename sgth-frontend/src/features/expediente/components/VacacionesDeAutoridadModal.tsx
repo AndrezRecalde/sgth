@@ -7,6 +7,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useCamposObligatorios } from '@/hooks/useObligatorio'
 import { fromDateValueOrNull, toDateValue } from '@/lib/fecha'
 import { useRegistrarActoDeAutoridad } from '../hooks/useRegistrarActoDeAutoridad'
 import {
@@ -53,6 +54,8 @@ function Formulario({ autoridad, onClose }: { autoridad: AutoridadElecta; onClos
         observacion: '',
       },
     })
+  // El asterisco de cada campo, del esquema que lo valida (observación O1).
+  const { obligatorio } = useCamposObligatorios(vacacionesDeAutoridadSchema, control)
 
   const { registrar, enviando } = useRegistrarActoDeAutoridad<
     VacacionesDeAutoridadFormData, VacacionesDeAutoridadData
@@ -89,7 +92,7 @@ function Formulario({ autoridad, onClose }: { autoridad: AutoridadElecta; onClos
           label={label}
           placeholder="Seleccionar fecha"
           valueFormat="DD/MM/YYYY"
-          withAsterisk
+          withAsterisk={obligatorio(name)}
           popoverProps={{ withinPortal: true, zIndex: 1100 }}
           value={toDateValue(field.value)}
           onChange={(d) => field.onChange(fromDateValueOrNull(d) ?? '')}
@@ -125,9 +128,9 @@ function Formulario({ autoridad, onClose }: { autoridad: AutoridadElecta; onClos
 
         <TextInput
           label="Resolución del Consejo N.º"
+          withAsterisk={obligatorio('resolucion_numero')}
           description="Es la autorización: sin ella no se registran."
           placeholder="Ej. RES-CP-2026-120"
-          withAsterisk
           error={errors.resolucion_numero?.message}
           {...contained}
           {...register('resolucion_numero')}
@@ -135,6 +138,7 @@ function Formulario({ autoridad, onClose }: { autoridad: AutoridadElecta; onClos
 
         <Textarea
           label="Observación"
+          withAsterisk={obligatorio('observacion')}
           description="Opcional, para lo que la resolución aclare."
           autosize
           minRows={2}
