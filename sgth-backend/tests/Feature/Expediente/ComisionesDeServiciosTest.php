@@ -94,10 +94,15 @@ beforeEach(function () {
 // ── Con remuneración (LOSEP 30) ─────────────────────────────────
 
 test('con remuneración: 1 año de servicio a la fecha de inicio, no a hoy', function () {
-    // Le falta un día a la fecha de inicio.
+    // Le falta un día a la fecha de inicio. Y el mensaje dice el caso, no solo
+    // la regla (hallazgo H8): cuándo ingresó, cuánto llevaría y desde cuándo
+    // sí podría.
     ($this->comision)(($this->permanente)('2026-03-02'), 'comision_con_remuneracion', '2027-03-01', '2027-09-01')
         ->assertStatus(422)
-        ->assertJsonPath('mensaje', fn (string $m) => str_contains($m, 'al menos 1 año de servicio'));
+        ->assertJsonPath('mensaje', fn (string $m) => str_contains($m, 'al menos 1 año de servicio')
+            && str_contains($m, '02/03/2026')
+            && str_contains($m, '11 meses')
+            && str_contains($m, '02/03/2027'));
 
     ($this->comision)(($this->permanente)('2026-03-01'), 'comision_con_remuneracion', '2027-03-01', '2027-09-01')
         ->assertCreated();
@@ -107,9 +112,12 @@ test('con remuneración: hasta 2 años', function () {
     $servidor = ($this->permanente)();
 
     ($this->comision)($servidor, 'comision_con_remuneracion', '2027-03-01', '2029-02-28')->assertCreated();
+    // El tope, con las fechas de este caso (hallazgo H8).
     ($this->comision)($servidor, 'comision_con_remuneracion', '2027-03-01', '2029-03-01')
         ->assertStatus(422)
-        ->assertJsonPath('mensaje', fn (string $m) => str_contains($m, 'dura hasta 2 años'));
+        ->assertJsonPath('mensaje', fn (string $m) => str_contains($m, 'dura hasta 2 años')
+            && str_contains($m, '28/02/2029')
+            && str_contains($m, '01/03/2029'));
 });
 
 test('para estudios o eventos, la obligación de volver queda en la acción', function () {

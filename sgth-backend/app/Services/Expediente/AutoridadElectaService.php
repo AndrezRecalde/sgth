@@ -25,6 +25,7 @@ use App\Models\Expediente\Servidor;
 use App\Models\Expediente\Subrogacion;
 use App\Models\User;
 use App\Services\Asistencia\VacacionService;
+use App\Support\MensajeDeFechas;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -153,9 +154,9 @@ class AutoridadElectaService
         |
         | Una designación de la Prefectura no se colaba de milagro —la paraban
         | el guarda del saliente o el de la duración—, pero con mensajes que
-        | hablan de otra cosa: «El período termina después de empezar», sobre
-        | una fecha de fin que este formulario ni siquiera enseña (hallazgo
-        | N15).
+        | hablaban de otra cosa: el de la duración decía «El período termina
+        | después de empezar», sobre una fecha de fin que este formulario ni
+        | siquiera enseña (hallazgo N15; el mensaje se reescribió con H8).
         */
         $this->validarQueLaDesignacionEsDeLaViceprefectura($datos);
 
@@ -224,7 +225,7 @@ class AutoridadElectaService
     private function validarDuracion(Carbon $inicio, Carbon $fin): void
     {
         if ($fin->lte($inicio)) {
-            throw new ReglaNegocioException('El período termina después de empezar.');
+            throw new ReglaNegocioException(MensajeDeFechas::finAntesDelInicio('el período', $inicio, $fin));
         }
 
         $tope = $inicio->copy()->addYearsNoOverflow(self::AÑOS_DEL_PERIODO);
@@ -722,7 +723,7 @@ class AutoridadElectaService
         $fin = Carbon::parse($datos['fecha_fin'])->startOfDay();
 
         if ($fin->lt($inicio)) {
-            throw new ReglaNegocioException('La licencia termina después de empezar.');
+            throw new ReglaNegocioException(MensajeDeFechas::finAntesDelInicio('la licencia', $inicio, $fin));
         }
 
         if (! array_key_exists('con_remuneracion', $datos) || $datos['con_remuneracion'] === null) {
@@ -780,7 +781,7 @@ class AutoridadElectaService
         $fin = Carbon::parse($datos['fecha_fin'])->startOfDay();
 
         if ($fin->lt($inicio)) {
-            throw new ReglaNegocioException('Las vacaciones terminan después de empezar.');
+            throw new ReglaNegocioException(MensajeDeFechas::finAntesDelInicio('las vacaciones', $inicio, $fin));
         }
 
         $this->exigirTopeDelConsejo($servidor, $inicio, $fin, 'vacaciones');
