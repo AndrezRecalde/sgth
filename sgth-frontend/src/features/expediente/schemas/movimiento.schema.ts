@@ -180,6 +180,18 @@ export function crearMovimientoSchema(
       })
     }
 
+    // El plazo del ocasional se pide al preparar la acción, no al aprobar el
+    // vínculo (hallazgo H11). Lo mismo exige el backend en el Store request.
+    if (clase.pide_contratacion
+      && data.tipo_nombramiento_propuesto === 'servicios_ocasionales'
+      && !data.fecha_fin_propuesta
+    ) {
+      ctx.addIssue({
+        path: ['fecha_fin_propuesta'], code: 'custom',
+        message: 'Indique hasta cuándo va el contrato: el de servicios ocasionales se pacta con plazo',
+      })
+    }
+
     // La adenda dice lo que cambia (fase 4.2). Que de verdad cambie, y que el
     // plazo no salga del año del contrato, lo dice el backend, que lo conoce.
     if (clase.pide_adenda) {

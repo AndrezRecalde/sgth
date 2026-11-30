@@ -426,6 +426,34 @@ class MovimientoPersonalService
             );
         }
 
+        // El plazo del ocasional se pide al preparar la acción, y editarla no lo
+        // puede dejar sin él. Como la edición es parcial, se mira el resultado
+        // —lo que venga, o lo que ya había— y no solo lo que vino: cambiar el
+        // nombramiento a ocasional sin tocar la fecha, o borrar la fecha sin
+        // tocar el nombramiento, llegan por caminos distintos al mismo hueco
+        // (hallazgo H11).
+        if (array_key_exists('tipo_nombramiento_propuesto', $datos)
+            || array_key_exists('fecha_fin_propuesta', $datos)
+        ) {
+            $nombramientoResultante = array_key_exists('tipo_nombramiento_propuesto', $datos)
+                ? TipoNombramiento::tryFrom((string) $datos['tipo_nombramiento_propuesto'])
+                : $movimiento->tipo_nombramiento_propuesto;
+
+            $plazoResultante = array_key_exists('fecha_fin_propuesta', $datos)
+                ? $datos['fecha_fin_propuesta']
+                : $movimiento->fecha_fin_propuesta;
+
+            if ($movimiento->tipo_movimiento->creaVinculo()
+                && $nombramientoResultante?->exigePlazoAlProponer()
+                && blank($plazoResultante)
+            ) {
+                throw new ReglaNegocioException(
+                    'Indique hasta cuándo va el contrato: el de servicios ocasionales se pacta con '
+                        .'plazo y no puede quedar indefinido.'
+                );
+            }
+        }
+
         // El término para presentarse, con lo corregido: el instrumento pudo
         // cambiar, y con él si hay término (fase 6.4).
         if (array_intersect(array_keys($datos), ['dias_para_presentarse', 'razon_dias_adicionales', 'instrumento']) !== []) {

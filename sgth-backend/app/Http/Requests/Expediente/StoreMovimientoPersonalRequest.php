@@ -47,6 +47,16 @@ class StoreMovimientoPersonalRequest extends FormRequest
             'remuneraciones_dejadas_de_percibir' => 'remuneraciones dejadas de percibir',
             'fecha_consentimiento'  => 'fecha del consentimiento',
             'fecha_presentacion_renuncia' => 'fecha en que presentó la renuncia',
+            'fecha_fin_propuesta'   => 'fecha de término del contrato',
+        ];
+    }
+
+    /** Por qué falta, no solo que falta (hallazgos H8 y H11). */
+    public function messages(): array
+    {
+        return [
+            'fecha_fin_propuesta.required' => 'Indique hasta cuándo va el contrato: '
+                .'el de servicios ocasionales se pacta con plazo y no puede quedar indefinido.',
         ];
     }
 
@@ -118,7 +128,15 @@ class StoreMovimientoPersonalRequest extends FormRequest
             // del puesto. Se pide al aprobar, junto al resto de datos del
             // vínculo (ver MovimientoPersonalStateService::aplicarRegistro()).
             'remuneracion_propuesta'      => ['nullable', 'numeric', 'min:0'],
-            'fecha_fin_propuesta'         => ['nullable', 'date'],
+            // El plazo del ocasional se pide aquí, no al final (hallazgo H11):
+            // es lo pactado y no hay de dónde deducirlo. Servicios
+            // Profesionales queda opcional, porque toma el 31 de diciembre de
+            // su año si se deja vacío.
+            'fecha_fin_propuesta'         => ['nullable', 'date', Rule::requiredIf(
+                fn () => $this->input('clase') === ClaseAccionPersonal::INGRESO->value
+                    && TipoNombramiento::tryFrom((string) $this->input('tipo_nombramiento_propuesto'))
+                        ?->exigePlazoAlProponer(),
+            )],
             'partida_presupuestaria_id'   => ['nullable', 'integer', 'exists:partidas_presupuestarias,id'],
             // Datos de la contratación. Solo tienen sentido en el ingreso, pero
             // se aceptan aquí porque es el formulario el que decide mostrarlos:

@@ -46,6 +46,23 @@ enum TipoNombramiento: string
     }
 
     /**
+     * ¿El plazo se pide ya al preparar la acción, o puede esperar al final?
+     *
+     * El del ocasional se pide desde el principio: es lo pactado y no hay de
+     * dónde deducirlo. Hasta el 2026-11-29 no se exigía hasta el último paso
+     * —al aprobar el vínculo, donde `exigePlazo()` lo mira—, así que Talento
+     * Humano preparaba, suscribía y registraba la acción para toparse con la
+     * falta al final (hallazgo H11).
+     *
+     * Servicios Profesionales lleva plazo igual, pero si no se indica toma el
+     * 31 de diciembre de su año, así que no hay por qué detener el formulario.
+     */
+    public function exigePlazoAlProponer(): bool
+    {
+        return $this === self::SERVICIOS_OCASIONALES;
+    }
+
+    /**
      * Valor sugerido para 'puede_marcar' (marcación biométrica) al crear un
      * vínculo. Sigue la regla que dio Talento Humano: marcan los nombramientos
      * permanente, provisional y de servicios ocasionales.

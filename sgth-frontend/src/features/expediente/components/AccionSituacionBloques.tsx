@@ -42,6 +42,18 @@ export function AccionSituacionBloques({ m, botonEditar }: Props) {
   const cambiaLoQueDice = esAdenda || esCambioDelObrero
   const sinCambio = 'Sin cambio'
 
+  // El plazo del vínculo. Hasta el 2026-11-29 el cajón solo lo enseñaba en la
+  // adenda: un ingreso de servicios ocasionales lo propone y no se decía en
+  // ninguna parte, ni para desmentirlo (hallazgo H11). En el ingreso sale
+  // siempre, porque «indefinido» también es un dato del vínculo; en los demás,
+  // solo si lo hay. La subrogación no: su período va en su propio bloque.
+  const plazoDelVinculo = esSubrogacion || !(esIngreso || m.fecha_fin_propuesta)
+    ? []
+    : [{
+        label: 'Plazo',
+        value: m.fecha_fin_propuesta ? `Hasta el ${formatFecha(m.fecha_fin_propuesta)}` : 'Indefinido',
+      }]
+
   const diferencia = m.remuneracion_propuesta != null && m.remuneracion_origen != null
     ? Number(m.remuneracion_propuesta) - Number(m.remuneracion_origen)
     : null
@@ -152,6 +164,7 @@ export function AccionSituacionBloques({ m, botonEditar }: Props) {
                 label: esSubrogacion ? 'R.M.U. del puesto' : 'R.M.U. propuesta',
                 value: dinero(m.remuneracion_propuesta),
               },
+              ...plazoDelVinculo,
               // Lo que realmente se autoriza en una subrogación: no el
               // sueldo del puesto, sino la diferencia contra lo que el
               // servidor ya percibe (Art. 21 Reglamento LOSEP). Ambas
