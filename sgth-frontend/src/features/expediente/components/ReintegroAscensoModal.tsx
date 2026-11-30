@@ -7,6 +7,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal, SgthModal } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useCamposObligatorios } from '@/hooks/useObligatorio'
 import { erroresDeCampo } from '@/lib/erroresDeCampo'
 import { formatFecha, fromDateValue, hoyIso, sumarDias, toDateValue } from '@/lib/fecha'
 import { useReintegrarAscenso } from '../hooks/usePeriodosDePrueba'
@@ -69,6 +70,8 @@ function FormularioReintegroAscenso({
         + 'evaluación del período de prueba del ascenso (Art. 17 literal b.5 de la Ley Orgánica de Servicio Público).',
     },
   })
+  // El asterisco de cada campo, del esquema que lo valida (observación O1).
+  const { obligatorio } = useCamposObligatorios(reintegroAscensoSchema, control)
 
   const guardar = async (valores: ReintegroAscensoFormData) => {
     try {
@@ -114,8 +117,8 @@ function FormularioReintegroAscenso({
           render={({ field }) => (
             <DatePickerInput
               label="Fecha de regreso"
+              withAsterisk={obligatorio('fecha_regreso')}
               description="El primer día en su puesto anterior."
-              required
               valueFormat="DD/MM/YYYY"
               minDate={toDateValue(primero) ?? undefined}
               maxDate={toDateValue(ultimo) ?? undefined}
@@ -132,9 +135,9 @@ function FormularioReintegroAscenso({
 
         <TextInput
           label="Informe de la evaluación N.º"
+          withAsterisk={obligatorio('informe_uath_numero')}
           description="La ley condiciona el reintegro a una evaluación técnica y objetiva de sus servicios."
           placeholder="Ej. INF-EVAL-2026-003"
-          required
           error={errors.informe_uath_numero?.message}
           {...contained}
           {...register('informe_uath_numero')}
@@ -142,8 +145,8 @@ function FormularioReintegroAscenso({
 
         <Textarea
           label="Explicación"
+          withAsterisk={obligatorio('descripcion')}
           description="Es el texto que lleva el documento de la acción de personal."
-          required
           autosize
           minRows={3}
           error={errors.descripcion?.message}

@@ -7,6 +7,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal, SgthModal } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useCamposObligatorios } from '@/hooks/useObligatorio'
 import { erroresDeCampo } from '@/lib/erroresDeCampo'
 import { formatFecha, fromDateValue, sumarDias, toDateValue } from '@/lib/fecha'
 import { useFijarFinDelPeriodo } from '../hooks/useAutoridadesElectas'
@@ -55,6 +56,8 @@ function FormularioFinDelPeriodo({
     resolver: zodResolver(finDelPeriodoSchema),
     defaultValues: { fecha_fin: autoridad.hasta },
   })
+  // El asterisco de cada campo, del esquema que lo valida (observación O1).
+  const { obligatorio } = useCamposObligatorios(finDelPeriodoSchema, control)
 
   const guardar = async (valores: FinDelPeriodoFormData) => {
     try {
@@ -96,7 +99,7 @@ function FormularioFinDelPeriodo({
           render={({ field }) => (
             <DatePickerInput
               label="Último día del período"
-              required
+              withAsterisk={obligatorio('fecha_fin')}
               valueFormat="DD/MM/YYYY"
               minDate={toDateValue(autoridad.desde ? sumarDias(autoridad.desde, 1) : null) ?? undefined}
               // El calendario se abre sobre un modal: hay que levantarlo por

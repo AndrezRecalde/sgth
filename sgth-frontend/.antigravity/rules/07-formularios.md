@@ -122,6 +122,42 @@ sabe qué hay en cada casilla.
 El marcador de posición sirve para dar un **ejemplo de formato**, no para
 repetir la etiqueta.
 
+## El asterisco sale del esquema
+
+**Un campo obligatorio lleva asterisco, y lo decide el esquema Zod, no quien
+escribe la pantalla.** Puesto a mano, la cobertura salía desigual: en la prueba
+de Acciones de Personal de noviembre de 2026, el número de contrato y la
+remuneración de «Aprobar y registrar el vínculo» eran obligatorios y no lo
+decían, y en «Cómo se notifica» los tres campos de debajo llevaban asterisco y
+«Qué pasó» no (observación O1 de Talento Humano).
+
+```tsx
+const { obligatorio, contexto } = useCamposObligatorios(miSchema, control)
+
+<TextInput label="Número de contrato" withAsterisk={obligatorio('numero_contrato')} … />
+
+// Si el formulario está partido en piezas que no tienen el esquema:
+<CamposObligatorios value={contexto}>…</CamposObligatorios>
+// y en la pieza
+const obligatorio = useObligatorio<MiFormData>()
+```
+
+Es obligatorio **ahora**, con los valores que tiene el formulario: si la
+obligación depende de otro campo y vive en un `superRefine`, el asterisco
+aparece y desaparece solo. Por eso la obligación se declara en el esquema y no
+solo en el servicio del backend: lo que el esquema no sabe, la pantalla no lo
+puede marcar. Los componentes propios que no aceptan `withAsterisk` reciben
+`required` (`BuscarServidorSelect`, `SelectPartidaPresupuestaria`).
+
+Dos excepciones, con su comentario en el código:
+
+- **Uno de varios.** Si hace falta uno de un grupo —la adenda: el puesto, los
+  honorarios o el plazo—, ninguno lleva asterisco: el esquema reclama en uno de
+  ellos y marcarlo lo haría parecer obligatorio por sí solo. El bloque lo dice
+  con texto.
+- **Lo que el esquema no puede saber**: si la causa de una cláusula exige decir
+  de quién, lo dice el catálogo que manda el backend. Ahí sigue a mano.
+
 ## Patrón contained
 
 La etiqueta va dentro del control. Es la firma visual de los formularios del

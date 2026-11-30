@@ -4,6 +4,7 @@ import { Alert, NumberInput, Text } from '@mantine/core'
 import { Controller, type UseFormReturn } from 'react-hook-form'
 import { IconInfoCircle } from '@tabler/icons-react'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useObligatorio } from '@/hooks/useObligatorio'
 import { esLosep, remuneracionEsHeredada } from '../utils/nombramiento'
 import type { CompletarVinculoFormData } from '../schemas/completarVinculo.schema'
 
@@ -26,6 +27,7 @@ export function CompletarVinculoRemuneracion({
   rmuDelPuesto: number | null
 }) {
   const contained = useContainedInput()
+  const obligatorio = useObligatorio<CompletarVinculoFormData>()
   const { control, formState: { errors } } = form
 
   const derivaDelPuesto = esLosep(nombramiento)
@@ -39,6 +41,7 @@ export function CompletarVinculoRemuneracion({
         render={({ field }) => (
           <NumberInput
             label="Remuneración mensual unificada (R.M.U.)"
+            withAsterisk={obligatorio('remuneracion_propuesta')}
             description={rmuHeredada
               ? 'Fijada por el grupo ocupacional del puesto. No se edita en régimen LOSEP.'
               : derivaDelPuesto

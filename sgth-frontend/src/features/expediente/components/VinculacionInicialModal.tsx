@@ -8,6 +8,7 @@ import { FormProvider, useForm, Controller, type FieldErrors } from 'react-hook-
 import { zodResolver } from '@hookform/resolvers/zod'
 import { IconBriefcase, IconInfoCircle, IconPhone, IconUser } from '@tabler/icons-react'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { CamposObligatorios, useCamposObligatorios } from '@/hooks/useObligatorio'
 import { ServidorFormPersonal } from './ServidorFormPersonal'
 import { ServidorFormContacto } from './ServidorFormContacto'
 import { VinculacionInicialFormVinculo } from './VinculacionInicialFormVinculo'
@@ -43,6 +44,8 @@ export function VinculacionInicialModal({ opened, onClose }: Props) {
     resolver: zodResolver(vinculacionInicialSchema),
     defaultValues: BLANCO,
   })
+  // El asterisco de cada campo, del esquema que lo valida (observación O1).
+  const { obligatorio, contexto } = useCamposObligatorios(vinculacionInicialSchema, form.control)
 
   const cerrar = () => {
     form.reset(BLANCO)
@@ -86,6 +89,7 @@ export function VinculacionInicialModal({ opened, onClose }: Props) {
       </Stepper>
 
       <FormProvider {...form}>
+      <CamposObligatorios value={contexto}>
         <form
           onSubmit={form.handleSubmit(enviar, (e: FieldErrors) => irAlError(Object.keys(e)))}
           noValidate
@@ -115,6 +119,7 @@ export function VinculacionInicialModal({ opened, onClose }: Props) {
                   render={({ field }) => (
                     <DatePickerInput
                       label="Ingreso a la institución"
+                      withAsterisk={obligatorio('fecha_ingreso_institucion')}
                       description="Si se deja vacío, se toma la del contrato vigente."
                       valueFormat="DD/MM/YYYY"
                       maxDate={new Date()}
@@ -132,6 +137,7 @@ export function VinculacionInicialModal({ opened, onClose }: Props) {
                   render={({ field }) => (
                     <DatePickerInput
                       label="Ingreso al sector público"
+                      withAsterisk={obligatorio('fecha_ingreso_sector_publico')}
                       description="Opcional."
                       valueFormat="DD/MM/YYYY"
                       maxDate={new Date()}
@@ -161,6 +167,7 @@ export function VinculacionInicialModal({ opened, onClose }: Props) {
             submitting={registrar.isPending}
           />
         </form>
+      </CamposObligatorios>
       </FormProvider>
     </SgthModal>
   )

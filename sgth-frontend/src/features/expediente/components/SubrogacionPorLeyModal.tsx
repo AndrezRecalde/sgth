@@ -7,6 +7,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useCamposObligatorios } from '@/hooks/useObligatorio'
 import { erroresDeCampo } from '@/lib/erroresDeCampo'
 import { fromDateValue, toDateValue } from '@/lib/fecha'
 import { useRegistrarSubrogacionPorLey } from '../hooks/useAutoridadesElectas'
@@ -50,6 +51,8 @@ function FormularioSubrogacionPorLey({ onClose }: { onClose: () => void }) {
     resolver: zodResolver(subrogacionPorLeySchema),
     defaultValues: { fecha_inicio: '', fecha_fin: '', motivo: 'vacaciones', resolucion_numero: '', observacion: '' },
   })
+  // El asterisco de cada campo, del esquema que lo valida (observación O1).
+  const { obligatorio } = useCamposObligatorios(subrogacionPorLeySchema, control)
 
   const guardar = async (valores: SubrogacionPorLeyFormData) => {
     try {
@@ -70,7 +73,7 @@ function FormularioSubrogacionPorLey({ onClose }: { onClose: () => void }) {
       render={({ field }) => (
         <DatePickerInput
           label={label}
-          required
+          withAsterisk={obligatorio(name)}
           valueFormat="DD/MM/YYYY"
           popoverProps={{ withinPortal: true, zIndex: 1100 }}
           error={errors[name]?.message}
@@ -110,7 +113,7 @@ function FormularioSubrogacionPorLey({ onClose }: { onClose: () => void }) {
           render={({ field }) => (
             <Select
               label="Motivo de la ausencia"
-              required
+              withAsterisk={obligatorio('motivo')}
               data={MOTIVOS}
               value={field.value}
               onChange={(v) => field.onChange(v ?? '')}
@@ -122,8 +125,8 @@ function FormularioSubrogacionPorLey({ onClose }: { onClose: () => void }) {
 
         <TextInput
           label="Oficio o resolución N.º"
+          withAsterisk={obligatorio('resolucion_numero')}
           description="El oficio que comunica la ausencia o la resolución del Consejo."
-          required
           error={errors.resolucion_numero?.message}
           {...contained}
           {...register('resolucion_numero')}
@@ -131,6 +134,7 @@ function FormularioSubrogacionPorLey({ onClose }: { onClose: () => void }) {
 
         <Textarea
           label="Observación"
+          withAsterisk={obligatorio('observacion')}
           placeholder="Opcional"
           autosize
           minRows={2}

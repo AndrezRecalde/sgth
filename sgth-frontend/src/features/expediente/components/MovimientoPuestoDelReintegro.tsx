@@ -4,6 +4,7 @@ import { Grid, Select, Text } from '@mantine/core'
 import { Controller, useWatch, type UseFormReturn } from 'react-hook-form'
 import { SectionHeading } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useObligatorio } from '@/hooks/useObligatorio'
 import { useTodasUnidades } from '@/features/estructura/hooks/useUnidades'
 import { usePuestosDeUnidad } from '@/features/estructura/hooks/usePuestosDeUnidad'
 import type { MovimientoFormData } from '../schemas/movimiento.schema'
@@ -16,6 +17,7 @@ import type { MovimientoFormData } from '../schemas/movimiento.schema'
  */
 export function MovimientoPuestoDelReintegro({ form }: { form: UseFormReturn<MovimientoFormData> }) {
   const contained = useContainedInput()
+  const obligatorio = useObligatorio<MovimientoFormData>()
   const { control, setValue, formState: { errors } } = form
 
   const unidadId = useWatch({ control, name: 'unidad_destino_id' })
@@ -42,6 +44,7 @@ export function MovimientoPuestoDelReintegro({ form }: { form: UseFormReturn<Mov
             render={({ field }) => (
               <Select
                 label="Unidad administrativa"
+                withAsterisk={obligatorio('unidad_destino_id')}
                 placeholder="La suya"
                 data={unidades.map((u) => ({ value: String(u.id), label: u.nombre ?? `Unidad ${u.id}` }))}
                 searchable
@@ -64,6 +67,7 @@ export function MovimientoPuestoDelReintegro({ form }: { form: UseFormReturn<Mov
             render={({ field }) => (
               <Select
                 label="Puesto"
+                withAsterisk={obligatorio('puesto_destino_id')}
                 // Que es del catálogo de obreros ya lo dice el texto de arriba:
                 // repetirlo aquí descuadraba las dos columnas.
                 description={descripcionRecorte}

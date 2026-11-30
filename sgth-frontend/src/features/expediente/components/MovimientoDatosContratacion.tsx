@@ -5,6 +5,7 @@ import { DatePickerInput } from '@mantine/dates'
 import { Controller, useWatch, type UseFormReturn } from 'react-hook-form'
 import { IconInfoCircle } from '@tabler/icons-react'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useObligatorio } from '@/hooks/useObligatorio'
 import { useAusenciasTemporales } from '../hooks/useAusenciasTemporales'
 import { admiteMarcacion, marcaPorDefecto } from '../utils/nombramiento'
 import { TIPO_NOMBRAMIENTO_OPTIONS } from '../utils/tipoNombramientoOptions'
@@ -39,6 +40,7 @@ export function MovimientoDatosContratacion({
   contratoCivilPara?: readonly string[]
 }) {
   const contained = useContainedInput()
+  const obligatorio = useObligatorio<MovimientoFormData>()
   const { control, register, setValue, formState: { errors } } = form
 
   const nombramiento = useWatch({ control, name: 'tipo_nombramiento_propuesto' })
@@ -79,6 +81,7 @@ export function MovimientoDatosContratacion({
         render={({ field }) => (
           <Select
             label="Tipo de nombramiento"
+            withAsterisk={obligatorio('tipo_nombramiento_propuesto')}
             // La autoridad electa no ingresa: empieza su período (fase 4.1).
             data={TIPO_NOMBRAMIENTO_OPTIONS.filter((o) => o.value !== 'eleccion_popular')}
             searchable
@@ -125,6 +128,7 @@ export function MovimientoDatosContratacion({
           render={({ field }) => (
             <Select
               label="¿Cubre una ausencia temporal?"
+              withAsterisk={obligatorio('cubre_movimiento_id')}
               description="Enlaza este ingreso con la comisión o licencia cuyo hueco viene a cubrir. El titular conserva su plaza."
               placeholder={ausenciaOptions.length === 0
                 ? 'No hay ausencias sin cubrir'
@@ -158,6 +162,7 @@ export function MovimientoDatosContratacion({
 
       <TextInput
         label="Número de contrato"
+        withAsterisk={obligatorio('numero_contrato')}
         placeholder="Ej: CT-2026-0099"
         error={errors.numero_contrato?.message}
         {...contained}
@@ -170,7 +175,7 @@ export function MovimientoDatosContratacion({
         render={({ field }) => (
           <DatePickerInput
             label="Fecha de término del contrato"
-            withAsterisk={exigePlazo}
+            withAsterisk={obligatorio('fecha_fin_propuesta')}
             description={exigePlazo
               ? 'El contrato de servicios ocasionales se pacta con plazo: indique hasta cuándo va.'
               : 'Servicios Profesionales toma el 31 de diciembre de su año si se deja vacío.'}

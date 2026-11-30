@@ -7,6 +7,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useCamposObligatorios } from '@/hooks/useObligatorio'
 import { fromDateValueOrNull, toDateValue } from '@/lib/fecha'
 import { useRegistrarActoDeAutoridad } from '../hooks/useRegistrarActoDeAutoridad'
 import {
@@ -67,6 +68,8 @@ function Formulario({ autoridad, onClose }: { autoridad: AutoridadElecta; onClos
         descripcion: '',
       },
     })
+  // El asterisco de cada campo, del esquema que lo valida (observación O1).
+  const { obligatorio } = useCamposObligatorios(cesacionDeAutoridadSchema, control)
 
   const causal = useWatch({ control, name: 'causal' })
 
@@ -115,8 +118,8 @@ function Formulario({ autoridad, onClose }: { autoridad: AutoridadElecta; onClos
           render={({ field }) => (
             <Select
               label="Por qué termina"
+              withAsterisk={obligatorio('causal')}
               placeholder="Seleccionar"
-              withAsterisk
               data={CAUSALES}
               value={field.value ?? null}
               onChange={(v) => field.onChange(v as CesacionDeAutoridadFormData['causal'])}
@@ -132,10 +135,10 @@ function Formulario({ autoridad, onClose }: { autoridad: AutoridadElecta; onClos
           render={({ field }) => (
             <DatePickerInput
               label="Rige a partir de"
+              withAsterisk={obligatorio('fecha_efectiva')}
               description="El último día en el cargo es el anterior."
               placeholder="Seleccionar fecha"
               valueFormat="DD/MM/YYYY"
-              withAsterisk
               popoverProps={{ withinPortal: true, zIndex: 1100 }}
               value={toDateValue(field.value)}
               onChange={(d) => field.onChange(fromDateValueOrNull(d) ?? '')}
@@ -147,9 +150,9 @@ function Formulario({ autoridad, onClose }: { autoridad: AutoridadElecta; onClos
 
         <TextInput
           label="Documento de origen N.º"
+          withAsterisk={obligatorio('resolucion_numero')}
           description={causal ? DOCUMENTO[causal] : 'El resultado del CNE, la resolución del Consejo, la renuncia aceptada o la partida de defunción.'}
           placeholder="Ej. RES-CP-2026-045"
-          withAsterisk
           error={errors.resolucion_numero?.message}
           {...contained}
           {...register('resolucion_numero')}
@@ -157,8 +160,8 @@ function Formulario({ autoridad, onClose }: { autoridad: AutoridadElecta; onClos
 
         <Textarea
           label="Explicación"
+          withAsterisk={obligatorio('descripcion')}
           description="Es el texto que lleva el documento del acto."
-          required
           autosize
           minRows={2}
           error={errors.descripcion?.message}

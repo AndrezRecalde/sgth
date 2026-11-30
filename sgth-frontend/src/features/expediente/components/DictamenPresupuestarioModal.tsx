@@ -7,6 +7,7 @@ import { z } from 'zod/v4'
 import { ModalFooter, SgthModal } from '@/components/ui'
 import { IconInfoCircle } from '@tabler/icons-react'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useCamposObligatorios } from '@/hooks/useObligatorio'
 import { useMovimientoMutations } from '../hooks/useMovimientoMutations'
 import type { MovimientoPersonal } from '@/types/api'
 
@@ -53,12 +54,14 @@ export function DictamenPresupuestarioModal({ opened, onClose, movimiento }: Pro
   const { transicionar } = useMovimientoMutations()
 
   const {
-    register, handleSubmit, reset,
+    control, register, handleSubmit, reset,
     formState: { errors },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: { referencia: '' },
   })
+  // El asterisco de cada campo, del esquema que lo valida (observación O1).
+  const { obligatorio } = useCamposObligatorios(schema, control)
 
   const cerrar = () => {
     reset({ referencia: '' })
@@ -114,6 +117,7 @@ export function DictamenPresupuestarioModal({ opened, onClose, movimiento }: Pro
 
           <TextInput
             label="N.º de dictamen o certificación presupuestaria"
+            withAsterisk={obligatorio('referencia')}
             placeholder="Ej. DF-CP-2026-0142"
             description="Oficio o memorando con el que la Dirección Financiera certificó la disponibilidad."
             error={errors.referencia?.message}

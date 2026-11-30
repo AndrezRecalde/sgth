@@ -4,6 +4,7 @@ import { Grid, TextInput } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { Controller, type UseFormReturn } from 'react-hook-form'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useObligatorio } from '@/hooks/useObligatorio'
 import { fromDateValueOrNull, toDateValue } from '@/lib/fecha'
 import type { MovimientoFormData } from '../schemas/movimiento.schema'
 
@@ -14,6 +15,7 @@ import type { MovimientoFormData } from '../schemas/movimiento.schema'
  */
 export function MovimientoActaConcurso({ form }: { form: UseFormReturn<MovimientoFormData> }) {
   const contained = useContainedInput()
+  const obligatorio = useObligatorio<MovimientoFormData>()
   const { control, register, formState: { errors } } = form
 
   return (
@@ -21,8 +23,8 @@ export function MovimientoActaConcurso({ form }: { form: UseFormReturn<Movimient
       <Grid.Col span={{ base: 12, sm: 6 }}>
         <TextInput
           label="Acta final del concurso N.º"
+          withAsterisk={obligatorio('acta_concurso_numero')}
           placeholder="Ej. ACTA-CONC-2026-004"
-          withAsterisk
           error={errors.acta_concurso_numero?.message}
           {...contained}
           {...register('acta_concurso_numero')}
@@ -35,9 +37,9 @@ export function MovimientoActaConcurso({ form }: { form: UseFormReturn<Movimient
           render={({ field }) => (
             <DatePickerInput
               label="Fecha del acta"
+              withAsterisk={obligatorio('acta_concurso_fecha')}
               placeholder="Seleccionar fecha"
               valueFormat="DD/MM/YYYY"
-              withAsterisk
               maxDate={new Date()}
               popoverProps={{ withinPortal: true, zIndex: 1100 }}
               value={toDateValue(field.value)}

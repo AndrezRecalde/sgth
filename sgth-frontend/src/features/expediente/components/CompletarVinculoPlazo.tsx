@@ -4,6 +4,7 @@ import { Grid, TextInput } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { Controller, type UseFormReturn } from 'react-hook-form'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useObligatorio } from '@/hooks/useObligatorio'
 import type { CompletarVinculoFormData } from '../schemas/completarVinculo.schema'
 import { formatFecha, fromDateValueOrNull, toDateValue } from '@/lib/fecha'
 
@@ -25,6 +26,7 @@ export function CompletarVinculoPlazo({
   llevaPlazo: boolean
 }) {
   const contained = useContainedInput()
+  const obligatorio = useObligatorio<CompletarVinculoFormData>()
   const { control, formState: { errors } } = form
 
   return (
@@ -46,6 +48,7 @@ export function CompletarVinculoPlazo({
             render={({ field }) => (
               <DatePickerInput
                 label="Fecha de término"
+                withAsterisk={obligatorio('fecha_fin_propuesta')}
                 description="Servicios Profesionales toma el 31 de diciembre de su año si se deja vacío."
                 valueFormat="DD/MM/YYYY"
                 clearable

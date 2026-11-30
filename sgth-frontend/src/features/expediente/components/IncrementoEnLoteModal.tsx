@@ -8,6 +8,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal, SectionHeading, SgthTable } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useCamposObligatorios } from '@/hooks/useObligatorio'
 import { useTodasUnidades } from '@/features/estructura/hooks/useUnidades'
 import { erroresDeCampo } from '@/lib/erroresDeCampo'
 import { fromDateValue, fromDateValueOrNull, toDateValue } from '@/lib/fecha'
@@ -58,6 +59,8 @@ function Formulario({ onClose }: { onClose: () => void }) {
       dictamen_presupuestario_ref: '',
     },
   })
+  // El asterisco de cada campo, del esquema que lo valida (observación O1).
+  const { obligatorio } = useCamposObligatorios(incrementoEnLoteSchema, control)
 
   const [modo, valor, unidad, porContrato] = useWatch({
     control, name: ['modo', 'valor', 'unidad_administrativa_id', 'por_contrato_colectivo'],
@@ -168,7 +171,7 @@ function Formulario({ onClose }: { onClose: () => void }) {
           <Grid.Col span={{ base: 12, sm: 6 }}>
             {/* Sin el patrón contained: un SegmentedControl no tiene casilla
                 donde ponerle la etiqueta. */}
-            <Input.Wrapper label="Cómo se calcula">
+            <Input.Wrapper label="Cómo se calcula" withAsterisk={obligatorio('modo')}>
               <Controller
                 name="modo"
                 control={control}
@@ -192,7 +195,7 @@ function Formulario({ onClose }: { onClose: () => void }) {
               render={({ field }) => (
                 <NumberInput
                   label={modo === 'porcentaje' ? 'Porcentaje' : 'Monto adicional'}
-                  withAsterisk
+                  withAsterisk={obligatorio('valor')}
                   min={0}
                   decimalScale={2}
                   hideControls
@@ -214,6 +217,7 @@ function Formulario({ onClose }: { onClose: () => void }) {
               render={({ field }) => (
                 <Select
                   label="Unidad administrativa"
+                  withAsterisk={obligatorio('unidad_administrativa_id')}
                   placeholder="Todos los obreros"
                   data={unidades.map((u) => ({ value: String(u.id), label: u.nombre ?? `Unidad ${u.id}` }))}
                   searchable
@@ -233,7 +237,7 @@ function Formulario({ onClose }: { onClose: () => void }) {
               render={({ field }) => (
                 <DatePickerInput
                   label="Rige desde"
-                  withAsterisk
+                  withAsterisk={obligatorio('fecha_efectiva')}
                   valueFormat="DD/MM/YYYY"
                   popoverProps={{ withinPortal: true, zIndex: 1100 }}
                   error={errors.fecha_efectiva?.message}
@@ -282,8 +286,8 @@ function Formulario({ onClose }: { onClose: () => void }) {
           <Grid.Col span={{ base: 12, sm: 6 }}>
             <TextInput
               label="Documento de origen"
+              withAsterisk={obligatorio('documento_origen')}
               placeholder="Ej. el acuerdo de la tabla sectorial, o la cláusula del contrato colectivo"
-              withAsterisk
               error={errors.documento_origen?.message}
               {...contained}
               {...register('documento_origen')}
@@ -292,7 +296,7 @@ function Formulario({ onClose }: { onClose: () => void }) {
           <Grid.Col span={{ base: 12, sm: 6 }}>
             <TextInput
               label="Dictamen presupuestario"
-              withAsterisk
+              withAsterisk={obligatorio('dictamen_presupuestario_ref')}
               error={errors.dictamen_presupuestario_ref?.message}
               {...contained}
               {...register('dictamen_presupuestario_ref')}
@@ -301,8 +305,8 @@ function Formulario({ onClose }: { onClose: () => void }) {
         </Grid>
         <Textarea
           label="Explicación"
+          withAsterisk={obligatorio('descripcion')}
           placeholder="Va en la hoja de registro interno de cada obrero"
-          withAsterisk
           autosize
           minRows={2}
           error={errors.descripcion?.message}

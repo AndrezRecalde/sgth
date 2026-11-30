@@ -3,6 +3,7 @@
 import { Alert, Stack } from '@mantine/core'
 import { IconInfoCircle } from '@tabler/icons-react'
 import { useForm, type DefaultValues } from 'react-hook-form'
+import { CamposObligatorios, useCamposObligatorios } from '@/hooks/useObligatorio'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal, notificar } from '@/components/ui'
 import { erroresDeCampo } from '@/lib/erroresDeCampo'
@@ -52,6 +53,8 @@ export function SubrogacionModal({ opened, onClose }: Props) {
   })
 
   const datos = useFormularioSubrogacion(form)
+  // El asterisco de cada campo, del esquema que lo valida (observación O1).
+  const { contexto } = useCamposObligatorios(subrogacionSchema, form.control)
 
   const cerrar = () => {
     form.reset(BLANK_VALUES)
@@ -97,6 +100,7 @@ export function SubrogacionModal({ opened, onClose }: Props) {
       submitting={registrar.isPending}
       submitDisabled={datos.figuraEquivocada || datos.puestoNoSubrogable}
     >
+      <CamposObligatorios value={contexto}>
       <Stack gap="sm">
         <Alert variant="light" color="ocean" icon={<IconInfoCircle size={16} />}>
           Queda <strong>pendiente de aprobación</strong>: el servidor asume el
@@ -110,6 +114,7 @@ export function SubrogacionModal({ opened, onClose }: Props) {
 
         <SubrogacionPlazoYMotivo form={form} datos={datos} />
       </Stack>
+      </CamposObligatorios>
     </FormModal>
   )
 }

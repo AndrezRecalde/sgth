@@ -7,6 +7,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useCamposObligatorios } from '@/hooks/useObligatorio'
 import { fromDateValueOrNull, toDateValue } from '@/lib/fecha'
 import { useRegistrarActoDeAutoridad } from '../hooks/useRegistrarActoDeAutoridad'
 import {
@@ -53,6 +54,8 @@ function Formulario({ autoridad, onClose }: { autoridad: AutoridadElecta; onClos
         descripcion: `Licencia concedida por el Consejo Provincial a ${autoridad.servidor.nombre}.`,
       },
     })
+  // El asterisco de cada campo, del esquema que lo valida (observación O1).
+  const { obligatorio } = useCamposObligatorios(licenciaDelConsejoSchema, control)
 
   const { registrar, enviando } = useRegistrarActoDeAutoridad<LicenciaDelConsejoFormData>({
     servidorId: () => Number(autoridad.servidor.id),
@@ -86,7 +89,7 @@ function Formulario({ autoridad, onClose }: { autoridad: AutoridadElecta; onClos
           label={label}
           placeholder="Seleccionar fecha"
           valueFormat="DD/MM/YYYY"
-          withAsterisk
+          withAsterisk={obligatorio(name)}
           popoverProps={{ withinPortal: true, zIndex: 1100 }}
           value={toDateValue(field.value)}
           onChange={(d) => field.onChange(fromDateValueOrNull(d) ?? '')}
@@ -131,9 +134,9 @@ function Formulario({ autoridad, onClose }: { autoridad: AutoridadElecta; onClos
               render={({ field }) => (
                 <Select
                   label="Remuneración"
+                  withAsterisk={obligatorio('con_remuneracion')}
                   description="Lo dice la resolución del Consejo."
                   placeholder="Seleccionar"
-                  withAsterisk
                   data={[
                     { value: 'con', label: 'Con remuneración' },
                     { value: 'sin', label: 'Sin remuneración' },
@@ -153,6 +156,7 @@ function Formulario({ autoridad, onClose }: { autoridad: AutoridadElecta; onClos
               render={({ field }) => (
                 <Select
                   label="Prórroga del Consejo"
+                  withAsterisk={obligatorio('prorroga_causa')}
                   description="Solo si pasa de los 60 días del año."
                   placeholder="Sin prórroga"
                   clearable
@@ -169,9 +173,9 @@ function Formulario({ autoridad, onClose }: { autoridad: AutoridadElecta; onClos
 
         <TextInput
           label="Resolución del Consejo N.º"
+          withAsterisk={obligatorio('resolucion_numero')}
           description="Es el documento con el que se archiva la licencia."
           placeholder="Ej. RES-CP-2026-045"
-          withAsterisk
           error={errors.resolucion_numero?.message}
           {...contained}
           {...register('resolucion_numero')}
@@ -179,8 +183,8 @@ function Formulario({ autoridad, onClose }: { autoridad: AutoridadElecta; onClos
 
         <Textarea
           label="Explicación"
+          withAsterisk={obligatorio('descripcion')}
           description="Es el texto que lleva el documento del acto."
-          required
           autosize
           minRows={2}
           error={errors.descripcion?.message}

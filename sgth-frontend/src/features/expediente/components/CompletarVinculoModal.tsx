@@ -8,6 +8,7 @@ import { CompletarVinculoRemuneracion } from './CompletarVinculoRemuneracion'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { IconAlertTriangle } from '@tabler/icons-react'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { CamposObligatorios, useCamposObligatorios } from '@/hooks/useObligatorio'
 import { SelectPartidaPresupuestaria } from '@/features/estructura/components/SelectPartidaPresupuestaria'
 import { erroresAlFormulario } from '@/lib/erroresAlFormulario'
 import { useMovimientoMutations } from '../hooks/useMovimientoMutations'
@@ -79,6 +80,9 @@ function Formulario({
   })
 
   const { control, handleSubmit, register, formState: { errors } } = form
+  // El número de contrato y la remuneración son obligatorios y no llevaban
+  // asterisco, aunque su propio esquema lo dice (observación O1).
+  const { obligatorio, contexto } = useCamposObligatorios(completarVinculoSchema, control)
 
   const registrar = (datos: CompletarVinculoFormData) =>
     transicionar
@@ -103,6 +107,7 @@ function Formulario({
 
   return (
     <form onSubmit={handleSubmit(registrar)} noValidate>
+      <CamposObligatorios value={contexto}>
       <Stack gap="sm">
         <Alert variant="light" color="amber" icon={<IconAlertTriangle size={16} />}>
           Al registrar se crea el vínculo laboral con estos datos. Después la acción
@@ -113,6 +118,7 @@ function Formulario({
           <Grid.Col span={{ base: 12, sm: 6 }}>
             <TextInput
               label="Número de contrato"
+              withAsterisk={obligatorio('numero_contrato')}
               placeholder="Ej: CT-2026-0099"
               error={errors.numero_contrato?.message}
               {...contained}
@@ -122,6 +128,7 @@ function Formulario({
           <Grid.Col span={{ base: 12, sm: 6 }}>
             <TextInput
               label="Número de resolución"
+              withAsterisk={obligatorio('resolucion_numero')}
               placeholder="Opcional"
               error={errors.resolucion_numero?.message}
               {...contained}
@@ -150,6 +157,7 @@ function Formulario({
               value={field.value ?? null}
               onChange={field.onChange}
               modalidad={nombramiento}
+              required={obligatorio('partida_presupuestaria_id')}
               error={errors.partida_presupuestaria_id?.message}
             />
           )}
@@ -177,6 +185,7 @@ function Formulario({
           submitting={transicionar.isPending}
         />
       </Stack>
+      </CamposObligatorios>
     </form>
   )
 }

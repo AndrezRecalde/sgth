@@ -5,6 +5,7 @@ import { DatePickerInput } from '@mantine/dates'
 import { Controller, useFormContext, useWatch } from 'react-hook-form'
 import { IconInfoCircle } from '@tabler/icons-react'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useObligatorio } from '@/hooks/useObligatorio'
 import { useTodasUnidades } from '@/features/estructura/hooks/useUnidades'
 import { usePuestosDeUnidad } from '@/features/estructura/hooks/usePuestosDeUnidad'
 import { TIPO_NOMBRAMIENTO_OPTIONS } from '../utils/tipoNombramientoOptions'
@@ -22,6 +23,7 @@ const CON_PLAZO = ['servicios_ocasionales', 'servicios_profesionales', 'eleccion
  */
 export function VinculacionInicialFormVinculo() {
   const contained = useContainedInput()
+  const obligatorio = useObligatorio<VinculacionInicialFormData>()
   const { control, setValue, resetField, formState: { errors } } = useFormContext<VinculacionInicialFormData>()
 
   const nombramiento = useWatch({ control, name: 'vinculo.tipo_nombramiento' })
@@ -63,6 +65,7 @@ export function VinculacionInicialFormVinculo() {
           render={({ field }) => (
             <Select
               label="Modalidad de vinculación"
+              withAsterisk={obligatorio('vinculo.tipo_nombramiento')}
               placeholder="Seleccionar"
               data={TIPO_NOMBRAMIENTO_OPTIONS}
               searchable
@@ -90,6 +93,7 @@ export function VinculacionInicialFormVinculo() {
           render={({ field }) => (
             <Select
               label="Unidad administrativa"
+              withAsterisk={obligatorio('vinculo.unidad_administrativa_id')}
               placeholder="Seleccionar"
               data={unidades.map((u) => ({ value: String(u.id), label: u.nombre ?? `Unidad ${u.id}` }))}
               searchable
@@ -112,6 +116,7 @@ export function VinculacionInicialFormVinculo() {
           render={({ field }) => (
             <Select
               label="Puesto"
+              withAsterisk={obligatorio('vinculo.puesto_id')}
               description={descripcion}
               placeholder={unidadId ? 'Seleccionar' : 'Elija primero la unidad'}
               data={puestos.map((p) => ({ value: String(p.id), label: p.cargo?.nombre ?? `Puesto ${p.id}` }))}
@@ -139,6 +144,7 @@ export function VinculacionInicialFormVinculo() {
           render={({ field }) => (
             <NumberInput
               label="Remuneración vigente (R.M.U.)"
+              withAsterisk={obligatorio('vinculo.remuneracion')}
               description={rmuHeredada
                 ? 'Fijada por el grupo ocupacional del puesto. No se edita en régimen LOSEP.'
                 : esLosep(nombramiento)
@@ -167,6 +173,7 @@ export function VinculacionInicialFormVinculo() {
           render={({ field }) => (
             <DatePickerInput
               label="Inicio del contrato vigente"
+              withAsterisk={obligatorio('vinculo.fecha_inicio')}
               description="La del contrato o nombramiento actual, no la del primer ingreso."
               valueFormat="DD/MM/YYYY"
               maxDate={new Date()}
@@ -187,10 +194,10 @@ export function VinculacionInicialFormVinculo() {
             render={({ field }) => (
               <DatePickerInput
                 label={esAutoridad ? 'Fin del período' : 'Término del contrato'}
+                withAsterisk={obligatorio('vinculo.fecha_fin')}
                 description={esAutoridad
                   ? 'El de la credencial del CNE: ese día el vínculo se cierra solo.'
                   : 'Servicios Profesionales toma el 31 de diciembre de su año si se deja vacío.'}
-                required={esAutoridad}
                 valueFormat="DD/MM/YYYY"
                 clearable={!esAutoridad}
                 value={toDateValue(field.value)}
@@ -218,6 +225,7 @@ export function VinculacionInicialFormVinculo() {
           render={({ field }) => (
             <TextInput
               label="N.º de contrato o acción"
+              withAsterisk={obligatorio('vinculo.numero_contrato')}
               placeholder="Opcional — si consta en el expediente físico"
               value={field.value ?? ''}
               onChange={(e) => field.onChange(e.currentTarget.value)}
@@ -234,6 +242,7 @@ export function VinculacionInicialFormVinculo() {
           render={({ field }) => (
             <TextInput
               label="N.º de resolución"
+              withAsterisk={obligatorio('vinculo.resolucion_numero')}
               placeholder="Opcional"
               value={field.value ?? ''}
               onChange={(e) => field.onChange(e.currentTarget.value)}

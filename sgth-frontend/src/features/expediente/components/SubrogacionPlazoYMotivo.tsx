@@ -4,6 +4,7 @@ import { Group, Select, Stack, TextInput, Textarea } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { Controller, type UseFormReturn } from 'react-hook-form'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useObligatorio } from '@/hooks/useObligatorio'
 import { formatFecha, fromDateValue, toDateValue } from '@/lib/fecha'
 import { AUSENCIA_LABELS, MOTIVO_LABELS } from '../utils/subrogaciones'
 import type { SubrogacionFormData } from '../schemas/subrogacion.schema'
@@ -31,6 +32,7 @@ export function SubrogacionPlazoYMotivo({
   datos: Datos
 }) {
   const contained = useContainedInput()
+  const obligatorio = useObligatorio<SubrogacionFormData>()
   const { control, register, formState: { errors } } = form
   const esEncargo = datos.tipo === 'encargo'
   const esOtra = datos.ausenciaTipo === 'otra'
@@ -66,6 +68,7 @@ export function SubrogacionPlazoYMotivo({
       {!esEncargo && (
         <Select
           label="Ausencia del titular"
+          withAsterisk={obligatorio('ausencia_tipo')}
           // Como el puesto con la unidad: sin titular no hay de quién elegir.
           placeholder={!datos.subrogadoId
             ? 'Seleccione primero el puesto'
@@ -87,6 +90,7 @@ export function SubrogacionPlazoYMotivo({
           render={({ field }) => (
             <DatePickerInput
               label="Fecha de inicio"
+              withAsterisk={obligatorio('fecha_inicio')}
               placeholder="Seleccionar fecha"
               valueFormat="DD/MM/YYYY"
               minDate={minDate}
@@ -104,6 +108,7 @@ export function SubrogacionPlazoYMotivo({
           render={({ field }) => (
             <DatePickerInput
               label={esEncargo ? 'Fecha de fin (opcional)' : 'Fecha de fin'}
+              withAsterisk={obligatorio('fecha_fin')}
               placeholder={esEncargo ? 'Hasta la designación del titular' : 'Seleccionar fecha'}
               valueFormat="DD/MM/YYYY"
               clearable={esEncargo}
@@ -120,8 +125,8 @@ export function SubrogacionPlazoYMotivo({
 
       <TextInput
         label="Número de resolución"
+        withAsterisk={obligatorio('resolucion_numero')}
         placeholder={esOtra ? undefined : 'Opcional'}
-        withAsterisk={esOtra}
         {...contained}
         {...register('resolucion_numero')}
         error={errors.resolucion_numero?.message}
@@ -129,6 +134,7 @@ export function SubrogacionPlazoYMotivo({
 
       <Textarea
         label="Observación"
+        withAsterisk={obligatorio('observacion')}
         placeholder="Opcional"
         autosize
         minRows={2}

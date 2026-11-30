@@ -6,6 +6,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useCamposObligatorios } from '@/hooks/useObligatorio'
 import { erroresDeCampo } from '@/lib/erroresDeCampo'
 import { useMovimientoMutations } from '../hooks/useMovimientoMutations'
 import { notificacionSchema, type NotificacionFormData } from '../schemas/notificacion.schema'
@@ -54,6 +55,9 @@ function Formulario({ movimiento, onClose }: Omit<Props, 'opened'>) {
     defaultValues: { medio: 'portal', resultado: null, razon: '', testigo_nombre: '', testigo_cedula: '' },
   })
   const [medio, resultado] = useWatch({ control, name: ['medio', 'resultado'] })
+  // «Qué pasó» es obligatorio en persona y no lo decía, mientras los tres
+  // campos de debajo sí (observación O1). Ahora lo dicen todos, del esquema.
+  const { obligatorio } = useCamposObligatorios(notificacionSchema, control)
 
   const enviar = async (v: NotificacionFormData) => {
     const enPersona = v.medio === 'personal'
@@ -90,7 +94,7 @@ function Formulario({ movimiento, onClose }: Omit<Props, 'opened'>) {
     >
       <Stack gap="sm">
         {/* Sin el patrón contained: un SegmentedControl no tiene casilla. */}
-        <Input.Wrapper label="Cómo se notifica">
+        <Input.Wrapper label="Cómo se notifica" withAsterisk={obligatorio('medio')}>
           <Controller
             name="medio"
             control={control}
@@ -116,7 +120,7 @@ function Formulario({ movimiento, onClose }: Omit<Props, 'opened'>) {
           </Alert>
         ) : (
           <>
-            <Input.Wrapper label="Qué pasó" error={errors.resultado?.message}>
+            <Input.Wrapper label="Qué pasó" withAsterisk={obligatorio('resultado')} error={errors.resultado?.message}>
               <Controller
                 name="resultado"
                 control={control}
@@ -141,7 +145,7 @@ function Formulario({ movimiento, onClose }: Omit<Props, 'opened'>) {
               <>
                 <Textarea
                   label="Razón de la negativa"
-                  withAsterisk
+                  withAsterisk={obligatorio('razon')}
                   autosize
                   minRows={2}
                   error={errors.razon?.message}
@@ -152,14 +156,14 @@ function Formulario({ movimiento, onClose }: Omit<Props, 'opened'>) {
                   <TextInput
                     label="Testigo"
                     placeholder="Nombre completo"
-                    withAsterisk
+                    withAsterisk={obligatorio('testigo_nombre')}
                     error={errors.testigo_nombre?.message}
                     {...contained}
                     {...register('testigo_nombre')}
                   />
                   <TextInput
                     label="Cédula del testigo"
-                    withAsterisk
+                    withAsterisk={obligatorio('testigo_cedula')}
                     inputMode="numeric"
                     maxLength={10}
                     error={errors.testigo_cedula?.message}

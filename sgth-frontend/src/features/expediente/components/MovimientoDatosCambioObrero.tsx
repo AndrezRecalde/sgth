@@ -6,6 +6,7 @@ import { IconInfoCircle } from '@tabler/icons-react'
 import { Controller, useWatch, type UseFormReturn } from 'react-hook-form'
 import { SectionHeading } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useObligatorio } from '@/hooks/useObligatorio'
 import { useTodasUnidades } from '@/features/estructura/hooks/useUnidades'
 import { usePuestosDeUnidad } from '@/features/estructura/hooks/usePuestosDeUnidad'
 import { fromDateValueOrNull, toDateValue } from '@/lib/fecha'
@@ -43,6 +44,7 @@ const TITULO = {
  */
 export function MovimientoDatosCambioObrero({ form, servidorId, clase }: Props) {
   const contained = useContainedInput()
+  const obligatorio = useObligatorio<MovimientoFormData>()
   const { control, setValue, formState: { errors } } = form
   const cambio = clase.cambio_del_obrero ?? 'ocupacion'
 
@@ -85,11 +87,11 @@ export function MovimientoDatosCambioObrero({ form, servidorId, clase }: Props) 
                     render={({ field }) => (
                       <Select
                         label="Unidad administrativa"
+                        withAsterisk={obligatorio('unidad_destino_id')}
                         placeholder={cambio === 'lugar' ? 'La misma' : 'Seleccionar'}
                         data={unidades.map((u) => ({ value: String(u.id), label: u.nombre ?? `Unidad ${u.id}` }))}
                         searchable
                         clearable
-                        withAsterisk={cambio === 'ocupacion'}
                         value={field.value ? String(field.value) : null}
                         onChange={(v) => {
                           field.onChange(v ? Number(v) : null)
@@ -107,6 +109,7 @@ export function MovimientoDatosCambioObrero({ form, servidorId, clase }: Props) 
                     render={({ field }) => (
                       <Select
                         label="Puesto"
+                        withAsterisk={obligatorio('puesto_destino_id')}
                         description={descripcionRecorte ?? (cambio === 'lugar'
                           ? 'De la misma denominación: si cambia, es un cambio de ocupación.'
                           : 'Del catálogo de obreros.')}
@@ -116,7 +119,6 @@ export function MovimientoDatosCambioObrero({ form, servidorId, clase }: Props) 
                         }))}
                         searchable
                         clearable
-                        withAsterisk={cambio === 'ocupacion'}
                         searchValue={searchValue}
                         onSearchChange={onSearchChange}
                         disabled={!unidadId}
@@ -130,6 +132,9 @@ export function MovimientoDatosCambioObrero({ form, servidorId, clase }: Props) 
                 </>
               )}
 
+              {/* Sin asterisco, a propósito: en el cambio de lugar hace falta
+                  la unidad y el puesto, o el lugar, y el esquema lo reclama en
+                  este campo. Marcarlo lo haría parecer obligatorio (O1). */}
               {cambio === 'lugar' && (
                 <Controller
                   name="lugar_trabajo"
@@ -157,9 +162,9 @@ export function MovimientoDatosCambioObrero({ form, servidorId, clase }: Props) 
                   render={({ field }) => (
                     <NumberInput
                       label="Remuneración mensual"
+                      withAsterisk={obligatorio('remuneracion_propuesta')}
                       description="Nunca menor que la actual."
                       placeholder={cambio === 'ocupacion' ? 'La misma' : '0.00'}
-                      withAsterisk={cambio === 'remuneracion'}
                       min={0}
                       decimalScale={2}
                       error={errors.remuneracion_propuesta?.message}
@@ -181,10 +186,10 @@ export function MovimientoDatosCambioObrero({ form, servidorId, clase }: Props) 
                   render={({ field }) => (
                     <DatePickerInput
                       label="Consentimiento escrito del trabajador"
+                      withAsterisk={obligatorio('fecha_consentimiento')}
                       description="La fecha en que lo firmó. Sin él, el cambio equivale a un despido intempestivo."
                       placeholder="Seleccionar fecha"
                       valueFormat="DD/MM/YYYY"
-                      withAsterisk
                       maxDate={new Date()}
                       value={toDateValue(field.value)}
                       onChange={(d) => field.onChange(fromDateValueOrNull(d))}

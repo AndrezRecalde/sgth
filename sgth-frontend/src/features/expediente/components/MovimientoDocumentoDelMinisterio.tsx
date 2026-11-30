@@ -4,6 +4,7 @@ import { Button, Group, Select, Textarea, TextInput } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { Controller, useWatch, type UseFormReturn } from 'react-hook-form'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useObligatorio } from '@/hooks/useObligatorio'
 import { fromDateValueOrNull, toDateValue } from '@/lib/fecha'
 import type { MovimientoFormData } from '../schemas/movimiento.schema'
 
@@ -32,6 +33,7 @@ export function MovimientoDocumentoDelMinisterio({
   baseDeLaClase?: string | null
 }) {
   const contained = useContainedInput()
+  const obligatorio = useObligatorio<MovimientoFormData>()
   const { control, register, setValue, formState: { errors } } = form
   const base = useWatch({ control, name: 'base_legal' })
 
@@ -39,6 +41,7 @@ export function MovimientoDocumentoDelMinisterio({
     <>
       <Textarea
         label="Base legal"
+        withAsterisk={obligatorio('base_legal')}
         placeholder={baseDeLaClase ?? 'La base legal del acto'}
         description="Vacía, el documento imprime la de la clase. Se congela al suscribir."
         autosize
@@ -62,6 +65,7 @@ export function MovimientoDocumentoDelMinisterio({
           render={({ field }) => (
             <Select
               label="Acto que la origina"
+              withAsterisk={obligatorio('acto_origen_tipo')}
               placeholder="Ninguno"
               data={ACTOS}
               clearable
@@ -74,6 +78,7 @@ export function MovimientoDocumentoDelMinisterio({
         />
         <TextInput
           label="Número del acto"
+          withAsterisk={obligatorio('acto_origen_numero')}
           placeholder="Opcional"
           error={errors.acto_origen_numero?.message}
           {...contained}
@@ -85,6 +90,7 @@ export function MovimientoDocumentoDelMinisterio({
           render={({ field }) => (
             <DatePickerInput
               label="Fecha del acto"
+              withAsterisk={obligatorio('acto_origen_fecha')}
               placeholder="Opcional"
               valueFormat="DD/MM/YYYY"
               clearable
