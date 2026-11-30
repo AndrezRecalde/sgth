@@ -88,6 +88,7 @@ beforeEach(function () {
 
     $this->ingreso = fn (Servidor $s, array $extra = []) => $this->servicio->registrar($s->id, [
         'tipo_movimiento'             => TipoMovimientoPersonal::INGRESO->value,
+        'lugar_trabajo'               => 'Edificio Central',
         'tipo_nombramiento_propuesto' => TipoNombramiento::PROVISIONAL->value,
         'puesto_destino_id'           => $this->puesto->id,
         'unidad_destino_id'           => $this->unidad->id,

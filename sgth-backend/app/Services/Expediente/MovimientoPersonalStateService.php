@@ -169,6 +169,26 @@ class MovimientoPersonalStateService
         }
     }
 
+    /**
+     * El ingreso, el traslado y el ascenso dicen a qué lugar de trabajo va la
+     * persona (observación O2 de Talento Humano). El formulario lo pide al
+     * preparar la acción; aquí se exige porque es el punto por donde pasan
+     * todas, también las que nacen en borrador fuera del formulario: el
+     * ingreso y el ascenso del ganador de un concurso los prepara el
+     * Dispensario al confirmar la aptitud, y los completa Talento Humano.
+     */
+    private function exigirLugarDeTrabajo(MovimientoPersonal $movimiento): void
+    {
+        if (! $movimiento->clase?->pideLugarDeTrabajo() || filled($movimiento->lugar_trabajo)) {
+            return;
+        }
+
+        throw new ReglaNegocioException(
+            "No se puede suscribir «{$movimiento->clase->etiqueta()}» sin el lugar de trabajo: indique en la "
+                .'situación propuesta a qué sede va la persona.'
+        );
+    }
+
     private function aplicarDictamenSiViene(MovimientoPersonal $movimiento, array $datos): void
     {
         if (!empty($datos['dictamen_presupuestario_ref'])) {
@@ -184,6 +204,7 @@ class MovimientoPersonalStateService
     private function aplicarSuscrita(MovimientoPersonal $movimiento, array $datos): void
     {
         $this->validarSupuestoDelProvisional($movimiento);
+        $this->exigirLugarDeTrabajo($movimiento);
 
         if ($movimiento->tipo_movimiento->asciende()) {
             $this->ascensos->exigirActa($movimiento);

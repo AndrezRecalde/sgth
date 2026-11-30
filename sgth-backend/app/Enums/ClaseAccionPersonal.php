@@ -439,6 +439,22 @@ enum ClaseAccionPersonal: string
     }
 
     /**
+     * ¿El acto lleva a la persona a un sitio, y tiene que decir a cuál?
+     *
+     * El ingreso, el traslado y el ascenso: los que proponen una situación,
+     * salvo el inicio del período de una autoridad, que no tiene lugar de
+     * trabajo que elegir. El cambio de lugar del obrero lo pide por su lado
+     * (`ContratoDeTrabajoService`), junto con la ocupación.
+     *
+     * Era opcional en todos (observación O2 de Talento Humano), y vacío el
+     * documento dejaba en blanco el lugar de la situación propuesta.
+     */
+    public function pideLugarDeTrabajo(): bool
+    {
+        return $this->pideSituacionPropuesta() && $this !== self::INICIO_PERIODO;
+    }
+
+    /**
      * Lo que cambia la adenda del contrato civil (fase 4.2): la unidad y el
      * puesto, el plazo y los honorarios, cada uno si cambia. No es la situación
      * propuesta, que exige el puesto: la adenda puede no tocarlo.

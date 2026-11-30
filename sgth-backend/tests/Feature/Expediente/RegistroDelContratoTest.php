@@ -78,6 +78,7 @@ beforeEach(function () {
         "/api/v1/expediente/servidores/{$s->id}/movimientos",
         [
             'clase'                       => 'ingreso',
+            'lugar_trabajo'               => 'Edificio Central',
             'descripcion'                 => 'Ingreso de prueba',
             'fecha_efectiva'              => $this->hoy,
             'tipo_nombramiento_propuesto' => $nombramiento,

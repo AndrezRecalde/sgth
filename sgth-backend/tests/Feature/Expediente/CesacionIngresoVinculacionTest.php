@@ -142,6 +142,7 @@ test('un ingreso sobre un servidor con vínculo vigente es rechazado', function 
 
     $ingreso = $this->service->registrar($servidor->id, [
         'tipo_movimiento'             => TipoMovimientoPersonal::INGRESO->value,
+        'lugar_trabajo'               => 'Edificio Central',
         'tipo_nombramiento_propuesto' => TipoNombramiento::PERMANENTE->value,
         'remuneracion_propuesta'      => 1200,
         'puesto_destino_id'           => $this->puestoNuevo->id,
@@ -170,6 +171,7 @@ test('el par cesación → ingreso y vinculación traslada al servidor al puesto
 
     $ingreso = $this->service->registrar($servidor->id, [
         'tipo_movimiento'             => TipoMovimientoPersonal::INGRESO->value,
+        'lugar_trabajo'               => 'Edificio Central',
         'tipo_nombramiento_propuesto' => TipoNombramiento::PERMANENTE->value,
         'remuneracion_propuesta'      => 1500,
         'puesto_destino_id'           => $this->puestoNuevo->id,
@@ -204,6 +206,7 @@ test('la cesación y el ingreso quedan encadenados en ambos sentidos', function 
 
     $ingreso = $this->service->registrar($servidor->id, [
         'tipo_movimiento'             => TipoMovimientoPersonal::INGRESO->value,
+        'lugar_trabajo'               => 'Edificio Central',
         'tipo_nombramiento_propuesto' => TipoNombramiento::PERMANENTE->value,
         'remuneracion_propuesta'      => 1500,
         'puesto_destino_id'           => $this->puestoNuevo->id,
@@ -233,6 +236,7 @@ test('no se puede encadenar con una acción de otro servidor', function () {
 
     expect(fn () => $this->service->registrar($servidorB->id, [
         'tipo_movimiento'             => TipoMovimientoPersonal::INGRESO->value,
+        'lugar_trabajo'               => 'Edificio Central',
         'tipo_nombramiento_propuesto' => TipoNombramiento::PERMANENTE->value,
         'remuneracion_propuesta'      => 1500,
         'puesto_destino_id'           => $this->puestoNuevo->id,
@@ -257,6 +261,7 @@ test('no se puede encadenar con una acción que no es cesación', function () {
 
     expect(fn () => $this->service->registrar($servidor->id, [
         'tipo_movimiento'             => TipoMovimientoPersonal::INGRESO->value,
+        'lugar_trabajo'               => 'Edificio Central',
         'tipo_nombramiento_propuesto' => TipoNombramiento::PERMANENTE->value,
         'remuneracion_propuesta'      => 1500,
         'puesto_destino_id'           => $this->puestoNuevo->id,
@@ -281,6 +286,7 @@ test('no se puede encadenar con una cesación aún en borrador', function () {
 
     expect(fn () => $this->service->registrar($servidor->id, [
         'tipo_movimiento'             => TipoMovimientoPersonal::INGRESO->value,
+        'lugar_trabajo'               => 'Edificio Central',
         'tipo_nombramiento_propuesto' => TipoNombramiento::PERMANENTE->value,
         'remuneracion_propuesta'      => 1500,
         'puesto_destino_id'           => $this->puestoNuevo->id,
@@ -304,6 +310,7 @@ test('un ingreso de alguien sin vínculo previo no necesita cesación', function
 
     $ingreso = $this->service->registrar($servidor->id, [
         'tipo_movimiento'             => TipoMovimientoPersonal::INGRESO->value,
+        'lugar_trabajo'               => 'Edificio Central',
         'tipo_nombramiento_propuesto' => TipoNombramiento::PERMANENTE->value,
         'remuneracion_propuesta'      => 1000,
         'puesto_destino_id'           => $this->puestoNuevo->id,

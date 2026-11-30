@@ -146,3 +146,49 @@ describe('crearMovimientoSchema · el documento que dispone el despido', () => {
     expect(faltaElDocumento('desahucio')).toBe(false)
   })
 })
+
+/*
+| El lugar de trabajo era opcional en todos los actos, y vacío el documento
+| dejaba en blanco el de la situación propuesta (observación O2). Ahora lo
+| piden los que llevan a la persona a un sitio: los que montan ese bloque.
+*/
+describe('crearMovimientoSchema · el lugar de trabajo', () => {
+  const faltaElLugar = (lugar: string | null): boolean => {
+    const resultado = crearMovimientoSchema(catalogo).safeParse({
+      ...datosDe('nombramiento_permanente', null),
+      lugar_trabajo: lugar,
+    })
+
+    return !!resultado.error?.issues.some((i) => i.path[0] === 'lugar_trabajo')
+  }
+
+  it('el ingreso sin lugar no pasa', () => {
+    expect(faltaElLugar(null)).toBe(true)
+    expect(faltaElLugar('')).toBe(true)
+  })
+
+  it('con uno de los tres lugares, pasa', () => {
+    expect(faltaElLugar('Edificio Central')).toBe(false)
+  })
+
+  it('un acto que no lleva a ningún sitio no lo pide', () => {
+    // Una clase que no propone situación no monta el bloque ni el campo.
+    const sinSituacion: ClaseDelCatalogo = {
+      ...ingreso,
+      codigo: 'licencia_sin_remuneracion',
+      etiqueta: 'Licencia sin Remuneración',
+      familia: 'licencias',
+      pide_situacion_propuesta: false,
+      pide_contratacion: false,
+      registro_de_contrato_para: [],
+      contrato_civil_para: [],
+    }
+    const resultado = crearMovimientoSchema({ ...catalogo, clases: [sinSituacion] }, 'nombramiento_permanente').safeParse({
+      clase: 'licencia_sin_remuneracion',
+      descripcion: 'Licencia de prueba',
+      fecha_efectiva: '2027-01-15',
+    })
+
+    expect(resultado.error?.issues.some((i) => i.path[0] === 'lugar_trabajo') ?? false).toBe(false)
+  })
+})

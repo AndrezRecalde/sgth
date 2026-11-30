@@ -162,6 +162,7 @@ test('anular un ingreso registrado deshace el vínculo que creó', function () {
     $ingreso = MovimientoPersonal::create([
         'servidor_id' => $servidor->id,
         'tipo_movimiento' => 'ingreso',
+        'lugar_trabajo'   => 'Edificio Central',
         'categoria' => \App\Enums\CategoriaEventoVinculo::ACCION_DE_PERSONAL,
         'estado' => EstadoAccionPersonal::BORRADOR,
         'descripcion' => 'Ingreso con el puesto equivocado',
@@ -210,6 +211,7 @@ test('tras anular el ingreso se puede registrar el que lo reemplaza', function (
     $datos = [
         'servidor_id' => $servidor->id,
         'tipo_movimiento' => 'ingreso',
+        'lugar_trabajo'   => 'Edificio Central',
         'categoria' => \App\Enums\CategoriaEventoVinculo::ACCION_DE_PERSONAL,
         'estado' => EstadoAccionPersonal::BORRADOR,
         'fecha_efectiva' => '2026-02-01',
@@ -286,6 +288,7 @@ test('anular un traspaso registrado devuelve al servidor a su puesto de origen',
     $traspaso = $this->service->registrar($servidor->id, [
         'tipo_movimiento'    => TipoMovimientoPersonal::CAMBIO_ADMINISTRATIVO->value,
         'subtipo_movimiento' => SubtipoMovimientoPersonal::TRASPASO->value,
+        'lugar_trabajo'      => 'Edificio Central',
         'informe_uath_numero' => 'INF-UATH-PRUEBA',
         'descripcion'        => 'Traspaso al puesto B',
         'fecha_efectiva'     => '2026-03-01',
@@ -327,6 +330,7 @@ test('no se anula una acción si después se registró otra que toca el vínculo
     $primero = ($this->registrar)($this->service->registrar($servidor->id, [
         'tipo_movimiento'    => TipoMovimientoPersonal::CAMBIO_ADMINISTRATIVO->value,
         'subtipo_movimiento' => SubtipoMovimientoPersonal::TRASPASO->value,
+        'lugar_trabajo'      => 'Edificio Central',
         'informe_uath_numero' => 'INF-UATH-PRUEBA',
         'descripcion'        => 'Primer traspaso: A → B',
         'fecha_efectiva'     => '2026-03-01',
@@ -337,6 +341,7 @@ test('no se anula una acción si después se registró otra que toca el vínculo
     $segundo = ($this->registrar)($this->service->registrar($servidor->id, [
         'tipo_movimiento'    => TipoMovimientoPersonal::CAMBIO_ADMINISTRATIVO->value,
         'subtipo_movimiento' => SubtipoMovimientoPersonal::TRASPASO->value,
+        'lugar_trabajo'      => 'Edificio Central',
         'informe_uath_numero' => 'INF-UATH-PRUEBA',
         'descripcion'        => 'Segundo traspaso: B → C',
         'fecha_efectiva'     => '2026-07-01',
@@ -368,6 +373,7 @@ test('una acción posterior que no toca el vínculo no impide anular', function 
     $traspaso = ($this->registrar)($this->service->registrar($servidor->id, [
         'tipo_movimiento'    => TipoMovimientoPersonal::CAMBIO_ADMINISTRATIVO->value,
         'subtipo_movimiento' => SubtipoMovimientoPersonal::TRASPASO->value,
+        'lugar_trabajo'      => 'Edificio Central',
         'informe_uath_numero' => 'INF-UATH-PRUEBA',
         'descripcion'        => 'Traspaso al puesto B',
         'fecha_efectiva'     => '2026-03-01',
@@ -398,6 +404,7 @@ test('anular un borrador no toca ningún vínculo', function () {
     $traspaso = $this->service->registrar($servidor->id, [
         'tipo_movimiento'    => TipoMovimientoPersonal::CAMBIO_ADMINISTRATIVO->value,
         'subtipo_movimiento' => SubtipoMovimientoPersonal::TRASPASO->value,
+        'lugar_trabajo'      => 'Edificio Central',
         'informe_uath_numero' => 'INF-UATH-PRUEBA',
         'descripcion'        => 'Traspaso que no llegó a aprobarse',
         'fecha_efectiva'     => '2026-03-01',
@@ -421,6 +428,7 @@ test('una acción anulada que llegó a registrarse conserva su documento', funct
     $traspaso = ($this->registrar)($this->service->registrar($servidor->id, [
         'tipo_movimiento'    => TipoMovimientoPersonal::CAMBIO_ADMINISTRATIVO->value,
         'subtipo_movimiento' => SubtipoMovimientoPersonal::TRASPASO->value,
+        'lugar_trabajo'      => 'Edificio Central',
         'informe_uath_numero' => 'INF-UATH-PRUEBA',
         'descripcion'        => 'Traspaso anulado',
         'fecha_efectiva'     => '2026-03-01',
@@ -451,6 +459,7 @@ test('un borrador anulado sigue sin documento: nunca fue nada', function () {
     $traspaso = $this->service->registrar($servidor->id, [
         'tipo_movimiento'    => TipoMovimientoPersonal::CAMBIO_ADMINISTRATIVO->value,
         'subtipo_movimiento' => SubtipoMovimientoPersonal::TRASPASO->value,
+        'lugar_trabajo'      => 'Edificio Central',
         'informe_uath_numero' => 'INF-UATH-PRUEBA',
         'descripcion'        => 'Nunca aprobado',
         'fecha_efectiva'     => '2026-03-01',

@@ -363,6 +363,15 @@ export function crearMovimientoSchema(
       })
     }
 
+    // Y a qué sede (observación O2): vacío, el documento dejaba en blanco el
+    // lugar de la situación propuesta. El backend lo exige al suscribir.
+    if (clase.pide_situacion_propuesta && !data.lugar_trabajo?.trim()) {
+      ctx.addIssue({
+        path: ['lugar_trabajo'], code: 'custom',
+        message: 'Seleccione el lugar de trabajo',
+      })
+    }
+
     // El ingreso es la única acción que crea un vínculo, así que es la única
     // que exige nombramiento y unidad desde el formulario.
     if (clase.pide_contratacion) {

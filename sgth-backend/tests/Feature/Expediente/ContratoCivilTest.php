@@ -92,6 +92,7 @@ beforeEach(function () {
 
     $this->ingreso = fn (Servidor $s, array $extra = []) => ($this->accion)($s, [
         'clase'                       => 'ingreso',
+        'lugar_trabajo'               => 'Edificio Central',
         'tipo_nombramiento_propuesto' => 'servicios_profesionales',
         'unidad_destino_id'           => $this->unidad->id,
         'puesto_destino_id'           => $this->puesto->id,
