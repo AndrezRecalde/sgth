@@ -133,6 +133,15 @@ export function crearMovimientoSchema(
       })
     }
 
+    // El despido intempestivo lleva el oficio o la resolución que lo dispone
+    // (observación O4). El backend lo pide al suscribir.
+    if (pideDocumentoQueLaDispone(clase, data.causal) && !data.resolucion_numero?.trim()) {
+      ctx.addIssue({
+        path: ['resolucion_numero'], code: 'custom',
+        message: 'Indique el oficio o la resolución de la autoridad nominadora que dispone el despido',
+      })
+    }
+
     if (clase.pide_periodo) {
       if (!data.fecha_inicio) {
         ctx.addIssue({
@@ -435,6 +444,18 @@ export function esDelContratoCivil(
   const nombramiento = clase.pide_contratacion ? propuesto : tipoNombramiento
 
   return !!nombramiento && clase.contrato_civil_para.some((n) => n === nombramiento)
+}
+
+/**
+ * ¿La causal elegida pide el documento que la dispone? Hoy solo el despido
+ * intempestivo (observación O4): lo dice el catálogo, con
+ * `SubtipoMovimientoPersonal::pideDocumentoQueLaDispone()`.
+ */
+export function pideDocumentoQueLaDispone(
+  clase: ClaseDelCatalogo | undefined,
+  causal?: string | null,
+): boolean {
+  return !!clase?.causales.find((c) => c.codigo === causal)?.pide_documento_que_la_dispone
 }
 
 /**

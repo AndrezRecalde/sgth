@@ -2,7 +2,7 @@
 
 import { Alert, Select, Stack } from '@mantine/core'
 import { Controller, type UseFormReturn } from 'react-hook-form'
-import { IconInfoCircle } from '@tabler/icons-react'
+import { IconAlertTriangle, IconInfoCircle } from '@tabler/icons-react'
 import { ModalFooter } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import type { MovimientoFormData } from '../schemas/movimiento.schema'
@@ -46,7 +46,8 @@ export function MovimientoPasoTipo({
   const pideCausal = !!claseElegida && claseElegida.causales.length > 0
   // La base legal de la causal elegida, que es lo que cambia de una a otra
   // desde que la cesación tiene las causales de la tabla 4.3 (fase 2.1).
-  const baseLegal = causales.find((c) => c.codigo === causalElegida)?.base_legal
+  const laCausal = causales.find((c) => c.codigo === causalElegida)
+  const baseLegal = laCausal?.base_legal
   const puedeAvanzar = !!claseElegida && (!pideCausal || !!causalElegida)
 
   const opcion = (c: ClaseDelCatalogo) => ({ value: c.codigo, label: c.etiqueta })
@@ -100,6 +101,15 @@ export function MovimientoPasoTipo({
             />
           )}
         />
+      )}
+
+      {/* El despido intempestivo no es una causal más: compromete una
+          indemnización, y si hay falta lo que corresponde es el visto bueno
+          (observación O4). El texto lo manda el catálogo. */}
+      {laCausal?.aviso && (
+        <Alert color="amber" variant="light" icon={<IconAlertTriangle size={16} />}>
+          {laCausal.aviso}
+        </Alert>
       )}
 
       {pideCausal && causales.length === 0 && (
