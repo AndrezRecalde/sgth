@@ -107,6 +107,7 @@ beforeEach(function () {
         "/api/v1/expediente/servidores/{$s->id}/movimientos",
         [
             'clase'                    => 'traslado',
+            'lugar_trabajo'            => 'Edificio Central',
             'descripcion'              => 'Traslado por necesidad institucional',
             'fecha_efectiva'           => $this->hoy,
             'unidad_destino_id'        => $p->unidad_administrativa_id,
@@ -274,6 +275,7 @@ test('la ausencia de una jefatura no se cubre con un reemplazo contratado', func
 
     expect(fn () => app(MovimientoPersonalService::class)->registrar($suplente->id, [
         'tipo_movimiento'             => TipoMovimientoPersonal::INGRESO->value,
+        'lugar_trabajo'               => 'Edificio Central',
         'tipo_nombramiento_propuesto' => TipoNombramiento::SERVICIOS_OCASIONALES->value,
         'puesto_destino_id'           => $this->jefatura->id,
         'unidad_destino_id'           => $this->unidadA->id,
@@ -355,14 +357,21 @@ test('el traslado lleva la sede al vínculo, congela la de antes y anularlo la d
         ->toBe('Dispensario Médico');
 });
 
-test('un acto que no pide sede deja la del vínculo como estaba', function () {
+/*
+| El traslado dice a qué sede va la persona (observación O2 de Talento
+| Humano). Aquí había una prueba de que, sin sede, el vínculo conservaba la
+| suya: desde O2 un traslado sin sede no llega a suscribirse, así que se
+| comprueba eso. Que el vínculo conserve la suya cuando el acto no trae
+| ninguna lo sigue haciendo `reestructurarDesdeMovimiento()`.
+*/
+test('el traslado no se suscribe sin la sede a la que va', function () {
     $servidor = ($this->servidor)();
-    $servidor->contratoVigente->update(['lugar_trabajo' => 'Dispensario Médico']);
+    $id = ($this->trasladar)($servidor, $this->igual, ['lugar_trabajo' => null])->assertCreated()->json('datos.id');
 
-    ($this->registrar)(($this->trasladar)($servidor, $this->igual)->json('datos.id'));
+    expect(fn () => $this->estados->transicionar(MovimientoPersonal::findOrFail($id), EstadoAccionPersonal::SUSCRITA))
+        ->toThrow(ReglaNegocioException::class, 'sin el lugar de trabajo');
 
-    expect($servidor->fresh('contratoVigente')->contratoVigente->lugar_trabajo)
-        ->toBe('Dispensario Médico');
+    expect(MovimientoPersonal::findOrFail($id)->estado)->toBe(EstadoAccionPersonal::BORRADOR);
 });
 
 test('el documento imprime cada sede en su columna, y no inventa la que falta', function () {
@@ -409,7 +418,9 @@ test('el documento imprime cada sede en su columna, y no inventa la que falta', 
     ]);
 
     $sinSede = ($this->servidor)();
-    $otro = MovimientoPersonal::findOrFail(($this->trasladar)($sinSede, $otroDestino)->json('datos.id'));
+    // Solo se imprime: desde O2 un traslado sin sede no llega a suscribirse,
+    // pero los anteriores a O2 pueden no tenerla.
+    $otro = MovimientoPersonal::findOrFail(($this->trasladar)($sinSede, $otroDestino, ['lugar_trabajo' => null])->json('datos.id'));
 
     expect(($sedes)($imprimir($otro, $sinSede)))->toBe(['—', '—']);
 });

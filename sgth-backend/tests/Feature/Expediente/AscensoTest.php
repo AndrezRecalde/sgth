@@ -117,6 +117,7 @@ beforeEach(function () {
         "/api/v1/expediente/servidores/{$s->id}/movimientos",
         [
             'clase'                    => 'ascenso',
+            'lugar_trabajo'            => 'Edificio Central',
             'descripcion'              => 'Ascenso por concurso de méritos y oposición',
             'fecha_efectiva'           => $this->hoy,
             'unidad_destino_id'        => $p->unidad_administrativa_id,

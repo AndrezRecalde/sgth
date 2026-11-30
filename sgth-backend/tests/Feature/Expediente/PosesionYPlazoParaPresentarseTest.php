@@ -73,6 +73,7 @@ beforeEach(function () {
 
         return $this->postJson("/api/v1/expediente/servidores/{$s->id}/movimientos", [
             'clase'                       => 'ingreso',
+            'lugar_trabajo'               => 'Edificio Central',
             'descripcion'                 => 'Ingreso de prueba',
             'fecha_efectiva'              => now()->toDateString(),
             'tipo_nombramiento_propuesto' => $nombramiento,

@@ -152,17 +152,19 @@ export function MovimientoSituacionPropuesta({ form, esIngreso, tipoNombramiento
 
         {/* La institución tiene tres lugares y nada más (TH, 2026-09-29). Era
             texto libre, y lo que se escribiera ahí salía impreso en el
-            documento: «Esmeraldas» es lo que quedó guardado de esa época. */}
+            documento: «Esmeraldas» es lo que quedó guardado de esa época.
+            Obligatorio desde la observación O2: este bloque solo lo montan
+            los actos que llevan a la persona a un sitio. */}
         <Controller
           name="lugar_trabajo"
           control={control}
           render={({ field }) => (
             <Select
               label="Lugar de trabajo"
+              withAsterisk
               placeholder="Seleccionar"
               data={opcionesLugarDeTrabajo(field.value)}
               searchable
-              clearable
               value={field.value || null}
               onChange={(v) => field.onChange(v ?? '')}
               error={errors.lugar_trabajo?.message}

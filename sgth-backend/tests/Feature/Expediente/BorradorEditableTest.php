@@ -71,6 +71,7 @@ beforeEach(function () {
 
         return [$servidor, $this->service->registrar($servidor->id, [
             'tipo_movimiento'             => TipoMovimientoPersonal::INGRESO->value,
+            'lugar_trabajo'               => 'Edificio Central',
             'tipo_nombramiento_propuesto' => TipoNombramiento::PERMANENTE->value,
             'remuneracion_propuesta'      => 1200,
             'puesto_destino_id'           => puestoParaLaModalidad(
@@ -105,6 +106,7 @@ test('un ingreso de servicios profesionales nace sin marcación', function () {
 
     $movimiento = $this->service->registrar($servidor->id, [
         'tipo_movimiento'             => TipoMovimientoPersonal::INGRESO->value,
+        'lugar_trabajo'               => 'Edificio Central',
         'tipo_nombramiento_propuesto' => TipoNombramiento::SERVICIOS_PROFESIONALES->value,
         'remuneracion_propuesta'      => 900,
         'puesto_destino_id'           => $this->puesto->id,
@@ -121,6 +123,7 @@ test('Talento Humano puede forzar la marcación contra el default', function () 
 
     $movimiento = $this->service->registrar($servidor->id, [
         'tipo_movimiento'             => TipoMovimientoPersonal::INGRESO->value,
+        'lugar_trabajo'               => 'Edificio Central',
         'tipo_nombramiento_propuesto' => TipoNombramiento::CODIGO_TRABAJO->value,
         'remuneracion_propuesta'      => 800,
         'puesto_destino_id'           => $this->puesto->id,
@@ -367,6 +370,7 @@ test('la fecha de fin pactada llega al contrato', function () {
 
     $movimiento = $this->service->registrar($servidor->id, [
         'tipo_movimiento'             => TipoMovimientoPersonal::INGRESO->value,
+        'lugar_trabajo'               => 'Edificio Central',
         'tipo_nombramiento_propuesto' => TipoNombramiento::SERVICIOS_OCASIONALES->value,
         'puesto_destino_id'           => $this->puestoDeContrato->id,
         'unidad_destino_id'           => $this->unidad->id,
@@ -406,6 +410,7 @@ test('el historial del servidor devuelve la última acción primero', function (
     foreach (['Primera', 'Segunda', 'Tercera'] as $titulo) {
         $ids[] = $this->service->registrar($servidor->id, [
             'tipo_movimiento'             => TipoMovimientoPersonal::INGRESO->value,
+            'lugar_trabajo'               => 'Edificio Central',
             'tipo_nombramiento_propuesto' => TipoNombramiento::PERMANENTE->value,
             'puesto_destino_id'           => $this->puesto->id,
             'unidad_destino_id'           => $this->unidad->id,
@@ -530,6 +535,7 @@ test('el número de contrato escrito al crear llega hasta el contrato', function
 
     $this->postJson("/api/v1/expediente/servidores/{$servidor->id}/movimientos", [
         'clase'                       => ClaseAccionPersonal::INGRESO->value,
+        'lugar_trabajo'               => 'Edificio Central',
         'tipo_nombramiento_propuesto' => TipoNombramiento::PERMANENTE->value,
         'unidad_destino_id'           => $this->unidad->id,
         'puesto_destino_id'           => $this->puesto->id,
@@ -556,6 +562,7 @@ test('la partida elegida en el formulario llega a la acción', function () {
 
     $this->postJson("/api/v1/expediente/servidores/{$servidor->id}/movimientos", [
         'clase'                       => ClaseAccionPersonal::INGRESO->value,
+        'lugar_trabajo'               => 'Edificio Central',
         'tipo_nombramiento_propuesto' => TipoNombramiento::PERMANENTE->value,
         'puesto_destino_id'           => $this->puesto->id,
         'unidad_destino_id'           => $this->unidad->id,
