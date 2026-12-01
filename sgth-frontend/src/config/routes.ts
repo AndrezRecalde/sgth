@@ -218,6 +218,9 @@ export const ROUTES = {
     PRESTAMOS:       '/portal/prestamos',
     MIS_PRESTAMOS:   '/portal/mis-prestamos',
     DOCUMENTOS:      '/portal/documentos',
+    /** Los roles de pago que Financiero cerró en Olympo (docs/analisis-rol-de-pago-olympo.md). */
+    MIS_ROLES_PAGO:  '/portal/mis-roles-pago',
+    MI_ROL_PAGO:     (id: number) => `/portal/mis-roles-pago/${id}`,
     /** Lo que Talento Humano publica (docs/diseno-noticias-comunicados.md, 5). */
     COMUNICADOS:     '/portal/comunicados',
     /** El listado abierto en lo que espera su confirmación: a donde lleva el aviso del inicio. */

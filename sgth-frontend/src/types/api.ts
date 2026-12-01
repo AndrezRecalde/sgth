@@ -1423,6 +1423,19 @@ export type ResumenPlantilla = {
   }
 }
 
+// ── Mis roles de pago ────────────────────────────
+/**
+ * Los roles de pago que Financiero cerró en Olympo, el sistema financiero
+ * (docs/analisis-rol-de-pago-olympo.md). Los montos llegan como texto con dos
+ * decimales («1212.00»).
+ */
+export type MiRolDePagoResumen = components['schemas']['MiRolDePagoResumenResource']
+export type MiRolDePago        = components['schemas']['MiRolDePagoResource']
+export type MiRolDePagoLinea   = components['schemas']['MiRolDePagoLineaResource']
+/** Los años con roles, el año que se muestra y sus roles. */
+export type MisRolesDePago =
+  operations['misRolesDePago.index']['responses'][200]['content']['application/json']['datos']
+
 // ── Masa salarial ────────────────────────────────
 /**
  * La masa salarial referencial (docs/diseno-masa-salarial.md): la suma de las
