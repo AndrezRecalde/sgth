@@ -14,6 +14,7 @@ use App\Models\Expediente\ContratoServidor;
 use App\Models\Expediente\LoteAccion;
 use App\Models\Expediente\Subrogacion;
 use App\Models\User;
+use App\Services\Estructura\EscalaRemuneracionService;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -41,8 +42,10 @@ use Illuminate\Support\Facades\DB;
  */
 class RevisionDeClasificacionService
 {
-    public function __construct(private readonly MovimientoPersonalService $movimientos)
-    {
+    public function __construct(
+        private readonly MovimientoPersonalService $movimientos,
+        private readonly EscalaRemuneracionService $escalas,
+    ) {
     }
 
     /**
@@ -237,8 +240,12 @@ class RevisionDeClasificacionService
 
         $impedimentos = [];
 
-        if ($grupo && (! $grupo->esLosep() || ! $grupo->activo)) {
-            $impedimentos[] = 'El grupo ocupacional nuevo no es de la escala vigente de la LOSEP.';
+        // El grado nuevo es de la escala de la LOSEP: ni el de una autoridad
+        // electa ni el de los obreros. Se miraba solo «LOSEP y activo», y la
+        // tercera prueba subió un puesto al NJS-10 del Prefecto (hallazgo T2).
+        // La regla es la misma de la nueva escala de remuneraciones.
+        if ($grupo && ($motivo = $this->escalas->impedimentoDelGrado($grupo))) {
+            $impedimentos[] = $motivo;
         }
 
         if ($grupo && $rmuActual !== null && $rmuNueva !== null && $rmuNueva < $rmuActual) {
