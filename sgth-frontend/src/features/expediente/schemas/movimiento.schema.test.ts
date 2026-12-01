@@ -218,3 +218,20 @@ describe('crearMovimientoSchema · el lugar de trabajo', () => {
     expect(resultado.error?.issues.some((i) => i.path[0] === 'lugar_trabajo') ?? false).toBe(false)
   })
 })
+
+/*
+| La explicación de más de 1000 caracteres decía «Too big: expected string to
+| have <=1000 characters», el mensaje de Zod en inglés (hallazgo T10). El
+| arranque de las pruebas configura Zod como la aplicación.
+*/
+describe('crearMovimientoSchema · los mensajes en español', () => {
+  it('la explicación de más de 1000 caracteres lo dice en español', () => {
+    const resultado = crearMovimientoSchema(catalogo).safeParse({
+      ...datosDe('nombramiento_permanente', null),
+      descripcion: 'a'.repeat(1001),
+    })
+    const error = resultado.error?.issues.find((i) => i.path[0] === 'descripcion')
+
+    expect(error?.message).toBe('Máximo 1000 caracteres')
+  })
+})

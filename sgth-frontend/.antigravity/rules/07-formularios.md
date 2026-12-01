@@ -27,6 +27,19 @@ export type ServidorFormData = z.infer<typeof servidorSchema>
 El tipo del formulario **se infiere del esquema**. No se declara por separado:
 dos declaraciones se separan en cuanto alguien toca una sola.
 
+### Los mensajes
+
+Una regla sin texto propio no sale en inglés: `src/lib/zodEnEspanol.ts`, que
+se llama en `Providers.tsx` y en el arranque de las pruebas, da la redacción de
+la casa a los casos de todos los días —«Máximo 1000 caracteres», «Mínimo 3
+caracteres», «Requerido», «No puede ser negativo», «Sin decimales»— y deja el
+resto al español de Zod. Un `.max(1000)` a secas basta.
+
+Se escribe el texto cuando el genérico **no dice lo que hay que hacer**: un
+identificador que sale de un selector (`.positive()` diría «Debe ser mayor que
+cero»: va «Elija la unidad»), o un rango que se lee mejor junto («Entre 3 y 5
+días»).
+
 ## Estructura
 
 ```tsx

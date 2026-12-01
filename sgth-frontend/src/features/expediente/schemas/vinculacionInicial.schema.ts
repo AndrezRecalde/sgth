@@ -75,7 +75,7 @@ export const vinculacionInicialSchema = z.object({
     puesto_id:                z.number({ error: 'Seleccione el puesto' }),
     fecha_inicio:             z.string().min(1, 'La fecha de inicio es requerida'),
     fecha_fin:                z.string().optional().nullable(),
-    remuneracion:             z.number({ error: 'Ingrese la remuneración vigente' }).min(0),
+    remuneracion:             z.number({ error: 'Ingrese la remuneración vigente' }).min(0, 'No puede ser negativa'),
     numero_contrato:          z.string().optional().nullable(),
     resolucion_numero:        z.string().optional().nullable(),
     puede_marcar:             z.boolean().optional().nullable(),

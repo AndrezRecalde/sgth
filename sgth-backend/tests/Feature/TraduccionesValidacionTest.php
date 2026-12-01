@@ -76,3 +76,38 @@ test('no quedan claves sin traducir en las reglas que usa el proyecto', function
         }
     }
 });
+
+/*
+| Las reglas de fecha relativa ponían en el mensaje la palabra de la regla:
+| «…igual o anterior a today» en la providencia del reintegro (hallazgo T10 de
+| la tercera prueba de Acciones de Personal).
+*/
+test('las fechas relativas de las reglas salen en español', function (string $regla, string $valor, string $palabra) {
+    $validador = Validator::make(['fecha_providencia' => $valor], ['fecha_providencia' => $regla]);
+
+    expect($validador->errors()->first('fecha_providencia'))
+        ->toContain("la providencia debe ser una fecha")
+        ->toEndWith(" {$palabra}.");
+})->with([
+    'before_or_equal:today' => ['before_or_equal:today', '2999-01-01', 'hoy'],
+    'before:today' => ['before:today', '2999-01-01', 'hoy'],
+    'after_or_equal:today' => ['after_or_equal:today', '2000-01-01', 'hoy'],
+    'after:tomorrow' => ['after:tomorrow', '2000-01-01', 'mañana'],
+    'before:yesterday' => ['before:yesterday', '2999-01-01', 'ayer'],
+    'after:now' => ['after:now', '2000-01-01', 'ahora'],
+    'date_equals:today' => ['date_equals:today', '2000-01-01', 'hoy'],
+]);
+
+test('lo que no es una fecha relativa se sigue nombrando como antes', function () {
+    $otroCampo = Validator::make(
+        ['fecha_inicio' => '2026-05-10', 'fecha_fin' => '2026-05-01'],
+        ['fecha_fin' => 'after_or_equal:fecha_inicio'],
+    );
+    $fechaEscrita = Validator::make(
+        ['fecha_fin' => '2019-01-01'],
+        ['fecha_fin' => 'after:2020-01-01'],
+    );
+
+    expect($otroCampo->errors()->first('fecha_fin'))->toEndWith('igual o posterior a fecha de inicio.')
+        ->and($fechaEscrita->errors()->first('fecha_fin'))->toEndWith('posterior a 2020-01-01.');
+});

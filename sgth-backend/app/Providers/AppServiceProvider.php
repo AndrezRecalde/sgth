@@ -5,6 +5,7 @@ namespace App\Providers;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
@@ -317,6 +318,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->desviarCorreoFueraDeProduccion();
         $this->confiarEnLosProxies();
+        $this->fechasRelativasEnEspanol();
 
         Gate::define('viewPulse', function (?User $user) {
             if (app()->environment('local')) {
@@ -355,6 +357,44 @@ class AppServiceProvider extends ServiceProvider
                     SecurityScheme::http('bearer')
                 );
             });
+    }
+
+    /**
+     * «…igual o anterior a hoy», no «…a today».
+     *
+     * Las reglas de fecha relativa —`before_or_equal:today` y sus parientes,
+     * unas 80 en el proyecto— ponen en el mensaje la palabra de la regla tal
+     * cual: Laravel solo la traduce si se declara campo por campo en
+     * `validation.values`. Salió en la providencia del reintegro (hallazgo T10
+     * de la tercera prueba de Acciones de Personal).
+     *
+     * Un replacer sustituye al de Laravel, así que lo que no es una fecha
+     * relativa se resuelve como lo hace él: el nombre de otro campo
+     * (`after_or_equal:fecha_inicio`) o la fecha escrita.
+     */
+    private function fechasRelativasEnEspanol(): void
+    {
+        $relativas = [
+            'today' => 'hoy',
+            'tomorrow' => 'mañana',
+            'yesterday' => 'ayer',
+            'now' => 'ahora',
+        ];
+
+        $reemplazo = function (string $mensaje, string $atributo, string $regla, array $parametros, $validador) use ($relativas): string {
+            $fecha = (string) ($parametros[0] ?? '');
+
+            $legible = $relativas[strtolower($fecha)]
+                ?? (strtotime($fecha)
+                    ? $validador->getDisplayableValue($atributo, $fecha)
+                    : $validador->getDisplayableAttribute($fecha));
+
+            return str_replace(':date', $legible, $mensaje);
+        };
+
+        foreach (['before', 'before_or_equal', 'after', 'after_or_equal', 'date_equals'] as $regla) {
+            Validator::replacer($regla, $reemplazo);
+        }
     }
 
     /**
