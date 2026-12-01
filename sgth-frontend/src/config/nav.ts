@@ -769,6 +769,15 @@ export const NAV_PORTAL: NavGroup[] = [
         // Los documentos de su expediente, como «Mi Perfil» (PR 16).
         permiso: 'ver-expediente-propio',
       },
+      {
+        // Los roles que Financiero cerró en Olympo, leídos por la cédula del
+        // servidor (docs/analisis-rol-de-pago-olympo.md). El SGTH no los
+        // calcula: los muestra.
+        label: 'Mis roles de pago',
+        href:  ROUTES.PORTAL.MIS_ROLES_PAGO,
+        icon:  'IconReceipt2',
+        permiso: 'acceso-autoservicio',
+      },
     ],
   },
   {

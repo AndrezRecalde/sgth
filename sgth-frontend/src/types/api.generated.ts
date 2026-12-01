@@ -6593,8 +6593,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Los roles de un año y los años que tienen roles. Sin `anio`, el más
-         *     reciente
+         * Los roles de un mes («AAAA-MM») y los meses que tienen roles. Sin
+         *     `mes`, el más reciente. Antes se filtraba por año; el servidor busca el
+         *     rol de un mes concreto, así que el filtro es el mes (2026-12-01)
          */
         get: operations["misRolesDePago.index"];
         put?: never;
@@ -37331,7 +37332,7 @@ export interface operations {
     "misRolesDePago.index": {
         parameters: {
             query?: {
-                anio?: number | null;
+                mes?: string | null;
             };
             header?: never;
             path?: never;
@@ -37348,8 +37349,8 @@ export interface operations {
                         exito: boolean;
                         mensaje: string | ("Su usuario no está vinculado a un expediente." | "No encontramos roles de pago para su cédula en el sistema financiero.");
                         datos: {
-                            anios: number[];
-                            anio: number | null;
+                            meses: string[];
+                            mes: string | null;
                             roles: components["schemas"]["MiRolDePagoResumenResource"][];
                         };
                         meta: null;
