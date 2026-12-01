@@ -25,6 +25,15 @@ export interface VinculoDelServidor {
    * por despido ineficaz (fase 4.5b).
    */
   ultimoNombramiento?: string | null
+  /**
+   * Si cabe la restitución, con las mismas reglas con que el backend la
+   * rechaza (`RestitucionService::admiteRestitucion`). Sin el dato no se
+   * ofrece: se ofrecía a cualquiera sin vínculo, también a quien nunca lo tuvo
+   * (hallazgo T8).
+   */
+  admiteRestitucion?: boolean
+  /** Para qué se dio el provisional vigente: decide qué causales se le ofrecen (T8). */
+  supuestoProvisional?: string | null
 }
 
 /** `nombramientos_elegibles` llega como tupla; para buscar basta una lista. */
@@ -64,6 +73,9 @@ export function claseDisponible(clase: ClaseDelCatalogo, vinculo: VinculoDelServ
   // Sin vínculo cabe lo que no lo requiere. Con él, de esas clases solo la que
   // el catálogo admite para su nombramiento: el inicio del período de la
   // autoridad reelegida (fase 4.1).
+  // La restitución, solo a quien la admite (T8).
+  if (clase.codigo === 'restitucion' && vinculo.admiteRestitucion !== true) return false
+
   if (!clase.requiere_vinculo) {
     return vinculo.sinVinculo === true
       || (!!vinculo.tipoNombramiento && incluye(clase.nombramientos_elegibles, vinculo.tipoNombramiento))
@@ -94,16 +106,22 @@ function baseLegalDe(causal: CausalDelCatalogo, tipoNombramiento?: string | null
  * Las causales de la clase que aplican al nombramiento vigente, cada una con la
  * base legal de ese régimen: así quien las muestra no tiene que volver a
  * preguntarse de qué régimen era el servidor.
+ *
+ * Y, en el provisional, las que admite su supuesto: al ascendido en prueba no
+ * se le ofrecen la remoción ni no superar la prueba, que se rechazaban al
+ * enviar (hallazgo T8).
  */
 export function causalesDisponibles(
   clase: ClaseDelCatalogo | undefined,
   tipoNombramiento?: string | null,
+  supuestoProvisional?: string | null,
 ): CausalDelCatalogo[] {
   if (!clase) return []
   if (!tipoNombramiento) return clase.causales
 
   return clase.causales
     .filter((c) => incluye(c.nombramientos_elegibles, tipoNombramiento))
+    .filter((c) => !supuestoProvisional || !incluye(c.supuestos_que_excluye, supuestoProvisional))
     .map((c) => ({ ...c, base_legal: baseLegalDe(c, tipoNombramiento) }))
 }
 

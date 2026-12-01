@@ -655,31 +655,22 @@ class MovimientoPersonalService
             return;
         }
 
-        if ($vigente->supuesto_provisional === SupuestoProvisional::ASCENSO && in_array($subtipo, [
-            SubtipoMovimientoPersonal::PERIODO_PRUEBA_NO_SUPERADO, SubtipoMovimientoPersonal::REMOCION,
-        ], true)) {
-            throw new ReglaNegocioException(
-                'El servidor está en el período de prueba de un ascenso: si no lo supera, vuelve a su puesto '
-                    .'anterior con su remuneración anterior (LOSEP Art. 17 b.5). Prepare el reintegro desde '
-                    .'«Períodos de prueba».'
-            );
+        // La tabla vive en la causal, que el catálogo también lee (T8).
+        $supuesto = $vigente->supuesto_provisional;
+
+        if (! $subtipo || $subtipo->admiteSupuesto($supuesto)) {
+            return;
         }
 
-        $dePrueba = $vigente->supuesto_provisional === SupuestoProvisional::DE_PRUEBA;
-
-        if ($subtipo === SubtipoMovimientoPersonal::PERIODO_PRUEBA_NO_SUPERADO && ! $dePrueba) {
-            throw new ReglaNegocioException(
-                'No superar el período de prueba es causal del provisional de prueba (LOSEP 17 b.5), y este es '
-                    ."«{$vigente->supuesto_provisional->etiqueta()}»."
-            );
-        }
-
-        if ($subtipo === SubtipoMovimientoPersonal::REMOCION && $dePrueba) {
-            throw new ReglaNegocioException(
-                'Al provisional de prueba no se le remueve: si no supera la prueba, cesa por esa causal '
-                    .'(LOSEP 17 b.5).'
-            );
-        }
+        throw new ReglaNegocioException(match (true) {
+            $supuesto === SupuestoProvisional::ASCENSO => 'El servidor está en el período de prueba de un ascenso: si '
+                .'no lo supera, vuelve a su puesto anterior con su remuneración anterior (LOSEP Art. 17 b.5). '
+                .'Prepare el reintegro desde «Períodos de prueba».',
+            $subtipo === SubtipoMovimientoPersonal::PERIODO_PRUEBA_NO_SUPERADO => 'No superar el período de prueba es '
+                ."causal del provisional de prueba (LOSEP 17 b.5), y este es «{$supuesto->etiqueta()}».",
+            default => 'Al provisional de prueba no se le remueve: si no supera la prueba, cesa por esa causal '
+                .'(LOSEP 17 b.5).',
+        });
     }
 
     /**

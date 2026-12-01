@@ -27,6 +27,7 @@ const causal = (codigo: 'despido_intempestivo' | 'desahucio', aviso: string | nu
   pide_documento_que_la_dispone: aviso !== null,
   documento_que_la_dispone: aviso !== null ? 'documento que dispone el despido' : null,
   ayuda_del_documento: null,
+  supuestos_que_excluye: [],
 })
 
 const causales = [causal('desahucio', null), causal('despido_intempestivo', AVISO)]

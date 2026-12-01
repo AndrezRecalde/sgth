@@ -98,6 +98,7 @@ const despido: CausalDelCatalogo = {
   pide_documento_que_la_dispone: true,
   documento_que_la_dispone: 'documento que dispone el despido',
   ayuda_del_documento: 'El oficio o la resolución de la autoridad nominadora que dispone la terminación.',
+  supuestos_que_excluye: [],
 }
 
 const desahucio: CausalDelCatalogo = {

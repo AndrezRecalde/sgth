@@ -128,6 +128,24 @@ test('el despido intempestivo avisa de lo que compromete y pide su documento', f
         ->and($causales['desahucio']['pide_documento_que_la_dispone'])->toBeFalse();
 });
 
+/*
+| El formulario ofrecía al ascendido en prueba la remoción y no superar la
+| prueba, y el backend las rechazaba al enviar (hallazgo T8 de la tercera
+| prueba). El catálogo dice ahora a qué supuestos del provisional no se ofrece
+| cada causal, con la misma tabla con que se rechaza.
+*/
+test('cada causal dice a qué supuestos del provisional no se ofrece', function () {
+    $causales = collect(
+        collect($this->getJson('/api/v1/expediente/acciones-personal/catalogo')->assertOk()->json('datos.clases'))
+            ->firstWhere('codigo', 'cesacion')['causales']
+    )->keyBy('codigo');
+
+    expect($causales['remocion']['supuestos_que_excluye'])->toEqualCanonicalizing(['de_prueba', 'ascenso'])
+        ->and($causales['periodo_prueba_no_superado']['supuestos_que_excluye'])
+        ->toEqualCanonicalizing(['suspendido_o_destituido', 'puesto_vacante', 'nivel_jerarquico_superior', 'ascenso'])
+        ->and($causales['renuncia']['supuestos_que_excluye'])->toBe([]);
+});
+
 test('el catálogo trae todas las familias y todas las clases, con su familia', function () {
     $datos = $this->getJson('/api/v1/expediente/acciones-personal/catalogo')->json('datos');
 

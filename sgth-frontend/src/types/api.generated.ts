@@ -12002,6 +12002,7 @@ export interface components {
             documento_que_la_dispone: "documento que dispone el despido" | "documento que declara la incapacidad" | null;
             /** @enum {string|null} */
             ayuda_del_documento: "El oficio o la resolución de la autoridad nominadora que dispone la terminación." | "El documento que declara la incapacidad absoluta y permanente del servidor." | null;
+            supuestos_que_excluye: components["schemas"]["SupuestoProvisional"][];
         };
         /**
          * CausalVistoBueno
@@ -15793,6 +15794,7 @@ export interface components {
             contrato_vigente?: {
                 tipo_nombramiento: components["schemas"]["TipoNombramiento"];
                 remuneracion: string | null;
+                supuesto_provisional: components["schemas"]["SupuestoProvisional"] | null;
             } | null;
             /** @description `rmu` es un accesor: sale del grupo ocupacional del puesto. */
             puesto?: {
@@ -15800,6 +15802,12 @@ export interface components {
             } | null;
             /** @description Sin contrato vigente: el formulario de acciones ofrece el ingreso. */
             pendiente_vinculacion?: boolean;
+            /**
+             * @description Si cabe la restitución: las mismas reglas con que se rechaza. El
+             *     formulario la ofrecía a cualquiera sin vínculo, también a quien
+             *     nunca lo tuvo (hallazgo T8). Solo se calcula sin vínculo vigente.
+             */
+            admite_restitucion?: boolean;
             /**
              * @description El de su último vínculo, vigente o no: decide si cabe la
              *     restitución o el reintegro (fase 4.5b).

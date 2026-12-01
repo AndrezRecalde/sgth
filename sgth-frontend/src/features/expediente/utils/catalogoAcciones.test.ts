@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { causalesDisponibles } from './catalogoAcciones'
+import { causalesDisponibles, claseDisponible } from './catalogoAcciones'
 import type { CausalDelCatalogo, ClaseDelCatalogo } from '@/types/api'
 
 /*
@@ -57,5 +57,44 @@ describe('causalesDisponibles', () => {
 
   it('sin nombramiento las devuelve tal como llegan, sin filtrar ni sustituir', () => {
     expect(causalesDisponibles(cesacion, null)).toBe(cesacion.causales)
+  })
+})
+
+/*
+| El catálogo ofrecía lo que el backend rechazaba al enviar (hallazgo T8): la
+| restitución a quien nunca tuvo vínculo, y la remoción y la prueba no superada
+| al ascendido en prueba. Los mensajes eran buenos, pero llegaban después de
+| llenar el formulario.
+*/
+describe('lo que el catálogo ya no ofrece', () => {
+  const remocion = causal({
+    codigo: 'remocion', etiqueta: 'Remoción',
+    nombramientos_elegibles: ['nombramiento_provisional'],
+    supuestos_que_excluye: ['de_prueba', 'ascenso'],
+  })
+  const renunciaProvisional = causal({
+    nombramientos_elegibles: ['nombramiento_provisional'], supuestos_que_excluye: [],
+  })
+  const cesacionDelProvisional = { causales: [remocion, renunciaProvisional] } as ClaseDelCatalogo
+
+  it('al ascendido en prueba no se le ofrece la remoción', () => {
+    expect(causalesDisponibles(cesacionDelProvisional, 'nombramiento_provisional', 'ascenso').map((c) => c.codigo))
+      .toEqual(['renuncia'])
+    expect(causalesDisponibles(cesacionDelProvisional, 'nombramiento_provisional', 'puesto_vacante').map((c) => c.codigo))
+      .toEqual(['remocion', 'renuncia'])
+  })
+
+  const clase = (parcial: Partial<ClaseDelCatalogo>): ClaseDelCatalogo => ({
+    se_crea_desde_formulario: true, requiere_vinculo: false, nombramientos_elegibles: [], ...parcial,
+  } as ClaseDelCatalogo)
+  const restitucion = clase({ codigo: 'restitucion' })
+  const ingreso = clase({ codigo: 'ingreso' })
+
+  it('la restitución, solo a quien la admite', () => {
+    expect(claseDisponible(restitucion, { sinVinculo: true, admiteRestitucion: true })).toBe(true)
+    expect(claseDisponible(restitucion, { sinVinculo: true, admiteRestitucion: false })).toBe(false)
+    expect(claseDisponible(restitucion, { sinVinculo: true })).toBe(false)
+    // El ingreso, a cualquiera sin vínculo, como siempre.
+    expect(claseDisponible(ingreso, { sinVinculo: true })).toBe(true)
   })
 })

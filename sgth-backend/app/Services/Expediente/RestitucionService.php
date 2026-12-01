@@ -54,37 +54,8 @@ class RestitucionService
      */
     public function completar(Servidor $servidor, array $datos): array
     {
-        if ($servidor->contratoVigente) {
-            throw new ReglaNegocioException(
-                'El servidor tiene un vínculo vigente: la restitución es para quien cesó y vuelve por orden judicial.'
-            );
-        }
-
-        $cesacion = $this->cesacionQueDejaSinEfecto($servidor);
-        $cerrado = ContratoServidor::where('movimiento_cierre_id', $cesacion->id)->firstOrFail();
-        $delObrero = $cerrado->tipo_nombramiento === TipoNombramiento::CODIGO_TRABAJO;
-        $ascenso = $this->ascensoEnPrueba($cerrado);
-
-        if (! $delObrero && ! $ascenso && $cerrado->tipo_nombramiento !== TipoNombramiento::PERMANENTE) {
-            throw new ReglaNegocioException(
-                'La restitución es de un nombramiento permanente —también del ascendido en prueba, que vuelve a su '
-                    .'puesto reservado— o, por despido ineficaz, de un obrero, y el último vínculo del servidor fue '
-                    ."«{$cerrado->tipo_nombramiento?->etiqueta()}»."
-            );
-        }
-
-        if ($delObrero && $cesacion->subtipoEfectivo() === SubtipoMovimientoPersonal::MUERTE_O_INCAPACIDAD) {
-            throw new ReglaNegocioException(
-                'El contrato del obrero terminó por muerte o incapacidad permanente (Código del Trabajo, Art. 169.5): '
-                    .'no es un despido que el juez pueda declarar ineficaz.'
-            );
-        }
-
-        if ($cesacion->restitucion()->exists()) {
-            throw new ReglaNegocioException(
-                'Esa cesación ya tiene su restitución, en trámite o emitida.'
-            );
-        }
+        ['cesacion' => $cesacion, 'cerrado' => $cerrado, 'delObrero' => $delObrero, 'ascenso' => $ascenso]
+            = $this->loQueRestituye($servidor);
 
         $this->validarDatosJudiciales($datos, $cesacion);
         $datos = [...$datos, ...$this->ordenNormalizada($datos, $cesacion)];
@@ -122,6 +93,70 @@ class RestitucionService
             [...$completos, 'movimiento_relacionado_id' => $cesacion->id],
             $this->provisionalQueOcupaLaPlaza((int) $completos['puesto_destino_id']),
         ];
+    }
+
+    /**
+     * ¿Se le puede preparar una restitución a este servidor? Las mismas reglas
+     * que `completar()`, sin los datos de la sentencia. El catálogo la ofrecía a
+     * cualquiera sin vínculo vigente, también a quien nunca lo tuvo, y el
+     * rechazo llegaba después de llenar la sentencia, la ejecutoría y las
+     * remuneraciones (hallazgo T8 de la tercera prueba).
+     */
+    public function admiteRestitucion(Servidor $servidor): bool
+    {
+        try {
+            $this->loQueRestituye($servidor);
+
+            return true;
+        } catch (ReglaNegocioException) {
+            return false;
+        }
+    }
+
+    /**
+     * La cesación que la restitución deja sin efecto y el vínculo que cerró,
+     * comprobado que se puede restituir: sin vínculo vigente, con la cesación
+     * registrada, de un nombramiento permanente, del ascendido en prueba o, por
+     * despido ineficaz, de un obrero, y sin otra restitución.
+     *
+     * @return array{cesacion: MovimientoPersonal, cerrado: ContratoServidor, delObrero: bool, ascenso: ?MovimientoPersonal}
+     */
+    private function loQueRestituye(Servidor $servidor): array
+    {
+        if ($servidor->contratoVigente) {
+            throw new ReglaNegocioException(
+                'El servidor tiene un vínculo vigente: la restitución es para quien cesó y vuelve por orden judicial.'
+            );
+        }
+
+        $cesacion = $this->cesacionQueDejaSinEfecto($servidor);
+        $cerrado = ContratoServidor::where('movimiento_cierre_id', $cesacion->id)->first()
+            ?? throw new ReglaNegocioException('No se encuentra el vínculo que cerró la cesación que se dejaría sin efecto.');
+        $delObrero = $cerrado->tipo_nombramiento === TipoNombramiento::CODIGO_TRABAJO;
+        $ascenso = $this->ascensoEnPrueba($cerrado);
+
+        if (! $delObrero && ! $ascenso && $cerrado->tipo_nombramiento !== TipoNombramiento::PERMANENTE) {
+            throw new ReglaNegocioException(
+                'La restitución es de un nombramiento permanente —también del ascendido en prueba, que vuelve a su '
+                    .'puesto reservado— o, por despido ineficaz, de un obrero, y el último vínculo del servidor fue '
+                    ."«{$cerrado->tipo_nombramiento?->etiqueta()}»."
+            );
+        }
+
+        if ($delObrero && $cesacion->subtipoEfectivo() === SubtipoMovimientoPersonal::MUERTE_O_INCAPACIDAD) {
+            throw new ReglaNegocioException(
+                'El contrato del obrero terminó por muerte o incapacidad permanente (Código del Trabajo, Art. 169.5): '
+                    .'no es un despido que el juez pueda declarar ineficaz.'
+            );
+        }
+
+        if ($cesacion->restitucion()->exists()) {
+            throw new ReglaNegocioException(
+                'Esa cesación ya tiene su restitución, en trámite o emitida.'
+            );
+        }
+
+        return ['cesacion' => $cesacion, 'cerrado' => $cerrado, 'delObrero' => $delObrero, 'ascenso' => $ascenso];
     }
 
     /**
