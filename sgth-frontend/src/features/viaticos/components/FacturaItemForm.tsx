@@ -13,6 +13,7 @@ import { useContainedInput } from "@/hooks/useContainedInput";
 import { fromDateValueOrNull, toDateValue } from "@/lib/fecha";
 import type { ComprobantesFormData } from "../schemas/liquidacion.schema";
 import { ItemCabecera } from "./ItemCabecera";
+import { numeroDe } from '@/lib/numero'
 
 type Opcion = { value: string; label: string };
 type GrupoOpcion = { group: string; items: Opcion[] };
@@ -165,7 +166,7 @@ export function FacturaItemForm({
                 hideControls
                 {...contained}
                 value={field.value}
-                onChange={(v) => field.onChange(typeof v === "number" ? v : 0)}
+                onChange={(v) => field.onChange(numeroDe(v) ?? 0)}
                 error={err?.monto?.message}
               />
             )}

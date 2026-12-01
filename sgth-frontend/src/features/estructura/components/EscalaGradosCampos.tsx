@@ -6,6 +6,7 @@ import { useContainedInput } from '@/hooks/useContainedInput'
 import { dinero } from '@/lib/dinero'
 import type { GrupoOcupacional } from '@/types/api'
 import type { EscalaRemuneracionFormData } from '../schemas/escalaRemuneracion.schema'
+import { numeroDe } from '@/lib/numero'
 
 interface Props {
   control: Control<EscalaRemuneracionFormData>
@@ -40,7 +41,7 @@ export function EscalaGradosCampos({ control, errors, grados }: Props) {
                   hideControls
                   prefix="$ "
                   value={field.value ?? ''}
-                  onChange={(v) => field.onChange(typeof v === 'number' ? v : null)}
+                  onChange={(v) => field.onChange(numeroDe(v) ?? null)}
                   w={140}
                   {...contained}
                 />

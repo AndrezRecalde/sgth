@@ -14,6 +14,7 @@ import { CampoMarcacion } from './CampoMarcacion'
 import type { VinculacionInicialFormData } from '../schemas/vinculacionInicial.schema'
 import type { UnidadConRelaciones } from '@/types/api'
 import { toDateValue, fromDateValue, fromDateValueOrNull } from '@/lib/fecha'
+import { numeroDe } from '@/lib/numero'
 
 const CON_PLAZO = ['servicios_ocasionales', 'servicios_profesionales', 'eleccion_popular']
 
@@ -156,10 +157,7 @@ export function VinculacionInicialFormVinculo() {
               decimalScale={2}
               readOnly={rmuHeredada}
               value={field.value ?? ''}
-              onChange={(v) => {
-                const n = typeof v === 'number' ? v : parseFloat(String(v))
-                field.onChange(Number.isFinite(n) ? n : undefined)
-              }}
+              onChange={(v) => field.onChange(numeroDe(v))}
               error={errVinculo?.remuneracion?.message}
               {...contained}
             />

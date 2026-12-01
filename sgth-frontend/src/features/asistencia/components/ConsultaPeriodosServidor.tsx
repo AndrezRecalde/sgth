@@ -26,6 +26,7 @@ import { ResumenServidorStats } from './ResumenServidorStats'
 import { usePeriodosMutations } from '../hooks/usePeriodosMutations'
 import { usePeriodosVacaciones } from '../hooks/usePeriodosVacaciones'
 import { useRecalculoCerrado } from '../hooks/useRecalculoCerrado'
+import { numeroDe } from '@/lib/numero'
 
 interface Props {
   /** `gestionar-vacaciones`: sin él solo se consulta. */
@@ -91,8 +92,8 @@ export function ConsultaPeriodosServidor({ puedeGestionar }: Props) {
                 // al año actual, así que borrarlo para reescribirlo lo hacía
                 // saltar solo.
                 onChange={(valor) => {
-                  const numero = typeof valor === 'number' ? valor : Number(valor)
-                  if (Number.isFinite(numero) && numero > 0) setAnio(numero)
+                  const numero = numeroDe(valor)
+                  if (numero !== undefined && numero > 0) setAnio(numero)
                 }}
               />
               <Button

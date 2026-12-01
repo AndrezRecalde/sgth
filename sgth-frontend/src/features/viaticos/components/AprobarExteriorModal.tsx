@@ -10,6 +10,7 @@ import { PAISES_OPTIONS } from "../constants/viatico.constants";
 import { aprobarExteriorSchema, type AprobarExteriorFormData } from "../schemas/aprobacion.schema";
 import { dolares } from "../utils/monto";
 import type { ViaticoConRelaciones } from "@/types/api";
+import { numeroDe } from '@/lib/numero'
 
 interface Props {
   opened: boolean;
@@ -91,7 +92,7 @@ export function AprobarExteriorModal({ opened, onClose, viatico }: Props) {
               hideControls
               {...contained}
               value={field.value}
-              onChange={(v) => field.onChange(typeof v === "number" ? v : 1)}
+              onChange={(v) => field.onChange(numeroDe(v) ?? 1)}
               error={errors.coeficiente_exterior?.message}
             />
           )}

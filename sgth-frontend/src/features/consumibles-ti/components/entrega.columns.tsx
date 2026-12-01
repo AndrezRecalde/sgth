@@ -4,6 +4,7 @@ import type { DataTableColumn } from 'mantine-datatable'
 import { StatusBadge, TableActions } from '@/components/ui'
 import type { Consumible } from '../services/consumiblesService'
 import { SaldoConsumible, detalleConsumible } from './consumibles.columns'
+import { numeroDe } from '@/lib/numero'
 
 /** Un consumible que se puede entregar y cuántos se marcan (0 = no va). */
 export type RenglonEntrega = { consumible: Consumible; cantidad: number; agregado: boolean }
@@ -39,7 +40,7 @@ export const columnasEntrega = ({ onCantidad, onQuitar }: {
       const tope = c.guarda_tic ? (c.saldo ?? 0) : 999
       return (
         <NumberInput aria-label={`Cantidad de ${c.descripcion}`} size="xs" min={0} max={tope} allowDecimal={false} clampBehavior="strict"
-          disabled={tope === 0} value={cantidad} onChange={(v) => onCantidad(c.id, typeof v === 'number' ? v : 0)} />
+          disabled={tope === 0} value={cantidad} onChange={(v) => onCantidad(c.id, numeroDe(v) ?? 0)} />
       )
     },
   },

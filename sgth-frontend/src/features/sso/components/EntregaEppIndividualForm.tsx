@@ -16,6 +16,7 @@ import {
 } from '../schemas/eppEntrega.schema'
 import { erroresDeCampo } from '@/lib/erroresDeCampo'
 import { toDateValue, fromDateValue } from '@/lib/fecha'
+import { numeroDe } from '@/lib/numero'
 
 const VALORES_INICIALES: EppEntregaFormData = {
   servidor_id: 0,
@@ -125,7 +126,7 @@ export function EntregaEppIndividualForm({ onListo, onCancelar }: Props) {
                 min={1}
                 {...contained}
                 value={field.value}
-                onChange={(v) => field.onChange(typeof v === 'number' ? v : 1)}
+                onChange={(v) => field.onChange(numeroDe(v) ?? 1)}
                 error={errors.cantidad?.message}
               />
             )}

@@ -11,6 +11,7 @@ import { FICHAS } from '../constants/fichas'
 import { tipoSchema, type TipoFormData } from '../schemas/catalogo.schema'
 import { catalogosService, type GuardarTipoData } from '../services/catalogosService'
 import type { TipoBien } from '../services/tipos'
+import { numeroDe } from '@/lib/numero'
 
 interface Props {
   opened: boolean
@@ -54,7 +55,7 @@ function Formulario({ onClose, tipo }: Omit<Props, 'opened'>) {
           <Controller name="anios_vida_util" control={control} render={({ field }) => (
             <NumberInput label="Vida útil (años)" min={0} max={30} hideControls
               error={errors.anios_vida_util?.message} {...contained}
-              value={field.value} onChange={(v) => field.onChange(typeof v === 'number' ? v : Number.NaN)} />
+              value={field.value} onChange={(v) => field.onChange(numeroDe(v) ?? Number.NaN)} />
           )} />
         </Grid.Col>
         <Grid.Col span={12}>

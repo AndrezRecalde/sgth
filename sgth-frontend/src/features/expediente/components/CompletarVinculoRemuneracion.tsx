@@ -7,6 +7,7 @@ import { useContainedInput } from '@/hooks/useContainedInput'
 import { useObligatorio } from '@/hooks/useObligatorio'
 import { esLosep, remuneracionEsHeredada } from '../utils/nombramiento'
 import type { CompletarVinculoFormData } from '../schemas/completarVinculo.schema'
+import { numeroDe } from '@/lib/numero'
 
 /**
  * La remuneración con la que nace el contrato, y por qué se puede escribir o no.
@@ -53,10 +54,7 @@ export function CompletarVinculoRemuneracion({
             readOnly={rmuHeredada}
             error={errors.remuneracion_propuesta?.message}
             value={field.value ?? ''}
-            onChange={(v) => {
-              const n = typeof v === 'number' ? v : parseFloat(String(v))
-              field.onChange(Number.isFinite(n) ? n : undefined)
-            }}
+            onChange={(v) => field.onChange(numeroDe(v))}
             {...contained}
           />
         )}

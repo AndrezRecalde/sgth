@@ -15,6 +15,7 @@ import {
 } from '../schemas/equipoProteccion.schema'
 import type { EquipoProteccion } from '../services/tipos'
 import { erroresDeCampo } from '@/lib/erroresDeCampo'
+import { numeroDe } from '@/lib/numero'
 
 interface Props {
   opened: boolean
@@ -134,7 +135,7 @@ export function EquipoProteccionModal({ opened, onClose, equipo }: Props) {
               min={1}
               {...contained}
               value={field.value ?? ''}
-              onChange={(v) => field.onChange(typeof v === 'number' ? v : undefined)}
+              onChange={(v) => field.onChange(numeroDe(v))}
             />
           )}
         />

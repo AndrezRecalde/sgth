@@ -15,6 +15,7 @@ import {
   itemRecetaSchema, type ItemRecetaFormData,
 } from '../schemas/itemReceta.schema'
 import type { ItemReceta } from '../services/recetaService'
+import { numeroDe } from '@/lib/numero'
 
 interface Props {
   opened:    boolean
@@ -106,7 +107,7 @@ export function EditarItemRecetaModal({
               ref={field.ref}
               value={field.value ?? ''}
               // Vacío se queda vacío y el esquema lo dice: antes volvía a 1.
-              onChange={(v) => field.onChange(typeof v === 'number' ? v : undefined)}
+              onChange={(v) => field.onChange(numeroDe(v))}
               onBlur={field.onBlur}
               error={errors.cantidad_prescrita?.message}
             />

@@ -9,6 +9,7 @@ import { fromDateValueOrNull, hoyIso, toDateValue } from '@/lib/fecha'
 import { dinero } from '@/lib/dinero'
 import { usePagosDeLaSalida } from '../hooks/useDesvinculaciones'
 import type { ConceptoIndemnizacion, PasoDeLaDesvinculacion } from '../services/desvinculacionService'
+import { numeroDe } from '@/lib/numero'
 
 /**
  * Lo que trae la salida, en su paso de la desvinculación (fase 7.4b): los días
@@ -102,7 +103,7 @@ function Indemnizacion({ desvinculacionId, paso, puede }: { desvinculacionId: nu
           value={concepto}
           onChange={(v) => setConcepto(v as ConceptoIndemnizacion | null)}
         />
-        <NumberInput size="xs" label="Monto pagado" min={0} decimalScale={2} prefix="$ " hideControls value={monto} onChange={(v) => setMonto(typeof v === 'number' ? v : '')} />
+        <NumberInput size="xs" label="Monto pagado" min={0} decimalScale={2} prefix="$ " hideControls value={monto} onChange={(v) => setMonto(numeroDe(v) ?? '')} />
         <TextInput size="xs" label="Resolución" value={resolucion} onChange={(e) => setResolucion(e.currentTarget.value)} />
       </Group>
       <Group>

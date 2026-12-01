@@ -13,6 +13,7 @@ import { avisoDeEspera, formatFecha, fromDateValue, toDateValue } from '@/lib/fe
 import { useGuardarActaFiniquito } from '../hooks/useTerminacionesObreros'
 import { actaFiniquitoSchema, type ActaFiniquitoFormData } from '../schemas/actaFiniquito.schema'
 import { nombreDelObrero, type TerminacionObrero } from '../services/terminacionObreroService'
+import { numeroDe } from '@/lib/numero'
 
 interface Props {
   terminacion: TerminacionObrero | null
@@ -150,7 +151,7 @@ function FormularioActa({ terminacion, onClose }: { terminacion: TerminacionObre
                   error={errors.valor_pagado?.message}
                   {...contained}
                   value={field.value ?? ''}
-                  onChange={(v) => field.onChange(typeof v === 'number' ? v : undefined)}
+                  onChange={(v) => field.onChange(numeroDe(v))}
                 />
               )}
             />

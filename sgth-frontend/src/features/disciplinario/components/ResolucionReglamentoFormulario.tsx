@@ -18,6 +18,7 @@ import {
   type ResolucionReglamentoFormData,
 } from '../schemas/resolucionReglamento.schema'
 import { TIPO_SANCION_LABELS, citaDeLaFalta, nombreServidor, sancionesDeLaFalta } from '../utils/etiquetas'
+import { numeroDe } from '@/lib/numero'
 
 interface Props {
   opened: boolean
@@ -173,7 +174,7 @@ export function ResolucionReglamentoFormulario({ opened, onClose, sumario }: Pro
                     error={errors.porcentaje_multa?.message}
                     {...contained}
                     value={field.value ?? ''}
-                    onChange={(v) => field.onChange(typeof v === 'number' ? v : undefined)}
+                    onChange={(v) => field.onChange(numeroDe(v))}
                   />
                 )}
               />

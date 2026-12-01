@@ -12,6 +12,7 @@ import { consumibleSchema, type ConsumibleFormData } from '../schemas/consumible
 import type { DetalleConsumible } from '../services/consumiblesService'
 import { valoresDeConsumible } from '../utils/consumibleFormulario'
 import { ModelosCompatiblesEditor } from './ModelosCompatiblesEditor'
+import { numeroDe } from '@/lib/numero'
 
 const CAMPOS = Object.keys(consumibleSchema.shape)
 
@@ -102,7 +103,7 @@ function Formulario({ consumible, onClose, onCreado }: Omit<Props, 'opened'>) {
             <Controller name="stock_minimo" control={control} render={({ field }) => (
               <NumberInput label="Stock mínimo" placeholder="0 = sin aviso" min={0} max={9999} allowDecimal={false} hideControls
                 error={errors.stock_minimo?.message} {...contained}
-                value={field.value} onChange={(v) => field.onChange(typeof v === 'number' ? v : 0)} />
+                value={field.value} onChange={(v) => field.onChange(numeroDe(v) ?? 0)} />
             )} />
           </Grid.Col>
         )}

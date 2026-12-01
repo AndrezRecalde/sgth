@@ -9,6 +9,7 @@ import { Controller, useFormState, type Control } from 'react-hook-form'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { StatusBadge } from '@/components/ui'
 import type { RecetaFormData } from '../schemas/receta.schema'
+import { numeroDe } from '@/lib/numero'
 
 interface Props {
   index:      number
@@ -97,7 +98,7 @@ export function ItemRecetaRow({
                   value={field.value ?? ''}
                   // Vacío se queda vacío y el esquema lo dice. Antes volvía a 1
                   // al borrar, y escribir «5» dejaba «15».
-                  onChange={(v) => field.onChange(typeof v === 'number' ? v : undefined)}
+                  onChange={(v) => field.onChange(numeroDe(v))}
                   onBlur={field.onBlur}
                   error={fieldState.error?.message}
                 />
