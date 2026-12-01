@@ -527,6 +527,12 @@ enum ClaseAccionPersonal: string
             return null;
         }
 
+        // El contrato de servicios ocasionales no es un nombramiento: su base es
+        // el Art. 58, no los Arts. 16 a 18 (hallazgo T15 de la tercera prueba).
+        if ($nombramiento === TipoNombramiento::SERVICIOS_OCASIONALES && $this === self::INGRESO) {
+            return 'LOSEP Art. 58';
+        }
+
         return match ($this) {
             self::INGRESO                   => 'LOSEP Arts. 16 a 18; Reglamento a la LOSEP Art. 19',
             self::NOMBRAMIENTO_DEFINITIVO   => 'LOSEP Art. 17 b.5; Reglamento a la LOSEP Arts. 224 a 227',

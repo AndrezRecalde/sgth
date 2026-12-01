@@ -141,17 +141,21 @@ enum InstrumentoActo: string
      *
      * Sirve para saber qué norma rige un acto ya registrado sin volver a
      * consultar su vínculo —que pudo cambiar, o cerrarse con este mismo acto—.
-     * La acción de personal y el registro del contrato valen para varios
-     * nombramientos del régimen LOSEP, así que devuelven null: ahí no hay nada
-     * que distinguir.
+     * La acción de personal vale para varios nombramientos del régimen LOSEP,
+     * así que devuelve null: ahí no hay nada que distinguir.
+     *
+     * El registro del contrato es solo del ingreso del ocasional (`para()`).
+     * Devolvía null, y su base legal salía la de los nombramientos, LOSEP Arts.
+     * 16 a 18, en vez de la del Art. 58 (hallazgo T15 de la tercera prueba).
      */
     public function nombramientoPropio(): ?TipoNombramiento
     {
         return match ($this) {
-            self::ACTO_AUTORIDAD => TipoNombramiento::ELECCION_POPULAR,
-            self::CONTRATO_CIVIL => TipoNombramiento::SERVICIOS_PROFESIONALES,
-            self::DOCUMENTO_CT   => TipoNombramiento::CODIGO_TRABAJO,
-            default              => null,
+            self::ACTO_AUTORIDAD    => TipoNombramiento::ELECCION_POPULAR,
+            self::CONTRATO_CIVIL    => TipoNombramiento::SERVICIOS_PROFESIONALES,
+            self::DOCUMENTO_CT      => TipoNombramiento::CODIGO_TRABAJO,
+            self::REGISTRO_CONTRATO => TipoNombramiento::SERVICIOS_OCASIONALES,
+            default                 => null,
         };
     }
 
