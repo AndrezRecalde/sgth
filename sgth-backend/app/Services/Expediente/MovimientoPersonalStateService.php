@@ -278,7 +278,9 @@ class MovimientoPersonalStateService
 
         $this->solicitarCertificacionMedicaSiHaceFalta($movimiento);
 
-        if (!$movimiento->tipo_movimiento->tieneEfectoEconomico()) {
+        // La subrogación y el encargo sin diferencia de remuneración no
+        // comprometen presupuesto: ni dictamen ni partida (TH, P3).
+        if (! $movimiento->exigeDictamenPresupuestario()) {
             return;
         }
 

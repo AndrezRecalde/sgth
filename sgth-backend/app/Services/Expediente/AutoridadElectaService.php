@@ -934,7 +934,7 @@ class AutoridadElectaService
      * del Prefecto pasa de tres días, lo subroga y recibe su remuneración. Es la
      * misma fila de subrogaciones, así que mientras dure firma como autoridad
      * nominadora «(S)»; su acto es de autoridad, con número AU, y conserva el
-     * dictamen presupuestario de toda subrogación porque paga la diferencia.
+     * dictamen presupuestario de toda subrogación que paga diferencia (TH, P3).
      *
      * @param  array{fecha_inicio: string, fecha_fin: string, motivo: string, resolucion_numero?: ?string, observacion?: ?string}  $datos
      */
