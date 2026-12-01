@@ -10,6 +10,7 @@ use App\Models\Expediente\Servidor;
 use App\Services\Nomina\Olympo\RolesDePagoOlympo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 /**
  * «Mis roles de pago» del Portal (docs/analisis-rol-de-pago-olympo.md): los
@@ -26,33 +27,35 @@ final class MisRolesDePagoController extends Controller
     public function __construct(private readonly RolesDePagoOlympo $roles) {}
 
     /**
-     * Los roles de un año y los años que tienen roles. Sin `anio`, el más
-     * reciente.
+     * Los roles de un mes («AAAA-MM») y los meses que tienen roles. Sin
+     * `mes`, el más reciente. Antes se filtraba por año; el servidor busca el
+     * rol de un mes concreto, así que el filtro es el mes (2026-12-01).
      */
     public function index(Request $request): JsonResponse
     {
         $validados = $request->validate([
-            'anio' => ['nullable', 'integer', 'min:2024', 'max:'.now()->year],
+            'mes' => ['nullable', 'date_format:Y-m', 'after_or_equal:2024-01', 'before_or_equal:'.now()->format('Y-m')],
         ]);
 
         // Una sola respuesta, con la misma forma en todos los casos: cuando no
         // hay nada que mostrar, el mensaje dice por qué.
         $cedula = $this->cedula($request);
-        $anios = $cedula === null ? [] : $this->roles->anios($cedula);
-        $anio = $anios === [] ? null : (int) ($validados['anio'] ?? $anios[0]);
-        $roles = $anio === null ? [] : $this->roles->delAnio($cedula, $anio);
+        $meses = $cedula === null ? [] : $this->roles->meses($cedula);
+        $mes = $meses === [] ? null : (string) ($validados['mes'] ?? $meses[0]);
+        $roles = $mes === null ? [] : $this->roles->delMes($cedula, $mes);
+        $mesEnLetras = $mes === null ? '' : Carbon::createFromFormat('!Y-m', $mes)->locale('es')->isoFormat('MMMM [de] YYYY');
 
         return ApiResponse::ok(
             [
-                'anios' => $anios,
-                'anio'  => $anio,
+                'meses' => $meses,
+                'mes'   => $mes,
                 'roles' => MiRolDePagoResumenResource::collection($roles),
             ],
             match (true) {
                 $cedula === null => 'Su usuario no está vinculado a un expediente.',
-                $anio === null   => 'No encontramos roles de pago para su cédula en el sistema financiero.',
-                $roles === []    => "No tiene roles de pago de {$anio}.",
-                default          => "Sus roles de pago de {$anio}.",
+                $mes === null    => 'No encontramos roles de pago para su cédula en el sistema financiero.',
+                $roles === []    => "No tiene roles de pago de {$mesEnLetras}.",
+                default          => "Sus roles de pago de {$mesEnLetras}.",
             },
         );
     }

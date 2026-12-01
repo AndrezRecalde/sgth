@@ -9,11 +9,11 @@ const URL = '/autoservicio/mis-roles-pago'
  */
 export const misRolesPagoService = {
   /**
-   * Los roles de un año y los años que tienen roles. Sin año, el más reciente.
-   * Cuando no hay nada que mostrar, `mensaje` dice por qué.
+   * Los roles de un mes («AAAA-MM») y los meses que tienen roles. Sin mes, el
+   * más reciente. Cuando no hay nada que mostrar, `mensaje` dice por qué.
    */
-  listar: (anio?: number) => api
-    .get<ApiResponse<MisRolesDePago>>(URL, { params: anio ? { anio } : undefined })
+  listar: (mes?: string) => api
+    .get<ApiResponse<MisRolesDePago>>(URL, { params: mes ? { mes } : undefined })
     .then((r) => ({ ...r.data.datos, mensaje: r.data.mensaje })),
 
   ver: (id: number) => api.get<ApiResponse<MiRolDePago>>(`${URL}/${id}`).then((r) => r.data.datos),

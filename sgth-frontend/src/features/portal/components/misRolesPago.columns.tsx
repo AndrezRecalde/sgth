@@ -3,8 +3,8 @@ import { IconEye } from '@tabler/icons-react'
 import type { DataTableColumn } from 'mantine-datatable'
 import { TableActions } from '@/components/ui'
 import { dineroConMiles } from '@/lib/dinero'
+import { formatFecha } from '@/lib/fecha'
 import type { MiRolDePago, MiRolDePagoLinea, MiRolDePagoResumen } from '@/types/api'
-import { mesDelRolTitulo } from '../utils/rolesPago'
 
 /**
  * En un teléfono no caben las cinco cifras: se queda lo que se paga, y los
@@ -12,17 +12,19 @@ import { mesDelRolTitulo } from '../utils/rolesPago'
  */
 const DESDE_SM = (theme: MantineTheme) => `(min-width: ${theme.breakpoints.sm})`
 
-/** Los roles de un año: uno por fila, con sus totales. */
+/**
+ * Los roles de un mes: uno por fila, con sus totales. El mes ya lo dice el
+ * selector, así que cada fila dice qué nómina es y su período.
+ */
 export function columnasMisRolesPago(abrir: (rol: MiRolDePagoResumen) => void): DataTableColumn<MiRolDePagoResumen>[] {
   return [
     {
-      // El mes y, debajo, la nómina: juntos caben en un teléfono.
-      accessor: 'periodo_desde',
-      title: 'Rol',
+      accessor: 'tipo',
+      title: 'Nómina',
       render: (r) => (
         <div>
-          <Text size="sm" fw={500}>{mesDelRolTitulo(r.periodo_desde)}</Text>
-          <Text size="xs" c="dimmed">{r.tipo}</Text>
+          <Text size="sm" fw={500}>{r.tipo}</Text>
+          <Text size="xs" c="dimmed">Del {formatFecha(r.periodo_desde)} al {formatFecha(r.periodo_hasta)}</Text>
         </div>
       ),
     },

@@ -1432,7 +1432,7 @@ export type ResumenPlantilla = {
 export type MiRolDePagoResumen = components['schemas']['MiRolDePagoResumenResource']
 export type MiRolDePago        = components['schemas']['MiRolDePagoResource']
 export type MiRolDePagoLinea   = components['schemas']['MiRolDePagoLineaResource']
-/** Los años con roles, el año que se muestra y sus roles. */
+/** Los meses con roles («AAAA-MM»), el mes que se muestra y sus roles. */
 export type MisRolesDePago =
   operations['misRolesDePago.index']['responses'][200]['content']['application/json']['datos']
 
