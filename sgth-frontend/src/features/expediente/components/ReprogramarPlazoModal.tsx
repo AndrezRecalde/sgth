@@ -127,6 +127,7 @@ export function ReprogramarPlazoModal({
 
         <DatePickerInput
           label="Nuevo vencimiento"
+          withAsterisk={exigePlazo}
           placeholder={exigePlazo ? 'Seleccionar fecha' : 'Vacío = sin plazo'}
           valueFormat="DD/MM/YYYY"
           clearable={!exigePlazo}
@@ -153,6 +154,7 @@ export function ReprogramarPlazoModal({
 
         <Textarea
           label="Motivo"
+          withAsterisk
           placeholder="Ej. Prórroga autorizada mediante memorando DTH-2026-0184"
           description="Queda en el registro de auditoría junto con la fecha anterior y quién hizo el cambio."
           autosize

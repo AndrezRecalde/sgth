@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod/v4'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useCamposObligatorios } from '@/hooks/useObligatorio'
 import { FormModal } from './FormModal'
 
 /*
@@ -62,6 +63,7 @@ export function MotivoModal({
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors },
@@ -69,6 +71,9 @@ export function MotivoModal({
     resolver: zodResolver(schema),
     defaultValues: { motivo: valorInicial },
   })
+  // El asterisco, del esquema (observación O1). Anular una acción de personal,
+  // cancelar un encargo o revertir un lote pedían el motivo sin marcarlo (T11).
+  const { obligatorio } = useCamposObligatorios(schema, control)
 
   // Cada vez que se abre, parte del texto propuesto: los valores por defecto
   // de React Hook Form solo se leen al montar, y el modal vive montado.
@@ -110,6 +115,7 @@ export function MotivoModal({
 
         <Textarea
           label={etiqueta}
+          withAsterisk={obligatorio('motivo')}
           placeholder={placeholder}
           autosize
           minRows={3}

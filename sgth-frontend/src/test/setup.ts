@@ -41,4 +41,12 @@ if (typeof window !== 'undefined') {
     unobserve()  {}
     disconnect() {}
   }
+
+  // El Textarea con `autosize` se recalcula cuando terminan de cargar las
+  // fuentes, y escucha ese evento en `document.fonts`.
+  if (!('fonts' in document)) {
+    Object.defineProperty(document, 'fonts', {
+      value: { addEventListener: () => {}, removeEventListener: () => {} },
+    })
+  }
 }
