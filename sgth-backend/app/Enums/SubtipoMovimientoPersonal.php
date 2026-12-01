@@ -297,6 +297,43 @@ enum SubtipoMovimientoPersonal: string
     }
 
     /**
+     * ¿Vale esta causal para un provisional con ese supuesto (LOSEP 17 b;
+     * fases 3.2 y 3.3)? La remoción es del provisional cuyo supuesto terminó, y
+     * no superar la prueba, del de prueba. Al ascendido no le vale ninguna de
+     * las dos: si no supera la prueba vuelve a su puesto con el reintegro. Sin
+     * supuesto —los provisionales de antes de la fase 3.2— valen todas.
+     *
+     * Es la tabla de `MovimientoPersonalService::validarCausalSegunSupuesto`,
+     * aquí para que el catálogo no ofrezca lo que después se rechaza (hallazgo
+     * T8 de la tercera prueba).
+     */
+    public function admiteSupuesto(?SupuestoProvisional $supuesto): bool
+    {
+        return match (true) {
+            $supuesto === null                         => true,
+            $this === self::PERIODO_PRUEBA_NO_SUPERADO => $supuesto === SupuestoProvisional::DE_PRUEBA,
+            $this === self::REMOCION                   => ! in_array($supuesto, [
+                SupuestoProvisional::DE_PRUEBA, SupuestoProvisional::ASCENSO,
+            ], true),
+            default                                    => true,
+        };
+    }
+
+    /**
+     * Los supuestos del provisional que esta causal no admite: el formulario no
+     * se la ofrece a ese provisional.
+     *
+     * @return list<SupuestoProvisional>
+     */
+    public function supuestosQueExcluye(): array
+    {
+        return array_values(array_filter(
+            SupuestoProvisional::cases(),
+            fn (SupuestoProvisional $supuesto) => ! $this->admiteSupuesto($supuesto),
+        ));
+    }
+
+    /**
      * Las que no proceden si consta el embarazo o la lactancia: la terminación
      * unilateral de la ocasional (309-16-SEP-CC) y el despido intempestivo de
      * la obrera, que la ley hace ineficaz (Código del Trabajo, Art. 195.1;

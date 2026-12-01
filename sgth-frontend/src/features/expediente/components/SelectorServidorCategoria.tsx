@@ -54,6 +54,9 @@ export function SelectorServidorCategoria({ servidor, onServidorChange, onFamili
   const vinculo: VinculoDelServidor = {
     sinVinculo: pendienteVinculacion === true,
     tipoNombramiento: pendienteVinculacion === false ? tipoNombramiento : null,
+    // La restitución, solo a quien la admite: si no, la familia de ingreso se
+    // habilitaba por ella aunque el servidor nunca hubiera tenido vínculo (T8).
+    admiteRestitucion: servidor?.admite_restitucion === true,
   }
 
   const datos = catalogo.data

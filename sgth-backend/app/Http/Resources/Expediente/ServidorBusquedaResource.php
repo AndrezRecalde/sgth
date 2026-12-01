@@ -4,6 +4,7 @@ namespace App\Http\Resources\Expediente;
 
 use App\Enums\TipoNombramiento;
 use App\Models\Expediente\Servidor;
+use App\Services\Expediente\RestitucionService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -60,6 +61,9 @@ class ServidorBusquedaResource extends JsonResource
             'contrato_vigente' => $this->when($veVinculo, fn () => $this->contratoVigente ? [
                 'tipo_nombramiento' => $this->contratoVigente->tipo_nombramiento,
                 'remuneracion'      => $this->contratoVigente->remuneracion,
+                // Para qué se dio el provisional: decide qué causales se le
+                // ofrecen —al ascendido, ni remoción ni prueba no superada (T8)—.
+                'supuesto_provisional' => $this->contratoVigente->supuesto_provisional,
             ] : null),
             // `rmu` es un accesor: sale del grupo ocupacional del puesto.
             'puesto' => $this->when($veVinculo, fn () => $this->puesto ? [
@@ -67,6 +71,10 @@ class ServidorBusquedaResource extends JsonResource
             ] : null),
             // Sin contrato vigente: el formulario de acciones ofrece el ingreso.
             'pendiente_vinculacion' => $this->when($veVinculo, fn () => is_null($this->contratoVigente)),
+            // Si cabe la restitución: las mismas reglas con que se rechaza. El
+            // formulario la ofrecía a cualquiera sin vínculo, también a quien
+            // nunca lo tuvo (hallazgo T8). Solo se calcula sin vínculo vigente.
+            'admite_restitucion' => $this->when($veVinculo, fn () => $this->admiteRestitucion()),
             // El de su último vínculo, vigente o no: decide si cabe la
             // restitución o el reintegro (fase 4.5b).
             'ultimo_nombramiento' => $this->when(
@@ -74,5 +82,12 @@ class ServidorBusquedaResource extends JsonResource
                 fn () => $this->ultimoContrato?->tipo_nombramiento?->value,
             ),
         ];
+    }
+
+    /** Sin vínculo vigente y con una cesación que la sentencia pueda dejar sin efecto. */
+    private function admiteRestitucion(): bool
+    {
+        return is_null($this->contratoVigente)
+            && app(RestitucionService::class)->admiteRestitucion($this->resource);
     }
 }

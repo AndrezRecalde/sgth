@@ -37,6 +37,10 @@ interface Props {
   sinVinculo?: boolean
   /** Sin vínculo, el nombramiento del último que tuvo: decide qué restitución es (fase 4.5b). */
   ultimoNombramiento?: string | null
+  /** Si cabe la restitución (T8): sin el dato no se ofrece. */
+  admiteRestitucion?: boolean
+  /** Para qué se dio el provisional vigente: qué causales se le ofrecen (T8). */
+  supuestoProvisional?: string | null
   /**
    * Presente = modo edición sobre un borrador. El mismo formulario sirve para
    * crear y para corregir: separarlos era lo que producía dos pantallas con
@@ -54,8 +58,8 @@ interface Props {
 }
 
 export function MovimientoModal({
-  opened, onClose, servidorId, tipoNombramiento, sinVinculo, ultimoNombramiento, movimiento = null,
-  familia, titulo,
+  opened, onClose, servidorId, tipoNombramiento, sinVinculo, ultimoNombramiento, admiteRestitucion,
+  supuestoProvisional, movimiento = null, familia, titulo,
 }: Props) {
   const catalogo = useCatalogoAcciones()
 
@@ -102,7 +106,7 @@ export function MovimientoModal({
             key={movimiento?.id ?? familia ?? 'nuevo'}
             catalogo={catalogo.data}
             servidorId={servidorId}
-            vinculo={{ sinVinculo, tipoNombramiento, ultimoNombramiento }}
+            vinculo={{ sinVinculo, tipoNombramiento, ultimoNombramiento, admiteRestitucion, supuestoProvisional }}
             movimiento={movimiento}
             familia={familia}
             onClose={onClose}
@@ -185,7 +189,7 @@ function FormularioAccion({
   const claseElegida = buscarClase(catalogo, useWatch({ control, name: 'clase' }))
   const causalElegida = useWatch({ control, name: 'causal' })
 
-  const causales = causalesDisponibles(claseElegida, vinculo.tipoNombramiento)
+  const causales = causalesDisponibles(claseElegida, vinculo.tipoNombramiento, vinculo.supuestoProvisional)
   const esIngreso = !!claseElegida?.pide_contratacion
   const muestraPropuesta = !!claseElegida?.pide_situacion_propuesta
 

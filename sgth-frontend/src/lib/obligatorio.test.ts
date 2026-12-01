@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod/v4'
 import { esObligatorio } from './obligatorio'
-import { completarVinculoSchema } from '@/features/expediente/schemas/completarVinculo.schema'
+import { completarVinculoSchemaPara } from '@/features/expediente/schemas/completarVinculo.schema'
 import { notificacionSchema } from '@/features/expediente/schemas/notificacion.schema'
 
 /*
@@ -14,6 +14,7 @@ import { notificacionSchema } from '@/features/expediente/schemas/notificacion.s
 
 describe('esObligatorio · lo que el campo exige por sí solo', () => {
   const valores = { numero_contrato: '', remuneracion_propuesta: undefined, puede_marcar: true }
+  const completarVinculoSchema = completarVinculoSchemaPara('servicios_ocasionales')
 
   it('el número de contrato y la remuneración, sí', () => {
     expect(esObligatorio(completarVinculoSchema, valores, 'numero_contrato')).toBe(true)
@@ -23,6 +24,11 @@ describe('esObligatorio · lo que el campo exige por sí solo', () => {
   it('lo opcional, no', () => {
     expect(esObligatorio(completarVinculoSchema, valores, 'resolucion_numero')).toBe(false)
     expect(esObligatorio(completarVinculoSchema, valores, 'partida_presupuestaria_id')).toBe(false)
+  })
+
+  it('el número de contrato no, si el vínculo no nace de un contrato (T9)', () => {
+    expect(esObligatorio(completarVinculoSchemaPara('nombramiento_permanente'), valores, 'numero_contrato')).toBe(false)
+    expect(esObligatorio(completarVinculoSchemaPara('codigo_trabajo'), valores, 'numero_contrato')).toBe(true)
   })
 
   it('un texto sin mínimo acepta la cadena vacía que deja un campo borrado: no es obligatorio', () => {
