@@ -191,19 +191,20 @@ afterEach(function () {
 
 // ── El listado ───────────────────────────────────────────────────────────────
 
-test('lista los roles del año con los totales de lo que imprime el PDF', function () {
-    $octubre = rolOlympoDePrueba($this, ['mes' => '2026-10', 'lineas' => lineasMensualesOlympoDePrueba()]);
+test('lista los roles del mes con los totales de lo que imprime el PDF', function () {
+    // El Extra Rol se crea antes para comprobar que el Mensual va primero.
     $extra = rolOlympoDePrueba($this, ['mes' => '2026-10', 'tipo' => 'EX', 'lineas' => ['fondos_reserva' => 100.96]]);
-    $septiembre = rolOlympoDePrueba($this, ['mes' => '2026-09', 'lineas' => lineasMensualesOlympoDePrueba()]);
+    $octubre = rolOlympoDePrueba($this, ['mes' => '2026-10', 'lineas' => lineasMensualesOlympoDePrueba()]);
+    rolOlympoDePrueba($this, ['mes' => '2026-09', 'lineas' => lineasMensualesOlympoDePrueba()]);
 
     $respuesta = $this->actingAs($this->usuario, 'sanctum')
-        ->getJson('/api/v1/autoservicio/mis-roles-pago?anio=2026')
+        ->getJson('/api/v1/autoservicio/mis-roles-pago?mes=2026-10')
         ->assertOk()
-        ->assertJsonPath('mensaje', 'Sus roles de pago de 2026.')
-        ->assertJsonPath('datos.anio', 2026);
+        ->assertJsonPath('mensaje', 'Sus roles de pago de octubre de 2026.')
+        ->assertJsonPath('datos.mes', '2026-10');
 
-    // Del mes más reciente al más antiguo y, en el mes, el Mensual primero.
-    expect(collect($respuesta->json('datos.roles'))->pluck('id')->all())->toBe([$octubre, $extra, $septiembre]);
+    // Solo los de octubre y, en el mes, el Mensual primero.
+    expect(collect($respuesta->json('datos.roles'))->pluck('id')->all())->toBe([$octubre, $extra]);
 
     // Sin el aporte patronal, que Olympo suma como ingreso y como descuento.
     expect($respuesta->json('datos.roles.0'))->toBe([
@@ -219,23 +220,25 @@ test('lista los roles del año con los totales de lo que imprime el PDF', functi
         ->and($respuesta->json('datos.roles.1.tipo'))->toBe('Extra Rol');
 });
 
-test('sin año muestra el más reciente y lista los años desde 2024', function () {
+test('sin mes muestra el más reciente y lista los meses con roles desde 2024', function () {
     rolOlympoDePrueba($this, ['mes' => '2023-12', 'lineas' => ['rmu' => 1000]]);
     rolOlympoDePrueba($this, ['mes' => '2024-03', 'lineas' => ['rmu' => 1100]]);
+    rolOlympoDePrueba($this, ['mes' => '2025-06', 'tipo' => 'EX', 'lineas' => ['fondos_reserva' => 100.96]]);
     $reciente = rolOlympoDePrueba($this, ['mes' => '2025-06', 'lineas' => ['rmu' => 1212]]);
 
     $this->actingAs($this->usuario, 'sanctum')
         ->getJson('/api/v1/autoservicio/mis-roles-pago')
         ->assertOk()
-        ->assertJsonPath('datos.anios', [2025, 2024])
-        ->assertJsonPath('datos.anio', 2025)
+        // Un mes una sola vez, aunque tenga dos roles.
+        ->assertJsonPath('datos.meses', ['2025-06', '2024-03'])
+        ->assertJsonPath('datos.mes', '2025-06')
         ->assertJsonPath('datos.roles.0.id', $reciente);
 
     $this->actingAs($this->usuario, 'sanctum')
-        ->getJson('/api/v1/autoservicio/mis-roles-pago?anio=2026')
+        ->getJson('/api/v1/autoservicio/mis-roles-pago?mes=2026-01')
         ->assertOk()
         ->assertJsonPath('datos.roles', [])
-        ->assertJsonPath('mensaje', 'No tiene roles de pago de 2026.');
+        ->assertJsonPath('mensaje', 'No tiene roles de pago de enero de 2026.');
 });
 
 test('solo muestra roles cerrados del Mensual, el Extra Rol y el Pago Provisión', function () {
@@ -248,8 +251,10 @@ test('solo muestra roles cerrados del Mensual, el Extra Rol y el Pago Provisión
     rolOlympoDePrueba($this, ['mes' => '2026-03', 'empleado' => $this->otroEmpleadoOlympo, 'lineas' => ['rmu' => 2000]]);
 
     $respuesta = $this->actingAs($this->usuario, 'sanctum')
-        ->getJson('/api/v1/autoservicio/mis-roles-pago?anio=2026')
-        ->assertOk();
+        ->getJson('/api/v1/autoservicio/mis-roles-pago?mes=2026-03')
+        ->assertOk()
+        // Noviembre está en borrador: no entra ni en la lista de meses.
+        ->assertJsonPath('datos.meses', ['2026-03']);
 
     expect(collect($respuesta->json('datos.roles'))->pluck('id')->all())->toBe([$mensual, $pago])
         ->and($respuesta->json('datos.roles.1.tipo'))->toBe('Pago Provisión')
@@ -262,7 +267,7 @@ test('sin expediente o sin roles en Olympo lo dice en vez de mostrar una lista v
     $this->actingAs($sinExpediente, 'sanctum')
         ->getJson('/api/v1/autoservicio/mis-roles-pago')
         ->assertOk()
-        ->assertJsonPath('datos', ['anios' => [], 'anio' => null, 'roles' => []])
+        ->assertJsonPath('datos', ['meses' => [], 'mes' => null, 'roles' => []])
         ->assertJsonPath('mensaje', 'Su usuario no está vinculado a un expediente.');
 
     $sinRoles = Servidor::create([
@@ -273,16 +278,22 @@ test('sin expediente o sin roles en Olympo lo dice en vez de mostrar una lista v
     $this->actingAs(usuarioDelPortalOlympo($sinRoles), 'sanctum')
         ->getJson('/api/v1/autoservicio/mis-roles-pago')
         ->assertOk()
-        ->assertJsonPath('datos', ['anios' => [], 'anio' => null, 'roles' => []])
+        ->assertJsonPath('datos', ['meses' => [], 'mes' => null, 'roles' => []])
         ->assertJsonPath('mensaje', 'No encontramos roles de pago para su cédula en el sistema financiero.');
 });
 
-test('el año tiene que ser de 2024 en adelante y no futuro', function (string $anio) {
+test('el mes va como AAAA-MM, desde enero de 2024 y no futuro', function (string $mes) {
     $this->actingAs($this->usuario, 'sanctum')
-        ->getJson("/api/v1/autoservicio/mis-roles-pago?anio={$anio}")
+        ->getJson("/api/v1/autoservicio/mis-roles-pago?mes={$mes}")
         ->assertStatus(422)
-        ->assertJsonStructure(['errores' => ['anio']]);
-})->with(['anterior a 2024' => '2023', 'futuro' => '2027', 'texto' => 'dos-mil']);
+        ->assertJsonStructure(['errores' => ['mes']]);
+})->with([
+    'anterior a 2024' => '2023-12',
+    'futuro'          => '2026-12',
+    'sin mes'         => '2026',
+    'mes 13'          => '2026-13',
+    'texto'           => 'octubre',
+]);
 
 // ── El detalle ───────────────────────────────────────────────────────────────
 

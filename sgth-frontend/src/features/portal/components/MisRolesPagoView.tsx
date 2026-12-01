@@ -10,20 +10,22 @@ import { useContainedInput } from '@/hooks/useContainedInput'
 import { useTieneFicha } from '@/hooks/useTieneFicha'
 import type { MiRolDePagoResumen } from '@/types/api'
 import { useMisRolesPago } from '../hooks/useMisRolesPago'
+import { mesDelRolTitulo } from '../utils/rolesPago'
 import { columnasMisRolesPago } from './misRolesPago.columns'
 
 /**
  * «Mis roles de pago» (docs/analisis-rol-de-pago-olympo.md): los roles que la
  * Dirección Financiera cerró en Olympo, el sistema financiero, desde enero de
  * 2024. El Mensual, el Extra Rol (los fondos de reserva) y el Pago Provisión
- * (los décimos). Se elige el año y se abre cada rol.
+ * (los décimos). Se elige el mes —por defecto el más reciente— y se abre cada
+ * rol. El selector ofrece solo los meses que tienen roles.
  */
 export function MisRolesPagoView() {
   const router = useRouter()
   const tieneFicha = useTieneFicha()
   const compacto = useContainedInput('sm')
-  const [anioElegido, setAnioElegido] = useState<number | null>(null)
-  const { data, isLoading, isFetching, error, refetch } = useMisRolesPago(anioElegido, tieneFicha)
+  const [mesElegido, setMesElegido] = useState<string | null>(null)
+  const { data, isLoading, isFetching, error, refetch } = useMisRolesPago(mesElegido, tieneFicha)
 
   const abrir = (rol: MiRolDePagoResumen) => router.push(ROUTES.PORTAL.MI_ROL_PAGO(rol.id))
 
@@ -43,22 +45,24 @@ export function MisRolesPagoView() {
     )
   }
 
-  const anios = data?.anios ?? []
+  const meses = data?.meses ?? []
   const roles = data?.roles ?? []
 
   return (
     <PageShell>
       {cabecera}
 
-      {anios.length > 1 && (
+      {meses.length > 0 && (
         <Toolbar>
           <Select
-            label="Año"
-            data={anios.map((a) => String(a))}
+            label="Mes"
+            data={meses.map((m) => ({ value: m, label: mesDelRolTitulo(`${m}-01`) }))}
+            searchable
+            nothingFoundMessage="Ningún mes con roles coincide"
             allowDeselect={false}
             {...compacto}
-            value={data?.anio ? String(data.anio) : null}
-            onChange={(v) => v && setAnioElegido(Number(v))}
+            value={data?.mes ?? null}
+            onChange={(v) => v && setMesElegido(v)}
           />
         </Toolbar>
       )}
@@ -69,8 +73,8 @@ export function MisRolesPagoView() {
         errorTitle="No se pudieron cargar sus roles de pago"
         onRetry={() => refetch()}
         empty={!roles.length}
-        emptyProps={anios.length
-          ? { icon: IconReceipt2, title: data?.mensaje ?? 'No hay roles de pago este año' }
+        emptyProps={meses.length
+          ? { icon: IconReceipt2, title: data?.mensaje ?? 'No hay roles de pago este mes' }
           : {
             icon: IconReceipt2,
             title: 'No hay roles de pago a su nombre',

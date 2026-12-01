@@ -80,45 +80,46 @@ final class RolesDePagoOlympo
     private const ORDEN_DEL_TIPO = "case tn.code when 'NM' then 1 when 'EX' then 2 else 3 end";
 
     /**
-     * Los años en que la cédula tiene roles, del más reciente al más antiguo.
-     * Vacío si la cédula no está en Olympo o no tiene roles desde 2024.
+     * Los meses en que la cédula tiene roles, del más reciente al más antiguo,
+     * como «AAAA-MM». Vacío si la cédula no está en Olympo o no tiene roles
+     * desde 2024.
      *
-     * @return int[]
+     * @return string[]
      */
-    public function anios(string $cedula): array
+    public function meses(string $cedula): array
     {
         $filas = $this->select(
-            'select distinct extract(year from pe.date_start)::int as anio'
+            "select distinct to_char(pe.date_start, 'YYYY-MM') as mes"
             .self::DESDE
             .self::SOLO_LOS_DE_LA_CEDULA
-            .' order by anio desc',
+            .' order by mes desc',
             [trim($cedula)],
         );
 
-        $anios = [];
+        $meses = [];
         foreach ($filas as $fila) {
-            $anios[] = (int) $fila->anio;
+            $meses[] = (string) $fila->mes;
         }
 
-        return $anios;
+        return $meses;
     }
 
     /**
-     * Los roles de un año: del mes más reciente al más antiguo y, dentro del
-     * mes, Mensual, Extra Rol y Pago Provisión.
+     * Los roles de un mes («AAAA-MM»): el Mensual, el Extra Rol y el Pago
+     * Provisión, en ese orden.
      *
      * @return list<RolDePagoResumen>
      */
-    public function delAnio(string $cedula, int $anio): array
+    public function delMes(string $cedula, string $mes): array
     {
         $filas = $this->select(
             self::CAMPOS_DEL_RESUMEN
             .self::DESDE
             .self::TOTALES
             .self::SOLO_LOS_DE_LA_CEDULA
-            .' and extract(year from pe.date_start) = ?'
-            .' order by pe.date_start desc, '.self::ORDEN_DEL_TIPO.', p.id',
-            [trim($cedula), $anio],
+            ." and to_char(pe.date_start, 'YYYY-MM') = ?"
+            .' order by '.self::ORDEN_DEL_TIPO.', p.id',
+            [trim($cedula), $mes],
         );
 
         return array_map(self::resumen(...), $filas);

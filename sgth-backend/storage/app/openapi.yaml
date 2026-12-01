@@ -44558,21 +44558,19 @@
         "/v1/autoservicio/mis-roles-pago": {
             "get": {
                 "operationId": "misRolesDePago.index",
-                "summary": "Los roles de un a\u00f1o y los a\u00f1os que tienen roles. Sin `anio`, el m\u00e1s\nreciente",
+                "summary": "Los roles de un mes (\u00abAAAA-MM\u00bb) y los meses que tienen roles. Sin\n`mes`, el m\u00e1s reciente. Antes se filtraba por a\u00f1o; el servidor busca el\nrol de un mes concreto, as\u00ed que el filtro es el mes (2026-12-01)",
                 "tags": [
                     "MisRolesDePago"
                 ],
                 "parameters": [
                     {
-                        "name": "anio",
+                        "name": "mes",
                         "in": "query",
                         "schema": {
                             "type": [
-                                "integer",
+                                "string",
                                 "null"
-                            ],
-                            "minimum": 2024,
-                            "maximum": 2026
+                            ]
                         }
                     }
                 ],
@@ -44604,15 +44602,15 @@
                                         "datos": {
                                             "type": "object",
                                             "properties": {
-                                                "anios": {
+                                                "meses": {
                                                     "type": "array",
                                                     "items": {
-                                                        "type": "integer"
+                                                        "type": "string"
                                                     }
                                                 },
-                                                "anio": {
+                                                "mes": {
                                                     "type": [
-                                                        "integer",
+                                                        "string",
                                                         "null"
                                                     ]
                                                 },
@@ -44624,8 +44622,8 @@
                                                 }
                                             },
                                             "required": [
-                                                "anios",
-                                                "anio",
+                                                "meses",
+                                                "mes",
                                                 "roles"
                                             ]
                                         },

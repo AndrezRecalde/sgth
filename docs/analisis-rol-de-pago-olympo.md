@@ -194,7 +194,7 @@ Lo que hay que pedirle a TIC:
 
 | PR | Qué | Depende de |
 |---|---|---|
-| 1 | Conexión `olympo`, servicio de lectura, esquema mínimo para pruebas y endpoints del Portal: lista por año y detalle de un rol. Sin pantalla | — |
+| 1 | Conexión `olympo`, servicio de lectura, esquema mínimo para pruebas y endpoints del Portal: lista por mes y detalle de un rol. Sin pantalla | — |
 | 2 | Página del Portal «Mis roles de pago»: meses con sus roles (Mensual, Extra Rol, Pago Provisión) y el rol completo en pantalla (encabezado, ingresos, descuentos y a pagar) | PR 1 |
 | 3 | Botón «Descargar PDF» en el rol de la pantalla: el mismo contenido, con el estilo de la casa | PR 1 y PR 2 |
 | ~~4~~ | ~~Décimos acumulados (referencial)~~ — **descartado** (decisión 6) | — |
