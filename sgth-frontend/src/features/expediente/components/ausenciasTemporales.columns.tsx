@@ -103,6 +103,19 @@ export const getAusenciaColumns = ({
     accessor: 'reemplazo',
     title: 'Cobertura',
     render: (a) => {
+      // La subrogación también cubre: la jefatura se cubre así (hallazgo T14).
+      if (!a.reemplazo && a.subrogacion) {
+        return (
+          <div>
+            <Text size="sm" fw={500}>{a.subrogacion.servidor.nombre || '—'}</Text>
+            <Text size="xs" c="dimmed">
+              {a.subrogacion.estado === 'activa' ? 'Subroga' : 'Subrogará'}
+              {a.subrogacion.desde ? ` desde el ${formatFecha(a.subrogacion.desde)}` : ''}
+            </Text>
+          </div>
+        )
+      }
+
       if (!a.reemplazo) {
         return (
           <Tooltip

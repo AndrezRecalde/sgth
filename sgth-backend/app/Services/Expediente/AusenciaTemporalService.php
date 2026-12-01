@@ -2,9 +2,13 @@
 
 namespace App\Services\Expediente;
 
+use App\Enums\EstadoAccionPersonal;
 use App\Enums\EstadoContrato;
+use App\Enums\EstadoSubrogacion;
+use App\Enums\TipoAusenciaTitular;
 use App\Models\Expediente\ContratoServidor;
 use App\Models\Expediente\MovimientoPersonal;
+use App\Models\Expediente\Subrogacion;
 use Illuminate\Support\Collection;
 
 /**
@@ -49,8 +53,9 @@ class AusenciaTemporalService
             ->get();
 
         $reemplazos = $this->reemplazosDe($ausencias->pluck('id')->all());
+        $subrogaciones = $this->subrogacionesDe($ausencias->pluck('id')->all());
 
-        $filas = $ausencias->map(function (MovimientoPersonal $ausencia) use ($reemplazos, $fecha) {
+        $filas = $ausencias->map(function (MovimientoPersonal $ausencia) use ($reemplazos, $subrogaciones, $fecha) {
             $reemplazo = $reemplazos->get($ausencia->id);
 
             return [
@@ -86,12 +91,16 @@ class AusenciaTemporalService
                 // reemplazo contratado [TH 19; fase 3.1].
                 'es_jefatura'      => (bool) $ausencia->puestoOrigen?->es_jefe,
                 'reemplazo'        => $reemplazo,
+                // Quien la subroga: la jefatura se cubre así, y salía «sin
+                // cubrir» con la subrogación activa (hallazgo T14).
+                'subrogacion'      => $subrogaciones->get($ausencia->id),
             ];
         });
 
+        // Cubierta, por contrato de reemplazo o por subrogación.
         if (array_key_exists('cubiertas', $filtros) && $filtros['cubiertas'] !== null) {
             $filas = $filas->filter(
-                fn (array $f) => ((bool) $f['reemplazo']) === (bool) $filtros['cubiertas']
+                fn (array $f) => ((bool) $f['reemplazo'] || (bool) $f['subrogacion']) === (bool) $filtros['cubiertas']
             );
         }
 
@@ -128,6 +137,43 @@ class AusenciaTemporalService
                     'id'     => $c->servidor?->id,
                     'nombre' => trim(($c->servidor?->apellido ?? '').' '.($c->servidor?->nombre ?? '')),
                     'cedula' => $c->servidor?->cedula,
+                ],
+            ]);
+    }
+
+    /**
+     * La subrogación que cubre cada ausencia: la que nació de ella (fase 5.2),
+     * pendiente o activa, con su acción ya emitida. Como en el reemplazo, una en
+     * borrador todavía puede anularse y no se cuenta: haría creer que el hueco
+     * está resuelto. La registrada que aún no rige sí, porque la ausencia por
+     * venir sale en el listado justamente para cubrirla antes (N6).
+     */
+    private function subrogacionesDe(array $ausenciaIds): Collection
+    {
+        if ($ausenciaIds === []) {
+            return collect();
+        }
+
+        return Subrogacion::where('ausencia_tipo', TipoAusenciaTitular::ACCION_PERSONAL->value)
+            ->whereIn('ausencia_id', $ausenciaIds)
+            ->whereIn('estado', [EstadoSubrogacion::PENDIENTE->value, EstadoSubrogacion::ACTIVA->value])
+            ->whereHas('movimientoPersonal', fn ($m) => $m->whereIn('estado', [
+                EstadoAccionPersonal::REGISTRADA->value, EstadoAccionPersonal::NOTIFICADA->value,
+            ]))
+            ->with('subrogante:id,nombre,apellido,cedula')
+            ->orderBy('id')
+            ->get()
+            ->keyBy('ausencia_id')
+            ->map(fn (Subrogacion $s) => [
+                'id'       => $s->id,
+                'tipo'     => $s->tipo->value,
+                'estado'   => $s->estado->value,
+                'desde'    => $s->fecha_inicio?->toDateString(),
+                'hasta'    => $s->fecha_fin?->toDateString(),
+                'servidor' => [
+                    'id'     => $s->subrogante?->id,
+                    'nombre' => trim(($s->subrogante?->apellido ?? '').' '.($s->subrogante?->nombre ?? '')),
+                    'cedula' => $s->subrogante?->cedula,
                 ],
             ]);
     }

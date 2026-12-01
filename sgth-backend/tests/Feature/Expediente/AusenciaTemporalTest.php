@@ -3,7 +3,9 @@
 namespace Tests\Feature\Expediente;
 
 use App\Enums\EstadoAccionPersonal;
+use App\Enums\EstadoSubrogacion;
 use App\Enums\SubtipoMovimientoPersonal;
+use App\Enums\TipoAusenciaTitular;
 use App\Enums\TipoMovimientoPersonal;
 use App\Enums\TipoNombramiento;
 use App\Exceptions\ReglaNegocioException;
@@ -13,6 +15,7 @@ use App\Models\Estructura\UnidadAdministrativa;
 use App\Models\Expediente\ContratoServidor;
 use App\Models\Expediente\MovimientoPersonal;
 use App\Models\Expediente\Servidor;
+use App\Models\Expediente\Subrogacion;
 use App\Models\User;
 use App\Services\Expediente\AusenciaTemporalService;
 use App\Services\Expediente\MovimientoPersonalService;
@@ -502,6 +505,42 @@ test('un ingreso en borrador todavía no se muestra como cobertura', function ()
     $filas = $this->ausencias->listar(['fecha' => '2027-01-15']);
 
     expect($filas[0]['reemplazo'])->toBeNull();
+});
+
+/*
+| La comisión del Director de Talento Humano salía «sin cubrir» con la
+| subrogación de su reemplazo activa: la cobertura solo contaba los contratos
+| (hallazgo T14 de la tercera prueba). Una jefatura se cubre así.
+*/
+test('la subrogación con su acción emitida cuenta como cobertura; en borrador, no', function () {
+    [$titular, $comision] = ($this->comisionRegistrada)();
+    $subrogante = ($this->servidor)(TipoNombramiento::PERMANENTE);
+
+    $acto = MovimientoPersonal::create([
+        'servidor_id' => $subrogante->id, 'tipo_movimiento' => TipoMovimientoPersonal::SUBROGACION->value,
+        'clase' => 'subrogacion', 'estado' => EstadoAccionPersonal::BORRADOR,
+        'descripcion' => 'Subrogación del titular en comisión', 'fecha_efectiva' => '2026-08-01',
+    ]);
+    Subrogacion::create([
+        'tipo' => 'subrogacion', 'servidor_subrogante_id' => $subrogante->id, 'servidor_subrogado_id' => $titular->id,
+        'unidad_administrativa_id' => $this->unidad->id, 'puesto_subrogado_id' => $this->puesto->id,
+        'fecha_inicio' => '2026-08-01', 'fecha_fin' => '2028-07-31', 'motivo' => 'comision_servicios',
+        'ausencia_tipo' => TipoAusenciaTitular::ACCION_PERSONAL->value, 'ausencia_id' => $comision->id,
+        'estado' => EstadoSubrogacion::PENDIENTE, 'registrado_por' => $this->user->id,
+        'movimiento_personal_id' => $acto->id,
+    ]);
+
+    expect($this->ausencias->listar(['fecha' => '2027-01-15'])[0]['subrogacion'])->toBeNull()
+        ->and($this->ausencias->listar(['fecha' => '2027-01-15', 'cubiertas' => false]))->toHaveCount(1);
+
+    $acto->update(['estado' => EstadoAccionPersonal::REGISTRADA, 'codigo_registro' => 'AP-2026-0700']);
+    $fila = $this->ausencias->listar(['fecha' => '2027-01-15'])[0];
+
+    expect($fila['subrogacion'])->not->toBeNull()
+        ->and($fila['subrogacion']['servidor']['id'])->toBe($subrogante->id)
+        ->and($fila['reemplazo'])->toBeNull()
+        ->and($this->ausencias->listar(['fecha' => '2027-01-15', 'cubiertas' => true]))->toHaveCount(1)
+        ->and($this->ausencias->listar(['fecha' => '2027-01-15', 'cubiertas' => false]))->toBeEmpty();
 });
 
 test('la actividad laboral del suplente explica a quién está reemplazando', function () {
