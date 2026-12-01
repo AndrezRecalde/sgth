@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { mesDelRol, mesDelRolTitulo } from './rolesPago'
+import { mesDelRol } from './rolesPago'
 
 describe('mesDelRol', () => {
   it('dice el mes y el año del período', () => {
     expect(mesDelRol('2026-10-01')).toBe('octubre de 2026')
-    expect(mesDelRolTitulo('2026-10-01')).toBe('Octubre de 2026')
   })
 
   // El primer día del mes a medianoche UTC es el último del mes anterior en
