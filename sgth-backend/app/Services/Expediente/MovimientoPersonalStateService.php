@@ -260,10 +260,13 @@ class MovimientoPersonalStateService
             // El del obrero: la adenda la firman el empleador y el trabajador,
             // y la hoja de registro interno, Talento Humano (fase 4.3).
             $this->contratoDeTrabajo->exigirAdenda($movimiento);
-            $this->contratoDeTrabajo->exigirDocumentoQueLaDispone($movimiento);
             $this->firmanteService->sellarTalentoHumanoEn($movimiento, $datos['fecha_suscripcion'] ?? null);
             $this->exigirFirmantesSellados($movimiento, RolFirmaAccionPersonal::RESPONSABLE_TALENTO_HUMANO);
         }
+
+        // Rija lo que rija el acto: el despido del obrero va en su hoja de
+        // registro interno, y la incapacidad, en la acción de personal.
+        $this->exigirDocumentoQueLaDispone($movimiento);
 
         $this->solicitarCertificacionMedicaSiHaceFalta($movimiento);
 
@@ -324,6 +327,29 @@ class MovimientoPersonalStateService
                     .'verificada. Solicítela a la Dirección Financiera antes de suscribir.'
             );
         }
+    }
+
+    /**
+     * La causal que se respalda con un documento lo lleva en «Número de
+     * resolución», y se pide al suscribir: el borrador se puede preparar antes.
+     * El despido intempestivo, el oficio o la resolución que lo dispone
+     * (observación O4); la incapacidad, el documento que la declara (P6). Hasta
+     * aquí solo se pedía en la hoja del obrero, así que la incapacidad no lo
+     * pedía nunca.
+     */
+    private function exigirDocumentoQueLaDispone(MovimientoPersonal $movimiento): void
+    {
+        $causal = $movimiento->subtipoEfectivo();
+        $documento = $causal?->documentoQueLaDispone();
+
+        if ($documento === null || filled($movimiento->resolucion_numero)) {
+            return;
+        }
+
+        throw new ReglaNegocioException(
+            "No se puede suscribir «{$causal->etiqueta()}» sin el {$documento}: indíquelo en «"
+                .ucfirst($documento).' N.º».'
+        );
     }
 
     /**

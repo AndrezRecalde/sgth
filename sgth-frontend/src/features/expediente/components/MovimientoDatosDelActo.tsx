@@ -8,8 +8,8 @@ import { SectionHeading } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { useObligatorio } from '@/hooks/useObligatorio'
 import {
-  esActoDeAutoridad, esDelContratoCivil, esDelRegistroInterno, esReintegroDelObrero, pideDocumentoDeOrigen,
-  pideDocumentoFirmado, pideDocumentoQueLaDispone, pideInformeUath, type MovimientoFormData,
+  documentoQueLaDispone, esActoDeAutoridad, esDelContratoCivil, esDelRegistroInterno, esReintegroDelObrero,
+  pideDocumentoDeOrigen, pideDocumentoFirmado, pideInformeUath, type MovimientoFormData,
 } from '../schemas/movimiento.schema'
 import type { ClaseDelCatalogo } from '@/types/api'
 import { FirmantesPanel } from './FirmantesPanel'
@@ -77,8 +77,10 @@ export function MovimientoDatosDelActo({
   const reintegroDelObrero = esReintegroDelObrero(clase, ultimoNombramiento)
   const registroInterno = reintegroDelObrero || esDelRegistroInterno(clase, tipoNombramiento, nombramiento)
   const conAdenda = !!clase?.cambio_del_obrero
-  // El despido intempestivo, el oficio o la resolución que lo dispone (O4).
-  const conDocumentoQueLaDispone = pideDocumentoQueLaDispone(clase, causal)
+  // El despido intempestivo, el oficio o la resolución que lo dispone (O4); la
+  // incapacidad, el documento que la declara (P6). Lo nombra el catálogo.
+  const documento = documentoQueLaDispone(clase, causal)
+  const ayudaDelDocumento = clase?.causales.find((c) => c.codigo === causal)?.ayuda_del_documento ?? undefined
   // Si el documento es obligatorio no se calcula aquí: lo dice el esquema,
   // que tiene las mismas cuatro reglas (observación O1).
 
@@ -248,16 +250,17 @@ export function MovimientoDatosDelActo({
 
       {/* En el cese de una autoridad es su documento de origen (fase 4.1); en
           el contrato civil, el documento firmado por las partes (fase 4.2); y
-          en el despido intempestivo, el que lo dispone (observación O4). */}
+          en el despido intempestivo y la incapacidad, el que la dispone o la
+          declara (observación O4 y P6). */}
       <TextInput
         label={conDocumentoDeOrigen
           ? 'Documento de origen N.º'
           : conDocumentoFirmado ? 'Documento firmado N.º'
           : conAdenda ? 'Adenda N.º'
-          : conDocumentoQueLaDispone ? 'Documento que dispone el despido N.º'
+          : documento ? `${documento.charAt(0).toUpperCase()}${documento.slice(1)} N.º`
           : 'Número de resolución'}
-        description={conDocumentoQueLaDispone
-          ? 'El oficio o la resolución de la autoridad nominadora que dispone la terminación.'
+        description={documento
+          ? ayudaDelDocumento
           : conAdenda
           ? 'El número de la adenda que firmaron el empleador y el trabajador.'
           : conDocumentoFirmado

@@ -383,7 +383,8 @@ test('exactamente 1 año de servicio a la fecha de inicio cumple el umbral de la
 
 test('el default de requiere_dictamen_medico sale del subtipo o del tipo', function () {
     expect(SubtipoMovimientoPersonal::JUBILACION->requiereDictamenMedicoPorDefecto())->toBeTrue()
-        ->and(SubtipoMovimientoPersonal::INCAPACIDAD->requiereDictamenMedicoPorDefecto())->toBeTrue()
+        // La incapacidad ya no: la respalda el documento que la declara (P6).
+        ->and(SubtipoMovimientoPersonal::INCAPACIDAD->requiereDictamenMedicoPorDefecto())->toBeFalse()
         ->and(SubtipoMovimientoPersonal::RENUNCIA->requiereDictamenMedicoPorDefecto())->toBeFalse()
         ->and(TipoMovimientoPersonal::INGRESO->requiereDictamenMedicoPorDefecto())->toBeTrue()
         ->and(TipoMovimientoPersonal::LICENCIA_SIN_REMUNERACION->requiereDictamenMedicoPorDefecto())->toBeFalse();

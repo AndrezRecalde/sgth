@@ -122,6 +122,7 @@ test('el despido intempestivo avisa de lo que compromete y pide su documento', f
     expect($causales['despido_intempestivo']['aviso'])->toContain('Art. 188')
         ->and($causales['despido_intempestivo']['aviso'])->toContain('visto bueno ante el Inspector del Trabajo')
         ->and($causales['despido_intempestivo']['pide_documento_que_la_dispone'])->toBeTrue()
+        ->and($causales['despido_intempestivo']['documento_que_la_dispone'])->toBe('documento que dispone el despido')
         // Las demás terminaciones del obrero no cambian.
         ->and($causales['desahucio']['aviso'])->toBeNull()
         ->and($causales['desahucio']['pide_documento_que_la_dispone'])->toBeFalse();
@@ -153,9 +154,11 @@ test('el catálogo trae todas las familias y todas las clases, con su familia', 
             // Las de la autoridad electa (4.1); el fin del período lo pone el sistema.
             'revocatoria_del_mandato', 'remocion_por_el_consejo',
         ])
-        // El dictamen médico abre marcado en las dos causales que son
-        // determinaciones médicas, igual que antes.
+        // El dictamen médico abre marcado en la jubilación. La incapacidad ya
+        // no: la respalda el documento que la declara (TH, P6).
         ->and(collect($cesacion['causales'])->firstWhere('codigo', 'jubilacion')['dictamen_medico_por_defecto'])->toBeTrue()
+        ->and(collect($cesacion['causales'])->firstWhere('codigo', 'incapacidad')['dictamen_medico_por_defecto'])->toBeFalse()
+        ->and(collect($cesacion['causales'])->firstWhere('codigo', 'incapacidad')['documento_que_la_dispone'])->toBe('documento que declara la incapacidad')
         ->and(collect($cesacion['causales'])->firstWhere('codigo', 'renuncia')['dictamen_medico_por_defecto'])->toBeFalse();
 
     $subrogacion = collect($datos['clases'])->firstWhere('codigo', 'subrogacion');

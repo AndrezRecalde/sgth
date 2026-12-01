@@ -11985,7 +11985,7 @@ export interface components {
             /**
              * @description En la cesación es lo mismo que pregunta
              *     ClaseAccionPersonal::dictamenMedicoPorDefecto($causal), que delega
-             *     en el subtipo: jubilación e incapacidad abren marcadas.
+             *     en el subtipo: la jubilación abre marcada.
              */
             dictamen_medico_por_defecto: boolean;
             /**
@@ -11993,7 +11993,15 @@ export interface components {
              *     respaldo (observación O4).
              */
             aviso: string | null;
+            /**
+             * @description El despido intempestivo y la incapacidad: el documento que la
+             *     respalda, con su nombre para el campo y el mensaje (P6).
+             */
             pide_documento_que_la_dispone: boolean;
+            /** @enum {string|null} */
+            documento_que_la_dispone: "documento que dispone el despido" | "documento que declara la incapacidad" | null;
+            /** @enum {string|null} */
+            ayuda_del_documento: "El oficio o la resolución de la autoridad nominadora que dispone la terminación." | "El documento que declara la incapacidad absoluta y permanente del servidor." | null;
         };
         /**
          * CausalVistoBueno

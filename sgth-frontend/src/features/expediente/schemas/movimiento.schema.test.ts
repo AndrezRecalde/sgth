@@ -96,6 +96,8 @@ const despido: CausalDelCatalogo = {
   dictamen_medico_por_defecto: false,
   aviso: 'El despido sin causa legal obliga a pagar la indemnización del Código del Trabajo, Art. 188.',
   pide_documento_que_la_dispone: true,
+  documento_que_la_dispone: 'documento que dispone el despido',
+  ayuda_del_documento: 'El oficio o la resolución de la autoridad nominadora que dispone la terminación.',
 }
 
 const desahucio: CausalDelCatalogo = {
@@ -104,6 +106,19 @@ const desahucio: CausalDelCatalogo = {
   etiqueta: 'Renuncia (desahucio)',
   aviso: null,
   pide_documento_que_la_dispone: false,
+  documento_que_la_dispone: null,
+  ayuda_del_documento: null,
+}
+
+// La incapacidad, sin ficha del dispensario: la respalda el documento que la
+// declara (hallazgo T4; TH, P6).
+const incapacidad: CausalDelCatalogo = {
+  ...despido,
+  codigo: 'incapacidad',
+  etiqueta: 'Incapacidad absoluta y permanente',
+  aviso: null,
+  documento_que_la_dispone: 'documento que declara la incapacidad',
+  ayuda_del_documento: 'El documento que declara la incapacidad absoluta y permanente del servidor.',
 }
 
 const cesacion: ClaseDelCatalogo = {
@@ -111,7 +126,7 @@ const cesacion: ClaseDelCatalogo = {
   codigo: 'cesacion',
   etiqueta: 'Cesación de Funciones',
   familia: 'cesacion',
-  causales: [despido, desahucio],
+  causales: [despido, desahucio, incapacidad],
   pide_situacion_propuesta: false,
   pide_contratacion: false,
   registro_de_contrato_para: [],
@@ -119,7 +134,8 @@ const cesacion: ClaseDelCatalogo = {
   documento_ct_para: ['codigo_trabajo'],
 }
 
-const faltaElDocumento = (causal: string, resolucion: string | null = null): boolean => {
+/** El mensaje del documento que falta, o `null` si no falta. */
+const mensajeDelDocumento = (causal: string, resolucion: string | null = null): string | null => {
   const resultado = crearMovimientoSchema({ ...catalogo, clases: [cesacion] }, 'codigo_trabajo').safeParse({
     clase: 'cesacion',
     causal,
@@ -129,8 +145,11 @@ const faltaElDocumento = (causal: string, resolucion: string | null = null): boo
     fecha_presentacion_renuncia: '2026-12-20',
   })
 
-  return !!resultado.error?.issues.some((i) => i.path[0] === 'resolucion_numero')
+  return resultado.error?.issues.find((i) => i.path[0] === 'resolucion_numero')?.message ?? null
 }
+
+const faltaElDocumento = (causal: string, resolucion: string | null = null): boolean =>
+  mensajeDelDocumento(causal, resolucion) !== null
 
 describe('crearMovimientoSchema · el documento que dispone el despido', () => {
   it('el despido intempestivo sin documento no pasa', () => {
@@ -144,6 +163,12 @@ describe('crearMovimientoSchema · el documento que dispone el despido', () => {
 
   it('las demás terminaciones del obrero no lo piden', () => {
     expect(faltaElDocumento('desahucio')).toBe(false)
+  })
+
+  it('el mensaje nombra el documento de cada causal', () => {
+    expect(mensajeDelDocumento('despido_intempestivo')).toBe('Indique el documento que dispone el despido')
+    expect(mensajeDelDocumento('incapacidad')).toBe('Indique el documento que declara la incapacidad')
+    expect(faltaElDocumento('incapacidad', 'IESS-CVI-2026-0412')).toBe(false)
   })
 })
 

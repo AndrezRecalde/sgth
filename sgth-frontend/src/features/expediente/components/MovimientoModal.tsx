@@ -196,8 +196,9 @@ function FormularioAccion({
 
   /**
    * Elegir clase o causal arrastra el valor inicial de la ficha de salud
-   * ocupacional: abre marcada en el ingreso, la jubilación y la incapacidad, y
-   * sigue siendo editable. Se deriva aquí y no en un efecto: es consecuencia
+   * ocupacional: abre marcada en el ingreso y la jubilación, y sigue siendo
+   * editable. La incapacidad ya no: la respalda el documento que la declara
+   * (P6). Se deriva aquí y no en un efecto: es consecuencia
    * directa de elegir, no una sincronización con nada externo.
    */
   const elegirClase = (codigo: string | null) => {

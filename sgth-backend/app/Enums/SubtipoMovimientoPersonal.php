@@ -320,10 +320,37 @@ enum SubtipoMovimientoPersonal: string
      *
      * Va en «Número de resolución», como la adenda del obrero y el documento
      * firmado del contrato civil, y se pide al suscribir.
+     *
+     * La incapacidad absoluta y permanente, el documento que la declara: así lo
+     * respondió Talento Humano el 2026-11-30 (P6), en vez de la ficha del
+     * dispensario, que no la declara (hallazgo T4 de la tercera prueba).
      */
     public function pideDocumentoQueLaDispone(): bool
     {
-        return $this === self::DESPIDO_INTEMPESTIVO;
+        return $this->documentoQueLaDispone() !== null;
+    }
+
+    /**
+     * Qué documento la respalda, dicho para completar «Indique el …» y «…
+     * N.º»; null si no pide ninguno.
+     */
+    public function documentoQueLaDispone(): ?string
+    {
+        return match ($this) {
+            self::DESPIDO_INTEMPESTIVO => 'documento que dispone el despido',
+            self::INCAPACIDAD          => 'documento que declara la incapacidad',
+            default                    => null,
+        };
+    }
+
+    /** Qué es ese documento, para la ayuda del campo. */
+    public function ayudaDelDocumento(): ?string
+    {
+        return match ($this) {
+            self::DESPIDO_INTEMPESTIVO => 'El oficio o la resolución de la autoridad nominadora que dispone la terminación.',
+            self::INCAPACIDAD          => 'El documento que declara la incapacidad absoluta y permanente del servidor.',
+            default                    => null,
+        };
     }
 
     /**
@@ -592,13 +619,17 @@ enum SubtipoMovimientoPersonal: string
     }
 
     /**
-     * Valor por defecto de 'requiere_dictamen_medico'. Jubilación e
-     * incapacidad lo traen marcado: ambas son determinaciones médicas. El
-     * resto nace desmarcado, y en todos los casos Talento Humano puede
-     * cambiarlo desde el formulario mientras la acción esté en borrador.
+     * Valor por defecto de 'requiere_dictamen_medico'. La jubilación lo trae
+     * marcado. El resto nace desmarcado, y en todos los casos Talento Humano
+     * puede cambiarlo desde el formulario mientras la acción esté en borrador.
+     *
+     * La incapacidad también lo traía, y su ficha la dejaba sin registrar: el
+     * dictamen pide aptitud, y quien tiene una incapacidad absoluta no es apto
+     * (hallazgo T4 de la tercera prueba). La respalda el documento que la
+     * declara, no la ficha del dispensario (TH, P6, 2026-11-30).
      */
     public function requiereDictamenMedicoPorDefecto(): bool
     {
-        return in_array($this, [self::JUBILACION, self::INCAPACIDAD], true);
+        return $this === self::JUBILACION;
     }
 }

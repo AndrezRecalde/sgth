@@ -75348,7 +75348,7 @@
                     },
                     "dictamen_medico_por_defecto": {
                         "type": "boolean",
-                        "description": "En la cesaci\u00f3n es lo mismo que pregunta\nClaseAccionPersonal::dictamenMedicoPorDefecto($causal), que delega\nen el subtipo: jubilaci\u00f3n e incapacidad abren marcadas."
+                        "description": "En la cesaci\u00f3n es lo mismo que pregunta\nClaseAccionPersonal::dictamenMedicoPorDefecto($causal), que delega\nen el subtipo: la jubilaci\u00f3n abre marcada."
                     },
                     "aviso": {
                         "type": [
@@ -75358,7 +75358,30 @@
                         "description": "El despido intempestivo: lo que compromete y que pide su\nrespaldo (observaci\u00f3n O4)."
                     },
                     "pide_documento_que_la_dispone": {
-                        "type": "boolean"
+                        "type": "boolean",
+                        "description": "El despido intempestivo y la incapacidad: el documento que la\nrespalda, con su nombre para el campo y el mensaje (P6)."
+                    },
+                    "documento_que_la_dispone": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "documento que dispone el despido",
+                            "documento que declara la incapacidad",
+                            null
+                        ]
+                    },
+                    "ayuda_del_documento": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "El oficio o la resoluci\u00f3n de la autoridad nominadora que dispone la terminaci\u00f3n.",
+                            "El documento que declara la incapacidad absoluta y permanente del servidor.",
+                            null
+                        ]
                     }
                 },
                 "required": [
@@ -75369,7 +75392,9 @@
                     "nombramientos_elegibles",
                     "dictamen_medico_por_defecto",
                     "aviso",
-                    "pide_documento_que_la_dispone"
+                    "pide_documento_que_la_dispone",
+                    "documento_que_la_dispone",
+                    "ayuda_del_documento"
                 ],
                 "title": "CausalAccionPersonalResource"
             },
