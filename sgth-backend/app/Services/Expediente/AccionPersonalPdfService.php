@@ -12,15 +12,35 @@ use Barryvdh\DomPDF\Facade\Pdf;
 
 class AccionPersonalPdfService
 {
+    /** La plantilla de la acción de personal, la de las dos hojas. */
+    private const VISTA_ACCION = 'pdf.expediente.accion-personal';
+
     public function generarContent(int $movimientoId, bool $vistaPrevia = false): array
     {
         ['vista' => $vista, 'datos' => $datos, 'archivo' => $archivo] = $this->documento($movimientoId, $vistaPrevia);
 
+        $pdf = Pdf::loadView($vista, $datos)->setPaper('a4', 'portrait');
+
+        // La acción de personal va en dos hojas: la segunda empieza con un salto
+        // forzado. Si la primera se desborda —una anulada con el motivo largo
+        // sobre una explicación al tope—, ese salto deja una tercera hoja casi
+        // vacía (hallazgo T7 de la tercera prueba). Entonces se rehace sin el
+        // salto, y la segunda parte sigue donde terminó la primera. Lo habitual
+        // cabe a la primera y no se rehace nada.
+        if ($vista === self::VISTA_ACCION) {
+            $pdf->render();
+
+            if ($pdf->getDomPDF()->getCanvas()->get_page_count() > 2) {
+                $pdf = Pdf::loadView($vista, [...$datos, 'sinSaltoDeHoja' => true])->setPaper('a4', 'portrait');
+            }
+        }
+
         return [
-            'content'  => Pdf::loadView($vista, $datos)->setPaper('a4', 'portrait')->output(),
+            'content'  => $pdf->output(),
             'filename' => $archivo,
         ];
     }
+
 
     /**
      * El documento de la acción sin pasarlo a PDF: qué plantilla, con qué
@@ -216,7 +236,7 @@ class AccionPersonalPdfService
         }
 
         return [
-            'vista' => 'pdf.expediente.accion-personal',
+            'vista' => self::VISTA_ACCION,
             'datos' => [
                 'movimiento'   => $movimiento,
                 'descuento'    => $descuento,

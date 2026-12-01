@@ -13,6 +13,7 @@ import { useConsumibles, useMovimientoMutations } from '../hooks/useConsumibles'
 import { ingresoSchema, type IngresoFormData } from '../schemas/movimiento.schema'
 import { AgregarSelect } from './AgregarSelect'
 import { columnasRenglones } from './renglones.columns'
+import { numeroDe } from '@/lib/numero'
 
 const CAMPOS = ['fecha', 'tipo_documento', 'numero_documento', 'fecha_compra', 'observacion', 'items']
 
@@ -101,7 +102,7 @@ function Formulario({ onClose, consumibleId }: Omit<Props, 'opened'>) {
                     <Controller name={`items.${i}.cantidad`} control={control} render={({ field }) => (
                       <NumberInput aria-label="Cantidad" size="xs" min={1} max={9999} allowDecimal={false} hideControls
                         error={errors.items?.[i]?.cantidad?.message}
-                        value={field.value} onChange={(v) => field.onChange(typeof v === 'number' ? v : Number.NaN)} />
+                        value={field.value} onChange={(v) => field.onChange(numeroDe(v) ?? Number.NaN)} />
                     )} />
                   ),
                 })} />

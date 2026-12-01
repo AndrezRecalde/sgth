@@ -15,6 +15,7 @@ import type { MovimientoFormData } from '../schemas/movimiento.schema'
 import { opcionesLugarDeTrabajo } from '../utils/lugaresDeTrabajo'
 import { BloqueDetalle } from './BloqueDetalle'
 import { SituacionActualPanel } from './SituacionActualPanel'
+import { numeroDe } from '@/lib/numero'
 
 interface Props {
   form: UseFormReturn<MovimientoFormData>
@@ -169,10 +170,7 @@ export function MovimientoDatosCambioObrero({ form, servidorId, clase }: Props) 
                       decimalScale={2}
                       error={errors.remuneracion_propuesta?.message}
                       value={field.value ?? ''}
-                      onChange={(v) => {
-                        const n = typeof v === 'number' ? v : parseFloat(String(v))
-                        field.onChange(Number.isFinite(n) ? n : null)
-                      }}
+                      onChange={(v) => field.onChange(numeroDe(v) ?? null)}
                       {...contained}
                     />
                   )}

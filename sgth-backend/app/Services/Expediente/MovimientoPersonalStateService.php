@@ -640,6 +640,8 @@ class MovimientoPersonalStateService
             return;
         }
 
+        $this->impedirLaAusenciaDeQuienYaCeso($movimiento);
+
         $tipo = $movimiento->tipo_movimiento;
 
         if ($tipo->creaVinculo()) {
@@ -777,6 +779,7 @@ class MovimientoPersonalStateService
     private function aplicarCascadasDeLaCesacion(MovimientoPersonal $cesacion): void
     {
         $this->subrogacionService->cerrarPorCesacion($cesacion);
+        $this->anularAusenciasEnTramite($cesacion);
 
         // Si no le queda otro vínculo, empieza su desvinculación: los bienes,
         // el usuario, el certificado, la declaración de fin de gestión y lo que
@@ -807,6 +810,55 @@ class MovimientoPersonalStateService
                     .'Decida si el contrato sigue o termina.',
                 'registrado_por'         => auth()->id(),
             ]);
+        }
+    }
+
+    /**
+     * Las ausencias del cesado que no llegaron a registrarse y pasan del día en
+     * que cesa se anulan: ya no hay vínculo del que ausentarse (hallazgo T5 de
+     * la tercera prueba). Las registradas terminan solas con el vínculo
+     * (`MovimientoPersonal::finEfectivo`), porque un acto registrado no se
+     * reescribe; y la que todavía no empieza no se aplica
+     * (`impedirLaAusenciaDeQuienYaCeso`).
+     */
+    private function anularAusenciasEnTramite(MovimientoPersonal $cesacion): void
+    {
+        $cese = $cesacion->fecha_efectiva;
+        $codigo = $cesacion->codigo_registro ?? "#{$cesacion->id}";
+
+        MovimientoPersonal::query()
+            ->esAusenciaTemporal()
+            ->where('servidor_id', $cesacion->servidor_id)
+            ->whereIn('estado', [EstadoAccionPersonal::BORRADOR->value, EstadoAccionPersonal::SUSCRITA->value])
+            ->when($cese, fn ($q) => $q->where(fn ($f) => $f->whereNull('fecha_fin')->orWhereDate('fecha_fin', '>', $cese->toDateString())))
+            ->orderBy('id')
+            ->get()
+            ->each(fn (MovimientoPersonal $ausencia) => $this->transicionar($ausencia, EstadoAccionPersonal::ANULADA, [
+                'motivo_anulacion' => 'El servidor cesó'.($cese ? ' el '.$cese->format('d/m/Y') : '')
+                    ." ({$codigo}): ya no hay vínculo del que ausentarse.",
+            ]));
+    }
+
+    /**
+     * Una ausencia registrada que empieza después de que el servidor cesó no
+     * surte efecto: la licencia del Consejo de una autoridad ya cesada se
+     * aplicaba igual (hallazgo T5). Queda en «fallidas» del comando diario, con
+     * lo que hay que hacer.
+     */
+    private function impedirLaAusenciaDeQuienYaCeso(MovimientoPersonal $movimiento): void
+    {
+        if (! $movimiento->esAusenciaTemporal()) {
+            return;
+        }
+
+        $cese = $movimiento->ceseDelAusente();
+        $inicio = $movimiento->fecha_inicio ?? $movimiento->fecha_efectiva;
+
+        if ($cese && $inicio && $cese->toDateString() < $inicio->toDateString()) {
+            throw new ReglaNegocioException(
+                'El servidor cesó el '.$cese->format('d/m/Y').', antes de que empezara la '
+                    .mb_strtolower($movimiento->etiquetaAusencia() ?? $movimiento->etiqueta()).': anule esta acción.'
+            );
         }
     }
 

@@ -17,6 +17,7 @@ import { incrementoEnLoteSchema, type IncrementoEnLoteFormData } from '../schema
 import type { FilaDelIncremento } from '../services/contratoColectivoService'
 import { dinero } from '@/lib/dinero'
 import { plural } from '@/lib/plural'
+import { numeroDe } from '@/lib/numero'
 
 const MODOS = [
   { value: 'porcentaje', label: 'Porcentaje' },
@@ -205,7 +206,7 @@ function Formulario({ onClose }: { onClose: () => void }) {
                   error={errors.valor?.message}
                   {...contained}
                   value={field.value ?? ''}
-                  onChange={(v) => field.onChange(typeof v === 'number' ? v : undefined)}
+                  onChange={(v) => field.onChange(numeroDe(v))}
                 />
               )}
             />

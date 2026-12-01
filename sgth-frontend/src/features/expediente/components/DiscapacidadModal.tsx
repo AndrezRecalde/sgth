@@ -15,6 +15,7 @@ import {
 import {
   PORCENTAJE_MINIMO_DISCAPACIDAD, TIPO_DISCAPACIDAD_OPTIONS, gradoDiscapacidad,
 } from '../utils/discapacidad'
+import { numeroDe } from '@/lib/numero'
 
 interface Props {
   opened:     boolean
@@ -104,7 +105,7 @@ export function DiscapacidadModal({
               {...contained}
               value={field.value ?? ''}
               // Vacío es vacío: antes volvía a 1 % y se guardaba sin avisar.
-              onChange={(v) => field.onChange(typeof v === 'number' ? v : undefined)}
+              onChange={(v) => field.onChange(numeroDe(v))}
               error={errors.porcentaje?.message} />
           )} />
         <TextInput label="Número de carnet CONADIS"

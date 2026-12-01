@@ -662,3 +662,22 @@ test('la licencia del período anterior no sale en el período nuevo', function 
         // Y la licencia sigue ahí: no se tocó nada, solo dejó de atribuirse.
         ->and($licencia->fresh()->estado->value)->not->toBe('anulada');
 });
+
+/*
+| La licencia del Consejo de una autoridad que ya cesó se aplicaba igual el día
+| en que empezaba (hallazgo T5 de la tercera prueba). El cese se simula
+| cerrando el vínculo: el de una autoridad tiene su propio trámite, y lo que
+| se prueba es qué hace la licencia después.
+*/
+test('la licencia del Consejo que empieza después del cese no se aplica', function () {
+    $licencia = ($this->registrar)(($this->licencia)($this->vice, now()->addWeek()->toDateString(), now()->addWeeks(2)->toDateString())->json('datos.id'));
+
+    $this->vice->contratoVigente->update(['estado' => 'terminado', 'fecha_fin' => now()->toDateString()]);
+
+    $resultado = $this->estados->aplicarVigentes(now()->addWeek()->toDateString(), $this->vice->id);
+
+    expect(collect($resultado['fallidas'])->pluck('id')->all())->toBe([$licencia->id])
+        ->and($resultado['fallidas'][0]['motivo'])->toContain('antes de que empezara la licencia')
+        ->and($licencia->fresh()->efecto_aplicado_en)->toBeNull()
+        ->and($licencia->fresh()->finEfectivo()->toDateString())->toBe(now()->toDateString());
+});

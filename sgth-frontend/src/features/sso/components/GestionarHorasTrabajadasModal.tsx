@@ -19,6 +19,7 @@ import { erroresDeCampo } from '@/lib/erroresDeCampo'
 import { columnasHorasTrabajadas } from './horasTrabajadas.columns'
 import type { UnidadConRelaciones } from '@/types/api'
 import type { HorasTrabajadasPeriodo } from '../services/tipos'
+import { numeroDe } from '@/lib/numero'
 
 const VALORES_INICIALES: HorasTrabajadasFormData = {
   periodo: '',
@@ -151,7 +152,7 @@ export function GestionarHorasTrabajadasModal({ opened, onClose }: Props) {
                     hideControls
                     {...contained}
                     value={field.value}
-                    onChange={(v) => field.onChange(typeof v === 'number' ? v : 0)}
+                    onChange={(v) => field.onChange(numeroDe(v) ?? 0)}
                     error={errors.total_horas?.message}
                   />
                 )}

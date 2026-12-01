@@ -60,7 +60,12 @@ final class AusenciasSinRemuneracion
             ->whereIn('estado', array_map(fn ($e) => $e->value, self::EMITIDAS))
             ->whereDate('fecha_inicio', '<=', $hasta->toDateString())
             ->where(fn (Builder $q) => $q->whereNull('fecha_fin')->orWhereDate('fecha_fin', '>=', $desde->toDateString()))
-            ->with(['servidor:id,nombre,segundo_nombre,apellido,segundo_apellido,cedula', 'reintegro'])
+            ->with([
+                'servidor:id,nombre,segundo_nombre,apellido,segundo_apellido,cedula',
+                // finEfectivo() los mira para cortar la ausencia en el cese (T5).
+                'servidor.contratos:id,servidor_id,estado,fecha_inicio,fecha_fin',
+                'reintegro',
+            ])
             ->orderBy('fecha_inicio')
             ->orderBy('id')
             ->get()

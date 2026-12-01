@@ -14,6 +14,7 @@ import { solicitudSchema, type SolicitudFormData } from '../schemas/solicitud.sc
 import type { SolicitudBodega } from '../services/solicitudesService'
 import { AgregarSelect } from './AgregarSelect'
 import { columnasRenglones } from './renglones.columns'
+import { numeroDe } from '@/lib/numero'
 
 const CAMPOS = ['servidor_id', 'bien_informatico_id', 'motivo', 'items']
 
@@ -110,7 +111,7 @@ function Formulario({ onClose, ticket, onGenerada }: Omit<Props, 'opened'>) {
                     <Controller name={`items.${i}.cantidad`} control={control} render={({ field }) => (
                       <NumberInput aria-label="Cantidad" size="xs" min={1} max={999} allowDecimal={false} hideControls
                         error={errors.items?.[i]?.cantidad?.message}
-                        value={field.value} onChange={(v) => field.onChange(typeof v === 'number' ? v : Number.NaN)} />
+                        value={field.value} onChange={(v) => field.onChange(numeroDe(v) ?? Number.NaN)} />
                     )} />
                   ),
                 })} />

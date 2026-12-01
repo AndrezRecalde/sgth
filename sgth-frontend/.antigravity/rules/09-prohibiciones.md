@@ -125,6 +125,28 @@ Lo que apareció debajo de aquellos 17, por si el patrón se repite:
   elige se resuelve con `DefaultValues<T>` de React Hook Form omitiendo la
   clave, y con `resetField()` en vez de `setValue(campo, undefined)`.
 
+**Nunca `typeof v === 'number' ? v : …` en el `onChange` de un `NumberInput`.**
+Mantine entrega **texto** mientras el valor termina en cero después del punto o
+en el punto mismo («1850.40», «1850.0», «1850.»), para no borrar lo que se
+acaba de teclear. El ternario tiraba ese texto, y el importe se guardaba vacío,
+en 0 o en `NaN`: el acta de finiquito no se registraba con un valor pagado de
+1850.40 (hallazgo T6 de la tercera prueba de Acciones de Personal, 2026-11-30).
+Eran 33 campos.
+
+```tsx
+// no
+onChange={(v) => field.onChange(typeof v === 'number' ? v : undefined)}
+
+// sí
+onChange={(v) => field.onChange(numeroDe(v))}        // de '@/lib/numero'
+onChange={(v) => field.onChange(numeroDe(v) ?? 0)}   // si vacío vale 0
+```
+
+Convertirlo al escribir no le borra nada en pantalla: el campo solo se
+reescribe cuando cambia el número. Lo comprueba la regla de ESLint
+(`no-restricted-syntax`, solo dentro de `onChange`: en `value` el ternario
+decide qué se muestra y ahí no se pierde nada).
+
 ## Estilos
 
 **Nunca colores en hexadecimal dentro de un componente.**
