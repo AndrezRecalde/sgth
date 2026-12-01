@@ -262,6 +262,7 @@ class MovimientoPersonal extends Model
         'categoria',
         'estado',
         'tipo_nombramiento_propuesto',
+        'tipo_nombramiento_origen',
         // El supuesto del provisional que el ingreso propone (fase 3.2).
         'supuesto_provisional_propuesto',
         'remuneracion_propuesta',
@@ -376,6 +377,7 @@ class MovimientoPersonal extends Model
             'categoria'                   => CategoriaEventoVinculo::class,
             'estado'                      => EstadoAccionPersonal::class,
             'tipo_nombramiento_propuesto' => TipoNombramiento::class,
+            'tipo_nombramiento_origen'    => TipoNombramiento::class,
             'supuesto_provisional_propuesto' => SupuestoProvisional::class,
             'acta_concurso_fecha'         => 'date',
             'acto_origen_tipo'            => TipoActoDeOrigen::class,

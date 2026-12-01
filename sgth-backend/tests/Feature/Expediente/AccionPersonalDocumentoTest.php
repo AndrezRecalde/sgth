@@ -14,6 +14,7 @@ use App\Models\Expediente\MovimientoPersonal;
 use App\Models\Expediente\Servidor;
 use App\Models\User;
 use App\Services\Expediente\AccionPersonalPdfService;
+use App\Services\Expediente\MovimientoPersonalService;
 use App\Services\Expediente\MovimientoPersonalStateService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -157,6 +158,66 @@ test('el ingreso lleva la posesión y dice a quién reemplaza en el puesto', fun
         // La modalidad propuesta.
         ->and($html)->toContain('Nombramiento Permanente')
         ->and($html)->toContain('LOSEP Arts. 16 a 18; Reglamento a la LOSEP Art. 19');
+});
+
+// ── La modalidad de origen (T13) ────────────────────────────────
+
+/*
+| El documento buscaba la modalidad de origen en los contratos al imprimir: el
+| de fecha de inicio estrictamente anterior, así que el traslado del mismo día
+| del ingreso salía con «Modalidad —» en las dos columnas; y como el definitivo
+| cambia el contrato en el sitio, su reimpresión decía la modalidad de después
+| (hallazgo T13 de la tercera prueba). Ahora se congela en la acción.
+*/
+test('el traslado del mismo día del ingreso dice la modalidad', function () {
+    $servidor = ($this->servidor)('Mismo día', false);
+    ContratoServidor::create([
+        'servidor_id' => $servidor->id, 'tipo_nombramiento' => TipoNombramiento::PERMANENTE->value,
+        'unidad_administrativa_id' => $this->unidad->id, 'puesto_id' => $this->puesto->id,
+        'fecha_inicio' => '2026-11-01', 'estado' => 'vigente',
+    ]);
+
+    // Una acción de antes de la columna, sin la modalidad congelada. El
+    // traslado de un permanente se guarda como el traspaso de siempre.
+    $traslado = ($this->accion)($servidor, [
+        'tipo_movimiento' => TipoMovimientoPersonal::CAMBIO_ADMINISTRATIVO->value,
+        'subtipo_movimiento' => SubtipoMovimientoPersonal::TRASPASO->value,
+        'clase' => 'traslado',
+        'unidad_destino_id' => $this->unidad->id, 'puesto_destino_id' => $this->puesto->id,
+    ]);
+
+    expect(substr_count(($this->html)($traslado), 'Nombramiento Permanente'))->toBe(2);
+});
+
+test('la acción congela la modalidad de origen, y la reimpresión la respeta', function () {
+    $servidor = ($this->servidor)('Provisional', false);
+    $contrato = ContratoServidor::create([
+        'servidor_id' => $servidor->id, 'tipo_nombramiento' => TipoNombramiento::PROVISIONAL->value,
+        'unidad_administrativa_id' => $this->unidad->id, 'puesto_id' => $this->puesto->id,
+        'fecha_inicio' => '2026-01-05', 'estado' => 'vigente',
+    ]);
+
+    $renuncia = app(MovimientoPersonalService::class)->registrar($servidor->id, [
+        'tipo_movimiento'    => TipoMovimientoPersonal::CESACION_FUNCIONES->value,
+        'subtipo_movimiento' => SubtipoMovimientoPersonal::RENUNCIA->value,
+        'descripcion'        => 'Renuncia voluntaria',
+        'fecha_efectiva'     => '2026-11-01',
+    ]);
+
+    expect($renuncia->tipo_nombramiento_origen)->toBe(TipoNombramiento::PROVISIONAL);
+
+    // El definitivo cambia el contrato en el sitio: la acción sigue diciendo
+    // de dónde partía.
+    $contrato->update(['tipo_nombramiento' => TipoNombramiento::PERMANENTE->value]);
+    $definitivo = ($this->accion)($servidor, [
+        'tipo_movimiento' => TipoMovimientoPersonal::NOMBRAMIENTO_DEFINITIVO->value,
+        'tipo_nombramiento_origen' => TipoNombramiento::PROVISIONAL->value,
+        'tipo_nombramiento_propuesto' => TipoNombramiento::PERMANENTE->value,
+    ]);
+    $html = ($this->html)($definitivo);
+
+    expect($html)->toContain('Nombramiento Provisional')
+        ->and($html)->toContain('Nombramiento Permanente');
 });
 
 test('la comisión dice el período y la institución en vez de la situación propuesta', function () {

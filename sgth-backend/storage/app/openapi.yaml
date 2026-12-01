@@ -83764,6 +83764,10 @@
                             }
                         ]
                     },
+                    "tipo_nombramiento_origen": {
+                        "type": "string",
+                        "description": "La modalidad de donde part\u00eda, congelada al crear la acci\u00f3n (T13)."
+                    },
                     "supuesto_provisional_propuesto": {
                         "anyOf": [
                             {
@@ -84507,6 +84511,7 @@
                     "grupo_ocupacional_destino_id",
                     "cargo_destino_id",
                     "tipo_nombramiento_propuesto",
+                    "tipo_nombramiento_origen",
                     "supuesto_provisional_propuesto",
                     "supuesto_provisional_etiqueta",
                     "acta_concurso_numero",

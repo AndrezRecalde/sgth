@@ -273,14 +273,18 @@ class AccionPersonalPdfService
      */
     private function modalidades(MovimientoPersonal $movimiento): array
     {
+        // La congelada en la acción (hallazgo T13). Las acciones de antes de
+        // la columna la buscan en los contratos, contando el que empezó el
+        // mismo día: con «anterior» estricto, el traslado del día del ingreso
+        // salía con «Modalidad —».
         $anterior = $movimiento->tipo_movimiento?->creaVinculo()
             ? null
-            : $movimiento->servidor?->contratos()
+            : ($movimiento->tipo_nombramiento_origen ?? $movimiento->servidor?->contratos()
                 ->where('estado', '!=', 'cancelado')
-                ->whereDate('fecha_inicio', '<', $movimiento->fecha_efectiva ?? now())
+                ->whereDate('fecha_inicio', '<=', $movimiento->fecha_efectiva ?? now())
                 ->orderByDesc('fecha_inicio')
                 ->orderByDesc('id')
-                ->first()?->tipo_nombramiento;
+                ->first()?->tipo_nombramiento);
 
         $propuesta = match (true) {
             $movimiento->tipo_nombramiento_propuesto !== null              => $movimiento->tipo_nombramiento_propuesto,

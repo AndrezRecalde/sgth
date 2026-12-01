@@ -905,6 +905,11 @@ class MovimientoPersonalService
         $datos['puesto_origen_id'] ??= $vigente->puesto_id;
         $datos['unidad_origen_id'] ??= $vigente->unidad_administrativa_id;
 
+        // Y la modalidad (hallazgo T13): el documento la buscaba en los
+        // contratos al imprimir, y el definitivo y el ascenso los cambian en el
+        // sitio, así que la reimpresión decía la de después del acto.
+        $datos['tipo_nombramiento_origen'] ??= $vigente->tipo_nombramiento?->value;
+
         // El grupo y la denominación del puesto, también congelados (fase
         // 7.1b): si después se reclasifica, el documento sigue diciendo con
         // cuáles se firmó.
