@@ -3,6 +3,10 @@ import { subrogacionService } from '../services/subrogacionService'
 import type { SubrogacionFormData } from '../schemas/subrogacion.schema'
 import { notificar } from '@/components/ui'
 
+/** «la subrogación» o «el encargo»: el aviso nombra la figura que se registró. */
+export const laFigura = (tipo: SubrogacionFormData['tipo']): string =>
+  tipo === 'encargo' ? 'el encargo' : 'la subrogación'
+
 export function useSubrogacionMutations() {
   const qc = useQueryClient()
 
@@ -26,13 +30,14 @@ export function useSubrogacionMutations() {
 
   const registrar = useMutation({
     mutationFn: (data: SubrogacionFormData) => subrogacionService.registrar(data),
-    onSuccess: () => {
-      notificar.exito('Subrogación registrada', 'La subrogación/encargo fue registrado correctamente.')
+    onSuccess: (_respuesta, data) => {
+      notificar.exito(data.tipo === 'encargo' ? 'Encargo registrado' : 'Subrogación registrada')
       invalidar()
     },
     // Los errores por campo los pinta el formulario debajo de cada casilla
     // (regla 07): notificarlos además obliga a leer lo mismo dos veces.
-    onError: notificar.alFallarSalvoCampos('No se pudo registrar la subrogación'),
+    onError: (error, data) =>
+      notificar.alFallarSalvoCampos(`No se pudo registrar ${laFigura(data.tipo)}`)(error),
   })
 
   const finalizar = useMutation({

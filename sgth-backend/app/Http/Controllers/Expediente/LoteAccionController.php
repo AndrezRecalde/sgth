@@ -67,11 +67,15 @@ class LoteAccionController extends Controller
     {
         $resultado = $this->operaciones->notificar($lote, $request->user());
 
+        $n = $resultado['notificados'];
+        $omitidos = count($resultado['omitidos']);
+        $hecho = self::segun($n, 'Se notificó 1 acto', "Se notificaron {$n} actos");
+
         return ApiResponse::ok(
             [...$resultado, 'lote' => $this->incrementos->detalle($lote->fresh())],
-            $resultado['omitidos'] === []
-                ? "Se notificaron {$resultado['notificados']} actos del lote."
-                : "Se notificaron {$resultado['notificados']} actos; ".count($resultado['omitidos']).' quedaron sin notificar.'
+            $omitidos === 0
+                ? "{$hecho} del lote."
+                : "{$hecho}; ".self::segun($omitidos, '1 quedó sin notificar', "{$omitidos} quedaron sin notificar").'.'
         );
     }
 
@@ -148,11 +152,15 @@ class LoteAccionController extends Controller
             ? $this->enteros->registrar($lote)
             : $this->incrementos->registrar($lote);
 
+        $n = $resultado['registrados'];
+        $fallidos = count($resultado['fallidos']);
+        $hecho = self::segun($n, 'Se registró 1 acto', "Se registraron {$n} actos");
+
         return ApiResponse::ok(
             [...$resultado, 'lote' => $this->incrementos->detalle($lote->fresh())],
-            $resultado['fallidos'] === []
-                ? "Se registraron {$resultado['registrados']} actos del lote."
-                : "Se registraron {$resultado['registrados']} actos; ".count($resultado['fallidos']).' quedaron pendientes.'
+            $fallidos === 0
+                ? "{$hecho} del lote."
+                : "{$hecho}; ".self::segun($fallidos, '1 quedó pendiente', "{$fallidos} quedaron pendientes").'.'
         );
     }
 
@@ -171,7 +179,7 @@ class LoteAccionController extends Controller
 
         return ApiResponse::ok(
             ['anulados' => $anulados, 'lote' => $this->incrementos->detalle($lote->fresh())],
-            "Se anularon {$anulados} actos del lote."
+            self::segun($anulados, 'Se anuló 1 acto', "Se anularon {$anulados} actos").' del lote.'
         );
     }
 
@@ -193,7 +201,17 @@ class LoteAccionController extends Controller
 
         return ApiResponse::ok(
             ['anulados' => $anulados, 'lote' => $this->incrementos->detalle($lote->fresh())],
-            "Se revirtió el lote: {$anulados} actos anulados."
+            'Se revirtió el lote: '.self::segun($anulados, '1 acto anulado', "{$anulados} actos anulados").'.'
         );
+    }
+
+    /**
+     * «Se registró 1 acto», «Se registraron 3 actos». Los avisos del lote
+     * decían «Se registraron 1 actos» y «1 actos anulados» (hallazgo T12 de la
+     * tercera prueba de Acciones de Personal).
+     */
+    private static function segun(int $cuantos, string $uno, string $varios): string
+    {
+        return $cuantos === 1 ? $uno : $varios;
     }
 }

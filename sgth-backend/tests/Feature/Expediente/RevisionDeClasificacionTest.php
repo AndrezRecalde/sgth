@@ -232,7 +232,8 @@ test('registrar el lote cambia el grado del puesto y la remuneración de cada oc
 
     $this->postJson("/api/v1/expediente/lotes-accion/{$lote->id}/revertir", ['motivo' => 'La resolución se dejó sin efecto.'])
         ->assertOk()
-        ->assertJsonPath('datos.anulados', 2);
+        ->assertJsonPath('datos.anulados', 2)
+        ->assertJsonPath('mensaje', 'Se revirtió el lote: 2 actos anulados.');
 
     expect($this->puesto->fresh()->grupo_ocupacional_id)->toBe($this->sp10->id)
         ->and((float) $this->primero->fresh()->contratoVigente->remuneracion)->toBe(1000.0)

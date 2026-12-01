@@ -203,7 +203,9 @@ export function AccionPersonalDetalleDrawer({ opened, onClose, movimientoId }: P
     <SgthDrawer
       opened={opened}
       onClose={onClose}
-      title="Acción de personal"
+      // El registro del contrato o el acto de autoridad no son una «Acción de
+      // personal» (hallazgo T12): el título dice el instrumento.
+      title={m?.instrumento_etiqueta ?? 'Acción de personal'}
       ancho="lg"
     >
       {/* Los cuatro estados, no solo el normal.

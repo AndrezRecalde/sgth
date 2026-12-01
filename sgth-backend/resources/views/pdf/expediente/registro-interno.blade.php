@@ -169,7 +169,8 @@
     </tr>
     <tr>
         <td class="label">Unidad</td>
-        <td>{{ $esIngreso ? 'Sin vínculo previo' : ($movimiento->unidadOrigen?->nombre ?? '—') }}</td>
+        {{-- El reintegrado sí tuvo vínculo: lo cortó la terminación que el juez deja sin efecto (hallazgo T12). --}}
+        <td>{{ $terminacion ? 'Sin vínculo desde el '.$fmtFecha($terminacion->fecha_efectiva) : ($esIngreso ? 'Sin vínculo previo' : ($movimiento->unidadOrigen?->nombre ?? '—')) }}</td>
         <td>{{ $propuesta['unidad'] ?? ($cambia || ! $esIngreso ? $sinCambio : '—') }}</td>
     </tr>
     <tr>

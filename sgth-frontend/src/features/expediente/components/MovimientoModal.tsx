@@ -240,6 +240,9 @@ function FormularioAccion({
   }
 
   const soloFaltaLaCausal = !!unicaClase && unicaClase.causales.length > 0
+  // «Por qué termina» es de la cesación: la licencia, el traslado o la
+  // sanción también tienen causal, y el paso les decía lo mismo (T12).
+  const queEsLaCausal = unicaClase?.familia === 'cesacion' ? 'Por qué termina' : 'Cuál corresponde'
 
   /*
   | El formulario es largo y el pie va fijo abajo: un campo obligatorio sin
@@ -268,7 +271,7 @@ function FormularioAccion({
             causal — y el rótulo debe decirlo solo cuando de verdad la haya. */}
         <Stepper.Step
           label={soloFaltaLaCausal ? 'Causal' : 'Tipo de acción'}
-          description={soloFaltaLaCausal ? 'Por qué termina' : 'Qué se va a registrar'}
+          description={soloFaltaLaCausal ? queEsLaCausal : 'Qué se va a registrar'}
         >
           <MovimientoPasoTipo
             form={form}
