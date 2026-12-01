@@ -76,7 +76,7 @@ Un servidor puede tener varios roles en el mismo mes:
 
 Los lotes también se separan por régimen, y el régimen va en el nombre del lote: `ROL EMPLEADOS`, `ROL CODIGO DE TRABAJO`, `ROL CONTRATADOS` y `ROL LOSEP JUBILADOS`.
 
-**Desde abril de 2026 nadie tiene provisión de décimo cuarto.** En marzo la tenían 615 servidores, y de abril a octubre, ninguno. El décimo tercero sigue provisionándose. Hay que preguntar a Financiero si cambió el procedimiento antes de mostrar un acumulado de décimo cuarto.
+**Desde abril de 2026 nadie tiene provisión de décimo cuarto.** En marzo la tenían 615 servidores, y de abril a octubre, ninguno. El décimo tercero sigue provisionándose. La causa está en la sección «Para Financiero».
 
 ## Consultas
 
@@ -137,24 +137,35 @@ Totales: `sum(ingreso)`, `sum(descuento)`; A Pagar = la diferencia, que coincide
 ## Decisiones (2026-12-01)
 
 1. **Cómo llegan los datos:** por conexión directa a la base de Olympo. TIC dará más adelante la IP del servidor de base de datos de **prueba**. Mientras tanto, se desarrolla contra la base local `olympo_analisis`, que tiene el mismo esquema, así que nada espera a TIC.
-2. **Qué se muestra:** el Mensual, el Extra Rol y el Pago Provisión, como roles. La Provisión no se muestra como rol, sino como **décimos acumulados**. La Liquidación no se muestra.
+2. **Qué se muestra:** el Mensual, el Extra Rol y el Pago Provisión, como roles. La Liquidación no se muestra. La Provisión iba a mostrarse como **décimos acumulados**, pero se descartó (decisión 6).
 3. **Desde qué mes:** desde enero de 2024 (`hr_payslip.date_from >= '2024-01-01'`).
 4. **Pantalla y PDF:** el servidor ve el rol completo en pantalla (encabezado, ingresos, descuentos y a pagar). Desde esa misma pantalla tiene un botón para descargarlo en PDF, con el estilo de la casa. Las dos cosas van juntas: verlo no obliga a descargarlo, y el PDF trae lo mismo que la pantalla.
 5. **Quién ve:** en esta primera versión, solo el propio servidor.
+6. **Los décimos acumulados no se muestran.** El análisis de abajo dejó ver que el valor no sale confiable de Olympo. Un valor que a veces se equivoca en plata le hace más daño al servidor que no tenerlo, y además sería que el SGTH calcule décimos, que no le toca. El plan se cierra con los PR 1 a 3.
 
-## El acumulado de décimos
+## Por qué no hay acumulado de décimos
 
-Cada pago se compara con la suma de las provisiones del mismo servidor en los 12 meses anteriores al mes del pago. Es el ciclo legal: diciembre a noviembre para el décimo tercero y marzo a febrero para el décimo cuarto (régimen Costa).
+Cada Pago Provisión se comparó con la suma de las provisiones del mismo servidor en los 12 meses anteriores al pago. Es el ciclo legal: diciembre a noviembre para el décimo tercero y marzo a febrero para el décimo cuarto (régimen Costa).
 
-| Décimo | Pago | Servidores | Cuadran con el ciclo legal |
-|---|---|---|---|
-| Tercero | dic-2024 | 580 | 473 (82 %) |
-| Tercero | dic-2025 | 596 | 556 (93 %) |
-| Cuarto | mar-2024 | 567 | 509 (90 %) |
-| Cuarto | mar-2025 | 599 | 547 (91 %) |
-| Cuarto | mar-2026 | 615 | 584 (95 %) |
+| Décimo | Pago | Servidores | Cuadran por persona | Por contrato | Por contrato, menos lo cobrado cada mes |
+|---|---|---|---|---|---|
+| Tercero | dic-2024 | 580 | 473 (82 %) | 482 (83 %) | 479 (83 %) |
+| Tercero | dic-2025 | 596 | 556 (93 %) | 569 (95 %) | 565 (95 %) |
+| Cuarto | mar-2024 | 567 | 509 (90 %) | 516 (91 %) | 516 (91 %) |
+| Cuarto | mar-2025 | 599 | 547 (91 %) | 559 (93 %) | 562 (94 %) |
+| Cuarto | mar-2026 | 615 | 584 (95 %) | 604 (98 %) | 604 (98 %) |
 
-El acumulado sería entonces la suma de las provisiones desde el inicio del ciclo en curso: desde el 1 de diciembre para el décimo tercero y desde el 1 de marzo para el décimo cuarto. Como entre el 5 % y el 18 % de los pagos no cuadra (por ingresos a mitad de ciclo, ajustes u otras causas que no están vistas), el valor se muestra como **referencial**. Antes de mostrarlo hay que revisar esos casos y aclarar con Financiero por qué no hay provisión de décimo cuarto desde abril de 2026.
+Ninguna fórmula cuadra con todos, porque las provisiones son asientos contables y no lo que se va a pagar:
+
+- **Cambios de contrato.** El Pago Provisión cubre solo lo provisionado con el contrato vigente. Lo del contrato anterior se liquida por otro lado.
+- **Ajustes de golpe.** Quien cobraba un décimo cada mes y pasa a acumularlo recibe en un solo mes la provisión del año entero (por ejemplo, 430,83 en febrero de 2025), aunque la mayor parte ya la cobró mes a mes.
+- **Casos sin explicar.** Aun con las dos cosas anteriores, quedan diferencias de hasta $1.185 que solo Financiero puede aclarar.
+
+## Para Financiero
+
+**La provisión del décimo cuarto está apagada desde el 4 de marzo de 2026.** Ese día, a las 09:46, el usuario de Olympo con id 21 cambió la regla `PRV_2005` («Décimo Cuarto Sueldo Provisión»): `amount_select` pasó de `code` (el cálculo en Python, que sigue escrito en la regla) a `fix`, con `amount_fix = 0.00`. Desde abril hay 4654 líneas de esa provisión, todas en cero.
+
+Si fue a propósito, conviene saber cómo se pagará el décimo cuarto en marzo de 2027. Si no, la regla tiene que volver a `code`, y lo de abril en adelante habría que provisionarlo de nuevo. Las otras tres reglas de décimos (`PRV_2000`, `INPUT_1030` e `INPUT_1101`) siguen en `code`.
 
 ## Cómo llevarlo al SGTH (propuesta)
 
@@ -186,7 +197,9 @@ Lo que hay que pedirle a TIC:
 | 1 | Conexión `olympo`, servicio de lectura, esquema mínimo para pruebas y endpoints del Portal: lista por año y detalle de un rol. Sin pantalla | — |
 | 2 | Página del Portal «Mis roles de pago»: meses con sus roles (Mensual, Extra Rol, Pago Provisión) y el rol completo en pantalla (encabezado, ingresos, descuentos y a pagar) | PR 1 |
 | 3 | Botón «Descargar PDF» en el rol de la pantalla: el mismo contenido, con el estilo de la casa | PR 1 y PR 2 |
-| 4 | Décimos acumulados (referencial) | PR 1, y revisar los casos que no cuadran |
+| ~~4~~ | ~~Décimos acumulados (referencial)~~ — **descartado** (decisión 6) | — |
+
+Los tres primeros son #731, #732 y #733, apilados en ese orden.
 
 ## Desarrollo local
 
