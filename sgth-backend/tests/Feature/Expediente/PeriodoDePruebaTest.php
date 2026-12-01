@@ -292,6 +292,136 @@ test('el comando diario prepara el de los períodos que concluyeron', function (
         ->and($definitivos($deAntes))->toBe(0);
 });
 
+// ── La prueba no superada y el definitivo no conviven (T3) ──────
+
+/*
+| En la tercera prueba de Acciones de Personal la cesación por no superar la
+| prueba y el nombramiento definitivo se registraron los dos, y la cesación
+| terminó el vínculo de una servidora ya permanente (hallazgo T3). La causal se
+| comprobaba solo al crear el borrador.
+*/
+
+/** Una cesación por no superar la prueba, que rige dentro de una semana. */
+function cesacionPorLaPrueba(Servidor $servidor): MovimientoPersonal
+{
+    return app(MovimientoPersonalService::class)->registrar($servidor->id, [
+        'tipo_movimiento'    => TipoMovimientoPersonal::CESACION_FUNCIONES->value,
+        'subtipo_movimiento' => SubtipoMovimientoPersonal::PERIODO_PRUEBA_NO_SUPERADO->value,
+        'descripcion'        => 'No superó el período de prueba.',
+        'fecha_efectiva'     => now()->addWeek()->toDateString(),
+    ]);
+}
+
+test('con el definitivo en trámite, la cesación por la prueba no se suscribe: primero se anula el definitivo', function () {
+    [$servidor, $contrato] = ($this->provisional)(SupuestoProvisional::DE_PRUEBA, now()->subMonths(4)->toDateString());
+    $definitivo = MovimientoPersonal::findOrFail(
+        $this->postJson("/api/v1/expediente/contratos/{$contrato->id}/nombramiento-definitivo")->assertCreated()->json('datos.id')
+    );
+    $cesacion = cesacionPorLaPrueba($servidor);
+
+    expect(fn () => $this->estados->transicionar($cesacion->fresh(), EstadoAccionPersonal::SUSCRITA))
+        ->toThrow(ReglaNegocioException::class, "tiene un nombramiento definitivo en trámite (#{$definitivo->id}): si el servidor no superó la prueba, anule primero el definitivo");
+
+    $this->estados->transicionar($definitivo->fresh(), EstadoAccionPersonal::ANULADA, ['motivo_anulacion' => 'No superó la prueba.']);
+
+    expect(($this->registrar)($cesacion)->estado)->toBe(EstadoAccionPersonal::REGISTRADA);
+});
+
+test('y si el definitivo se suscribió antes, la cesación tampoco se registra', function () {
+    [$servidor, $contrato] = ($this->provisional)(SupuestoProvisional::DE_PRUEBA, now()->subMonths(4)->toDateString());
+    $cesacion = cesacionPorLaPrueba($servidor);
+    $this->estados->transicionar($cesacion->fresh(), EstadoAccionPersonal::SUSCRITA);
+
+    $definitivo = MovimientoPersonal::findOrFail(
+        $this->postJson("/api/v1/expediente/contratos/{$contrato->id}/nombramiento-definitivo")->assertCreated()->json('datos.id')
+    );
+    $this->estados->transicionar($definitivo->fresh(), EstadoAccionPersonal::SUSCRITA);
+
+    expect(fn () => $this->estados->transicionar($cesacion->fresh(), EstadoAccionPersonal::REGISTRADA))
+        ->toThrow(ReglaNegocioException::class, 'anule primero el definitivo');
+});
+
+test('con la cesación registrada, no se prepara el definitivo ni se suscribe el que ya estaba', function () {
+    [$servidor, $contrato] = ($this->provisional)(SupuestoProvisional::DE_PRUEBA, now()->subMonths(4)->toDateString());
+    $cesacion = ($this->registrar)(cesacionPorLaPrueba($servidor));
+    $mensaje = "tiene registrada la cesación {$cesacion->codigo_registro} («No superar el período de prueba»), que rige el "
+        .$cesacion->fecha_efectiva->format('d/m/Y');
+
+    $this->postJson("/api/v1/expediente/contratos/{$contrato->id}/nombramiento-definitivo")
+        ->assertStatus(422)
+        ->assertJsonPath('mensaje', fn (string $m) => str_contains($m, $mensaje));
+
+    // El comando diario tampoco lo prepara.
+    $this->artisan('sgth:acciones:aplicar-vigentes')->assertSuccessful();
+    expect(MovimientoPersonal::where('servidor_id', $servidor->id)
+        ->where('tipo_movimiento', TipoMovimientoPersonal::NOMBRAMIENTO_DEFINITIVO->value)
+        ->where('estado', '!=', EstadoAccionPersonal::ANULADA->value)->exists())->toBeFalse();
+
+    // Y uno que se cuele sin pasar por la preparación no se suscribe.
+    $otro = $this->servicio->registrar($servidor->id, [
+        'tipo_movimiento'             => TipoMovimientoPersonal::NOMBRAMIENTO_DEFINITIVO->value,
+        'descripcion'                 => 'Nombramiento definitivo.',
+        'fecha_efectiva'              => $contrato->finDelPeriodoDePrueba()->addDay()->toDateString(),
+        'tipo_nombramiento_propuesto' => TipoNombramiento::PERMANENTE->value,
+        'puesto_destino_id'           => $this->puesto->id,
+        'unidad_destino_id'           => $this->unidad->id,
+    ]);
+
+    expect(fn () => $this->estados->transicionar($otro->fresh(), EstadoAccionPersonal::SUSCRITA))
+        ->toThrow(ReglaNegocioException::class, $mensaje.': el vínculo termina, así que no recibe el nombramiento definitivo');
+});
+
+test('una renuncia que rige después no le quita el definitivo: se hace permanente y luego renuncia', function () {
+    [$servidor, $contrato] = ($this->provisional)(SupuestoProvisional::DE_PRUEBA, now()->subMonths(4)->toDateString());
+    ($this->registrar)($this->servicio->registrar($servidor->id, [
+        'tipo_movimiento'    => TipoMovimientoPersonal::CESACION_FUNCIONES->value,
+        'subtipo_movimiento' => SubtipoMovimientoPersonal::RENUNCIA->value,
+        'descripcion'        => 'Renuncia voluntaria.',
+        'fecha_efectiva'     => now()->addMonth()->toDateString(),
+    ]));
+
+    $id = $this->postJson("/api/v1/expediente/contratos/{$contrato->id}/nombramiento-definitivo")->assertCreated()->json('datos.id');
+
+    expect(($this->registrar)(MovimientoPersonal::findOrFail($id))->estado)->toBe(EstadoAccionPersonal::REGISTRADA)
+        ->and($contrato->fresh()->tipo_nombramiento)->toBe(TipoNombramiento::PERMANENTE);
+});
+
+test('con el definitivo ya aplicado, la cesación por la prueba deja de valer', function () {
+    [$servidor, $contrato] = ($this->provisional)(SupuestoProvisional::DE_PRUEBA, now()->subMonths(4)->toDateString());
+    // El borrador de la cesación, de cuando todavía estaba en prueba: un
+    // borrador no detiene el definitivo.
+    $cesacion = cesacionPorLaPrueba($servidor);
+
+    $definitivo = MovimientoPersonal::findOrFail(
+        $this->postJson("/api/v1/expediente/contratos/{$contrato->id}/nombramiento-definitivo")->json('datos.id')
+    );
+    ($this->registrar)($definitivo);
+    expect($contrato->fresh()->tipo_nombramiento)->toBe(TipoNombramiento::PERMANENTE);
+
+    // Una nueva ya se rechazaba al crearla.
+    expect(fn () => cesacionPorLaPrueba($servidor->fresh()))
+        ->toThrow(ReglaNegocioException::class, 'no aplica para el tipo de nombramiento vigente del servidor');
+
+    // Y el borrador de antes ya no se suscribe: la causal es del provisional.
+    expect(fn () => $this->estados->transicionar($cesacion->fresh(), EstadoAccionPersonal::SUSCRITA))
+        ->toThrow(ReglaNegocioException::class, '"No superar el período de prueba" no aplica para el tipo de nombramiento vigente del servidor');
+});
+
+test('si el nombramiento cambió después de registrarla, el día en que rige no cierra el vínculo', function () {
+    [$servidor, $contrato] = ($this->provisional)(SupuestoProvisional::DE_PRUEBA, now()->subMonths(4)->toDateString());
+    $cesacion = ($this->registrar)(cesacionPorLaPrueba($servidor));
+
+    // Un cambio que no pasó por las acciones: el vínculo ya no es de prueba.
+    $contrato->update(['tipo_nombramiento' => TipoNombramiento::PERMANENTE->value, 'supuesto_provisional' => null]);
+
+    $resultado = $this->estados->aplicarVigentes($cesacion->fecha_efectiva->toDateString());
+
+    expect(collect($resultado['fallidas'])->pluck('id')->all())->toBe([$cesacion->id])
+        ->and($resultado['fallidas'][0]['motivo'])->toContain('no aplica para el tipo de nombramiento vigente del servidor')
+        ->and($contrato->fresh()->estado->value)->toBe('vigente')
+        ->and($cesacion->fresh()->efecto_aplicado_en)->toBeNull();
+});
+
 // ── Catálogo y documento ────────────────────────────────────────
 
 test('el catálogo trae los supuestos, y el definitivo no está en el formulario', function () {

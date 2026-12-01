@@ -39,6 +39,7 @@ class MovimientoPersonalStateService
         private readonly AscensoService $ascensos,
         private readonly ContratoCivilService $contratoCivil,
         private readonly ContratoDeTrabajoService $contratoDeTrabajo,
+        private readonly PeriodoDePruebaService $periodosDePrueba,
     ) {
     }
 
@@ -205,6 +206,12 @@ class MovimientoPersonalStateService
     {
         $this->validarSupuestoDelProvisional($movimiento);
         $this->exigirLugarDeTrabajo($movimiento);
+
+        // La causal, contra el nombramiento de hoy; y la prueba no superada y
+        // el definitivo, que no conviven (hallazgo T3).
+        $this->revalidarLaCausal($movimiento);
+        $this->periodosDePrueba->impedirLaCesacionConDefinitivo($movimiento);
+        $this->periodosDePrueba->impedirElDefinitivoConCesacion($movimiento);
 
         if ($movimiento->tipo_movimiento->asciende()) {
             $this->ascensos->exigirActa($movimiento);
@@ -911,7 +918,8 @@ class MovimientoPersonalStateService
             return;
         }
 
-        $vigente = Servidor::with('contratoVigente')->find($movimiento->servidor_id)?->contratoVigente;
+        $servidor = Servidor::with('contratoVigente')->find($movimiento->servidor_id);
+        $vigente = $servidor?->contratoVigente;
 
         if (($movimiento->cierraElVinculo() || $movimiento->reubicaAlServidor()) && ! $vigente) {
             throw new ReglaNegocioException(
@@ -920,6 +928,13 @@ class MovimientoPersonalStateService
                     : 'El servidor no tiene un vínculo vigente para reubicar.'
             );
         }
+
+        // La causal, otra vez contra el nombramiento de hoy (hallazgo T3).
+        $this->revalidarLaCausal($movimiento, $servidor);
+
+        // La prueba no superada y el definitivo no conviven (hallazgo T3).
+        $this->periodosDePrueba->impedirLaCesacionConDefinitivo($movimiento);
+        $this->periodosDePrueba->impedirElDefinitivoConCesacion($movimiento);
 
         // El puesto o su escala pueden haber cambiado desde el borrador: el
         // traslado se vuelve a comprobar al registrarse (fase 3.1).
@@ -1454,6 +1469,33 @@ class MovimientoPersonalStateService
     }
 
     /**
+     * La causal contra el nombramiento vigente en este momento, con las mismas
+     * reglas que al crear el borrador: a qué nombramientos se aplica y, en el
+     * provisional, qué supuesto la admite. Se comprobaba solo al crear, y el
+     * nombramiento pudo cambiar desde entonces: el definitivo vuelve
+     * permanente al provisional de prueba, y a un permanente no se le cesa por
+     * no superar la prueba (hallazgo T3). Lo que crea el vínculo no tiene
+     * contra qué comprobarse.
+     */
+    private function revalidarLaCausal(MovimientoPersonal $movimiento, ?Servidor $servidor = null): void
+    {
+        if (! $movimiento->tipo_movimiento->esAccionDePersonal() || $movimiento->tipo_movimiento->creaVinculo()) {
+            return;
+        }
+
+        $servidor ??= Servidor::with('contratoVigente')->find($movimiento->servidor_id);
+
+        if (! $servidor?->contratoVigente) {
+            return;
+        }
+
+        MovimientoPersonalService::validarElegibilidad(
+            $servidor, $movimiento->tipo_movimiento, $movimiento->subtipo_movimiento,
+        );
+        MovimientoPersonalService::validarCausalSegunSupuesto($servidor, $movimiento->subtipo_movimiento);
+    }
+
+    /**
      * Las cesaciones de funciones (renuncia, destitución, jubilación,
      * incapacidad, contrato finalizado) cierran el vínculo vigente al
      * registrarse. Antes de esta fase ninguna lo hacía: la acción quedaba
@@ -1468,6 +1510,10 @@ class MovimientoPersonalStateService
                 'El servidor no tiene un vínculo laboral vigente que cesar.'
             );
         }
+
+        // Y otra vez el día en que rige: entre el registro y hoy el vínculo pudo
+        // cambiar (hallazgo T3). Si la causal ya no vale, no se cierra.
+        $this->revalidarLaCausal($movimiento, $servidor);
 
         $subtipo = $movimiento->subtipoEfectivo();
 

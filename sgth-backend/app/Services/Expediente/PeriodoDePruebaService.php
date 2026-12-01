@@ -4,12 +4,14 @@ namespace App\Services\Expediente;
 
 use App\Enums\EstadoAccionPersonal;
 use App\Enums\EstadoContrato;
+use App\Enums\SubtipoMovimientoPersonal;
 use App\Enums\SupuestoProvisional;
 use App\Enums\TipoMovimientoPersonal;
 use App\Enums\TipoNombramiento;
 use App\Exceptions\ReglaNegocioException;
 use App\Models\Expediente\ContratoServidor;
 use App\Models\Expediente\MovimientoPersonal;
+use App\Models\Expediente\Servidor;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -129,6 +131,13 @@ class PeriodoDePruebaService
             );
         }
 
+        // Ni quien ya tiene registrada su cesación (hallazgo T3).
+        if ($cesacion = $this->cesacionPorRegir((int) $contrato->servidor_id, $fin->copy()->addDay())) {
+            throw new ReglaNegocioException(
+                $this->conLaCesacion($cesacion).': el vínculo termina, así que no recibe el nombramiento definitivo.'
+            );
+        }
+
         $inicio = $contrato->inicioDelPeriodoDePrueba();
 
         return $this->movimientos->registrar($contrato->servidor_id, [
@@ -162,7 +171,9 @@ class PeriodoDePruebaService
             ->get()
             ->filter(fn (ContratoServidor $c) => $c->finDelPeriodoDePrueba()?->lt(Carbon::parse($fecha)->startOfDay())
                 && ! $this->definitivoDe($c)
-                && ! $c->movimientoAscenso?->reintegro()->exists());
+                && ! $c->movimientoAscenso?->reintegro()->exists()
+                // Ni a quien ya tiene registrada la cesación (hallazgo T3).
+                && ! $this->cesacionPorRegir((int) $c->servidor_id, $c->finDelPeriodoDePrueba()->copy()->addDay()));
 
         $resultado = ['preparados' => [], 'omitidos' => []];
 
@@ -201,11 +212,94 @@ class PeriodoDePruebaService
     }
 
     /**
+     * Quien no superó la prueba cesa, y quien la superó recibe el definitivo:
+     * las dos cosas a la vez, no. La pantalla pedía anular el borrador del
+     * definitivo antes de registrar la cesación, pero nada lo exigía: en la
+     * tercera prueba de Acciones de Personal se registraron los dos, y la
+     * cesación terminó el vínculo de una servidora ya permanente (hallazgo T3).
+     *
+     * La cesación por no superar la prueba no se suscribe ni se registra
+     * mientras el definitivo de ese período siga vivo. Si el definitivo ya se
+     * aplicó, la causal deja de valer para el nombramiento permanente, y eso lo
+     * dice la elegibilidad (`MovimientoPersonalService::validarElegibilidad`).
+     */
+    public function impedirLaCesacionConDefinitivo(MovimientoPersonal $cesacion): void
+    {
+        if ($cesacion->subtipoEfectivo() !== SubtipoMovimientoPersonal::PERIODO_PRUEBA_NO_SUPERADO) {
+            return;
+        }
+
+        $vigente = Servidor::with('contratoVigente')->find($cesacion->servidor_id)?->contratoVigente;
+
+        if (! $vigente?->esDePrueba() || ! ($definitivo = $this->definitivoDe($vigente))) {
+            return;
+        }
+
+        throw new ReglaNegocioException(
+            ($definitivo->codigo_registro
+                ? "Este período de prueba ya tiene su nombramiento definitivo registrado ({$definitivo->codigo_registro})"
+                : "Este período de prueba tiene un nombramiento definitivo en trámite (#{$definitivo->id})")
+            .': si el servidor no superó la prueba, anule primero el definitivo y luego continúe con esta cesación.'
+        );
+    }
+
+    /**
+     * Y al revés: el definitivo no se suscribe ni se registra si el vínculo
+     * termina antes, con una cesación ya registrada que todavía no rige
+     * (hallazgo T3).
+     */
+    public function impedirElDefinitivoConCesacion(MovimientoPersonal $definitivo): void
+    {
+        if (! $definitivo->tipo_movimiento->convierteNombramiento()) {
+            return;
+        }
+
+        $cesacion = $this->cesacionPorRegir((int) $definitivo->servidor_id, $definitivo->fecha_efectiva);
+
+        if ($cesacion) {
+            throw new ReglaNegocioException(
+                $this->conLaCesacion($cesacion).': el vínculo termina, así que no recibe el nombramiento definitivo. '
+                    .'Anule este definitivo o, si la cesación no procede, anúlela primero.'
+            );
+        }
+    }
+
+    /**
+     * La cesación registrada que todavía no rige y deja sin objeto el
+     * definitivo: la de no superar la prueba siempre, y cualquier otra si rige
+     * a más tardar el día del definitivo. Una renuncia de después no lo impide:
+     * se hace permanente y luego renuncia.
+     */
+    private function cesacionPorRegir(int $servidorId, ?Carbon $fechaDelDefinitivo): ?MovimientoPersonal
+    {
+        return MovimientoPersonal::pendientesDeVigencia()
+            ->where('servidor_id', $servidorId)
+            ->orderBy('fecha_efectiva')
+            ->orderBy('id')
+            ->get()
+            ->first(fn (MovimientoPersonal $m) => $m->cierraElVinculo() && (
+                $m->subtipoEfectivo() === SubtipoMovimientoPersonal::PERIODO_PRUEBA_NO_SUPERADO
+                || $fechaDelDefinitivo === null
+                || $m->fecha_efectiva === null
+                || $m->fecha_efectiva->lte($fechaDelDefinitivo)
+            ));
+    }
+
+    private function conLaCesacion(MovimientoPersonal $cesacion): string
+    {
+        $causal = $cesacion->subtipoEfectivo()?->etiqueta();
+
+        return "El servidor tiene registrada la cesación {$cesacion->codigo_registro}"
+            .($causal ? " («{$causal}»)" : '')
+            .($cesacion->fecha_efectiva ? ', que rige el '.$cesacion->fecha_efectiva->format('d/m/Y') : '');
+    }
+
+    /**
      * El nombramiento definitivo no anulado de este período de prueba, si lo
      * hay. Cuenta desde que empezó la prueba, no el vínculo: el ascendido pudo
      * tener ya uno, el de cuando ingresó.
      */
-    private function definitivoDe(ContratoServidor $contrato): ?MovimientoPersonal
+    public function definitivoDe(ContratoServidor $contrato): ?MovimientoPersonal
     {
         $inicio = $contrato->inicioDelPeriodoDePrueba() ?? $contrato->fecha_inicio;
 

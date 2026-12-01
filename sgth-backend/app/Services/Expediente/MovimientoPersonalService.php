@@ -177,7 +177,7 @@ class MovimientoPersonalService
         }
 
         if ($tipoMovimiento->esAccionDePersonal()) {
-            $this->validarElegibilidad($servidor, $tipoMovimiento, $subtipo);
+            self::validarElegibilidad($servidor, $tipoMovimiento, $subtipo);
         }
 
         // La licencia del Consejo: con o sin remuneración y hasta 60 días al
@@ -232,7 +232,7 @@ class MovimientoPersonalService
         }
 
         // Las causales del provisional dependen de su supuesto (fase 3.2).
-        $this->validarCausalSegunSupuesto($servidor, $subtipo);
+        self::validarCausalSegunSupuesto($servidor, $subtipo);
 
         // El ingreso de un provisional dice para qué se da (LOSEP 17 b), y el
         // de prueba, el acta del concurso.
@@ -647,7 +647,7 @@ class MovimientoPersonalService
      * Al ascendido no le vale ninguna de las dos (fase 3.3): si no supera la
      * prueba vuelve a su puesto anterior con el reintegro, no cesa.
      */
-    private function validarCausalSegunSupuesto(Servidor $servidor, ?SubtipoMovimientoPersonal $subtipo): void
+    public static function validarCausalSegunSupuesto(Servidor $servidor, ?SubtipoMovimientoPersonal $subtipo): void
     {
         $vigente = $servidor->contratoVigente;
 
@@ -979,7 +979,7 @@ class MovimientoPersonalService
      * el tipo. Esto cierra el hueco que tenían 'traslado' y 'traspaso', que
      * antes no pasaban por ninguna validación de nombramiento.
      */
-    private function validarElegibilidad(
+    public static function validarElegibilidad(
         Servidor $servidor,
         TipoMovimientoPersonal $tipoMovimiento,
         ?SubtipoMovimientoPersonal $subtipo
