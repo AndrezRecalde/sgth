@@ -67,7 +67,9 @@ test('de_la_nomina_solo_quedan_las_novedades', function () {
         ['GET', '/api/v1/nomina/handoffs'],
         ['GET', '/api/v1/nomina/descuentos-recurrentes'],
         ['GET', '/api/v1/nomina/7/rol-pago/3'],
-        ['GET', '/api/v1/autoservicio/mis-roles-pago'],
+        // `autoservicio/mis-roles-pago` volvió el 2026-12-01 con otro
+        // contrato: no calcula nada, muestra los roles que Financiero cerró en
+        // Olympo (MisRolesDePagoTest).
     ] as [$metodo, $uri]) {
         $this->actingAs($this->usuario, 'sanctum')
             ->json($metodo, $uri)

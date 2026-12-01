@@ -6585,6 +6585,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/autoservicio/mis-roles-pago": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Los roles de un año y los años que tienen roles. Sin `anio`, el más
+         *     reciente
+         */
+        get: operations["misRolesDePago.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/autoservicio/mis-roles-pago/{rol}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un rol completo: encabezado, líneas y totales */
+        get: operations["misRolesDePago.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/autoservicio/mis-solicitudes": {
         parameters: {
             query?: never;
@@ -13925,6 +13962,43 @@ export interface components {
             /** @description El QR en data: URL, para no sumar una librería al frontend. */
             qr: string;
             url_verificacion: string;
+        };
+        /** MiRolDePagoLineaResource */
+        MiRolDePagoLineaResource: {
+            concepto: string;
+            ingreso: string | null;
+            descuento: string | null;
+        };
+        /** MiRolDePagoResource */
+        MiRolDePagoResource: {
+            id: number;
+            tipo_codigo: string;
+            tipo: string;
+            periodo_desde: string;
+            periodo_hasta: string;
+            institucion: string;
+            servidor: string;
+            identificacion: string | null;
+            correo: string | null;
+            departamento: string | null;
+            cargo: string | null;
+            fecha_ingreso: string | null;
+            observacion: string | null;
+            lineas: components["schemas"]["MiRolDePagoLineaResource"][];
+            total_ingresos: string;
+            total_descuentos: string;
+            a_pagar: string;
+        };
+        /** MiRolDePagoResumenResource */
+        MiRolDePagoResumenResource: {
+            id: number;
+            tipo_codigo: string;
+            tipo: string;
+            periodo_desde: string;
+            periodo_hasta: string;
+            total_ingresos: string;
+            total_descuentos: string;
+            a_pagar: string;
         };
         /**
          * MotivoAjusteConsumible
@@ -37250,6 +37324,80 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "misRolesDePago.index": {
+        parameters: {
+            query?: {
+                anio?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        mensaje: string | ("Su usuario no está vinculado a un expediente." | "No encontramos roles de pago para su cédula en el sistema financiero.");
+                        datos: {
+                            anios: number[];
+                            anio: number | null;
+                            roles: components["schemas"]["MiRolDePagoResumenResource"][];
+                        };
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "misRolesDePago.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rol: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Su rol de pago.";
+                        datos: components["schemas"]["MiRolDePagoResource"];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "No encontramos ese rol de pago.";
+                        datos: null;
+                        errores: null;
+                    };
+                };
+            };
         };
     };
     "misSolicitudesAccion.index": {

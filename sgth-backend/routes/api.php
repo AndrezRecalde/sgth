@@ -20,6 +20,7 @@ use App\Http\Controllers\Autoservicio\MiFormacionController;
 use App\Http\Controllers\Autoservicio\MiPerfilController;
 use App\Http\Controllers\Autoservicio\MisEquiposController;
 use App\Http\Controllers\Autoservicio\MisPrestamosController;
+use App\Http\Controllers\Autoservicio\MisRolesDePagoController;
 use App\Http\Controllers\Autoservicio\MisCargasFamiliaresController;
 use App\Http\Controllers\Autoservicio\MisCertificadosMedicosController;
 use App\Http\Controllers\Autoservicio\MisDocumentosLaboralesController;
@@ -1284,6 +1285,13 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
             Route::get('reglas', [ReglasPrestamoController::class, 'show'])->name('autoservicio.prestamos.reglas');
             Route::get('{prestamo}', [MisPrestamosController::class, 'show'])->whereNumber('prestamo');
             Route::post('{prestamo}/cancelar', [MisPrestamosController::class, 'cancelar'])->whereNumber('prestamo');
+        });
+        // «Mis roles de pago» (docs/analisis-rol-de-pago-olympo.md): los que
+        // Financiero cerró en Olympo, leídos por la cédula del propio servidor.
+        // El número del rol, de hasta 9 dígitos, como los ids de Olympo.
+        Route::prefix('mis-roles-pago')->middleware('permission:acceso-autoservicio')->group(function () {
+            Route::get('/', [MisRolesDePagoController::class, 'index']);
+            Route::get('{rol}', [MisRolesDePagoController::class, 'show'])->where('rol', '[0-9]{1,9}');
         });
         Route::get('mis-documentos', [MisDocumentosLaboralesController::class, 'index']);
         Route::get('mis-documentos/{movimiento}/pdf', [MisDocumentosLaboralesController::class, 'pdf']);
