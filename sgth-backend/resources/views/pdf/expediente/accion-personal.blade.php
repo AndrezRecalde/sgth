@@ -54,7 +54,7 @@
         }
 
         /* ── Título del acto ──────────────────────────────────── */
-        .titulo { text-align: center; margin: 0 0 8px 0; }
+        .titulo { text-align: center; margin: 0 0 6px 0; }
         .titulo .supra {
             font-size: 9px;
             letter-spacing: 2px;
@@ -77,11 +77,11 @@
         .titulo .regla {
             border-bottom: 1.6px solid #17593f;
             width: 56px;
-            margin: 5px auto 0 auto;
+            margin: 4px auto 0 auto;
         }
 
         /* ── Cintillo de código y fecha ────────────────────────── */
-        .cintillo { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+        .cintillo { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
         .cintillo td { border: none; padding: 0; font-size: 9.5px; }
         .cintillo .codigo {
             border: 1px solid #17593f;
@@ -98,12 +98,13 @@
         table.datos {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 10px;
+            margin-bottom: 8px;
         }
         table.datos td {
             border: 0.7px solid #c6d2cc;
-            padding: 5px 8px;
+            padding: 4px 8px;
             font-size: 10px;
+            line-height: 1.3;
             vertical-align: middle;
         }
         table.datos td.label {
@@ -122,10 +123,11 @@
         /* ── Bloques con título ───────────────────────────────── */
         /* Un encabezado no se queda al pie de una hoja con su tabla en la
            siguiente. «REGISTRO Y CONTROL» se imprimía al pie de la primera
-           página y su única fila caía sola en la segunda, que quedaba vacía:
-           tres páginas donde caben dos, y un título separado de su contenido.
-           Pasa cuando el párrafo propio del ascenso empuja el bloque; en el
-           traslado y la comisión, más cortos, no se ve (hallazgo N7). */
+           página y su única fila caía sola en la segunda (hallazgo N7). Desde
+           T7 encabeza la segunda hoja: al pie de la primera, una explicación de
+           nueve líneas lo empujaba y el documento salía en tres. La primera
+           hoja va apretada —márgenes, rellenos e interlineado— para que con
+           la explicación al tope quepan las firmas, sin quitarles espacio. */
         .bloque-junto {
             page-break-inside: avoid;
         }
@@ -136,16 +138,17 @@
             text-transform: uppercase;
             color: #17593f;
             border-bottom: 0.7px solid #cfdad4;
-            padding-bottom: 3px;
-            margin: 0 0 6px 0;
+            padding-bottom: 2px;
+            margin: 0 0 4px 0;
         }
         .explicacion {
             text-align: justify;
             font-size: 10.5px;
-            margin-bottom: 10px;
+            line-height: 1.4;
+            margin-bottom: 8px;
         }
         .respaldo {
-            margin-top: 5px;
+            margin-top: 3px;
             font-size: 9.5px;
             color: #3d4d46;
         }
@@ -161,7 +164,7 @@
             font-weight: bold;
             letter-spacing: 1.2px;
             text-transform: uppercase;
-            padding: 5px 8px;
+            padding: 4px 8px;
             background: #17593f;
             color: #ffffff;
             width: 50%;
@@ -170,12 +173,13 @@
         table.situacion td {
             vertical-align: top;
             width: 50%;
-            padding: 6px 8px;
+            padding: 5px 8px;
             border: 0.7px solid #c6d2cc;
+            line-height: 1.3;
         }
         /* Etiqueta y valor en la misma línea: con la rejilla de casillas y el
            acto de origen, apilados ya no cabía la primera página (fase 6.1). */
-        .campo { margin-bottom: 3px; }
+        .campo { margin-bottom: 1px; }
         .campo:last-child { margin-bottom: 0; }
         .campo .label {
             display: inline-block;
@@ -193,7 +197,7 @@
         .vacio { color: #9aa8a1; }
 
         /* ── Firmas ───────────────────────────────────────────── */
-        .firmas { width: 100%; margin-top: 18px; page-break-inside: avoid; }
+        .firmas { width: 100%; margin-top: 10px; page-break-inside: avoid; }
         .firmas table { width: 100%; border-collapse: collapse; }
         .firmas td {
             text-align: center;
@@ -277,10 +281,10 @@
             margin-right: 4px;
             vertical-align: middle;
         }
-        table.acto-origen { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+        table.acto-origen { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
         table.acto-origen td {
             border: 0.7px solid #c6d2cc;
-            padding: 4px 8px;
+            padding: 3px 8px;
             font-size: 9.5px;
         }
         table.acto-origen td.label {
@@ -290,18 +294,19 @@
             color: #3d4d46;
             background: #f2f6f4;
         }
-        table.rejilla { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+        table.rejilla { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
         table.rejilla td {
             border: 0.7px solid #c6d2cc;
-            padding: 3px 6px;
+            padding: 2px 6px;
             font-size: 8px;
+            line-height: 1.2;
             letter-spacing: 0.3px;
             text-transform: uppercase;
             color: #3d4d46;
             width: 25%;
         }
         table.rejilla td.marcada { background: #e6f1ec; color: #17593f; font-weight: bold; }
-        .base-legal { font-size: 9.5px; color: #3d4d46; margin-bottom: 5px; }
+        .base-legal { font-size: 9.5px; color: #3d4d46; margin-bottom: 3px; }
 
 @include('pdf.expediente.partials.vista-previa-estilos')
     </style>
@@ -557,6 +562,14 @@
             ({{ $movimiento->supuesto_provisional_propuesto->baseLegal() }}).
         </div>
     @endif
+    @if($movimiento->acta_concurso_numero)
+        {{-- El acta del concurso, como un respaldo más: en una tabla propia,
+             bajo la situación, le quitaba a la primera hoja el renglón que
+             necesitaban las firmas del ascenso (hallazgo T7). --}}
+        <div class="respaldo">
+            <strong>Acta final del concurso:</strong> N.º {{ $movimiento->acta_concurso_numero }}@if($movimiento->acta_concurso_fecha), del {{ $fmtFecha($movimiento->acta_concurso_fecha) }}@endif.
+        </div>
+    @endif
     @if($esAscenso)
         {{-- Fase 3.3: de prueba por seis meses, con el puesto de antes reservado. --}}
         <div class="respaldo">
@@ -604,6 +617,9 @@
     @endforeach
 </table>
 
+{{-- La situación no se parte: su cabecera se quedaba sola al pie de la hoja
+     cuando la primera se desbordaba (hallazgo T7). --}}
+<div class="bloque-junto">
 <table class="situacion">
     <tr>
         <th>Situación actual</th>
@@ -676,17 +692,7 @@
         </td>
     </tr>
 </table>
-
-@if($movimiento->acta_concurso_numero)
-    <table class="datos">
-        <tr>
-            <td class="label">Acta final del concurso</td>
-            <td>N.º {{ $movimiento->acta_concurso_numero }}</td>
-            <td class="label">Fecha</td>
-            <td>{!! $dato($fmtFecha($movimiento->acta_concurso_fecha)) !!}</td>
-        </tr>
-    </table>
-@endif
+</div>
 
 <div class="firmas">
     <table>
@@ -719,23 +725,14 @@
     </table>
 </div>
 
-{{-- Registro y control: el número y la fecha con que se registró. Van
-     juntos: el título no se queda al pie de una hoja sin su tabla (N7). --}}
-<div class="bloque-junto">
-    <div class="bloque-titulo" style="margin-top: 14px;">Registro y control</div>
-    <table class="datos">
-        <tr>
-            <td class="label">Registrada con N.º</td>
-            <td>{!! $dato($movimiento->codigo_registro) !!}</td>
-            <td class="label">Fecha de registro</td>
-            <td>{!! $dato($fmtFecha($movimiento->fecha_registro)) !!}</td>
-        </tr>
-    </table>
-</div>
-
+{{-- La segunda hoja empieza aquí. Si la primera se desborda, el servicio
+     rehace el documento sin el salto, para no dejar una tercera hoja casi
+     vacía (`AccionPersonalPdfService::generarContent`; hallazgo T7). --}}
+@unless($sinSaltoDeHoja ?? false)
 <div class="page-break"></div>
+@endunless
 
-<table class="cintillo">
+<table class="cintillo"@if($sinSaltoDeHoja ?? false) style="margin-top: 16px;"@endif>
     <tr>
         <td style="width: 50%;">
             <span class="codigo">{{ $vistaPrevia ? 'VISTA PREVIA' : 'N.º '.($codigoImpreso ?: 'S/N') }}</span>
@@ -745,6 +742,23 @@
         </td>
     </tr>
 </table>
+
+{{-- Registro y control: el número y la fecha con que se registró. Encabeza
+     la segunda hoja: al pie de la primera, con una explicación de nueve
+     líneas, la empujaba entera y el salto de hoja mandaba la caución a una
+     tercera (hallazgo T7 de la tercera prueba). Van juntos: el título no se
+     queda sin su tabla (N7). --}}
+<div class="bloque-junto">
+    <div class="bloque-titulo">Registro y control</div>
+    <table class="datos">
+        <tr>
+            <td class="label">Registrada con N.º</td>
+            <td>{!! $dato($movimiento->codigo_registro) !!}</td>
+            <td class="label">Fecha de registro</td>
+            <td>{!! $dato($fmtFecha($movimiento->fecha_registro)) !!}</td>
+        </tr>
+    </table>
+</div>
 
 <div class="bloque-titulo">Caución</div>
 <table class="datos">

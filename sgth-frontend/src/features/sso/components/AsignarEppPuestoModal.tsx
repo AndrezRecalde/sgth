@@ -16,6 +16,7 @@ import { puestoEppSchema, type PuestoEppFormData } from '../schemas/puestoEpp.sc
 import { columnasPuestoEpp } from './puestoEpp.columns'
 import { erroresDeCampo } from '@/lib/erroresDeCampo'
 import type { PuestoEpp } from '../services/tipos'
+import { numeroDe } from '@/lib/numero'
 
 const VALORES_INICIALES: PuestoEppFormData = {
   equipo_proteccion_id: 0,
@@ -172,7 +173,7 @@ export function AsignarEppPuestoModal({ opened, onClose }: Props) {
                         hideControls
                         {...contained}
                         value={field.value}
-                        onChange={(v) => field.onChange(typeof v === 'number' ? v : 0)}
+                        onChange={(v) => field.onChange(numeroDe(v) ?? 0)}
                         error={errors.cantidad_requerida?.message}
                       />
                     )}
@@ -189,7 +190,7 @@ export function AsignarEppPuestoModal({ opened, onClose }: Props) {
                         hideControls
                         {...contained}
                         value={field.value ?? ''}
-                        onChange={(v) => field.onChange(typeof v === 'number' ? v : null)}
+                        onChange={(v) => field.onChange(numeroDe(v) ?? null)}
                         error={errors.frecuencia_reposicion_meses?.message}
                       />
                     )}

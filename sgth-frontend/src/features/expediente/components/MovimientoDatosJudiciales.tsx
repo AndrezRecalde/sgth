@@ -8,6 +8,7 @@ import { useContainedInput } from '@/hooks/useContainedInput'
 import { useObligatorio } from '@/hooks/useObligatorio'
 import { fromDateValueOrNull, toDateValue } from '@/lib/fecha'
 import type { MovimientoFormData } from '../schemas/movimiento.schema'
+import { numeroDe } from '@/lib/numero'
 
 const ORDENES = [
   { value: 'providencia', label: 'Providencia (medida cautelar)' },
@@ -156,10 +157,7 @@ export function MovimientoDatosJudiciales({
                   hideControls
                   error={errors.remuneraciones_dejadas_de_percibir?.message}
                   value={field.value ?? ''}
-                  onChange={(v) => {
-                    const n = typeof v === 'number' ? v : parseFloat(String(v))
-                    field.onChange(Number.isFinite(n) ? n : null)
-                  }}
+                  onChange={(v) => field.onChange(numeroDe(v) ?? null)}
                   {...contained}
                 />
               )}

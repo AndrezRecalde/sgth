@@ -25,6 +25,8 @@ use Illuminate\Database\Eloquent\Collection;
  *   haber sido un nombramiento permanente. Se toma sola: no se elige.
  * - Vuelve al mismo puesto, con el mismo nombramiento; el vínculo nuevo es
  *   continuo con el que cerró la cesación (`Servidor::inicioDelServicioContinuo`).
+ * - El ascendido en prueba vuelve a su puesto permanente reservado, no al
+ *   ganado (TH, P1, 2026-11-30).
  * - Si el puesto lo ocupa un provisional (LOSEP 17 b.1), se le prepara la
  *   remoción en borrador, que hay que registrar antes.
  *
@@ -61,11 +63,13 @@ class RestitucionService
         $cesacion = $this->cesacionQueDejaSinEfecto($servidor);
         $cerrado = ContratoServidor::where('movimiento_cierre_id', $cesacion->id)->firstOrFail();
         $delObrero = $cerrado->tipo_nombramiento === TipoNombramiento::CODIGO_TRABAJO;
+        $ascenso = $this->ascensoEnPrueba($cerrado);
 
-        if (! $delObrero && $cerrado->tipo_nombramiento !== TipoNombramiento::PERMANENTE) {
+        if (! $delObrero && ! $ascenso && $cerrado->tipo_nombramiento !== TipoNombramiento::PERMANENTE) {
             throw new ReglaNegocioException(
-                'La restitución es de un nombramiento permanente o, por despido ineficaz, de un obrero, y el '
-                    ."último vínculo del servidor fue «{$cerrado->tipo_nombramiento?->etiqueta()}»."
+                'La restitución es de un nombramiento permanente —también del ascendido en prueba, que vuelve a su '
+                    .'puesto reservado— o, por despido ineficaz, de un obrero, y el último vínculo del servidor fue '
+                    ."«{$cerrado->tipo_nombramiento?->etiqueta()}»."
             );
         }
 
@@ -89,28 +93,85 @@ class RestitucionService
             return [$this->completarReintegroDelObrero($cesacion, $cerrado, $datos), null];
         }
 
-        $puesto = $cerrado->puesto;
+        if ($ascenso) {
+            $completos = $this->completarDelAscendido($cerrado, $ascenso, $datos);
+        } else {
+            $puesto = $cerrado->puesto;
 
-        $completos = [
+            $completos = [
+                ...$datos,
+                'movimiento_relacionado_id'   => $cesacion->id,
+                // Vuelve al que tenía, con el mismo nombramiento: es lo que manda
+                // la ley («a su puesto»), y no se elige.
+                'puesto_destino_id'           => $cerrado->puesto_id,
+                'unidad_destino_id'           => $cerrado->unidad_administrativa_id,
+                'tipo_nombramiento_propuesto' => TipoNombramiento::PERMANENTE->value,
+                'numero_contrato'             => $datos['numero_contrato'] ?? $cerrado->numero_contrato,
+                // La de la escala de hoy, que es la que cobraría; si el puesto no
+                // la tiene, la que cobraba.
+                'remuneracion_propuesta'      => $datos['remuneracion_propuesta'] ?? $puesto?->rmu ?? $cerrado->remuneracion,
+                'partida_presupuestaria_id'   => $datos['partida_presupuestaria_id']
+                    ?? $cerrado->partida_presupuestaria_id
+                    ?? $puesto?->partida_presupuestaria_id,
+                'puede_marcar'                => $cerrado->puede_marcar,
+                'cubre_movimiento_id'         => null,
+            ];
+        }
+
+        return [
+            [...$completos, 'movimiento_relacionado_id' => $cesacion->id],
+            $this->provisionalQueOcupaLaPlaza((int) $completos['puesto_destino_id']),
+        ];
+    }
+
+    /**
+     * El ascenso cuyo período de prueba cerró la cesación, si el vínculo cerrado
+     * era el de un ascendido en prueba con su puesto reservado.
+     */
+    private function ascensoEnPrueba(ContratoServidor $cerrado): ?MovimientoPersonal
+    {
+        if (! $cerrado->esAscensoEnPrueba() || ! $cerrado->puesto_reservado_id) {
+            return null;
+        }
+
+        return $cerrado->movimientoAscenso;
+    }
+
+    /**
+     * El ascendido en prueba vuelve a su puesto permanente reservado, no al
+     * ganado: así lo respondió Talento Humano el 2026-11-30 (P1). Hasta aquí la
+     * restitución lo rechazaba, porque su último vínculo era provisional.
+     *
+     * Es lo mismo que el reintegro de quien no superó la prueba
+     * (`ContratoServidorService::volverAlPuestoDeAntes`): el puesto, con la
+     * unidad en que está hoy; el nombramiento permanente; y la remuneración y
+     * la partida de antes del ascenso. La remuneración, la de la escala de hoy
+     * si el puesto la tiene, como en cualquier restitución.
+     *
+     * @param  array<string, mixed>  $datos
+     * @return array<string, mixed>
+     */
+    private function completarDelAscendido(ContratoServidor $cerrado, MovimientoPersonal $ascenso, array $datos): array
+    {
+        $puesto = Puesto::find($cerrado->puesto_reservado_id);
+
+        return [
             ...$datos,
-            'movimiento_relacionado_id'   => $cesacion->id,
-            // Vuelve al que tenía, con el mismo nombramiento: es lo que manda
-            // la ley («a su puesto»), y no se elige.
-            'puesto_destino_id'           => $cerrado->puesto_id,
-            'unidad_destino_id'           => $cerrado->unidad_administrativa_id,
+            'puesto_destino_id'           => $cerrado->puesto_reservado_id,
+            'unidad_destino_id'           => $puesto?->unidad_administrativa_id
+                ?? $ascenso->unidad_origen_id
+                ?? $cerrado->unidad_administrativa_id,
             'tipo_nombramiento_propuesto' => TipoNombramiento::PERMANENTE->value,
             'numero_contrato'             => $datos['numero_contrato'] ?? $cerrado->numero_contrato,
-            // La de la escala de hoy, que es la que cobraría; si el puesto no
-            // la tiene, la que cobraba.
-            'remuneracion_propuesta'      => $datos['remuneracion_propuesta'] ?? $puesto?->rmu ?? $cerrado->remuneracion,
+            'remuneracion_propuesta'      => $datos['remuneracion_propuesta']
+                ?? $puesto?->rmu
+                ?? $ascenso->remuneracion_origen,
             'partida_presupuestaria_id'   => $datos['partida_presupuestaria_id']
-                ?? $cerrado->partida_presupuestaria_id
+                ?? $ascenso->partida_origen_id
                 ?? $puesto?->partida_presupuestaria_id,
             'puede_marcar'                => $cerrado->puede_marcar,
             'cubre_movimiento_id'         => null,
         ];
-
-        return [$completos, $this->provisionalQueOcupaLaPlaza($cerrado)];
     }
 
     /**
@@ -414,20 +475,21 @@ class RestitucionService
     }
 
     /**
-     * Si el puesto ya no tiene plaza para él, el provisional que la ocupa
-     * (LOSEP 17 b.1). Si la ocupa un permanente, la restitución no cabe.
+     * Si el puesto al que vuelve ya no tiene plaza para él, el provisional que
+     * la ocupa (LOSEP 17 b.1). Si la ocupa un permanente, la restitución no
+     * cabe. Es su puesto, o el reservado del ascendido en prueba.
      */
-    private function provisionalQueOcupaLaPlaza(ContratoServidor $cerrado): ?ContratoServidor
+    private function provisionalQueOcupaLaPlaza(int $puestoId): ?ContratoServidor
     {
         try {
-            $this->contratos->validarVacante((int) $cerrado->puesto_id, TipoNombramiento::PERMANENTE->value);
+            $this->contratos->validarVacante($puestoId, TipoNombramiento::PERMANENTE->value);
 
             return null;
         } catch (ReglaNegocioException) {
             // Sin plaza: se busca quién la ocupa de forma provisional.
         }
 
-        $provisional = ContratoServidor::where('puesto_id', $cerrado->puesto_id)
+        $provisional = ContratoServidor::where('puesto_id', $puestoId)
             ->where('estado', EstadoContrato::VIGENTE->value)
             ->where('tipo_nombramiento', TipoNombramiento::PROVISIONAL->value)
             ->queOcupanPlaza()

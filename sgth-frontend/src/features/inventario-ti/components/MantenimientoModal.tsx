@@ -14,6 +14,7 @@ import { useMantenimientoMutations, useTecnicosTic } from '../hooks/useMantenimi
 import { mantenimientoSchema, type MantenimientoFormData } from '../schemas/mantenimiento.schema'
 import type { BienInformatico } from '../services/tipos'
 import { BuscarEquipoSelect } from './BuscarEquipoSelect'
+import { numeroDe } from '@/lib/numero'
 
 const TIPOS = [
   { value: 'correctivo', label: 'Correctivo (reparación)' },
@@ -112,7 +113,7 @@ function Formulario({ onClose, bien }: Omit<Props, 'opened'>) {
           <Grid.Col span={{ base: 12, sm: 6 }}>
             <Controller name="costo" control={control} render={({ field }) => (
               <NumberInput label="Costo (USD)" min={0} decimalScale={2} hideControls error={errors.costo?.message}
-                {...contained} value={field.value} onChange={(v) => field.onChange(typeof v === 'number' ? v : 0)} />
+                {...contained} value={field.value} onChange={(v) => field.onChange(numeroDe(v) ?? 0)} />
             )} />
           </Grid.Col>
           <Grid.Col span={12}>

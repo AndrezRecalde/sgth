@@ -10,6 +10,7 @@ import { erroresDeCampo } from '@/lib/erroresDeCampo'
 import { useGuardarSalarioBasico } from '../hooks/useContratoColectivo'
 import { salarioBasicoSchema, type SalarioBasicoFormData } from '../schemas/contratoColectivo.schema'
 import type { SalarioBasico } from '../services/contratoColectivoService'
+import { numeroDe } from '@/lib/numero'
 
 interface Props {
   opened: boolean
@@ -87,7 +88,7 @@ function Formulario({ salario, onClose }: { salario: SalarioBasico | null; onClo
                   error={errors.anio?.message}
                   {...contained}
                   value={field.value ?? ''}
-                  onChange={(v) => field.onChange(typeof v === 'number' ? v : undefined)}
+                  onChange={(v) => field.onChange(numeroDe(v))}
                 />
               )}
             />
@@ -106,7 +107,7 @@ function Formulario({ salario, onClose }: { salario: SalarioBasico | null; onClo
                   error={errors.monto?.message}
                   {...contained}
                   value={field.value ?? ''}
-                  onChange={(v) => field.onChange(typeof v === 'number' ? v : undefined)}
+                  onChange={(v) => field.onChange(numeroDe(v))}
                 />
               )}
             />

@@ -20,6 +20,7 @@ import {
   SANCIONES_POR_FALTA, TIPO_FALTA_LABELS, TIPO_SANCION_LABELS,
 } from '../utils/etiquetas'
 import type { TipoFalta, TipoSancion } from '@/types/api'
+import { numeroDe } from '@/lib/numero'
 
 const FALTA_OPTIONS = (Object.keys(TIPO_FALTA_LABELS) as TipoFalta[])
   .map((f) => ({ value: f, label: TIPO_FALTA_LABELS[f] }))
@@ -133,7 +134,7 @@ export function ResolucionSancionCampos({
                 error={errors.porcentaje_multa?.message}
                 {...contained}
                 value={field.value ?? ''}
-                onChange={(v) => field.onChange(typeof v === 'number' ? v : undefined)}
+                onChange={(v) => field.onChange(numeroDe(v))}
               />
             )}
           />
@@ -158,7 +159,7 @@ export function ResolucionSancionCampos({
                 error={errors.dias_suspension?.message}
                 {...contained}
                 value={field.value ?? ''}
-                onChange={(v) => field.onChange(typeof v === 'number' ? v : undefined)}
+                onChange={(v) => field.onChange(numeroDe(v))}
               />
             )}
           />

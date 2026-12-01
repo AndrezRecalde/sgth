@@ -11,6 +11,7 @@ import { fromDateValueOrNull, hoyIso, toDateValue } from '@/lib/fecha'
 import { useMovimientoMutations } from '../hooks/useConsumibles'
 import { aperturaSchema, type AperturaFormData } from '../schemas/movimiento.schema'
 import type { DetalleConsumible } from '../services/consumiblesService'
+import { numeroDe } from '@/lib/numero'
 
 const CAMPOS = Object.keys(aperturaSchema.shape)
 
@@ -54,7 +55,7 @@ function Formulario({ consumible, onClose }: { consumible: DetalleConsumible; on
           <Controller name="cantidad" control={control} render={({ field }) => (
             <NumberInput label="Cantidad contada" placeholder="Ej.: 4" withAsterisk min={1} allowDecimal={false} hideControls
               error={errors.cantidad?.message} {...contained}
-              value={field.value ?? ''} onChange={(v) => field.onChange(typeof v === 'number' ? v : Number.NaN)} />
+              value={field.value ?? ''} onChange={(v) => field.onChange(numeroDe(v) ?? Number.NaN)} />
           )} />
         </Grid.Col>
         <Grid.Col span={12}>

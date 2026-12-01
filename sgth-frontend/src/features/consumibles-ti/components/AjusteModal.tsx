@@ -12,6 +12,7 @@ import { MOTIVOS_AJUSTE } from '../constants/consumibles'
 import { useMovimientoMutations } from '../hooks/useConsumibles'
 import { ajusteSchema, type AjusteFormData } from '../schemas/movimiento.schema'
 import type { DetalleConsumible } from '../services/consumiblesService'
+import { numeroDe } from '@/lib/numero'
 
 const CAMPOS = Object.keys(ajusteSchema.shape)
 
@@ -57,7 +58,7 @@ function Formulario({ consumible, onClose }: { consumible: DetalleConsumible; on
           <Controller name="cantidad" control={control} render={({ field }) => (
             <NumberInput label="Cantidad" placeholder="Ej.: 1" withAsterisk min={1} allowDecimal={false} hideControls
               error={errors.cantidad?.message} {...contained}
-              value={field.value ?? ''} onChange={(v) => field.onChange(typeof v === 'number' ? v : Number.NaN)} />
+              value={field.value ?? ''} onChange={(v) => field.onChange(numeroDe(v) ?? Number.NaN)} />
           )} />
         </Grid.Col>
         <Grid.Col span={{ base: 12, sm: 6 }}>
