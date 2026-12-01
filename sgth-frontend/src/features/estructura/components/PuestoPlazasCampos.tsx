@@ -5,6 +5,7 @@ import { Controller, useWatch, type Control, type FieldErrors, type UseFormSetVa
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { TIPOS_PUESTO, type TipoPuesto } from '../constants/clasificacionPuesto'
 import type { PuestoFormData } from '../schemas/puesto.schema'
+import { numeroDe } from '@/lib/numero'
 
 interface Props {
   control:  Control<PuestoFormData>
@@ -84,7 +85,7 @@ export function PuestoPlazasCampos({ control, errors, setValue, ocupado }: Props
                   min={1}
                   {...contained}
                   value={field.value ?? 1}
-                  onChange={(v) => field.onChange(typeof v === 'number' ? v : 1)}
+                  onChange={(v) => field.onChange(numeroDe(v) ?? 1)}
                   error={errors.plazas?.message}
                 />
               )}

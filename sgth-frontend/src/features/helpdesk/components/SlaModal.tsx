@@ -11,6 +11,7 @@ import { useCategoriasTicket, useConfiguracionMutations } from '../hooks/useConf
 import { slaSchema, type SlaFormData } from '../schemas/configuracion.schema'
 import { configuracionHelpdeskService } from '../services/configuracionService'
 import type { GuardarSlaData, PrioridadTicket } from '../services/tipos'
+import { numeroDe } from '@/lib/numero'
 
 const CAMPOS = ['prioridad', 'categoria_id', 'tiempo_respuesta_horas', 'tiempo_resolucion_horas']
 
@@ -55,7 +56,7 @@ function Formulario({ onClose, id, valores }: Omit<Props, 'opened'>) {
     <Controller name={name} control={control} render={({ field }) => (
       <NumberInput label={label} description={description} withAsterisk min={0.1} max={2000} decimalScale={1} hideControls placeholder="Horas hábiles"
         decimalSeparator="," suffix=" h" error={errors[name]?.message} {...contained}
-        value={field.value ?? ''} onChange={(v) => field.onChange(typeof v === 'number' ? v : Number.NaN)} />
+        value={field.value ?? ''} onChange={(v) => field.onChange(numeroDe(v) ?? Number.NaN)} />
     )} />
   )
 

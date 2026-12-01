@@ -189,6 +189,17 @@ const SINTAXIS_TSX = [
       'JSXSpreadAttribute[argument.name=/contained/i] ~ JSXAttribute[name.name="leftSection"], JSXAttribute[name.name="leftSection"] ~ JSXSpreadAttribute[argument.name=/contained/i]',
     message: "Un campo contained no lleva `leftSection`: el icono se monta sobre la etiqueta. Dígalo en el placeholder («Buscar nombre o cédula…») o ponga el icono en un botón contiguo (regla 07).",
   },
+  // El `NumberInput` de Mantine entrega texto mientras el valor termina en cero
+  // después del punto («1850.40», «1850.0»). `typeof v === 'number' ? v : …` lo
+  // tiraba, y el importe se guardaba vacío o en 0: el acta de finiquito no se
+  // registraba con 1850.40 (hallazgo T6 de la tercera prueba de Acciones de
+  // Personal). Eran 33 campos. Solo mira el `onChange`: en `value` el ternario
+  // decide qué se muestra, y ahí no se pierde nada.
+  {
+    selector:
+      'JSXAttribute[name.name="onChange"] ConditionalExpression[test.left.operator="typeof"][test.right.value="number"]',
+    message: "No tire el texto que entrega el NumberInput («1850.40»): use `numeroDe(v)` de '@/lib/numero', y `?? valor` si el campo vacío vale otra cosa (regla 09).",
+  },
 ];
 
 const USE_CLIENT_EN_PAGINA = {

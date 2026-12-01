@@ -12,6 +12,7 @@ import { useGuardarReglasPrestamo, useReglasPrestamoTic } from '../hooks/usePres
 import { reglasSchema, type ReglasFormData } from '../schemas/reglas.schema'
 import type { ReglasPrestamo } from '../services/tipos'
 import { momentoCorto } from '../utils/agenda'
+import { numeroDe } from '@/lib/numero'
 
 /** Las reglas del préstamo (D16): las comprueba el backend en cada solicitud y préstamo directo. */
 export function ReglasPrestamoPanel({ puedeEditar }: { puedeEditar: boolean }) {
@@ -62,7 +63,7 @@ function Formulario({ reglas }: { reglas: ReglasPrestamo }) {
   const numero = (name: 'plazo_maximo_dias_habiles' | 'anticipacion_minima_minutos' | 'margen_retiro_minutos', label: string, description: string) => (
     <Controller name={name} control={control} render={({ field }) => (
       <NumberInput label={label} description={description} min={0} allowDecimal={false} hideControls
-        error={errors[name]?.message} {...contained} value={field.value} onChange={(v) => field.onChange(typeof v === 'number' ? v : 0)} />
+        error={errors[name]?.message} {...contained} value={field.value} onChange={(v) => field.onChange(numeroDe(v) ?? 0)} />
     )} />
   )
   const horaCampo = (name: 'hora_apertura' | 'hora_cierre', label: string) => (

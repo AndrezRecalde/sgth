@@ -5,6 +5,7 @@ import { formatFecha } from '@/lib/fecha'
 import { ESTADO_KIT_LABELS, TONO_ESTADO_KIT } from '../constants/kitEpp'
 import type { EntregaKitEppFormData } from '../schemas/entregaKitEpp.schema'
 import type { DataTableColumn } from 'mantine-datatable'
+import { numeroDe } from '@/lib/numero'
 
 /** Una fila del arreglo de campos, con su índice para dirigir al `Controller`. */
 export type FilaKitEpp = EntregaKitEppFormData['equipos'][number] & {
@@ -105,7 +106,7 @@ export function columnasKitEpp({ control, equipos, errors }: Opciones): DataTabl
               w={80}
               disabled={! equipos[indice]?.incluido}
               value={field.value}
-              onChange={(v) => field.onChange(typeof v === 'number' ? v : 1)}
+              onChange={(v) => field.onChange(numeroDe(v) ?? 1)}
               error={errors.equipos?.[indice]?.cantidad?.message}
             />
           )}
