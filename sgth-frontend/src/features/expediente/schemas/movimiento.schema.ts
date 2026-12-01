@@ -134,11 +134,13 @@ export function crearMovimientoSchema(
     }
 
     // El despido intempestivo lleva el oficio o la resolución que lo dispone
-    // (observación O4). El backend lo pide al suscribir.
-    if (pideDocumentoQueLaDispone(clase, data.causal) && !data.resolucion_numero?.trim()) {
+    // (observación O4), y la incapacidad, el documento que la declara (P6). El
+    // backend lo pide al suscribir.
+    const documento = documentoQueLaDispone(clase, data.causal)
+    if (documento && !data.resolucion_numero?.trim()) {
       ctx.addIssue({
         path: ['resolucion_numero'], code: 'custom',
-        message: 'Indique el oficio o la resolución de la autoridad nominadora que dispone el despido',
+        message: `Indique el ${documento}`,
       })
     }
 
@@ -460,15 +462,16 @@ export function esDelContratoCivil(
 }
 
 /**
- * ¿La causal elegida pide el documento que la dispone? Hoy solo el despido
- * intempestivo (observación O4): lo dice el catálogo, con
- * `SubtipoMovimientoPersonal::pideDocumentoQueLaDispone()`.
+ * Qué documento pide la causal elegida, dicho para «Indique el …» y «… N.º»
+ * («documento que declara la incapacidad»), o `null` si no pide ninguno. El
+ * despido intempestivo (observación O4) y la incapacidad (P6): lo dice el
+ * catálogo, con `SubtipoMovimientoPersonal::documentoQueLaDispone()`.
  */
-export function pideDocumentoQueLaDispone(
+export function documentoQueLaDispone(
   clase: ClaseDelCatalogo | undefined,
   causal?: string | null,
-): boolean {
-  return !!clase?.causales.find((c) => c.codigo === causal)?.pide_documento_que_la_dispone
+): string | null {
+  return clase?.causales.find((c) => c.codigo === causal)?.documento_que_la_dispone ?? null
 }
 
 /**

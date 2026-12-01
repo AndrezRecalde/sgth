@@ -147,23 +147,6 @@ class ContratoDeTrabajoService
         );
     }
 
-    /**
-     * El despido intempestivo lleva el número del oficio o la resolución de
-     * la autoridad nominadora que lo dispone (observación O4). Se pide al
-     * suscribir, como la adenda: el borrador se puede preparar antes.
-     */
-    public function exigirDocumentoQueLaDispone(MovimientoPersonal $movimiento): void
-    {
-        if (! $movimiento->subtipoEfectivo()?->pideDocumentoQueLaDispone() || filled($movimiento->resolucion_numero)) {
-            return;
-        }
-
-        throw new ReglaNegocioException(
-            'No se puede suscribir el despido intempestivo sin el documento que lo dispone: el oficio o la '
-                .'resolución de la autoridad nominadora, en «Documento que dispone el despido N.º».'
-        );
-    }
-
     private function exigirContratoDeTrabajo(?ContratoServidor $vigente): ContratoServidor
     {
         if (! $vigente || $vigente->tipo_nombramiento !== TipoNombramiento::CODIGO_TRABAJO) {

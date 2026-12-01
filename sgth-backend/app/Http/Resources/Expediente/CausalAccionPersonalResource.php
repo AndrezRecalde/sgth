@@ -44,12 +44,16 @@ class CausalAccionPersonalResource extends JsonResource
             'nombramientos_elegibles'     => $causal->nombramientosElegibles(),
             // En la cesación es lo mismo que pregunta
             // ClaseAccionPersonal::dictamenMedicoPorDefecto($causal), que delega
-            // en el subtipo: jubilación e incapacidad abren marcadas.
+            // en el subtipo: la jubilación abre marcada.
             'dictamen_medico_por_defecto' => $causal->requiereDictamenMedicoPorDefecto(),
             // El despido intempestivo: lo que compromete y que pide su
             // respaldo (observación O4).
             'aviso'                       => $causal->avisoAlElegir(),
+            // El despido intempestivo y la incapacidad: el documento que la
+            // respalda, con su nombre para el campo y el mensaje (P6).
             'pide_documento_que_la_dispone' => $causal->pideDocumentoQueLaDispone(),
+            'documento_que_la_dispone'      => $causal->documentoQueLaDispone(),
+            'ayuda_del_documento'           => $causal->ayudaDelDocumento(),
         ];
     }
 }

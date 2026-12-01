@@ -164,6 +164,46 @@ test('el catálogo tampoco las ofrece', function () {
         ->not->toContain('visto_bueno');
 });
 
+// ── La incapacidad absoluta y permanente (T4) ───────────────────
+
+/*
+| La incapacidad abría con la ficha del dispensario marcada, y el dictamen pide
+| aptitud: con «no apto», que es lo que tiene quien sufre una incapacidad
+| absoluta, no se registraba (hallazgo T4 de la tercera prueba). Talento Humano
+| respondió que va sin ficha, y que la respalda el documento que la declara
+| (P6, 2026-11-30).
+*/
+test('la incapacidad se registra con el documento que la declara, sin ficha del dispensario', function () {
+    $permanente = ($this->servidorCon)(TipoNombramiento::PERMANENTE);
+
+    // Sin decir nada de la ficha: la causal ya no la marca.
+    $id = $this->postJson("/api/v1/expediente/servidores/{$permanente->id}/movimientos", [
+        'clase'          => 'cesacion',
+        'causal'         => 'incapacidad',
+        'descripcion'    => 'Cesación por incapacidad absoluta y permanente.',
+        'fecha_efectiva' => now()->toDateString(),
+    ])->assertCreated()->json('datos.id');
+    $incapacidad = MovimientoPersonal::findOrFail($id);
+
+    expect($incapacidad->requiere_dictamen_medico)->toBeFalse();
+
+    expect(fn () => $this->estados->transicionar($incapacidad->fresh(), EstadoAccionPersonal::SUSCRITA))
+        ->toThrow(
+            ReglaNegocioException::class,
+            'No se puede suscribir «Incapacidad absoluta y permanente» sin el documento que declara la incapacidad: '
+                .'indíquelo en «Documento que declara la incapacidad N.º».',
+        );
+    expect($incapacidad->fresh()->estado)->toBe(EstadoAccionPersonal::BORRADOR);
+
+    $incapacidad->update(['resolucion_numero' => 'IESS-CVI-2026-0412']);
+    $this->estados->transicionar($incapacidad->fresh(), EstadoAccionPersonal::SUSCRITA);
+    $registrada = $this->estados->transicionar($incapacidad->fresh(), EstadoAccionPersonal::REGISTRADA);
+
+    expect($registrada->estado)->toBe(EstadoAccionPersonal::REGISTRADA)
+        ->and($registrada->solicitudCertificacion()->exists())->toBeFalse()
+        ->and($permanente->fresh('contratoVigente')->contratoVigente)->toBeNull();
+});
+
 // ── La ocasional protegida ──────────────────────────────────────
 
 test('a una ocasional en lactancia no se le termina el contrato unilateralmente', function () {

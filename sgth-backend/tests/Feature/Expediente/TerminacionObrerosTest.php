@@ -206,7 +206,7 @@ test('el despido intempestivo no se suscribe sin el documento que lo dispone', f
     $id = ($this->terminar)(($this->obrero)(), 'despido_intempestivo')->assertCreated()->json('datos.id');
 
     expect(fn () => $this->estados->transicionar(MovimientoPersonal::findOrFail($id), EstadoAccionPersonal::SUSCRITA))
-        ->toThrow(ReglaNegocioException::class, 'sin el documento que lo dispone');
+        ->toThrow(ReglaNegocioException::class, 'sin el documento que dispone el despido: indíquelo en «Documento que dispone el despido N.º»');
 
     // Nada se selló a medias: sigue en borrador.
     expect(MovimientoPersonal::findOrFail($id)->estado)->toBe(EstadoAccionPersonal::BORRADOR);
