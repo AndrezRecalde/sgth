@@ -75382,6 +75382,12 @@
                             "El documento que declara la incapacidad absoluta y permanente del servidor.",
                             null
                         ]
+                    },
+                    "supuestos_que_excluye": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SupuestoProvisional"
+                        }
                     }
                 },
                 "required": [
@@ -75394,7 +75400,8 @@
                     "aviso",
                     "pide_documento_que_la_dispone",
                     "documento_que_la_dispone",
-                    "ayuda_del_documento"
+                    "ayuda_del_documento",
+                    "supuestos_que_excluye"
                 ],
                 "title": "CausalAccionPersonalResource"
             },
@@ -89471,11 +89478,23 @@
                                     "string",
                                     "null"
                                 ]
+                            },
+                            "supuesto_provisional": {
+                                "anyOf": [
+                                    {
+                                        "description": "Para qu\u00e9 se dio el provisional: decide qu\u00e9 causales se le\nofrecen \u2014al ascendido, ni remoci\u00f3n ni prueba no superada (T8)\u2014.",
+                                        "$ref": "#/components/schemas/SupuestoProvisional"
+                                    },
+                                    {
+                                        "type": "null"
+                                    }
+                                ]
                             }
                         },
                         "required": [
                             "tipo_nombramiento",
-                            "remuneracion"
+                            "remuneracion",
+                            "supuesto_provisional"
                         ]
                     },
                     "puesto": {
@@ -89496,6 +89515,10 @@
                     "pendiente_vinculacion": {
                         "type": "boolean",
                         "description": "Sin contrato vigente: el formulario de acciones ofrece el ingreso."
+                    },
+                    "admite_restitucion": {
+                        "type": "boolean",
+                        "description": "Si cabe la restituci\u00f3n: las mismas reglas con que se rechaza. El\nformulario la ofrec\u00eda a cualquiera sin v\u00ednculo, tambi\u00e9n a quien\nnunca lo tuvo (hallazgo T8). Solo se calcula sin v\u00ednculo vigente."
                     },
                     "ultimo_nombramiento": {
                         "type": "string",

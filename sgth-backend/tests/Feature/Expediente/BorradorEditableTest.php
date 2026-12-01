@@ -293,13 +293,36 @@ test('el endpoint de edición actualiza el borrador', function () {
 
 // ── numero_contrato obligatorio para registrar el ingreso ───────
 
-test('no se puede registrar un ingreso sin número de contrato', function () {
-    [, $movimiento] = ($this->ingresoBorrador)();
+test('no se puede registrar el ingreso de un obrero sin número de contrato', function () {
+    [, $movimiento] = ($this->ingresoBorrador)(['tipo_nombramiento_propuesto' => TipoNombramiento::CODIGO_TRABAJO->value]);
 
     $movimiento = $this->stateService->transicionar($movimiento, EstadoAccionPersonal::SUSCRITA);
 
     expect(fn () => $this->stateService->transicionar($movimiento->fresh(), EstadoAccionPersonal::REGISTRADA))
         ->toThrow(ReglaNegocioException::class, 'sin número de contrato');
+});
+
+/*
+| El nombramiento permanente no nace de un contrato: lo respalda la acción de
+| personal. Hasta el hallazgo T9 de la tercera prueba se le pedía el número de
+| contrato para registrarse, y el formulario le enseñaba la fecha de término.
+*/
+test('el ingreso de un permanente se registra sin número de contrato', function () {
+    [$servidor, $movimiento] = ($this->ingresoBorrador)();
+
+    $movimiento = $this->stateService->transicionar($movimiento, EstadoAccionPersonal::SUSCRITA);
+    $registrado = $this->stateService->transicionar($movimiento->fresh(), EstadoAccionPersonal::REGISTRADA);
+
+    expect($registrado->estado)->toBe(EstadoAccionPersonal::REGISTRADA)
+        ->and(ContratoServidor::where('servidor_id', $servidor->id)->sole()->numero_contrato)->toBeNull();
+});
+
+test('llevan número de contrato el ocasional, el profesional y el obrero; el nombramiento no', function () {
+    $conContrato = array_values(array_filter(TipoNombramiento::cases(), fn (TipoNombramiento $t) => $t->llevaNumeroDeContrato()));
+
+    expect($conContrato)->toEqualCanonicalizing([
+        TipoNombramiento::SERVICIOS_OCASIONALES, TipoNombramiento::SERVICIOS_PROFESIONALES, TipoNombramiento::CODIGO_TRABAJO,
+    ]);
 });
 
 test('una cesación no necesita número de contrato', function () {
@@ -357,7 +380,9 @@ test('los datos del contrato se pueden enviar junto con la aprobación', functio
 });
 
 test('aprobar un ingreso sin remuneración ni número de contrato nombra ambos faltantes', function () {
-    [, $movimiento] = ($this->ingresoBorrador)(['remuneracion_propuesta' => null]);
+    [, $movimiento] = ($this->ingresoBorrador)([
+        'remuneracion_propuesta' => null, 'tipo_nombramiento_propuesto' => TipoNombramiento::CODIGO_TRABAJO->value,
+    ]);
 
     $movimiento = $this->stateService->transicionar($movimiento, EstadoAccionPersonal::SUSCRITA);
 

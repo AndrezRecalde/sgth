@@ -36,7 +36,7 @@ describe('porQueNoSeEncarga', () => {
 
 describe('porQueNoCubre', () => {
   it('un servidor LOSEP en funciones cubre', () => {
-    expect(porQueNoCubre(servidor({ tipo_nombramiento: 'nombramiento_permanente', remuneracion: '1200.00' })))
+    expect(porQueNoCubre(servidor({ tipo_nombramiento: 'nombramiento_permanente', remuneracion: '1200.00', supuesto_provisional: null })))
       .toBeNull()
   })
 
@@ -45,8 +45,8 @@ describe('porQueNoCubre', () => {
   })
 
   it('un obrero o un profesional, tampoco', () => {
-    expect(porQueNoCubre(servidor({ tipo_nombramiento: 'codigo_trabajo', remuneracion: null }))).toBe('regimen')
-    expect(porQueNoCubre(servidor({ tipo_nombramiento: 'servicios_profesionales', remuneracion: null })))
+    expect(porQueNoCubre(servidor({ tipo_nombramiento: 'codigo_trabajo', remuneracion: null, supuesto_provisional: null }))).toBe('regimen')
+    expect(porQueNoCubre(servidor({ tipo_nombramiento: 'servicios_profesionales', remuneracion: null, supuesto_provisional: null })))
       .toBe('regimen')
   })
 

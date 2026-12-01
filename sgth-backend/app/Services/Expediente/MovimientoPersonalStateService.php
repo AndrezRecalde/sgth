@@ -1710,7 +1710,10 @@ class MovimientoPersonalStateService
             // puesto como en el régimen LOSEP.
             $faltantes = [];
 
-            if (blank($movimiento->numero_contrato)) {
+            // El número, solo si el vínculo nace de un contrato: el
+            // nombramiento permanente no lo tiene (hallazgo T9), y por eso
+            // tampoco la restitución de un permanente sin número.
+            if ($movimiento->tipo_nombramiento_propuesto->llevaNumeroDeContrato() && blank($movimiento->numero_contrato)) {
                 $faltantes[] = 'número de contrato';
             }
 

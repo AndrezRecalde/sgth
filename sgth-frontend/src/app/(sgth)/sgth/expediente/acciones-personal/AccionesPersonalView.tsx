@@ -147,6 +147,8 @@ export function AccionesPersonalView() {
               tipoNombramiento={servidor.contrato_vigente?.tipo_nombramiento}
               sinVinculo={servidor.pendiente_vinculacion === true}
               ultimoNombramiento={servidor.ultimo_nombramiento}
+              admiteRestitucion={servidor.admite_restitucion === true}
+              supuestoProvisional={servidor.contrato_vigente?.supuesto_provisional}
               familia={familia.codigo}
               titulo={`${familia.etiqueta} — ${[servidor.apellido, servidor.nombre].filter(Boolean).join(' ')}`}
             />
