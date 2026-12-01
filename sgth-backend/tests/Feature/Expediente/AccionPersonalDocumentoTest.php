@@ -3,6 +3,7 @@
 namespace Tests\Feature\Expediente;
 
 use App\Enums\EstadoAccionPersonal;
+use App\Enums\InstrumentoActo;
 use App\Enums\SubtipoMovimientoPersonal;
 use App\Enums\TipoMovimientoPersonal;
 use App\Enums\TipoNombramiento;
@@ -238,6 +239,25 @@ test('la comisión dice el período y la institución en vez de la situación pr
         ->and($html)->toContain('Nombramiento Permanente')
         ->and($html)->toContain('LOSEP Art. 30')
         ->and($html)->not->toContain('Posesión del cargo');
+});
+
+/*
+| El registro del contrato ocasional citaba los Arts. 16 a 18, que son los
+| nombramientos: su base es el Art. 58 (hallazgo T15 de la tercera prueba).
+*/
+test('el registro del contrato ocasional cita el Art. 58; el ingreso por nombramiento, los Arts. 16 a 18', function () {
+    $ocasional = ($this->accion)(($this->servidor)('Ocasional', false), [
+        'tipo_movimiento' => TipoMovimientoPersonal::INGRESO->value,
+        'tipo_nombramiento_propuesto' => TipoNombramiento::SERVICIOS_OCASIONALES->value,
+        'instrumento' => InstrumentoActo::REGISTRO_CONTRATO->value,
+    ]);
+    $permanente = ($this->accion)(($this->servidor)('Permanente', false), [
+        'tipo_movimiento' => TipoMovimientoPersonal::INGRESO->value,
+        'tipo_nombramiento_propuesto' => TipoNombramiento::PERMANENTE->value,
+    ]);
+
+    expect($ocasional->fresh()->baseLegalImpresa())->toBe('LOSEP Art. 58')
+        ->and($permanente->fresh()->baseLegalImpresa())->toBe('LOSEP Arts. 16 a 18; Reglamento a la LOSEP Art. 19');
 });
 
 test('la base legal se propone, se corrige en el borrador y se congela al suscribir', function () {
