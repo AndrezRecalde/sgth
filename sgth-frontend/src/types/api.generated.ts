@@ -14285,6 +14285,8 @@ export interface components {
             grupo_ocupacional_destino_id: number | null;
             cargo_destino_id: number | null;
             tipo_nombramiento_propuesto: components["schemas"]["TipoNombramiento"] | null;
+            /** @description La modalidad de donde partía, congelada al crear la acción (T13). */
+            tipo_nombramiento_origen: string;
             supuesto_provisional_propuesto: components["schemas"]["SupuestoProvisional"] | null;
             supuesto_provisional_etiqueta: string;
             acta_concurso_numero: string | null;

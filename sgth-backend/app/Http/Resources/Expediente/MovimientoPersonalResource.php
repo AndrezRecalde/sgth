@@ -123,6 +123,8 @@ class MovimientoPersonalResource extends JsonResource
             // Datos del vínculo que Talento Humano fija en borrador y que se
             // materializan en el ContratoServidor al registrar la acción.
             'tipo_nombramiento_propuesto' => $this->tipo_nombramiento_propuesto,
+            // La modalidad de donde partía, congelada al crear la acción (T13).
+            'tipo_nombramiento_origen' => $this->tipo_nombramiento_origen,
             // Para qué se da el provisional, y el acta del de prueba (fase 3.2).
             'supuesto_provisional_propuesto' => $this->supuesto_provisional_propuesto,
             'supuesto_provisional_etiqueta'  => $this->supuesto_provisional_propuesto?->etiqueta(),

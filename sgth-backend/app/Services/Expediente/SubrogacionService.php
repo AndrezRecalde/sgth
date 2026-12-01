@@ -590,6 +590,7 @@ class SubrogacionService implements SubrogacionServiceInterface
         return [
             'unidad_origen_id' => $vigente?->unidad_administrativa_id,
             'puesto_origen_id' => $vigente?->puesto_id,
+            'tipo_nombramiento_origen' => $vigente?->tipo_nombramiento?->value,
             // Del contrato, no del puesto: en Código del Trabajo el puesto no
             // define R.M.U., y en LOSEP el contrato puede llevar un ajuste. Si
             // el contrato no la trae, el puesto es el único respaldo que hay.
