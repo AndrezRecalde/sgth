@@ -105,14 +105,18 @@ test('un tamizaje ASSIST con apertura futura no acepta respuestas', function () 
 test('el mensaje de una campaña programada dice cuándo abre y no que se cerró', function () {
     // Decirle «ya fue cerrada» a quien abre el enlace de una campaña que
     // todavía no empieza lo manda a reportar un error que no existe.
-    $campania = campaniaPsicosocial(['fecha_apertura' => '2026-12-01']);
+    //
+    // La apertura va relativa a hoy: era el 01/12/2026 fijo, y ese día la
+    // campaña dejó de estar programada y la prueba empezó a fallar.
+    $apertura = now()->addMonth();
+    $campania = campaniaPsicosocial(['fecha_apertura' => $apertura->toDateString()]);
 
     $respuesta = $this->getJson("/api/v1/sso/psicosocial/{$campania->codigo_acceso}/cuestionario")
         ->assertStatus(422);
 
     $mensaje = $respuesta->json('errores.codigo_acceso.0');
 
-    expect($mensaje)->toContain('01/12/2026');
+    expect($mensaje)->toContain($apertura->format('d/m/Y'));
     expect($mensaje)->not->toContain('cerrada');
 });
 
