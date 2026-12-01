@@ -347,6 +347,9 @@ test('SubrogacionService::registrar crea el movimiento asociado en borrador, no 
     // Solo se subrogan los del nivel jerárquico superior (fase 5.2).
     $this->puestoConFondos->update(['grupo_ocupacional_id' => grupoNjsDePrueba()->id]);
 
+    // Y subroga un servidor LOSEP en funciones (hallazgo T1).
+    vinculoLosepDePrueba($this->servidor, $this->unidad);
+
     app(SubrogacionService::class)->registrar([
         'tipo' => 'subrogacion',
         'servidor_subrogante_id' => $this->servidor->id,
