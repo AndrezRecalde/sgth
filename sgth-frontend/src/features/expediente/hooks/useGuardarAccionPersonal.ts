@@ -147,12 +147,17 @@ export function useGuardarAccionPersonal({
 
       return movimientoService.crear(servidorId, limpio)
     },
-    onSuccess: () => {
+    onSuccess: (guardado) => {
+      // El acto no siempre es una acción de personal: el ingreso del ocasional
+      // es el registro del contrato, y el de una autoridad electa, un acto de
+      // autoridad. El aviso decía «Acción de personal registrada» para todos
+      // (hallazgo T12).
+      const instrumento = guardado.instrumento_etiqueta ?? 'Acción de personal'
       notificar.exito(
-        edicion ? 'Borrador actualizado' : 'Acción de personal registrada',
+        edicion ? 'Borrador actualizado' : `${instrumento} en borrador`,
         edicion
-          ? 'Los cambios quedaron guardados en la acción de personal.'
-          : 'Quedó en borrador, pendiente de revisión y aprobación.',
+          ? 'Los cambios quedaron guardados.'
+          : 'Pendiente de revisión y aprobación.',
       )
       qc.invalidateQueries({ queryKey: ['movimientos'] })
       qc.invalidateQueries({ queryKey: ['movimiento'] })

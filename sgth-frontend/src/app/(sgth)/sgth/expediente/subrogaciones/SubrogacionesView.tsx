@@ -93,7 +93,7 @@ export function SubrogacionesView() {
     <PageShell>
       <PageHeader
         title="Subrogaciones y Encargos"
-        description="Administración de subrogaciones y encargos de puestos vacantes del GAD Provincial de Esmeraldas"
+        description="Subrogaciones de titulares ausentes y encargos de jefaturas vacantes del GAD Provincial de Esmeraldas"
         // La acción principal de la pantalla va aquí, no en la Toolbar, cuyas
         // acciones son las ligadas al conjunto —exportar, limpiar— (regla 06).
         actions={puedeAdministrar ? botonNueva : undefined}

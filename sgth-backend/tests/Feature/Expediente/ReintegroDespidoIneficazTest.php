@@ -417,5 +417,8 @@ test('la hoja de registro interno dice qué deja sin efecto, la orden y lo que c
         ->toContain('Código del Trabajo, Arts. 195.1 a 195.3')
         ->toContain('Lo que corresponde al reintegro')
         ->toContain('30 días fuera')
-        ->not->toContain('$ 682.00');
+        ->not->toContain('$ 682.00')
+        // Sí tuvo vínculo: lo cortó la terminación (hallazgo T12).
+        ->toContain('Sin vínculo desde el '.\Carbon\Carbon::parse($terminacion->fecha_efectiva)->format('d/m/Y'))
+        ->not->toContain('Sin vínculo previo');
 });

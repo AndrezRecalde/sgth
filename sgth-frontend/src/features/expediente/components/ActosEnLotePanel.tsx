@@ -335,7 +335,7 @@ export function ActosEnLotePanel() {
         destructiva
         cargando={revertir.isPending}
         onConfirm={(motivo) => aRevertir && revertir.mutate(
-          { id: aRevertir.id, motivo },
+          { id: aRevertir.id, motivo, tipo: aRevertir.tipo },
           { onSuccess: () => setARevertir(null) },
         )}
       />
