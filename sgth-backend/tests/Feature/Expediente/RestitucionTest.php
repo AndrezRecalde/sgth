@@ -6,6 +6,7 @@ use App\Enums\EstadoAccionPersonal;
 use App\Enums\EstadoSumario;
 use App\Enums\RolFirmaAccionPersonal;
 use App\Enums\SubtipoMovimientoPersonal;
+use App\Enums\SupuestoProvisional;
 use App\Enums\TipoMovimientoPersonal;
 use App\Enums\TipoNombramiento;
 use App\Exceptions\ReglaNegocioException;
@@ -92,6 +93,65 @@ beforeEach(function () {
             'fecha_inicio'             => '2015-01-05',
             'fecha_fin'                => '2025-06-30',
             'remuneracion'             => 1500,
+            'estado'                   => 'terminado',
+            'movimiento_cierre_id'     => $cesacion->id,
+        ]);
+
+        return $servidor->fresh();
+    };
+
+    /**
+     * Un permanente de `$this->puesto` que ascendió el 01/03/2025 a otro
+     * puesto y, en el período de prueba, fue destituido el 30/06/2025: su
+     * último vínculo es provisional, con el puesto de antes reservado.
+     */
+    $this->ascendidoDestituido = function (): Servidor {
+        $servidor = ($this->persona)('Ascendido');
+        $ganado = Puesto::create([
+            'codigo' => 'P-GAN-'.$this->contador, 'unidad_administrativa_id' => $this->unidad->id, 'plazas' => 1,
+        ]);
+
+        $ascenso = MovimientoPersonal::create([
+            'servidor_id'            => $servidor->id,
+            'tipo_movimiento'        => TipoMovimientoPersonal::ASCENSO->value,
+            'estado'                 => EstadoAccionPersonal::REGISTRADA,
+            'codigo_registro'        => 'AP-2025-0'.(500 + $this->contador),
+            'fecha_registro'         => '2025-03-01',
+            'descripcion'            => 'Ascenso por concurso',
+            'fecha_efectiva'         => '2025-03-01',
+            'puesto_origen_id'       => $this->puesto->id,
+            'unidad_origen_id'       => $this->unidad->id,
+            'remuneracion_origen'    => 1500,
+            'puesto_destino_id'      => $ganado->id,
+            'unidad_destino_id'      => $this->unidad->id,
+            'remuneracion_propuesta' => 1800,
+            'efecto_aplicado_en'     => now(),
+        ]);
+
+        $cesacion = MovimientoPersonal::create([
+            'servidor_id'        => $servidor->id,
+            'tipo_movimiento'    => TipoMovimientoPersonal::CESACION_FUNCIONES->value,
+            'subtipo_movimiento' => SubtipoMovimientoPersonal::DESTITUCION->value,
+            'estado'             => EstadoAccionPersonal::REGISTRADA,
+            'codigo_registro'    => 'AP-2025-0'.(600 + $this->contador),
+            'fecha_registro'     => '2025-06-30',
+            'descripcion'        => 'Destitución por sumario',
+            'fecha_efectiva'     => '2025-06-30',
+            'efecto_aplicado_en' => now(),
+        ]);
+
+        ContratoServidor::create([
+            'servidor_id'              => $servidor->id,
+            'tipo_nombramiento'        => TipoNombramiento::PROVISIONAL->value,
+            'supuesto_provisional'     => SupuestoProvisional::ASCENSO->value,
+            'numero_contrato'          => 'NP-2015-002',
+            'unidad_administrativa_id' => $this->unidad->id,
+            'puesto_id'                => $ganado->id,
+            'puesto_reservado_id'      => $this->puesto->id,
+            'movimiento_ascenso_id'    => $ascenso->id,
+            'fecha_inicio'             => '2015-01-05',
+            'fecha_fin'                => '2025-06-30',
+            'remuneracion'             => 1800,
             'estado'                   => 'terminado',
             'movimiento_cierre_id'     => $cesacion->id,
         ]);
@@ -241,6 +301,58 @@ test('al registrarse crea el vínculo y la antigüedad no se corta', function ()
         ->and($vigente->tipo_nombramiento)->toBe(TipoNombramiento::PERMANENTE)
         ->and($vigente->movimiento_origen_id)->toBe($restitucion->id)
         ->and($servidor->fresh()->inicioDelServicioContinuo())->toBe('2015-01-05');
+});
+
+// ── El ascendido en prueba (P1) ─────────────────────────────────
+
+/*
+| A quien ascendió y cesó durante la prueba, la restitución lo rechazaba: su
+| último vínculo era provisional (tercera prueba de Acciones de Personal).
+| Talento Humano respondió el 2026-11-30 (P1) que se le restituye a su puesto
+| permanente reservado, no al ganado.
+*/
+test('el ascendido en prueba vuelve a su puesto reservado, permanente y con la remuneración de antes', function () {
+    $servidor = ($this->ascendidoDestituido)();
+
+    ($this->restituir)($servidor)->assertCreated();
+
+    $restitucion = MovimientoPersonal::where('tipo_movimiento', TipoMovimientoPersonal::RESTITUCION->value)->sole();
+
+    // El puesto reservado no tiene escala: cobra lo que cobraba antes del
+    // ascenso, no lo del puesto ganado.
+    expect($restitucion->puesto_destino_id)->toBe($this->puesto->id)
+        ->and($restitucion->tipo_nombramiento_propuesto)->toBe(TipoNombramiento::PERMANENTE)
+        ->and((float) $restitucion->remuneracion_propuesta)->toBe(1500.0);
+
+    ($this->registrar)($restitucion->id);
+    $vigente = $servidor->fresh('contratoVigente')->contratoVigente;
+
+    expect($vigente->puesto_id)->toBe($this->puesto->id)
+        ->and($vigente->tipo_nombramiento)->toBe(TipoNombramiento::PERMANENTE)
+        ->and($vigente->supuesto_provisional)->toBeNull()
+        ->and($vigente->puesto_reservado_id)->toBeNull()
+        ->and((float) $vigente->remuneracion)->toBe(1500.0)
+        ->and($servidor->fresh()->inicioDelServicioContinuo())->toBe('2015-01-05');
+});
+
+test('si un provisional ocupa el puesto reservado, se le prepara la remoción', function () {
+    $servidor = ($this->ascendidoDestituido)();
+    $provisional = ($this->ocupante)(TipoNombramiento::PROVISIONAL);
+
+    $id = ($this->restituir)($servidor)->assertCreated()->json('datos.id');
+
+    expect(MovimientoPersonal::where('servidor_id', $provisional->id)->sole())
+        ->subtipo_movimiento->toBe(SubtipoMovimientoPersonal::REMOCION)
+        ->movimiento_relacionado_id->toBe($id);
+});
+
+test('un provisional que no es ascendido sigue sin restitución', function () {
+    $servidor = ($this->ascendidoDestituido)();
+    ContratoServidor::where('servidor_id', $servidor->id)->update(['supuesto_provisional' => SupuestoProvisional::PUESTO_VACANTE->value]);
+
+    ($this->restituir)($servidor)
+        ->assertStatus(422)
+        ->assertJsonPath('mensaje', fn (string $m) => str_contains($m, 'también del ascendido en prueba'));
 });
 
 test('un ingreso tras el mismo hueco sí la reinicia: la diferencia es la sentencia', function () {
