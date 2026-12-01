@@ -1,7 +1,9 @@
 import type { SemanticTone } from '@/config/design.tokens'
 import type {
-  EstadoSubrogacion, MotivoSubrogacion, PuestoConRelaciones, TipoAusenciaTitular, TipoSubrogacion,
+  EstadoSubrogacion, MotivoSubrogacion, PuestoConRelaciones, ServidorBusqueda, TipoAusenciaTitular,
+  TipoSubrogacion,
 } from '@/types/api'
+import { esLosep } from './nombramiento'
 
 /*
 | Las etiquetas y los tonos del módulo, en un solo sitio.
@@ -72,4 +74,35 @@ export const TIPO_OPTIONS = Object.entries(TIPO_LABELS)
  */
 export function esNivelJerarquicoSuperior(puesto?: PuestoConRelaciones | null): boolean {
   return (puesto?.grupo_ocupacional?.grado_codigo ?? '').toUpperCase().startsWith('NJS')
+}
+
+/**
+ * Por qué el puesto no se encarga, o `null` si se puede: el encargo es de una
+ * jefatura vacante del régimen LOSEP (LOSEP, Art. 127; hallazgo T1 de la
+ * tercera prueba). La misma regla que `SubrogacionService::exigirJefaturaLosep`.
+ */
+export function porQueNoSeEncarga(
+  puesto?: PuestoConRelaciones | null,
+): 'regimen' | 'jefatura' | null {
+  if (!puesto) return null
+  if (puesto.regimen_laboral && puesto.regimen_laboral !== 'losep') return 'regimen'
+
+  return puesto.es_jefe ? null : 'jefatura'
+}
+
+/**
+ * Por qué la persona no puede subrogar ni quedar encargada, o `null` si puede:
+ * tiene que ser un servidor en funciones del régimen LOSEP (hallazgo T1). La
+ * misma regla que `SubrogacionService::exigirVinculoLosep`.
+ *
+ * El buscador manda el vínculo solo a Talento Humano: si no llegó, no se avisa
+ * y decide el backend.
+ */
+export function porQueNoCubre(
+  servidor?: ServidorBusqueda | null,
+): 'sin_vinculo' | 'regimen' | null {
+  if (!servidor || servidor.contrato_vigente === undefined) return null
+  if (servidor.contrato_vigente === null) return 'sin_vinculo'
+
+  return esLosep(servidor.contrato_vigente.tipo_nombramiento) ? null : 'regimen'
 }

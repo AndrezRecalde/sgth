@@ -5,7 +5,7 @@ import { useWatch, type UseFormReturn } from 'react-hook-form'
 import { useTodasUnidades } from '@/features/estructura/hooks/useUnidades'
 import { usePuestos } from '@/features/estructura/hooks/usePuestos'
 import { useAusenciasDelTitular } from './useSubrogaciones'
-import { esNivelJerarquicoSuperior } from '../utils/subrogaciones'
+import { esNivelJerarquicoSuperior, porQueNoCubre, porQueNoSeEncarga } from '../utils/subrogaciones'
 import type { SubrogacionFormData } from '../schemas/subrogacion.schema'
 import type {
   AusenciaDelTitular, PuestoConRelaciones, ServidorBusqueda, TipoSubrogacion,
@@ -174,6 +174,18 @@ export function useFormularioSubrogacion(form: UseFormReturn<SubrogacionFormData
   const puestoNoSubrogable =
     tipo === 'subrogacion' && puestoSel != null && !puestoVacante && !esNivelJerarquicoSuperior(puestoSel)
 
+  /**
+   * El encargo es de una jefatura vacante del régimen LOSEP (Art. 127). Se
+   * avisa en vez de quitar el puesto de la lista: si no, quien lo eligió como
+   * subrogación y pulsa «Cambiar a encargo» lo vería desaparecer sin saber por
+   * qué.
+   */
+  const puestoNoEncargable =
+    tipo === 'encargo' && puestoSel != null && puestoVacante ? porQueNoSeEncarga(puestoSel) : null
+
+  /** Quien cubre es un servidor LOSEP en funciones (Arts. 126 y 127). */
+  const quienCubreNoPuede = subroganteId ? porQueNoCubre(subroganteSel) : null
+
   return {
     tipo,
     unidades,
@@ -189,6 +201,8 @@ export function useFormularioSubrogacion(form: UseFormReturn<SubrogacionFormData
     hayQueElegirTitular,
     figuraEquivocada,
     puestoNoSubrogable,
+    puestoNoEncargable,
+    quienCubreNoPuede,
     ausencias: ausencias.data ?? [],
     cargandoAusencias: ausencias.isFetching,
     ausenciaSel,

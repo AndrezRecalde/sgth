@@ -8,6 +8,7 @@ use App\Enums\EstadoAccionPersonal;
 use App\Enums\EstadoSubrogacion;
 use App\Enums\InstrumentoActo;
 use App\Enums\MotivoSubrogacion;
+use App\Enums\RegimenLaboral;
 use App\Enums\TipoAusenciaTitular;
 use App\Enums\TipoEventoVinculo;
 use App\Enums\TipoMovimientoPersonal;
@@ -55,9 +56,13 @@ class SubrogacionService implements SubrogacionServiceInterface
         if (! $porLey) {
             $this->impedirElPuestoDelPrefecto($datos);
 
-            if (! $esEncargo) {
+            if ($esEncargo) {
+                $this->exigirJefaturaLosep($datos);
+            } else {
                 $this->exigirNivelJerarquicoSuperior($datos);
             }
+
+            $this->exigirVinculoLosep((int) $datos['servidor_subrogante_id'], $esEncargo);
         }
 
         // 2. Validación de fechas. El encargo puede no tener fin: dura «hasta
@@ -265,8 +270,8 @@ class SubrogacionService implements SubrogacionServiceInterface
     /**
      * La subrogación con diferencia de remuneración es de un puesto del nivel
      * jerárquico superior (LOSEP, Art. 126; Reglamento, Art. 270; fase 5.2).
-     * Hasta aquí se aceptaba cualquiera. El encargo no: vale para cualquier
-     * puesto vacante (Art. 127).
+     * Hasta aquí se aceptaba cualquiera. El encargo tiene su propia regla:
+     * exigirJefaturaLosep().
      *
      * @param  array<string, mixed>  $datos
      */
@@ -280,6 +285,72 @@ class SubrogacionService implements SubrogacionServiceInterface
             throw new ReglaNegocioException(
                 "La subrogación es de los puestos del nivel jerárquico superior (LOSEP, Art. 126), y el de {$nombre} "
                     .'no lo es: su grupo ocupacional no es NJS.'
+            );
+        }
+    }
+
+    /**
+     * El encargo es de un puesto de jefatura vacante (LOSEP, Art. 127), y así
+     * lo confirmó Talento Humano el 2026-11-30. Hasta aquí se aceptaba
+     * cualquier puesto vacante, también uno de obreros del Código del Trabajo,
+     * que la LOSEP no rige.
+     *
+     * @param  array<string, mixed>  $datos
+     */
+    private function exigirJefaturaLosep(array $datos): void
+    {
+        $puesto = Puesto::with('cargo')->find($datos['puesto_subrogado_id']);
+
+        if (! $puesto) {
+            return; // la validación de existencia ya la hizo el controlador
+        }
+
+        $nombre = $puesto->cargo?->nombre ?? "#{$puesto->id}";
+
+        if (! $puesto->esLosep()) {
+            throw new ReglaNegocioException(
+                "El puesto de {$nombre} no es del régimen LOSEP: el encargo (LOSEP, Art. 127) es de los puestos "
+                    .'de jefatura de ese régimen.'
+            );
+        }
+
+        if (! $puesto->es_jefe) {
+            throw new ReglaNegocioException(
+                "El encargo es de los puestos de jefatura vacantes (LOSEP, Art. 127), y el de {$nombre} no es de jefatura."
+            );
+        }
+    }
+
+    /**
+     * Quien subroga o queda encargado es un servidor en funciones del régimen
+     * LOSEP: las dos figuras son de esa ley (Arts. 126 y 127) y se pagan con la
+     * diferencia sobre su remuneración. Hasta aquí no se miraba, y se podía
+     * encargar un puesto a alguien sin vínculo vigente o a un obrero.
+     */
+    private function exigirVinculoLosep(int $servidorId, bool $esEncargo): void
+    {
+        $servidor = Servidor::with('contratoVigente')->find($servidorId);
+
+        if (! $servidor) {
+            return; // la validación de existencia ya la hizo el controlador
+        }
+
+        $figura = $esEncargo ? 'el encargo' : 'la subrogación';
+        $vinculo = $servidor->contratoVigente;
+
+        if (! $vinculo) {
+            throw new ReglaNegocioException(
+                "{$servidor->nombre_completo} no tiene un vínculo vigente con la institución: {$figura} es de un "
+                    .'servidor en funciones.'
+            );
+        }
+
+        $regimen = $vinculo->tipo_nombramiento?->regimen();
+
+        if ($regimen && $regimen !== RegimenLaboral::LOSEP) {
+            throw new ReglaNegocioException(
+                "{$servidor->nombre_completo} está vinculado por {$regimen->etiqueta()}: {$figura} es de los "
+                    .'servidores del régimen LOSEP (Arts. 126 y 127).'
             );
         }
     }

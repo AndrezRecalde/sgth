@@ -98,7 +98,10 @@ export function SubrogacionModal({ opened, onClose }: Props) {
       onSubmit={form.handleSubmit(guardar)}
       submitLabel="Registrar"
       submitting={registrar.isPending}
-      submitDisabled={datos.figuraEquivocada || datos.puestoNoSubrogable}
+      submitDisabled={
+        datos.figuraEquivocada || datos.puestoNoSubrogable
+        || datos.puestoNoEncargable != null || datos.quienCubreNoPuede != null
+      }
     >
       <CamposObligatorios value={contexto}>
       <Stack gap="sm">

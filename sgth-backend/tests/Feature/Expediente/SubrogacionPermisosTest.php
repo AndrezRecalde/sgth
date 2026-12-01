@@ -68,6 +68,8 @@ beforeEach(function () {
                 'fecha_inicio'             => '2018-01-01',
                 'estado'                   => 'vigente',
             ]);
+        } else {
+            vinculoLosepDePrueba($servidor, $this->unidad);
         }
 
         return $servidor->fresh();

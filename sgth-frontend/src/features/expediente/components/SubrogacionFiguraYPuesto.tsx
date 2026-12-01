@@ -86,6 +86,16 @@ export function SubrogacionFiguraYPuesto({
         )}
       />
 
+      {datos.quienCubreNoPuede && (
+        <Alert variant="light" color="amber" icon={<IconAlertTriangle size={16} />}>
+          {datos.quienCubreNoPuede === 'sin_vinculo'
+            ? 'El servidor elegido no tiene un vínculo vigente con la institución: '
+            : 'El servidor elegido no es del régimen LOSEP: '}
+          {datos.tipo === 'encargo' ? 'el encargo' : 'la subrogación'} es de un servidor
+          LOSEP en funciones (LOSEP, Arts. 126 y 127).
+        </Alert>
+      )}
+
       <Controller
         name="unidad_administrativa_id"
         control={control}
@@ -174,6 +184,22 @@ export function SubrogacionFiguraYPuesto({
         <Alert variant="light" color="amber" icon={<IconAlertTriangle size={16} />}>
           <strong>{datos.nombrePuesto}</strong> no es del nivel jerárquico
           superior: solo esos puestos se subrogan (LOSEP, Art. 126).
+        </Alert>
+      )}
+
+      {datos.puestoNoEncargable && (
+        <Alert variant="light" color="amber" icon={<IconAlertTriangle size={16} />}>
+          {datos.puestoNoEncargable === 'regimen' ? (
+            <>
+              <strong>{datos.nombrePuesto}</strong> no es del régimen LOSEP: el
+              encargo es de los puestos de jefatura de ese régimen (LOSEP, Art. 127).
+            </>
+          ) : (
+            <>
+              <strong>{datos.nombrePuesto}</strong> no es de jefatura: solo los
+              puestos de jefatura vacantes se encargan (LOSEP, Art. 127).
+            </>
+          )}
         </Alert>
       )}
     </Stack>
