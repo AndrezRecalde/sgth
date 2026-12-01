@@ -7,7 +7,8 @@ import { IconInfoCircle } from '@tabler/icons-react'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { useObligatorio } from '@/hooks/useObligatorio'
 import { useAusenciasTemporales } from '../hooks/useAusenciasTemporales'
-import { marcaPorDefecto } from '../utils/nombramiento'
+import { llevaNumeroDeContrato, marcaPorDefecto } from '../utils/nombramiento'
+import { llevaPlazo } from '../utils/completarVinculoValores'
 import { TIPO_NOMBRAMIENTO_OPTIONS } from '../utils/tipoNombramientoOptions'
 import type { MovimientoFormData } from '../schemas/movimiento.schema'
 import { MovimientoSupuestoProvisional } from './MovimientoSupuestoProvisional'
@@ -157,15 +158,21 @@ export function MovimientoDatosContratacion({
         </Alert>
       )}
 
-      <TextInput
-        label="Número de contrato"
-        withAsterisk={obligatorio('numero_contrato')}
-        placeholder="Ej: CT-2026-0099"
-        error={errors.numero_contrato?.message}
-        {...contained}
-        {...register('numero_contrato')}
-      />
+      {/* El número y el plazo, solo si el vínculo nace de un contrato: el
+          nombramiento permanente no tiene ninguno de los dos (hallazgo T9). El
+          obrero tiene número y, salvo pacto, no tiene plazo. */}
+      {llevaNumeroDeContrato(nombramiento) && (
+        <TextInput
+          label="Número de contrato"
+          withAsterisk={obligatorio('numero_contrato')}
+          placeholder="Ej: CT-2026-0099"
+          error={errors.numero_contrato?.message}
+          {...contained}
+          {...register('numero_contrato')}
+        />
+      )}
 
+      {llevaPlazo(nombramiento ?? null) && (
       <Controller
         name="fecha_fin_propuesta"
         control={control}
@@ -185,6 +192,7 @@ export function MovimientoDatosContratacion({
           />
         )}
       />
+      )}
 
       <Controller
         name="puede_marcar"

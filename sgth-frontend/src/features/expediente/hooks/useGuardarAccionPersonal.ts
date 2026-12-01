@@ -3,7 +3,8 @@ import { notificar } from '@/components/ui'
 import { getApiErrorMessage, type CatalogoAccionesPersonal } from '@/types/api'
 import { movimientoService } from '../services/movimientoService'
 import type { MovimientoFormData } from '../schemas/movimiento.schema'
-import { admiteMarcacion } from '../utils/nombramiento'
+import { admiteMarcacion, llevaNumeroDeContrato } from '../utils/nombramiento'
+import { llevaPlazo } from '../utils/completarVinculoValores'
 import { buscarClase } from '../utils/catalogoAcciones'
 import { fijaTerminoParaPresentarse } from '../utils/plazoParaPresentarse'
 
@@ -27,6 +28,10 @@ function soloLoQueAplica(
     const provisional = data.tipo_nombramiento_propuesto === 'nombramiento_provisional'
     const conSupuesto = {
       ...data,
+      // El número y el plazo, solo si el vínculo nace de un contrato (T9): uno
+      // escrito antes de cambiar a permanente no viaja.
+      numero_contrato: llevaNumeroDeContrato(data.tipo_nombramiento_propuesto) ? data.numero_contrato : null,
+      fecha_fin_propuesta: llevaPlazo(data.tipo_nombramiento_propuesto ?? null) ? data.fecha_fin_propuesta : null,
       supuesto_provisional_propuesto: provisional ? data.supuesto_provisional_propuesto : null,
       acta_concurso_numero: provisional ? (data.acta_concurso_numero?.trim() || null) : null,
       acta_concurso_fecha: provisional ? data.acta_concurso_fecha : null,
