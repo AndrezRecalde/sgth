@@ -7,6 +7,7 @@ import { SectionCard, confirmar } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { ANIO_MAXIMO, ANIO_MINIMO } from './periodos.constants'
 import { usePeriodosMutations } from '../hooks/usePeriodosMutations'
+import { numeroDe } from '@/lib/numero'
 
 /**
  * Generación masiva de períodos: un año, y todos los servidores activos.
@@ -42,8 +43,8 @@ export function GenerarPeriodosCard() {
           // Antes cualquier valor no numérico devolvía el campo al año actual,
           // así que borrarlo para reescribirlo lo hacía saltar solo.
           onChange={(valor) => {
-            const numero = typeof valor === 'number' ? valor : Number(valor)
-            if (Number.isFinite(numero) && numero > 0) setAnio(numero)
+            const numero = numeroDe(valor)
+            if (numero !== undefined && numero > 0) setAnio(numero)
           }}
         />
         <Button

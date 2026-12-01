@@ -50,6 +50,7 @@ errores en este repositorio:
 | `<Grid gutter="md">` | `<Grid gap="md">` |
 | `<Collapse in={abierto}>` | `<Collapse expanded={abierto}>` |
 | `<html suppressHydrationWarning>` | `<html {...mantineHtmlProps}>` |
+| `NumberInput` siempre entrega número | Entrega texto con «1850.40» o «1850.»: `numeroDe(v)` de `@/lib/numero` ([09](09-prohibiciones.md)) |
 
 Ante la duda, **lee el tipo instalado** en vez de recordarlo:
 

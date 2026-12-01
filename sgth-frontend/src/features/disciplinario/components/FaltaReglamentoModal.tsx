@@ -14,6 +14,7 @@ import {
   faltaReglamentoSchema,
   type FaltaReglamentoFormData,
 } from '../schemas/faltaReglamento.schema'
+import { numeroDe } from '@/lib/numero'
 
 interface Props {
   opened: boolean
@@ -158,7 +159,7 @@ function FormularioFalta({ onClose, falta }: { onClose: () => void; falta: Falta
                 error={errors.porcentaje_maximo_multa?.message}
                 {...contained}
                 value={field.value ?? ''}
-                onChange={(v) => field.onChange(typeof v === 'number' ? v : null)}
+                onChange={(v) => field.onChange(numeroDe(v) ?? null)}
               />
             )}
           />

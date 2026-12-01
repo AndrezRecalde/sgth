@@ -13,6 +13,7 @@ import { fromDateValueOrNull, toDateValue } from '@/lib/fecha'
 import { useGuardarContratoColectivo } from '../hooks/useContratoColectivo'
 import { contratoColectivoSchema, type ContratoColectivoFormData } from '../schemas/contratoColectivo.schema'
 import type { ContratoColectivo } from '../services/contratoColectivoService'
+import { numeroDe } from '@/lib/numero'
 
 interface Props {
   opened: boolean
@@ -286,7 +287,7 @@ function Numero({
           error={error}
           {...contained}
           value={typeof field.value === 'number' ? field.value : ''}
-          onChange={(v) => field.onChange(typeof v === 'number' ? v : null)}
+          onChange={(v) => field.onChange(numeroDe(v) ?? null)}
         />
       )}
     />

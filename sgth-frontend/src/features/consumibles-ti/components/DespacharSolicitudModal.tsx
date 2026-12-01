@@ -12,6 +12,7 @@ import { useSolicitudMutations } from '../hooks/useSolicitudes'
 import { despachoSchema, type DespachoFormData } from '../schemas/solicitud.schema'
 import type { SolicitudBodega } from '../services/solicitudesService'
 import { columnasDespacho } from './solicitudes.columns'
+import { numeroDe } from '@/lib/numero'
 
 const CAMPOS = ['fecha', 'items']
 
@@ -64,7 +65,7 @@ function Formulario({ solicitud: s, onClose }: { solicitud: SolicitudBodega; onC
                 <Controller name={`items.${i}.cantidad_despachada`} control={control} render={({ field }) => (
                   <NumberInput aria-label="Cantidad despachada" size="xs" min={0} max={maximo} allowDecimal={false} clampBehavior="strict"
                     error={errors.items?.[i]?.cantidad_despachada?.message}
-                    value={field.value} onChange={(v) => field.onChange(typeof v === 'number' ? v : 0)} />
+                    value={field.value} onChange={(v) => field.onChange(numeroDe(v) ?? 0)} />
                 )} />
               ))} />
             {(errors.items?.message ?? errors.items?.root?.message) && (

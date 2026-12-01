@@ -6,6 +6,7 @@ use App\Enums\CasillaAccionPersonal;
 use App\Enums\CategoriaEventoVinculo;
 use App\Enums\ClaseAccionPersonal;
 use App\Enums\EstadoAccionPersonal;
+use App\Enums\EstadoContrato;
 use App\Enums\InstrumentoActo;
 use App\Enums\MedioNotificacion;
 use App\Enums\ResultadoNotificacion;
@@ -1043,7 +1044,8 @@ class MovimientoPersonal extends Model
                     EstadoAccionPersonal::REGISTRADA->value,
                     EstadoAccionPersonal::NOTIFICADA->value,
                 ])
-                ->whereDate('fecha_efectiva', '<=', $fecha));
+                ->whereDate('fecha_efectiva', '<=', $fecha))
+            ->sinCeseDelAusenteAntesDe($fecha);
     }
 
     /**
@@ -1069,7 +1071,8 @@ class MovimientoPersonal extends Model
                     EstadoAccionPersonal::REGISTRADA->value,
                     EstadoAccionPersonal::NOTIFICADA->value,
                 ])
-                ->whereDate('fecha_efectiva', '<=', $fecha));
+                ->whereDate('fecha_efectiva', '<=', $fecha))
+            ->sinCeseDelAusenteAntesDe($fecha);
     }
 
     /**
@@ -1091,18 +1094,80 @@ class MovimientoPersonal extends Model
      * un reintegro emitido la cerró antes, y si no, su fecha de fin (fase
      * 2.4). Se deduce y no se escribe: la ausencia registrada ya no se
      * modifica.
+     *
+     * Y si el servidor cesó, como mucho hasta el día en que terminó su vínculo:
+     * la comisión de un destituido seguía «en curso» en el listado de ausencias,
+     * y la licencia del Consejo de una autoridad cesada se aplicaba igual
+     * (hallazgo T5 de la tercera prueba). Si la cesación se anula, el contrato
+     * se reabre y la ausencia vuelve a su fin.
      */
     public function finEfectivo(): ?CarbonInterface
     {
         $regreso = $this->reintegroEmitido()?->fecha_efectiva;
+        $fin = $this->fecha_fin;
 
-        if (! $regreso) {
-            return $this->fecha_fin;
+        if ($regreso) {
+            $antes = $regreso->copy()->subDay();
+            $fin = $fin && $fin->lt($antes) ? $fin : $antes;
         }
 
-        $antes = $regreso->copy()->subDay();
+        $cese = $this->esAusenciaTemporal() ? $this->ceseDelAusente() : null;
 
-        return $this->fecha_fin && $this->fecha_fin->lt($antes) ? $this->fecha_fin : $antes;
+        return $cese && ($fin === null || $cese->lt($fin)) ? $cese : $fin;
+    }
+
+    /**
+     * El día en que terminó el vínculo del servidor ausente, si ya terminó: el
+     * del último contrato que empezó a más tardar el día en que empieza la
+     * ausencia. Null mientras ese vínculo siga vigente.
+     *
+     * Si quien lo llama precargó `servidor.contratos`, no consulta: el listado
+     * de ausencias lo pide para cada fila.
+     */
+    public function ceseDelAusente(): ?CarbonInterface
+    {
+        $inicio = ($this->fecha_inicio ?? $this->fecha_efectiva)?->toDateString();
+
+        if (! $inicio || ! $this->servidor_id) {
+            return null;
+        }
+
+        $contratos = $this->relationLoaded('servidor') && $this->servidor?->relationLoaded('contratos')
+            ? $this->servidor->contratos
+            : ContratoServidor::where('servidor_id', $this->servidor_id)->get();
+
+        $vinculo = $contratos
+            ->filter(fn (ContratoServidor $c) => $c->estado !== EstadoContrato::CANCELADO
+                && $c->fecha_inicio
+                && $c->fecha_inicio->toDateString() <= $inicio)
+            ->sortBy([['fecha_inicio', 'desc'], ['id', 'desc']])
+            ->first();
+
+        return $vinculo?->estado === EstadoContrato::TERMINADO ? $vinculo->fecha_fin : null;
+    }
+
+    /**
+     * Versión SQL de ceseDelAusente(): fuera las ausencias cuyo servidor dejó de
+     * tener vínculo antes de esa fecha (hallazgo T5). El vínculo es el del
+     * último contrato que empezó a más tardar el día en que empieza la
+     * ausencia; si después volvió con otro, ese no la revive.
+     */
+    public function scopeSinCeseDelAusenteAntesDe(Builder $query, string $fecha): Builder
+    {
+        $inicio = 'COALESCE('.$query->qualifyColumn('fecha_inicio').', '.$query->qualifyColumn('fecha_efectiva').')';
+
+        return $query->whereNotExists(fn ($cerrado) => $cerrado->selectRaw('1')
+            ->from('contratos_servidor as cerrado')
+            ->whereColumn('cerrado.servidor_id', $query->qualifyColumn('servidor_id'))
+            ->where('cerrado.estado', EstadoContrato::TERMINADO->value)
+            ->whereDate('cerrado.fecha_fin', '<', $fecha)
+            ->whereRaw("cerrado.fecha_inicio <= {$inicio}")
+            ->whereNotExists(fn ($despues) => $despues->selectRaw('1')
+                ->from('contratos_servidor as despues')
+                ->whereColumn('despues.servidor_id', 'cerrado.servidor_id')
+                ->where('despues.estado', '!=', EstadoContrato::CANCELADO->value)
+                ->whereColumn('despues.fecha_inicio', '>', 'cerrado.fecha_inicio')
+                ->whereRaw("despues.fecha_inicio <= {$inicio}")));
     }
 
     /**

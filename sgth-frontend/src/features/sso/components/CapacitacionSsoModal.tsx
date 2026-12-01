@@ -12,6 +12,7 @@ import { capacitacionSchema, type CapacitacionFormData } from '../schemas/capaci
 import { toDateValue, fromDateValue } from '@/lib/fecha'
 import { erroresDeCampo } from '@/lib/erroresDeCampo'
 import type { CapacitacionSso } from '../services/tipos'
+import { numeroDe } from '@/lib/numero'
 
 interface Props {
   opened: boolean
@@ -120,7 +121,7 @@ export function CapacitacionSsoModal({ opened, onClose, capacitacion }: Props) {
                 decimalScale={2}
                 {...contained}
                 value={field.value}
-                onChange={(v) => field.onChange(typeof v === 'number' ? v : Number(v) || 0)}
+                onChange={(v) => field.onChange(numeroDe(v) ?? 0)}
                 error={errors.duracion_horas?.message}
               />
             )}

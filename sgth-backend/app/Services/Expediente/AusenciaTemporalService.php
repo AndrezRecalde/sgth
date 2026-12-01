@@ -34,6 +34,8 @@ class AusenciaTemporalService
             ->ausenciaEnCursoOPorVenirEn($fecha)
             ->with([
                 'servidor:id,nombre,apellido,cedula',
+                // finEfectivo() los mira para cortar la ausencia en el cese (T5).
+                'servidor.contratos:id,servidor_id,estado,fecha_inicio,fecha_fin',
                 'unidadOrigen:id,nombre',
                 'puestoOrigen.cargo:id,nombre',
                 'unidadDestino:id,nombre',

@@ -6,6 +6,7 @@ import { Controller, useFieldArray, useWatch, type Control, type FieldErrors, ty
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { NIVELES_INSTRUCCION } from '../constants/perfilPuesto'
 import type { DescripcionPuestoFormData } from '../schemas/descripcionPuesto.schema'
+import { numeroDe } from '@/lib/numero'
 
 interface Props {
   control:  Control<DescripcionPuestoFormData>
@@ -65,7 +66,7 @@ export function DescripcionRequisitosCampos({ control, register, errors }: Props
                       allowDecimal={false}
                       {...contained}
                       value={field.value ?? 0}
-                      onChange={(v) => field.onChange(typeof v === 'number' ? v : 0)}
+                      onChange={(v) => field.onChange(numeroDe(v) ?? 0)}
                       error={error?.[parte]?.message}
                     />
                   )}

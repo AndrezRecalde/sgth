@@ -11,6 +11,7 @@ import { erroresDeCampo } from '@/lib/erroresDeCampo'
 import { useGuardarClausulaDeLicencia } from '../hooks/useContratoColectivo'
 import { clausulaDeLicenciaSchema, type ClausulaDeLicenciaFormData } from '../schemas/clausulaDeLicencia.schema'
 import type { ClausulaDeLicencia, ContratoColectivo } from '../services/contratoColectivoService'
+import { numeroDe } from '@/lib/numero'
 
 const CAMPOS = ['clausula', 'causa', 'alcance', 'nombre', 'dias', 'dias_por_anio', 'observacion'] as const
 
@@ -225,7 +226,7 @@ function Formulario({ contrato, clausula, onClose }: Omit<Props, 'opened'>) {
                   error={errors.dias?.message}
                   {...contained}
                   value={typeof field.value === 'number' ? field.value : ''}
-                  onChange={(v) => field.onChange(typeof v === 'number' ? v : undefined)}
+                  onChange={(v) => field.onChange(numeroDe(v))}
                 />
               )}
             />
@@ -246,7 +247,7 @@ function Formulario({ contrato, clausula, onClose }: Omit<Props, 'opened'>) {
                   error={errors.dias_por_anio?.message}
                   {...contained}
                   value={typeof field.value === 'number' ? field.value : ''}
-                  onChange={(v) => field.onChange(typeof v === 'number' ? v : null)}
+                  onChange={(v) => field.onChange(numeroDe(v) ?? null)}
                 />
               )}
             />
