@@ -44555,6 +44555,189 @@
                 }
             }
         },
+        "/v1/autoservicio/mis-roles-pago": {
+            "get": {
+                "operationId": "misRolesDePago.index",
+                "summary": "Los roles de un a\u00f1o y los a\u00f1os que tienen roles. Sin `anio`, el m\u00e1s\nreciente",
+                "tags": [
+                    "MisRolesDePago"
+                ],
+                "parameters": [
+                    {
+                        "name": "anio",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 2024,
+                            "maximum": 2026
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "string"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "Su usuario no est\u00e1 vinculado a un expediente.",
+                                                        "No encontramos roles de pago para su c\u00e9dula en el sistema financiero."
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        "datos": {
+                                            "type": "object",
+                                            "properties": {
+                                                "anios": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "anio": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "roles": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/MiRolDePagoResumenResource"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "anios",
+                                                "anio",
+                                                "roles"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/autoservicio/mis-roles-pago/{rol}": {
+            "get": {
+                "operationId": "misRolesDePago.show",
+                "summary": "Un rol completo: encabezado, l\u00edneas y totales",
+                "tags": [
+                    "MisRolesDePago"
+                ],
+                "parameters": [
+                    {
+                        "name": "rol",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Su rol de pago."
+                                        },
+                                        "datos": {
+                                            "$ref": "#/components/schemas/MiRolDePagoResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "No encontramos ese rol de pago."
+                                        },
+                                        "datos": {
+                                            "type": "null"
+                                        },
+                                        "errores": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "errores"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/autoservicio/mis-solicitudes": {
             "get": {
                 "operationId": "misSolicitudesAccion.index",
@@ -82609,6 +82792,169 @@
                     "url_verificacion"
                 ],
                 "title": "MiCredencialResource"
+            },
+            "MiRolDePagoLineaResource": {
+                "type": "object",
+                "properties": {
+                    "concepto": {
+                        "type": "string"
+                    },
+                    "ingreso": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "descuento": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "concepto",
+                    "ingreso",
+                    "descuento"
+                ],
+                "title": "MiRolDePagoLineaResource"
+            },
+            "MiRolDePagoResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "tipo_codigo": {
+                        "type": "string"
+                    },
+                    "tipo": {
+                        "type": "string"
+                    },
+                    "periodo_desde": {
+                        "type": "string"
+                    },
+                    "periodo_hasta": {
+                        "type": "string"
+                    },
+                    "institucion": {
+                        "type": "string"
+                    },
+                    "servidor": {
+                        "type": "string"
+                    },
+                    "identificacion": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "correo": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "departamento": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "cargo": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "fecha_ingreso": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "observacion": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "lineas": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MiRolDePagoLineaResource"
+                        }
+                    },
+                    "total_ingresos": {
+                        "type": "string"
+                    },
+                    "total_descuentos": {
+                        "type": "string"
+                    },
+                    "a_pagar": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "tipo_codigo",
+                    "tipo",
+                    "periodo_desde",
+                    "periodo_hasta",
+                    "institucion",
+                    "servidor",
+                    "identificacion",
+                    "correo",
+                    "departamento",
+                    "cargo",
+                    "fecha_ingreso",
+                    "observacion",
+                    "lineas",
+                    "total_ingresos",
+                    "total_descuentos",
+                    "a_pagar"
+                ],
+                "title": "MiRolDePagoResource"
+            },
+            "MiRolDePagoResumenResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "tipo_codigo": {
+                        "type": "string"
+                    },
+                    "tipo": {
+                        "type": "string"
+                    },
+                    "periodo_desde": {
+                        "type": "string"
+                    },
+                    "periodo_hasta": {
+                        "type": "string"
+                    },
+                    "total_ingresos": {
+                        "type": "string"
+                    },
+                    "total_descuentos": {
+                        "type": "string"
+                    },
+                    "a_pagar": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "tipo_codigo",
+                    "tipo",
+                    "periodo_desde",
+                    "periodo_hasta",
+                    "total_ingresos",
+                    "total_descuentos",
+                    "a_pagar"
+                ],
+                "title": "MiRolDePagoResumenResource"
             },
             "MotivoAjusteConsumible": {
                 "type": "string",

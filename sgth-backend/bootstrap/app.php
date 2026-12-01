@@ -122,6 +122,15 @@ return Application::configure(basePath: dirname(__DIR__))
             return ApiResponse::error($e->getMessage(), null, 501);
         });
 
+        // Olympo, el sistema financiero, es otro servidor: que no responda no
+        // es un fallo del SGTH. De él solo se leen los roles de pago, así que
+        // no hay nada que deshacer.
+        $exceptions->render(function (\App\Exceptions\OlympoNoDisponibleException $e) {
+            \Illuminate\Support\Facades\Log::error('Olympo no respondió: ' . $e->getPrevious()?->getMessage());
+
+            return ApiResponse::error($e->getMessage(), null, 503);
+        });
+
         // Red de seguridad para violaciones de restricción única no
         // atrapadas por una validación previa (ej. dos flujos distintos
         // intentando crear el mismo registro único a la vez). No sustituye
@@ -141,7 +150,6 @@ return Application::configure(basePath: dirname(__DIR__))
                     null, 503
                 );
             }
-
             $sqlState = $e->errorInfo[0] ?? null;
 
             if ($sqlState === '23505') { // unique_violation (Postgres)

@@ -116,6 +116,26 @@ return [
             'trust_server_certificate' => env('DB_SQLSRV_TRUST_CERT', 'true'),
         ],
 
+        // Olympo, el sistema financiero (Odoo 16 sobre PostgreSQL): de aquí se
+        // leen los roles de pago del Portal. Solo se lee, con un usuario que
+        // tiene SELECT sobre las tablas del rol y nada más
+        // (database/olympo/usuario_sgth_lectura.sql). Sin valores por defecto
+        // para el servidor ni la cuenta: mejor que falle a que entre a otra
+        // base con las credenciales del SGTH.
+        'olympo' => [
+            'driver'         => 'pgsql',
+            'host'           => env('DB_OLYMPO_HOST'),
+            'port'           => env('DB_OLYMPO_PORT', '5432'),
+            'database'       => env('DB_OLYMPO_DATABASE', 'GAD_ESMERALDAS'),
+            'username'       => env('DB_OLYMPO_USERNAME'),
+            'password'       => env('DB_OLYMPO_PASSWORD'),
+            'charset'        => 'utf8',
+            'prefix'         => '',
+            'prefix_indexes' => true,
+            'search_path'    => 'public',
+            'sslmode'        => env('DB_OLYMPO_SSLMODE', 'prefer'),
+        ],
+
     ],
 
     /*
