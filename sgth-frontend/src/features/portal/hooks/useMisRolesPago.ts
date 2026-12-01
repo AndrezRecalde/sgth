@@ -1,4 +1,6 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
+import { notificar } from '@/components/ui'
+import { guardarArchivo } from '@/lib/archivo'
 import { misRolesPagoService } from '../services/misRolesPagoService'
 
 /**
@@ -23,5 +25,16 @@ export function useMiRolPago(id: number) {
     queryFn: () => misRolesPagoService.ver(id),
     // Un 404 es definitivo: el rol no existe o no es suyo.
     retry: false,
+  })
+}
+
+/** El rol en PDF, con el estilo de la casa: lo mismo que la pantalla. */
+export function useDescargarRolPago() {
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const { blob, nombre } = await misRolesPagoService.pdf(id)
+      guardarArchivo(blob, nombre ?? `rol-de-pago-${id}.pdf`)
+    },
+    onError: notificar.alFallar('No se pudo descargar el rol de pago'),
   })
 }

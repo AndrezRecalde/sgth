@@ -1292,6 +1292,7 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
         Route::prefix('mis-roles-pago')->middleware('permission:acceso-autoservicio')->group(function () {
             Route::get('/', [MisRolesDePagoController::class, 'index']);
             Route::get('{rol}', [MisRolesDePagoController::class, 'show'])->where('rol', '[0-9]{1,9}');
+            Route::get('{rol}/pdf', [MisRolesDePagoController::class, 'pdf'])->where('rol', '[0-9]{1,9}');
         });
         Route::get('mis-documentos', [MisDocumentosLaboralesController::class, 'index']);
         Route::get('mis-documentos/{movimiento}/pdf', [MisDocumentosLaboralesController::class, 'pdf']);

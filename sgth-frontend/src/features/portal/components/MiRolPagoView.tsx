@@ -1,9 +1,9 @@
 'use client'
 
 import { isAxiosError } from 'axios'
-import { Group, Skeleton, Text } from '@mantine/core'
+import { Button, Group, Skeleton, Text } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
-import { IconReceipt2 } from '@tabler/icons-react'
+import { IconFileTypePdf, IconReceipt2 } from '@tabler/icons-react'
 import {
   DataState, DetailList, EmptyState, PageHeader, PageShell, SectionCard, SgthTable, StatusBadge, type DetailItem,
 } from '@/components/ui'
@@ -11,17 +11,19 @@ import { ROUTES } from '@/config/routes'
 import { dineroConMiles } from '@/lib/dinero'
 import { formatFecha } from '@/lib/fecha'
 import type { MiRolDePago } from '@/types/api'
-import { useMiRolPago } from '../hooks/useMisRolesPago'
+import { useDescargarRolPago, useMiRolPago } from '../hooks/useMisRolesPago'
 import { mesDelRol } from '../utils/rolesPago'
 import { columnasLineasRolPago } from './misRolesPago.columns'
 
 /**
  * Un rol de pago en pantalla: lo mismo que el PDF de Olympo. Los datos del
  * servidor en ese mes —la unidad y el cargo salen del rol, no de la ficha de
- * hoy—, las líneas de ingresos y descuentos y lo que se le paga.
+ * hoy—, las líneas de ingresos y descuentos y lo que se le paga. «Descargar
+ * PDF» baja lo mismo con el estilo de la casa.
  */
 export function MiRolPagoView({ id }: { id: number }) {
   const { data: rol, isLoading, error, refetch } = useMiRolPago(id)
+  const descargar = useDescargarRolPago()
   // En un teléfono, el espacio de las celdas es lo que no deja caber las dos
   // cifras junto al concepto.
   const angosta = useMediaQuery('(max-width: 36em)')
@@ -72,6 +74,16 @@ export function MiRolPagoView({ id }: { id: number }) {
         description={`Del ${formatFecha(rol.periodo_desde)} al ${formatFecha(rol.periodo_hasta)}, cerrado por la Dirección Financiera`}
         estado={<StatusBadge>{rol.tipo}</StatusBadge>}
         backHref={ROUTES.PORTAL.MIS_ROLES_PAGO}
+        actions={
+          <Button
+            variant="light"
+            leftSection={<IconFileTypePdf size={16} />}
+            loading={descargar.isPending}
+            onClick={() => descargar.mutate(rol.id)}
+          >
+            Descargar PDF
+          </Button>
+        }
       />
 
       <SectionCard title="Datos del servidor" description={rol.institucion}>
