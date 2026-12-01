@@ -392,3 +392,79 @@ test('el reemplazo de un titular que cesa queda anotado y en la lista del comand
         ->expectsOutputToContain('1 reemplazo(s) cubren a alguien que ya cesó')
         ->assertSuccessful();
 });
+
+// ── Las ausencias del cesado (T5) ───────────────────────────────
+
+/*
+| La cesación no tocaba las ausencias del cesado: la comisión de un destituido
+| seguía «en curso» en el listado de ausencias, y la licencia del Consejo de una
+| autoridad ya cesada se aplicaba igual (hallazgo T5 de la tercera prueba).
+*/
+
+/** Una comisión sin remuneración del servidor, en el estado y las fechas dadas. */
+function comisionDe(Servidor $servidor, EstadoAccionPersonal $estado, string $desde, string $hasta): MovimientoPersonal
+{
+    $registrada = $estado === EstadoAccionPersonal::REGISTRADA;
+
+    return MovimientoPersonal::create([
+        'servidor_id'        => $servidor->id,
+        'tipo_movimiento'    => TipoMovimientoPersonal::CAMBIO_ADMINISTRATIVO->value,
+        'subtipo_movimiento' => SubtipoMovimientoPersonal::COMISION_SIN_REMUNERACION->value,
+        'estado'             => $estado,
+        'codigo_registro'    => $registrada ? 'AP-2026-0'.random_int(1000, 9999) : null,
+        'efecto_aplicado_en' => $registrada && $desde <= now()->toDateString() ? now() : null,
+        'descripcion'        => 'Comisión en el Ministerio',
+        'fecha_efectiva'     => $desde,
+        'fecha_inicio'       => $desde,
+        'fecha_fin'          => $hasta,
+    ]);
+}
+
+test('la comisión del cesado termina con su vínculo y sale del listado de ausencias', function () {
+    $titular = ($this->servidorCon)(TipoNombramiento::PERMANENTE);
+    $comision = comisionDe($titular, EstadoAccionPersonal::REGISTRADA, now()->subMonth()->toDateString(), now()->addMonths(6)->toDateString());
+    $manana = now()->addDay()->toDateString();
+    $listadas = fn () => collect($this->getJson("/api/v1/expediente/ausencias-temporales?fecha={$manana}")->assertOk()->json('datos'))
+        ->pluck('id')->all();
+
+    expect($listadas())->toContain($comision->id);
+
+    cesacionRegistrada($titular, $this->estados);
+
+    expect($comision->fresh()->finEfectivo()->toDateString())->toBe(now()->toDateString())
+        ->and($listadas())->not->toContain($comision->id);
+
+    // Si la cesación se anula, el vínculo se reabre y la comisión vuelve a su fin.
+    $cesacion = MovimientoPersonal::where('servidor_id', $titular->id)
+        ->where('tipo_movimiento', TipoMovimientoPersonal::CESACION_FUNCIONES->value)->sole();
+    $this->estados->transicionar($cesacion, EstadoAccionPersonal::ANULADA, ['motivo_anulacion' => 'Error en la causal.']);
+
+    expect($comision->fresh()->finEfectivo()->toDateString())->toBe(now()->addMonths(6)->toDateString())
+        ->and($listadas())->toContain($comision->id);
+});
+
+test('la que seguía en trámite y pasa del cese se anula; la que termina antes, no', function () {
+    $titular = ($this->servidorCon)(TipoNombramiento::PERMANENTE);
+    $despues = comisionDe($titular, EstadoAccionPersonal::BORRADOR, now()->addWeek()->toDateString(), now()->addMonth()->toDateString());
+    $antes = comisionDe($titular, EstadoAccionPersonal::BORRADOR, now()->subMonth()->toDateString(), now()->subWeek()->toDateString());
+
+    $cesacion = cesacionRegistrada($titular, $this->estados);
+
+    expect($despues->fresh()->estado)->toBe(EstadoAccionPersonal::ANULADA)
+        ->and($despues->fresh()->motivo_anulacion)->toContain("El servidor cesó el ".now()->format('d/m/Y')." ({$cesacion->codigo_registro})")
+        ->and($antes->fresh()->estado)->toBe(EstadoAccionPersonal::BORRADOR);
+});
+
+test('la registrada que empieza después del cese no se aplica: queda en fallidas con su motivo', function () {
+    $titular = ($this->servidorCon)(TipoNombramiento::PERMANENTE);
+    $porVenir = comisionDe($titular, EstadoAccionPersonal::REGISTRADA, now()->addWeek()->toDateString(), now()->addMonth()->toDateString());
+
+    cesacionRegistrada($titular, $this->estados);
+
+    $resultado = $this->estados->aplicarVigentes(now()->addWeek()->toDateString());
+
+    expect(collect($resultado['fallidas'])->pluck('id')->all())->toBe([$porVenir->id])
+        ->and($resultado['fallidas'][0]['motivo'])->toContain('El servidor cesó el '.now()->format('d/m/Y').', antes de que empezara la comisión')
+        ->and($resultado['fallidas'][0]['motivo'])->toContain('anule esta acción')
+        ->and($porVenir->fresh()->efecto_aplicado_en)->toBeNull();
+});
