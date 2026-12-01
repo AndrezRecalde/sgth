@@ -72,6 +72,8 @@ beforeEach(function () {
                 'unidad_administrativa_id' => $this->unidad->id, 'puesto_id' => $this->puesto->id,
                 'fecha_inicio' => '2018-01-02', 'estado' => 'vigente',
             ]);
+        } else {
+            vinculoLosepDePrueba($servidor, $this->unidad);
         }
 
         return $servidor->fresh();

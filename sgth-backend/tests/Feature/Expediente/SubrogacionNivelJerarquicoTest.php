@@ -27,9 +27,10 @@ uses(TestCase::class, RefreshDatabase::class);
 /*
 | Fase 5.2 del diseño de Acciones de Personal (9.5): subrogación y encargo, cada
 | uno con su regla. La subrogación es de un puesto del nivel jerárquico
-| superior (LOSEP, Art. 126); el encargo, de cualquier puesto vacante, y dura
-| hasta la designación del titular (Art. 127). Al Prefecto lo subroga el
-| Viceprefecto por ley, no este módulo.
+| superior (LOSEP, Art. 126); el encargo, de una jefatura vacante del régimen
+| LOSEP, y dura hasta la designación del titular (Art. 127). En las dos, quien
+| cubre es un servidor LOSEP en funciones (hallazgo T1 de la tercera prueba). Al
+| Prefecto lo subroga el Viceprefecto por ley, no este módulo.
 |
 | Hoy es el lunes 12 de octubre de 2026.
 */
@@ -58,6 +59,7 @@ beforeEach(function () {
         'unidad_administrativa_id' => $this->unidad->id, 'plazas' => 1, 'activo' => true,
         'cargo_id' => Cargo::firstOrCreate(['nombre' => $cargo])->id,
         'grupo_ocupacional_id' => $njs ? grupoNjsDePrueba()->id : null,
+        'es_jefe' => $njs,
     ]);
     $this->director = $puesto('Director/a Financiero', true);
     $this->analista = $puesto('Analista Financiero', false);
@@ -80,11 +82,20 @@ beforeEach(function () {
         return $servidor->fresh();
     };
 
+    // Quien subroga o queda encargado es un servidor LOSEP en funciones, con
+    // su propio puesto (hallazgo T1).
+    $this->quienCubre = function (): Servidor {
+        $servidor = ($this->servidor)();
+        vinculoLosepDePrueba($servidor, $this->unidad);
+
+        return $servidor->fresh();
+    };
+
     $this->service = app(SubrogacionService::class);
     $this->estados = app(MovimientoPersonalStateService::class);
 
     $this->subrogar = fn (Puesto $puesto, Servidor $titular, array $extra = []) => $this->service->registrar([
-        'tipo' => 'subrogacion', 'servidor_subrogante_id' => ($this->servidor)()->id,
+        'tipo' => 'subrogacion', 'servidor_subrogante_id' => ($this->quienCubre)()->id,
         'servidor_subrogado_id' => $titular->id, 'unidad_administrativa_id' => $this->unidad->id,
         'puesto_subrogado_id' => $puesto->id, 'fecha_inicio' => '2026-10-19', 'fecha_fin' => '2026-10-30',
         ...ausenciaOtraDePrueba(),
@@ -92,7 +103,7 @@ beforeEach(function () {
     ]);
 
     $this->encargar = fn (Puesto $puesto, array $extra = []) => $this->service->registrar([
-        'tipo' => 'encargo', 'servidor_subrogante_id' => ($this->servidor)()->id,
+        'tipo' => 'encargo', 'servidor_subrogante_id' => ($this->quienCubre)()->id,
         'unidad_administrativa_id' => $this->unidad->id, 'puesto_subrogado_id' => $puesto->id,
         'fecha_inicio' => '2026-10-12',
         ...$extra,
@@ -115,8 +126,8 @@ test('la subrogación es de un puesto del nivel jerárquico superior', function 
         ->toBe(EstadoSubrogacion::PENDIENTE);
 });
 
-test('el encargo vale para cualquier puesto vacante, y sin fecha de fin', function () {
-    $encargo = ($this->encargar)($this->analista);
+test('el encargo es de una jefatura vacante, y sin fecha de fin', function () {
+    $encargo = ($this->encargar)($this->director);
 
     expect($encargo->fecha_fin)->toBeNull()
         ->and($encargo->movimientoPersonal->descripcion)->toContain('hasta la designación del titular del puesto')
@@ -172,6 +183,49 @@ test('finalizar un encargo sin fin le pone la fecha de hoy', function () {
 
     expect($encargo->fresh()->fecha_fin->toDateString())->toBe('2026-10-12')
         ->and($encargo->fresh()->estado)->toBe(EstadoSubrogacion::FINALIZADA);
+});
+
+// ── Qué se encarga y quién cubre (hallazgo T1) ──────────────────
+
+/**
+ * El encargo aceptaba cualquier puesto vacante: en la tercera prueba se encargó
+ * uno de obreros del Código del Trabajo, a un servidor sin mirar su vínculo.
+ * Talento Humano confirmó el 2026-11-30 que es solo de jefaturas.
+ */
+test('un puesto que no es de jefatura no se encarga', function () {
+    expect(fn () => ($this->encargar)($this->analista))
+        ->toThrow(ReglaNegocioException::class, 'el de Analista Financiero no es de jefatura');
+});
+
+test('un puesto de obreros no se encarga, aunque sea de jefatura', function () {
+    $cuadrilla = puestoDeObreroDePrueba(unidadDePrueba(['nombre' => 'Mantenimiento Vial']), 'Jefe de Cuadrilla', ['es_jefe' => true]);
+
+    expect(fn () => ($this->encargar)($cuadrilla, ['unidad_administrativa_id' => $cuadrilla->unidad_administrativa_id]))
+        ->toThrow(ReglaNegocioException::class, 'El puesto de Jefe de Cuadrilla no es del régimen LOSEP');
+});
+
+test('quien queda encargado tiene un vínculo vigente', function () {
+    $sinVinculo = ($this->servidor)();
+
+    expect(fn () => ($this->encargar)($this->director, ['servidor_subrogante_id' => $sinVinculo->id]))
+        ->toThrow(ReglaNegocioException::class, 'no tiene un vínculo vigente con la institución: el encargo');
+});
+
+test('un obrero no queda encargado ni subroga', function () {
+    $obrero = ($this->servidor)();
+    ContratoServidor::create([
+        'servidor_id' => $obrero->id, 'tipo_nombramiento' => TipoNombramiento::CODIGO_TRABAJO->value,
+        'unidad_administrativa_id' => $this->unidad->id, 'puesto_id' => puestoDeObreroDePrueba($this->unidad)->id,
+        'fecha_inicio' => '2018-01-02', 'estado' => 'vigente',
+    ]);
+
+    expect(fn () => ($this->encargar)($this->director, ['servidor_subrogante_id' => $obrero->id]))
+        ->toThrow(ReglaNegocioException::class, 'está vinculado por Código del Trabajo: el encargo es de los servidores del régimen LOSEP');
+
+    $titular = ($this->servidor)($this->director);
+
+    expect(fn () => ($this->subrogar)($this->director, $titular, ['servidor_subrogante_id' => $obrero->id]))
+        ->toThrow(ReglaNegocioException::class, 'está vinculado por Código del Trabajo: la subrogación');
 });
 
 // ── El Prefecto ─────────────────────────────────────────────────

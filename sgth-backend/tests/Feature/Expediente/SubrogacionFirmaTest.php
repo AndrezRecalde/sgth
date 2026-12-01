@@ -82,6 +82,8 @@ beforeEach(function () {
                 'fecha_inicio'             => '2018-01-01',
                 'estado'                   => 'vigente',
             ]);
+        } else {
+            vinculoLosepDePrueba($servidor, $this->unidad);
         }
 
         return $servidor->fresh();
@@ -188,7 +190,7 @@ test('anular la acción cancela la subrogación y devuelve la firma al titular',
  */
 test('el titular debe ocupar el puesto que se va a subrogar', function () {
     ($this->servidorCon)($this->puesto->id);   // titular real del puesto
-    $ajeno      = ($this->servidorCon)();      // no ocupa ningún puesto
+    $ajeno      = ($this->servidorCon)();      // ocupa otro puesto, no este
     $subrogante = ($this->servidorCon)();
 
     expect(fn () => ($this->registrarSubrogacion)($subrogante, $ajeno))

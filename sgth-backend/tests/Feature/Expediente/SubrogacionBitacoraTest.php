@@ -81,6 +81,8 @@ beforeEach(function () {
                 'estado'                   => 'vigente',
                 'remuneracion'             => 1500,
             ]);
+        } else {
+            vinculoLosepDePrueba($servidor, $this->unidad);
         }
 
         return $servidor->fresh();

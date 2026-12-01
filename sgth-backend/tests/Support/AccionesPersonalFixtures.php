@@ -78,6 +78,28 @@ function ausenciaOtraDePrueba(): array
 }
 
 /**
+ * Le da al servidor un vínculo LOSEP vigente en un puesto propio de analista de
+ * esa unidad. Quien subroga o queda encargado es un servidor en funciones del
+ * régimen LOSEP (hallazgo T1 de la tercera prueba): las pruebas que creaban al
+ * subrogante sin contrato tienen que decir de dónde viene.
+ */
+function vinculoLosepDePrueba(
+    \App\Models\Expediente\Servidor $servidor,
+    \App\Models\Estructura\UnidadAdministrativa $unidad,
+): \App\Models\Expediente\ContratoServidor {
+    $puesto = puestoDePrueba($unidad, 'Analista de Prueba');
+
+    return \App\Models\Expediente\ContratoServidor::create([
+        'servidor_id'              => $servidor->id,
+        'tipo_nombramiento'        => 'nombramiento_permanente',
+        'unidad_administrativa_id' => $unidad->id,
+        'puesto_id'                => $puesto->id,
+        'fecha_inicio'             => '2018-01-01',
+        'estado'                   => 'vigente',
+    ]);
+}
+
+/**
  * El organigrama que hace falta para suscribir: la unidad de máxima autoridad
  * y la de Talento Humano, cada una con su puesto de jefatura ocupado.
  *
