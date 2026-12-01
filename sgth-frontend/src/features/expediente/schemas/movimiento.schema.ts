@@ -51,7 +51,7 @@ const camposDelFormulario = z.object({
   // El término para presentarse del ingreso por acción de personal:
   // 3 días hábiles, o hasta 5 con la razón (Reglamento a la LOSEP, Art. 20;
   // fase 6.4).
-  dias_para_presentarse: z.number().int().min(3).max(5).optional().nullable(),
+  dias_para_presentarse: z.number().int('Sin decimales').min(3, 'Entre 3 y 5 días').max(5, 'Entre 3 y 5 días').optional().nullable(),
   razon_dias_adicionales: z.string().max(255, 'Máximo 255 caracteres').optional().nullable(),
   // El inicio del período de una autoridad electa (fase 4.1).
   // El consentimiento escrito del cambio de ocupación de un obrero (CT 192;

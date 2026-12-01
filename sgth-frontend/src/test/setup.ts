@@ -1,4 +1,5 @@
 import { afterEach, vi } from 'vitest'
+import { zodEnEspanol } from '@/lib/zodEnEspanol'
 
 /*
 | Arranque de cada archivo de pruebas.
@@ -20,6 +21,9 @@ vi.mock('next/font/google', () => {
 
   return { Inter: fuente('Inter'), Poppins: fuente('Poppins') }
 })
+
+// Los mensajes de Zod en español, como en la aplicación (src/app/Providers.tsx).
+zodEnEspanol()
 
 if (typeof window !== 'undefined') {
   const { cleanup } = await import('@testing-library/react')

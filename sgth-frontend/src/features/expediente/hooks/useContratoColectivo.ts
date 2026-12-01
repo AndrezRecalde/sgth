@@ -8,6 +8,7 @@ import {
   type ContratoColectivoData,
   type FiltrosLotes,
   type IncrementoEnLoteData,
+  type LoteAccion,
   type SalarioBasicoData,
 } from '../services/contratoColectivoService'
 
@@ -187,16 +188,23 @@ export function useNotificarLote() {
   })
 }
 
-/** El traspaso registrado, entero: el puesto y sus ocupantes vuelven (fase 7.1a). */
+/**
+ * El traspaso o la revisión registrados, enteros: el puesto y sus ocupantes
+ * vuelven (fases 7.1a y 7.1b). El aviso dice cuál de los dos se revirtió: la
+ * revisión salía como «Traspaso revertido» (hallazgo T12).
+ */
 export function useRevertirLote() {
   const qc = useQueryClient()
+  const esRevision = (tipo: LoteAccion['tipo']) => tipo === 'revision_clasificacion'
 
   return useMutation({
-    mutationFn: ({ id, motivo }: { id: number; motivo: string }) => loteAccionService.revertir(id, motivo),
-    onSuccess: (r) => {
-      notificar.exito('Traspaso revertido', r.mensaje)
+    mutationFn: ({ id, motivo }: { id: number; motivo: string; tipo: LoteAccion['tipo'] }) =>
+      loteAccionService.revertir(id, motivo),
+    onSuccess: (r, { tipo }) => {
+      notificar.exito(esRevision(tipo) ? 'Revisión revertida' : 'Traspaso revertido', r.mensaje)
       invalidarTodo(qc)
     },
-    onError: notificar.alFallar('No se pudo revertir el traspaso'),
+    onError: (error, { tipo }) =>
+      notificar.alFallar(esRevision(tipo) ? 'No se pudo revertir la revisión' : 'No se pudo revertir el traspaso')(error),
   })
 }

@@ -156,9 +156,11 @@ export const NAV_SGTH: NavGroup[] = [
             roles: ['admin-uath', 'asistente-uath', 'auditor'],
           },
           {
-            label: 'Nueva acción de personal',
+            // La página abre en la bandeja: el rótulo era el de su segunda
+            // pestaña, «Nueva acción de personal», y así salía la miga (T12).
+            label: 'Acciones de Personal',
             href:  ROUTES.SGTH.ACCIONES_PERSONAL,
-            icon:  'IconUserPlus',
+            icon:  'IconFileDescription',
             // Desde la fase 1.3 la bandeja y el registro piden los permisos del
             // trámite (preparar, suscribir…), y hoy solo los tienen estos roles.
             roles: ['admin-uath', 'asistente-uath'],

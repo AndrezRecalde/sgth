@@ -9,6 +9,10 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import 'dayjs/locale/es'
 import { theme } from '@/config/mantine.theme'
 import { queryClient } from '@/lib/queryClient'
+import { zodEnEspanol } from '@/lib/zodEnEspanol'
+
+// Los mensajes de las reglas de Zod que no traen el suyo, en español.
+zodEnEspanol()
 
 const colorSchemeManager = localStorageColorSchemeManager({
   key: 'sgth-color-scheme',

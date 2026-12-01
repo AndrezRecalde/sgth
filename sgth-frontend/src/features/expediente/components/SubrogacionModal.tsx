@@ -7,7 +7,7 @@ import { CamposObligatorios, useCamposObligatorios } from '@/hooks/useObligatori
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal, notificar } from '@/components/ui'
 import { erroresDeCampo } from '@/lib/erroresDeCampo'
-import { useSubrogacionMutations } from '../hooks/useSubrogacionMutations'
+import { laFigura, useSubrogacionMutations } from '../hooks/useSubrogacionMutations'
 import { useFormularioSubrogacion } from '../hooks/useFormularioSubrogacion'
 import { SubrogacionFiguraYPuesto } from './SubrogacionFiguraYPuesto'
 import { SubrogacionSituacion } from './SubrogacionSituacion'
@@ -84,7 +84,7 @@ export function SubrogacionModal({ opened, onClose }: Props) {
         else sinCampo.push(mensaje)
       }
       if (sinCampo.length) {
-        notificar.error('No se pudo registrar la subrogación', sinCampo.join(' '))
+        notificar.error(`No se pudo registrar ${laFigura(valores.tipo)}`, sinCampo.join(' '))
       }
     }
   }

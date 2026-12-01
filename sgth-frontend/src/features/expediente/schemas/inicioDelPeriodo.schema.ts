@@ -20,7 +20,8 @@ export const inicioDelPeriodoSchema = z
     servidor_id: z.number({ message: 'Elija a la autoridad' }).int().positive('Elija a la autoridad'),
     causal: z.enum(['eleccion', 'designacion_del_consejo']),
     puesto_destino_id: z.number({ message: 'Elija la dignidad' }).int().positive('Elija la dignidad'),
-    unidad_destino_id: z.number().int().positive(),
+    // La unidad sale de la dignidad elegida: si falta, es la dignidad.
+    unidad_destino_id: z.number({ message: 'Elija la dignidad' }).int().positive('Elija la dignidad'),
 
     /** El día de la posesión: desde él rige el período. */
     fecha_efectiva: requerido('Indique desde cuándo rige'),

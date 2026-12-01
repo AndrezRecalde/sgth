@@ -195,7 +195,9 @@ test('registrar el lote suscribe y registra cada uno; el que falla queda y se in
         ->assertOk()
         ->assertJsonPath('datos.registrados', 1)
         ->assertJsonPath('datos.fallidos.0.nombre', 'Bravo Obrero')
-        ->assertJsonPath('datos.lote.por_estado.registrada', 1);
+        ->assertJsonPath('datos.lote.por_estado.registrada', 1)
+        // Concuerda con uno: decía «Se registraron 1 actos» (hallazgo T12).
+        ->assertJsonPath('mensaje', 'Se registró 1 acto; 1 quedó pendiente.');
 
     $deAlava = MovimientoPersonal::where('servidor_id', $alava->id)->sole();
     expect($deAlava->estado)->toBe(EstadoAccionPersonal::REGISTRADA)
@@ -214,10 +216,21 @@ test('descartar anula lo que sigue en trámite, con su motivo', function () {
     $this->postJson("/api/v1/expediente/lotes-accion/{$id}/descartar", ['motivo' => 'El porcentaje era otro.'])
         ->assertOk()
         ->assertJsonPath('datos.anulados', 2)
-        ->assertJsonPath('datos.lote.por_estado.anulada', 2);
+        ->assertJsonPath('datos.lote.por_estado.anulada', 2)
+        ->assertJsonPath('mensaje', 'Se anularon 2 actos del lote.');
 
     expect(MovimientoPersonal::where('lote_id', $id)->first()->motivo_anulacion)
         ->toBe("Se descartó el lote #{$id}: El porcentaje era otro.");
+});
+
+test('el aviso del lote concuerda con un solo acto', function () {
+    ($this->vinculado)('Alava', 620, $this->enObras);
+
+    $id = $this->postJson('/api/v1/expediente/lotes-accion/incremento-obreros', ($this->datos)())->json('datos.id');
+
+    $this->postJson("/api/v1/expediente/lotes-accion/{$id}/descartar", ['motivo' => 'El porcentaje era otro.'])
+        ->assertOk()
+        ->assertJsonPath('mensaje', 'Se anuló 1 acto del lote.');
 });
 
 test('el asistente prepara el lote, pero no lo registra', function () {
