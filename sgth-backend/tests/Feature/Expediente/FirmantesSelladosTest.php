@@ -12,6 +12,7 @@ use App\Models\Estructura\Cargo;
 use App\Models\Estructura\Puesto;
 use App\Models\Estructura\UnidadAdministrativa;
 use App\Models\Expediente\ContratoServidor;
+use App\Models\Expediente\MovimientoPersonal;
 use App\Models\Expediente\Servidor;
 use App\Models\Expediente\Subrogacion;
 use App\Models\User;
@@ -414,6 +415,39 @@ test('sin jefe de Talento Humano tampoco se suscribe', function () {
 
     expect(fn () => ($this->cesacionSuscrita)(($this->servidorVinculado)()))
         ->toThrow(ReglaNegocioException::class, 'No hay quien firme por Talento Humano');
+});
+
+/*
+| Con la asunción del Viceprefecto ya registrada y por regir, el mensaje pedía
+| «Registre primero quién lo ocupa»: pedía lo que ya estaba hecho (hallazgo T16
+| de la tercera prueba). Falta que rija, y eso es lo que dice.
+*/
+test('si quien llega al puesto ya está registrado, el mensaje dice desde cuándo rige', function () {
+    [$uPrefectura, $puestoPrefectura] = ($this->unidadConJefe)('Prefectura', 'Prefecto Provincial', false);
+    $uPrefectura->update(['es_maxima_autoridad' => true]);
+
+    [$uTh] = ($this->unidadConJefe)('Talento Humano', 'Director de TH');
+    $uTh->update(['es_unidad_talento_humano' => true]);
+
+    $rige = now()->addDays(3);
+    $asuncion = MovimientoPersonal::create([
+        'servidor_id'       => ($this->servidorVinculado)()->id,
+        'tipo_movimiento'   => TipoMovimientoPersonal::ASUNCION_DEFINITIVA->value,
+        'estado'            => EstadoAccionPersonal::REGISTRADA,
+        'codigo_registro'   => 'AU-2026-0007',
+        'fecha_registro'    => now()->toDateString(),
+        'descripcion'       => 'Asunción definitiva del Viceprefecto',
+        'fecha_efectiva'    => $rige->toDateString(),
+        'unidad_destino_id' => $uPrefectura->id,
+        'puesto_destino_id' => $puestoPrefectura->id,
+    ]);
+
+    expect(fn () => ($this->cesacionSuscrita)(($this->servidorVinculado)()))
+        ->toThrow(
+            ReglaNegocioException::class,
+            'Ya está registrado el acto AU-2026-0007 ('.$asuncion->etiqueta().'), que rige desde el '
+                .$rige->format('d/m/Y').': suscriba desde ese día.',
+        );
 });
 
 test('la acción queda en borrador: el hueco se repara registrando a la autoridad', function () {

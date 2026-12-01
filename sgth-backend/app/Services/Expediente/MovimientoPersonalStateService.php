@@ -18,6 +18,7 @@ use App\Enums\TipoMovimientoPersonal;
 use App\Enums\TipoNombramiento;
 use App\Exceptions\ReglaNegocioException;
 use App\Models\Dispensario\SolicitudCertificacionMedica;
+use App\Models\Estructura\Puesto;
 use App\Models\Expediente\ContratoServidor;
 use App\Models\Expediente\EventoVinculo;
 use App\Models\Expediente\MovimientoPersonal;
@@ -556,17 +557,60 @@ class MovimientoPersonalStateService
             }
 
             $cargo = $movimiento->{"{$prefijo}_cargo"} ?: $rol->cargoPorDefecto();
+            $quien = $rol === RolFirmaAccionPersonal::AUTORIDAD_NOMINADORA
+                ? 'No hay autoridad nominadora que firme'
+                : 'No hay quien firme por Talento Humano';
+            $consecuencia = 'Suscribirla ahora dejaría el acto firmado por nadie, y eso ya no se corrige.';
+
+            // Si quien llega al puesto ya está registrado y solo falta que rija,
+            // pedir que se registre era pedir lo que ya estaba hecho (hallazgo
+            // T16 de la tercera prueba): se dice cuál es y desde cuándo.
+            if ($llega = $this->quienLlegaAlPuestoDelFirmante($rol)) {
+                throw new ReglaNegocioException(
+                    "{$quien} hoy: el puesto de {$cargo} está vacante. Ya está registrado el acto "
+                        .($llega->codigo_registro ?: "#{$llega->id}").' ('.$llega->etiqueta().'), que rige desde el '
+                        .$llega->fecha_efectiva->format('d/m/Y').": suscriba desde ese día. {$consecuencia}"
+                );
+            }
 
             throw new ReglaNegocioException(
                 $rol === RolFirmaAccionPersonal::AUTORIDAD_NOMINADORA
-                    ? "No hay autoridad nominadora que firme: el puesto de {$cargo} está vacante. Registre "
+                    ? "{$quien}: el puesto de {$cargo} está vacante. Registre "
                         .'primero quién lo ocupa —la asunción del Viceprefecto o el inicio del período— y vuelva '
-                        .'a suscribir. Suscribirla ahora dejaría el acto firmado por nadie, y eso ya no se corrige.'
-                    : "No hay quien firme por Talento Humano: el puesto de {$cargo} está vacante. Registre primero "
-                        .'quién lo ocupa y vuelva a suscribir. Suscribirla ahora dejaría el acto firmado por '
-                        .'nadie, y eso ya no se corrige.'
+                        ."a suscribir. {$consecuencia}"
+                    : "{$quien}: el puesto de {$cargo} está vacante. Registre primero "
+                        ."quién lo ocupa y vuelva a suscribir. {$consecuencia}"
             );
         }
+    }
+
+    /**
+     * El acto registrado que todavía no rige y pone a alguien en el puesto que
+     * firma por ese rol —el jefe de su unidad anclada—: la asunción definitiva,
+     * el inicio del período, un ingreso, un ascenso o un traslado. Null si no
+     * hay ninguno.
+     */
+    private function quienLlegaAlPuestoDelFirmante(RolFirmaAccionPersonal $rol): ?MovimientoPersonal
+    {
+        $unidad = $this->firmanteService->unidadDe($rol);
+        $puestos = $unidad
+            ? Puesto::where('unidad_administrativa_id', $unidad->id)->where('es_jefe', true)->pluck('id')
+            : collect();
+
+        if ($puestos->isEmpty()) {
+            return null;
+        }
+
+        return MovimientoPersonal::pendientesDeVigencia()
+            ->whereIn('puesto_destino_id', $puestos)
+            ->orderBy('fecha_efectiva')
+            ->orderBy('id')
+            ->get()
+            ->first(fn (MovimientoPersonal $m) => $m->fecha_efectiva
+                && ($m->tipo_movimiento->creaVinculo()
+                    || $m->tipo_movimiento->asumeLaPrimeraAutoridad()
+                    || $m->tipo_movimiento->asciende()
+                    || $m->reubicaAlServidor()));
     }
 
     /**
