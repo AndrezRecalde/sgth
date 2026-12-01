@@ -2,14 +2,19 @@
 
 namespace App\Http\Controllers\Autoservicio;
 
+use App\Contracts\Comunicacion\IdentidadInstitucionalServiceInterface;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Autoservicio\MiRolDePagoResource;
 use App\Http\Resources\Autoservicio\MiRolDePagoResumenResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Expediente\Servidor;
+use App\Services\Nomina\Olympo\RolDePago;
 use App\Services\Nomina\Olympo\RolesDePagoOlympo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * «Mis roles de pago» del Portal (docs/analisis-rol-de-pago-olympo.md): los
@@ -23,7 +28,10 @@ use Illuminate\Http\Request;
  */
 final class MisRolesDePagoController extends Controller
 {
-    public function __construct(private readonly RolesDePagoOlympo $roles) {}
+    public function __construct(
+        private readonly RolesDePagoOlympo $roles,
+        private readonly IdentidadInstitucionalServiceInterface $identidad,
+    ) {}
 
     /**
      * Los roles de un año y los años que tienen roles. Sin `anio`, el más
@@ -68,6 +76,43 @@ final class MisRolesDePagoController extends Controller
         }
 
         return ApiResponse::ok(new MiRolDePagoResource($detalle), 'Su rol de pago.');
+    }
+
+    /**
+     * El rol en PDF, con el estilo de la casa: lo mismo que la pantalla. Un
+     * rol ajeno responde 404, igual que en `show`.
+     */
+    public function pdf(Request $request, int $rol): Response|JsonResponse
+    {
+        $cedula = $this->cedula($request);
+        $detalle = $cedula === null ? null : $this->roles->detalle($cedula, $rol);
+
+        if (! $detalle) {
+            return ApiResponse::noEncontrado('No encontramos ese rol de pago.');
+        }
+
+        $pdf = app('dompdf.wrapper')
+            ->setPaper('a4', 'portrait')
+            ->loadView('pdf.autoservicio.rol-de-pago', [
+                'rol' => $detalle,
+                // El logo vigente en el mes del rol.
+                ...$this->identidad->paraDocumento(Carbon::parse($detalle->resumen->periodoHasta)),
+            ]);
+
+        // Sin esto, DejaVu entera pesa cerca de 1 MB por PDF; con el
+        // subconjunto queda en unos 135 KB y se ve igual (hallazgo del #665).
+        $pdf->getDomPDF()->getOptions()->setIsFontSubsettingEnabled(true);
+
+        return $pdf->download(self::nombreDelArchivo($detalle));
+    }
+
+    /** «rol-de-pago_2026-10_mensual.pdf»: se ordena por mes en la carpeta de descargas. */
+    private static function nombreDelArchivo(RolDePago $rol): string
+    {
+        return 'rol-de-pago_'
+            .substr($rol->resumen->periodoDesde, 0, 7)
+            .'_'.Str::slug($rol->resumen->tipo)
+            .'.pdf';
     }
 
     private function cedula(Request $request): ?string

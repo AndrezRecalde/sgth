@@ -44738,6 +44738,40 @@
                 }
             }
         },
+        "/v1/autoservicio/mis-roles-pago/{rol}/pdf": {
+            "get": {
+                "operationId": "misRolesDePago.pdf",
+                "summary": "El rol en PDF, con el estilo de la casa: lo mismo que la pantalla. Un\nrol ajeno responde 404, igual que en `show`",
+                "tags": [
+                    "MisRolesDePago"
+                ],
+                "parameters": [
+                    {
+                        "name": "rol",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/autoservicio/mis-solicitudes": {
             "get": {
                 "operationId": "misSolicitudesAccion.index",

@@ -1,4 +1,5 @@
 import api from '@/lib/axios'
+import { nombreDelArchivo } from '@/lib/archivo'
 import type { ApiResponse, MiRolDePago, MisRolesDePago } from '@/types/api'
 
 const URL = '/autoservicio/mis-roles-pago'
@@ -17,4 +18,9 @@ export const misRolesPagoService = {
     .then((r) => ({ ...r.data.datos, mensaje: r.data.mensaje })),
 
   ver: (id: number) => api.get<ApiResponse<MiRolDePago>>(`${URL}/${id}`).then((r) => r.data.datos),
+
+  /** El rol en PDF, con el nombre que le pone el backend («rol-de-pago_2026-10_mensual.pdf»). */
+  pdf: (id: number) => api
+    .get<Blob>(`${URL}/${id}/pdf`, { responseType: 'blob' })
+    .then((r) => ({ blob: r.data, nombre: nombreDelArchivo(r.headers?.['content-disposition']) })),
 }

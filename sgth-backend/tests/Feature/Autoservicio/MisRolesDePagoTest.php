@@ -365,6 +365,54 @@ test('un rol ajeno, sin cerrar, de provisión o que no existe responde 404, todo
     }
 });
 
+// ── El PDF ───────────────────────────────────────────────────────────────────
+
+test('el PDF del rol se descarga con su nombre y cabe en una hoja', function () {
+    $rol = rolOlympoDePrueba($this, ['mes' => '2026-10', 'lineas' => lineasMensualesOlympoDePrueba()]);
+
+    $respuesta = $this->actingAs($this->usuario, 'sanctum')
+        ->get("/api/v1/autoservicio/mis-roles-pago/{$rol}/pdf")
+        ->assertOk()
+        ->assertHeader('content-type', 'application/pdf');
+
+    expect($respuesta->headers->get('content-disposition'))->toContain('rol-de-pago_2026-10_mensual.pdf')
+        ->and(preg_match_all('/\/Type\s*\/Page[^s]/', $respuesta->getContent()))->toBe(1);
+});
+
+test('el PDF lleva lo mismo que la pantalla, sin el aporte patronal', function () {
+    $rol = rolOlympoDePrueba($this, ['mes' => '2026-10', 'tipo' => 'NM', 'lineas' => lineasMensualesOlympoDePrueba()]);
+    $detalle = app(\App\Services\Nomina\Olympo\RolesDePagoOlympo::class)->detalle('0801111111', $rol);
+
+    $html = view('pdf.autoservicio.rol-de-pago', [
+        'rol' => $detalle,
+        ...app(\App\Contracts\Comunicacion\IdentidadInstitucionalServiceInterface::class)->paraDocumento(),
+    ])->render();
+
+    expect($html)->toContain('octubre de 2026')
+        ->toContain('Mensual')
+        ->toContain('CORTEZ VALENCIA ANA LUCIA')
+        ->toContain('Remuneración Unificada')
+        ->toContain('$ 1,212.00')
+        ->toContain('$ 274.25')
+        ->toContain('$ 937.75')
+        ->toContain('Dirección Financiera')
+        ->not->toContain('Aporte Patronal')
+        ->not->toContain('Total de ingresos')
+        ->not->toContain('Horas Extras');
+});
+
+test('un rol ajeno o sin cerrar no se descarga', function () {
+    $ajeno = rolOlympoDePrueba($this, ['mes' => '2026-10', 'empleado' => $this->otroEmpleadoOlympo, 'lineas' => ['rmu' => 2000]]);
+    $borrador = rolOlympoDePrueba($this, ['mes' => '2026-11', 'estado' => 'draft', 'lineas' => ['rmu' => 1212]]);
+
+    foreach ([$ajeno, $borrador] as $rol) {
+        $this->actingAs($this->usuario, 'sanctum')
+            ->getJson("/api/v1/autoservicio/mis-roles-pago/{$rol}/pdf")
+            ->assertNotFound()
+            ->assertJsonPath('mensaje', 'No encontramos ese rol de pago.');
+    }
+});
+
 // ── Acceso y fallas ──────────────────────────────────────────────────────────
 
 test('sin acceso al Portal no ve roles de pago', function () {
@@ -377,6 +425,7 @@ test('sin acceso al Portal no ve roles de pago', function () {
 
     $this->actingAs($usuario, 'sanctum')->getJson('/api/v1/autoservicio/mis-roles-pago')->assertForbidden();
     $this->actingAs($usuario, 'sanctum')->getJson("/api/v1/autoservicio/mis-roles-pago/{$rol}")->assertForbidden();
+    $this->actingAs($usuario, 'sanctum')->getJson("/api/v1/autoservicio/mis-roles-pago/{$rol}/pdf")->assertForbidden();
 });
 
 test('si Olympo no responde lo dice con un 503', function () {

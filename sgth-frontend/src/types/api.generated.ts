@@ -6622,6 +6622,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/autoservicio/mis-roles-pago/{rol}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * El rol en PDF, con el estilo de la casa: lo mismo que la pantalla. Un
+         *     rol ajeno responde 404, igual que en `show`
+         */
+        get: operations["misRolesDePago.pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/autoservicio/mis-solicitudes": {
         parameters: {
             query?: never;
@@ -37386,6 +37406,28 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "misRolesDePago.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rol: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
         };
     };
     "misSolicitudesAccion.index": {
