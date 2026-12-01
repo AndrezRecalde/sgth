@@ -17,6 +17,19 @@ export type ReemplazoAusencia = {
   servidor: PersonaAusencia
 }
 
+/**
+ * Quien subroga al ausente, con la acción ya emitida (hallazgo T14): la jefatura
+ * se cubre así, y salía «sin cubrir» con la subrogación activa.
+ */
+export type SubrogacionAusencia = {
+  id: number
+  tipo: string
+  estado: string
+  desde: string | null
+  hasta: string | null
+  servidor: PersonaAusencia
+}
+
 /** El reintegro de la ausencia, en trámite o emitido (fase 2.4). */
 export type ReintegroAusencia = {
   id: number
@@ -51,6 +64,7 @@ export type AusenciaTemporal = {
   /** Una jefatura se cubre con subrogación o encargo, no con reemplazo [TH 19]. */
   es_jefatura: boolean
   reemplazo: ReemplazoAusencia | null
+  subrogacion: SubrogacionAusencia | null
 }
 
 export type FiltrosAusencia = {
