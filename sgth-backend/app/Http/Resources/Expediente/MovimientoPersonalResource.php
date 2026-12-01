@@ -55,7 +55,9 @@ class MovimientoPersonalResource extends JsonResource
             'toca_el_vinculo'            => $this->tocaElVinculo(),
             'es_ausencia_temporal'       => $this->esAusenciaTemporal(),
             'propone_situacion'          => $this->proponeSituacion(),
-            'tiene_efecto_economico'     => (bool) $this->tipo_movimiento?->tieneEfectoEconomico(),
+            // Si pide el dictamen presupuestario al suscribirse: la subrogación
+            // y el encargo, solo con diferencia de remuneración (TH, P3).
+            'tiene_efecto_economico'     => $this->exigeDictamenPresupuestario(),
             'tiene_documento_imprimible' => $this->tieneDocumentoImprimible(),
             // Con qué documento se formaliza (fase 2.7): el ingreso de un
             // ocasional es el registro de su contrato, sin acción.

@@ -661,6 +661,32 @@ class MovimientoPersonal extends Model
     }
 
     /**
+     * ¿Compromete presupuesto, y por eso pide el dictamen presupuestario y una
+     * partida disponible al suscribirse (LOSEP Art. 105)?
+     *
+     * El incremento de remuneración, siempre. La subrogación y el encargo pagan
+     * la diferencia de remuneración: solo cuando la hay, así lo respondió
+     * Talento Humano el 2026-11-30 (P3). Hasta aquí la pedían siempre, también
+     * cuando quien cubre ya gana lo mismo o más. Si falta una de las dos
+     * remuneraciones no se sabe si hay diferencia, y se pide.
+     */
+    public function exigeDictamenPresupuestario(): bool
+    {
+        if (! $this->tipo_movimiento?->tieneEfectoEconomico()) {
+            return false;
+        }
+
+        if ($this->tipo_movimiento !== TipoMovimientoPersonal::SUBROGACION
+            || $this->remuneracion_propuesta === null
+            || $this->remuneracion_origen === null
+        ) {
+            return true;
+        }
+
+        return (float) $this->remuneracion_propuesta > (float) $this->remuneracion_origen;
+    }
+
+    /**
      * ¿Esta acción mueve al servidor a otro puesto dentro del mismo vínculo?
      *
      * La pregunta se responde por dos vías porque el modelo tiene dos niveles:
