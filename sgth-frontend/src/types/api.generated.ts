@@ -14132,6 +14132,10 @@ export interface components {
             toca_el_vinculo: boolean;
             es_ausencia_temporal: boolean;
             propone_situacion: boolean;
+            /**
+             * @description Si pide el dictamen presupuestario al suscribirse: la subrogación
+             *     y el encargo, solo con diferencia de remuneración (TH, P3).
+             */
             tiene_efecto_economico: boolean;
             tiene_documento_imprimible: boolean;
             /**

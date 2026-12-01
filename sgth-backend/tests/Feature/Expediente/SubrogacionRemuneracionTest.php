@@ -5,6 +5,7 @@ namespace Tests\Feature\Expediente;
 use App\Enums\EstadoAccionPersonal;
 use App\Enums\TipoSubrogacion;
 use App\Exceptions\ReglaNegocioException;
+use App\Http\Resources\Expediente\MovimientoPersonalResource;
 use App\Models\Estructura\Cargo;
 use App\Models\Estructura\GrupoOcupacional;
 use App\Models\Estructura\PartidaPresupuestaria;
@@ -283,4 +284,59 @@ test('con la partida en el catálogo se suscribe como siempre', function () {
 
     expect($movimiento->fresh()->estado)->toBe(EstadoAccionPersonal::SUSCRITA)
         ->and($movimiento->fresh()->partidaPresupuestaria?->codigo)->toBe('510512');
+});
+
+// ── El dictamen, solo con diferencia (P3) ───────────────────────
+
+/*
+| La subrogación y el encargo pedían el dictamen presupuestario siempre, también
+| cuando quien cubre ya gana lo mismo o más que el puesto. Talento Humano
+| respondió el 2026-11-30 (P3) que solo hace falta cuando hay diferencia: sin
+| ella no se paga nada, ni hay partida que verificar.
+|
+| Sin sembrar el catálogo de partidas: sin diferencia, tampoco hace falta.
+*/
+test('sin diferencia de remuneración, la subrogación se suscribe y se registra sin dictamen ni partida', function (float $gana) {
+    $titular    = ($this->servidorCon)($this->puestoJefe);
+    $subrogante = ($this->servidorCon)($this->puestoAsistente, $gana);
+
+    $movimiento = ($this->registrar)($subrogante, $titular)->movimientoPersonal;
+
+    expect($movimiento->exigeDictamenPresupuestario())->toBeFalse()
+        ->and(MovimientoPersonalResource::make($movimiento)->resolve(request())['tiene_efecto_economico'])->toBeFalse();
+
+    $estados = app(MovimientoPersonalStateService::class);
+    $estados->transicionar($movimiento->fresh(), EstadoAccionPersonal::SUSCRITA, []);
+    $estados->transicionar($movimiento->fresh(), EstadoAccionPersonal::REGISTRADA);
+
+    expect($movimiento->fresh()->estado)->toBe(EstadoAccionPersonal::REGISTRADA)
+        ->and($movimiento->fresh()->dictamen_presupuestario_ref)->toBeNull();
+})->with([
+    'gana lo mismo que el puesto' => 1412.00,
+    'gana más que el puesto'      => 1600.00,
+]);
+
+test('con diferencia, sigue pidiendo el dictamen', function () {
+    $titular    = ($this->servidorCon)($this->puestoJefe);
+    $subrogante = ($this->servidorCon)($this->puestoAsistente);
+
+    $movimiento = ($this->registrar)($subrogante, $titular)->movimientoPersonal;
+
+    expect($movimiento->exigeDictamenPresupuestario())->toBeTrue()
+        ->and(MovimientoPersonalResource::make($movimiento)->resolve(request())['tiene_efecto_economico'])->toBeTrue();
+
+    expect(fn () => app(MovimientoPersonalStateService::class)->transicionar(
+        $movimiento->fresh(), EstadoAccionPersonal::SUSCRITA, []
+    ))->toThrow(ReglaNegocioException::class, 'requiere un dictamen presupuestario');
+});
+
+test('el encargo sin diferencia tampoco lo pide', function () {
+    $encargado = ($this->servidorCon)($this->puestoAsistente, 1500.00);
+
+    $movimiento = ($this->registrar)($encargado, null)->movimientoPersonal;
+
+    app(MovimientoPersonalStateService::class)
+        ->transicionar($movimiento->fresh(), EstadoAccionPersonal::SUSCRITA, []);
+
+    expect($movimiento->fresh()->estado)->toBe(EstadoAccionPersonal::SUSCRITA);
 });

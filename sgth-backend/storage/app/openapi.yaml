@@ -83518,7 +83518,8 @@
                         "type": "boolean"
                     },
                     "tiene_efecto_economico": {
-                        "type": "boolean"
+                        "type": "boolean",
+                        "description": "Si pide el dictamen presupuestario al suscribirse: la subrogaci\u00f3n\ny el encargo, solo con diferencia de remuneraci\u00f3n (TH, P3)."
                     },
                     "tiene_documento_imprimible": {
                         "type": "boolean"
