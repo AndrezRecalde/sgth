@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Expediente;
 
 use App\Enums\SubtipoMovimientoPersonal;
+use App\Enums\SupuestoProvisional;
 use App\Enums\TipoNombramiento;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -54,6 +55,10 @@ class CausalAccionPersonalResource extends JsonResource
             'pide_documento_que_la_dispone' => $causal->pideDocumentoQueLaDispone(),
             'documento_que_la_dispone'      => $causal->documentoQueLaDispone(),
             'ayuda_del_documento'           => $causal->ayudaDelDocumento(),
+            // Los supuestos del provisional a los que no se le ofrece: la
+            // remoción y la prueba no superada al ascendido, por ejemplo (T8).
+            /** @var list<SupuestoProvisional> */
+            'supuestos_que_excluye'         => $causal->supuestosQueExcluye(),
         ];
     }
 }

@@ -10,6 +10,7 @@ use App\Enums\SupuestoProvisional;
 use App\Enums\TipoMovimientoPersonal;
 use App\Enums\TipoNombramiento;
 use App\Exceptions\ReglaNegocioException;
+use App\Http\Resources\Expediente\ServidorBusquedaResource;
 use App\Models\Disciplinario\SancionDisciplinaria;
 use App\Models\Disciplinario\Sumario;
 use App\Models\Estructura\Puesto;
@@ -19,6 +20,7 @@ use App\Models\Expediente\MovimientoPersonal;
 use App\Models\Expediente\Servidor;
 use App\Models\User;
 use App\Services\Expediente\MovimientoPersonalStateService;
+use App\Services\Expediente\RestitucionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -353,6 +355,45 @@ test('un provisional que no es ascendido sigue sin restitución', function () {
     ($this->restituir)($servidor)
         ->assertStatus(422)
         ->assertJsonPath('mensaje', fn (string $m) => str_contains($m, 'también del ascendido en prueba'));
+});
+
+// ── A quién se le ofrece (T8) ───────────────────────────────────
+
+/*
+| El formulario ofrecía la restitución a cualquiera sin vínculo vigente, también
+| a quien nunca lo tuvo, y el rechazo llegaba después de llenar la sentencia,
+| la ejecutoría y las remuneraciones (hallazgo T8 de la tercera prueba). Ahora
+| se pregunta antes, con las mismas reglas.
+*/
+test('admite la restitución quien la recibiría, y nadie más', function () {
+    $this->puesto->update(['plazas' => 5]);
+    $restituciones = app(RestitucionService::class);
+
+    $destituido = ($this->destituido)();
+    $ascendido = ($this->ascendidoDestituido)();
+    $sinHistoria = ($this->persona)('Sin historia');
+    $vinculado = ($this->ocupante)(TipoNombramiento::PERMANENTE);
+    $provisional = ($this->destituido)(TipoNombramiento::PROVISIONAL);
+
+    expect($restituciones->admiteRestitucion($destituido->fresh('contratoVigente')))->toBeTrue()
+        ->and($restituciones->admiteRestitucion($ascendido->fresh('contratoVigente')))->toBeTrue()
+        ->and($restituciones->admiteRestitucion($sinHistoria->fresh('contratoVigente')))->toBeFalse()
+        ->and($restituciones->admiteRestitucion($vinculado->fresh('contratoVigente')))->toBeFalse()
+        ->and($restituciones->admiteRestitucion($provisional->fresh('contratoVigente')))->toBeFalse();
+
+    // Con su restitución ya en trámite, no se le ofrece otra.
+    ($this->restituir)($destituido)->assertCreated();
+    expect($restituciones->admiteRestitucion($destituido->fresh('contratoVigente')))->toBeFalse();
+});
+
+test('el buscador lo dice, para que el formulario no la ofrezca a quien no la admite', function () {
+    $destituido = ($this->destituido)();
+    $sinHistoria = ($this->persona)('Sin historia');
+    $admite = fn (Servidor $s) => (new ServidorBusquedaResource($s->fresh('contratoVigente')))
+        ->resolve(request()->setUserResolver(fn () => $this->director))['admite_restitucion'] ?? null;
+
+    expect($admite($destituido))->toBeTrue()
+        ->and($admite($sinHistoria))->toBeFalse();
 });
 
 test('un ingreso tras el mismo hueco sí la reinicia: la diferencia es la sentencia', function () {
