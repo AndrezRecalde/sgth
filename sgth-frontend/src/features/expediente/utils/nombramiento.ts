@@ -9,6 +9,16 @@ export function esLosep(tipoNombramiento?: string | null): boolean {
 }
 
 /**
+ * ¿El vínculo nace de un contrato con número? El de servicios ocasionales, el
+ * civil y el de trabajo del obrero. El nombramiento permanente no: lo respalda
+ * la acción de personal, y pedirle «Número de contrato» era pedir algo que no
+ * existe (hallazgo T9). Espeja `TipoNombramiento::llevaNumeroDeContrato()`.
+ */
+export function llevaNumeroDeContrato(tipoNombramiento?: string | null): boolean {
+  return ['servicios_ocasionales', 'servicios_profesionales', 'codigo_trabajo'].includes(tipoNombramiento ?? '')
+}
+
+/**
  * ¿Esta modalidad puede marcar biométrico, aunque sea de forma excepcional?
  *
  * Espeja `TipoNombramiento::admiteMarcacion()` del backend. Tres no marcan

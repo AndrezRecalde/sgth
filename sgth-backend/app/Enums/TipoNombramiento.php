@@ -46,6 +46,23 @@ enum TipoNombramiento: string
     }
 
     /**
+     * ¿El vínculo nace de un contrato con número? El de servicios ocasionales,
+     * el civil de servicios profesionales y el de trabajo del obrero. El
+     * nombramiento —permanente, provisional, de libre nombramiento— y la
+     * elección popular no: los respalda la acción de personal o la credencial.
+     *
+     * Hasta el 2026-11-30 el ingreso de un permanente pedía el número de
+     * contrato para registrarse, y el formulario le enseñaba la fecha de
+     * término del contrato (hallazgo T9 de la tercera prueba).
+     */
+    public function llevaNumeroDeContrato(): bool
+    {
+        return in_array($this, [
+            self::SERVICIOS_OCASIONALES, self::SERVICIOS_PROFESIONALES, self::CODIGO_TRABAJO,
+        ], true);
+    }
+
+    /**
      * ¿El plazo se pide ya al preparar la acción, o puede esperar al final?
      *
      * El del ocasional se pide desde el principio: es lo pactado y no hay de

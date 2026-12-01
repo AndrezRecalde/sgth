@@ -13,10 +13,10 @@ import { CamposObligatorios, useCamposObligatorios } from '@/hooks/useObligatori
 import { SelectPartidaPresupuestaria } from '@/features/estructura/components/SelectPartidaPresupuestaria'
 import { erroresAlFormulario } from '@/lib/erroresAlFormulario'
 import { useMovimientoMutations } from '../hooks/useMovimientoMutations'
-import { admiteMarcacion } from '../utils/nombramiento'
+import { admiteMarcacion, llevaNumeroDeContrato } from '../utils/nombramiento'
 import { llevaPlazo, valoresIniciales } from '../utils/completarVinculoValores'
 import {
-  completarVinculoSchema, type CompletarVinculoFormData,
+  completarVinculoSchemaPara, type CompletarVinculoFormData,
 } from '../schemas/completarVinculo.schema'
 import type { MovimientoPersonal } from '@/types/api'
 
@@ -72,18 +72,21 @@ function Formulario({
 
   const nombramiento = movimiento.tipo_nombramiento_propuesto ?? null
   const conPlazo = llevaPlazo(nombramiento)
+  const conNumero = llevaNumeroDeContrato(nombramiento)
   const marca = admiteMarcacion(nombramiento)
+  // El número de contrato es obligatorio solo si el vínculo nace de uno (T9).
+  const schema = completarVinculoSchemaPara(nombramiento)
   const puesto = movimiento.puesto_destino
 
   const form = useForm<CompletarVinculoFormData>({
-    resolver: zodResolver(completarVinculoSchema),
+    resolver: zodResolver(schema),
     defaultValues: valoresIniciales(movimiento),
   })
 
   const { control, handleSubmit, register, formState: { errors } } = form
   // El número de contrato y la remuneración son obligatorios y no llevaban
   // asterisco, aunque su propio esquema lo dice (observación O1).
-  const { obligatorio, contexto } = useCamposObligatorios(completarVinculoSchema, control)
+  const { obligatorio, contexto } = useCamposObligatorios(schema, control)
 
   const registrar = (datos: CompletarVinculoFormData) =>
     transicionar
@@ -92,6 +95,8 @@ function Formulario({
         estado: 'registrada',
         ...datos,
         resolucion_numero: datos.resolucion_numero || null,
+        // Sin contrato no hay número que mandar (T9).
+        numero_contrato: conNumero ? datos.numero_contrato : null,
         // Sin plazo pactado no se manda fecha de término, aunque haya quedado
         // una escrita antes de cambiar de modalidad.
         fecha_fin_propuesta: conPlazo ? datos.fecha_fin_propuesta : null,
@@ -103,7 +108,7 @@ function Formulario({
       // El fallo ya lo notifica el `onError` de la mutación, que comparten
       // acciones sin formulario; aquí solo se marca el campo, si lo tiene.
       .catch((e) => erroresAlFormulario(
-        e, form.setError, Object.keys(completarVinculoSchema.shape), null,
+        e, form.setError, Object.keys(schema.shape), null,
       ))
 
   return (
@@ -116,6 +121,7 @@ function Formulario({
         </Alert>
 
         <Grid>
+          {conNumero && (
           <Grid.Col span={{ base: 12, sm: 6 }}>
             <TextInput
               label="Número de contrato"
@@ -126,6 +132,7 @@ function Formulario({
               {...register('numero_contrato')}
             />
           </Grid.Col>
+          )}
           <Grid.Col span={{ base: 12, sm: 6 }}>
             <TextInput
               label="Número de resolución"

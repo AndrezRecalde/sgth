@@ -137,7 +137,10 @@ export function MovimientoSituacionPropuesta({ form, esIngreso, tipoNombramiento
               onChange={(v) => {
                 field.onChange(v ? Number(v) : null)
                 const sel = puestos.find((p) => p.id === Number(v))
-                if (sel?.rmu) setValue('remuneracion_propuesta', Number(sel.rmu))
+                // La R.M.U. del puesto, solo donde se hereda: en el Código del
+                // Trabajo y los servicios profesionales se pacta, y la nota lo
+                // decía mientras el campo se llenaba con la del grupo (T9).
+                if (sel?.rmu && esLosep(regimenDeLaRmu)) setValue('remuneracion_propuesta', Number(sel.rmu))
                 // La partida del puesto es la sugerencia, no una imposición: el
                 // campo queda editable porque Talento Humano puede respaldar el
                 // vínculo con otra.
