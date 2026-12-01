@@ -2,15 +2,15 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Select } from '@mantine/core'
+import { MonthPickerInput } from '@mantine/dates'
 import { IconReceipt2 } from '@tabler/icons-react'
 import { AvisoSinFicha, DataState, PageHeader, PageShell, SgthTable, Toolbar } from '@/components/ui'
 import { ROUTES } from '@/config/routes'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { useTieneFicha } from '@/hooks/useTieneFicha'
+import { fromDateValue } from '@/lib/fecha'
 import type { MiRolDePagoResumen } from '@/types/api'
 import { useMisRolesPago } from '../hooks/useMisRolesPago'
-import { mesDelRolTitulo } from '../utils/rolesPago'
 import { columnasMisRolesPago } from './misRolesPago.columns'
 
 /**
@@ -46,6 +46,7 @@ export function MisRolesPagoView() {
   }
 
   const meses = data?.meses ?? []
+  const conRoles = new Set(meses)
   const roles = data?.roles ?? []
 
   return (
@@ -54,15 +55,19 @@ export function MisRolesPagoView() {
 
       {meses.length > 0 && (
         <Toolbar>
-          <Select
+          {/* Los meses van en cuadrícula por año. Solo se pueden elegir los
+              que tienen roles: los demás salen apagados, y el calendario no
+              pasa del primero ni del último. */}
+          <MonthPickerInput
             label="Mes"
-            data={meses.map((m) => ({ value: m, label: mesDelRolTitulo(`${m}-01`) }))}
-            searchable
-            nothingFoundMessage="Ningún mes con roles coincide"
-            allowDeselect={false}
+            valueFormat="MMMM [de] YYYY"
+            minDate={`${meses[meses.length - 1]}-01`}
+            maxDate={`${meses[0]}-01`}
+            getMonthControlProps={(fecha) => ({ disabled: !conRoles.has(fecha.slice(0, 7)) })}
             {...compacto}
-            value={data?.mes ?? null}
-            onChange={(v) => v && setMesElegido(v)}
+            style={{ minWidth: 200 }}
+            value={data?.mes ? `${data.mes}-01` : null}
+            onChange={(v) => { if (v) setMesElegido(fromDateValue(v).slice(0, 7)) }}
           />
         </Toolbar>
       )}

@@ -8,10 +8,3 @@ export function mesDelRol(periodoDesde: string): string {
 
   return fecha.toLocaleDateString('es-EC', { timeZone: 'UTC', month: 'long', year: 'numeric' })
 }
-
-/** El mismo mes con mayúscula inicial, para un título: «Octubre de 2026». */
-export function mesDelRolTitulo(periodoDesde: string): string {
-  const mes = mesDelRol(periodoDesde)
-
-  return mes.charAt(0).toUpperCase() + mes.slice(1)
-}
