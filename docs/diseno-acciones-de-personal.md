@@ -431,10 +431,11 @@ Se mantiene el membrete del GAD y se ordena según el formulario oficial.
    - **más la modalidad del vínculo**;
    - en las temporales, «Período» en lugar de propuesta;
    - en comisiones e intercambios, «Institución de destino».
-6. **Acta final del concurso**, número y fecha, si la acción viene de un concurso.
-7. Firmas selladas de la autoridad nominadora y de Talento Humano. Bloque **«Registro y control»** con número y fecha de registro.
+6. **Acta final del concurso**, número y fecha, si la acción viene de un concurso: un renglón más de la explicación.
+7. Firmas selladas de la autoridad nominadora y de Talento Humano.
 
 **Página 2**
+- Bloque **«Registro y control»** con número y fecha de registro. Estaba al pie de la página 1, y con una explicación de nueve líneas la desbordaba: el documento salía en tres hojas (hallazgo T7 de la tercera prueba de flujo, 2026-11-30).
 - Caución.
 - «Reemplaza a / en el puesto de / quien cesó por / acción N.º», que se llena con el reemplazo o con el supuesto del provisional.
 - **Posesión del cargo**: solo en las clases que la llevan.
@@ -1080,12 +1081,14 @@ Cada fase se puede desplegar sola. Los PRs van **en serie**, cada uno verde en C
    - Explicación: arriba, la base legal (`base_legal`). Sale de la clase y, si la tiene, de la causal, que es más precisa (la letra del Art. 47 o del 28). En el borrador se puede dejar vacía o corregir: el formulario la propone y la copia para editarla. Al suscribir queda congelada. Las acciones anteriores imprimen la de su clase.
    - La rejilla de las 23 casillas (`CasillaAccionPersonal`), con la de la acción marcada. La cesación toma la de su causal (renuncia, destitución, remoción, jubilación); la sanción y las causales sin casilla van en «Otro», con su nombre. **[Pendiente: Talento Humano coteja el listado con un formulario impreso; se armó del formato de 2014 sin copia a la vista.]**
    - Situación actual y propuesta, con la modalidad del vínculo: la del contrato que regía cuando tomó efecto, y la que el acto fija. En las temporales, «Período» (desde, hasta e institución de destino) en lugar de la propuesta.
-   - El acta final del concurso en su renglón, las firmas selladas y el bloque «Registro y control» con el número y la fecha de registro.
+   - El acta final del concurso, como un renglón más de la explicación, y las firmas selladas.
    - Segunda página:
+     - el bloque «Registro y control» con el número y la fecha de registro, debajo del cintillo;
      - el reemplazo: a quién reemplaza, en qué puesto, por qué y con qué acción. Sale de la ausencia que cubre un ingreso, del titular de una subrogación o de la cesación de quien ocupaba antes el puesto. Sale siempre en las clases con posesión;
      - la posesión, solo en ingreso, ascenso, nombramiento definitivo y encargo (6.4);
      - la notificación: «Recibí» con la fecha, si ya se notificó, y la razón de la negativa con testigo en blanco, para llenarla a mano hasta la 6.3.
    - `AccionPersonalPdfService::documento()` devuelve la vista, sus datos y el archivo sin pasarlos a PDF: lo usan la descarga, las pruebas y la vista previa de la 6.2.
+   - Dos hojas siempre (T7). La primera se aprieta para que quepan las firmas con la explicación al tope (1000 caracteres). Si aun así se desborda —una anulada con el motivo largo, una restitución con todos sus respaldos—, `generarContent()` la rehace sin el salto forzado, y la segunda parte sigue donde terminó la primera en vez de dejar una tercera hoja casi vacía.
    - La hoja de registro interno de los obreros, la constancia de las autoridades y el contrato civil no cambian.
 2. Vista previa con la marca BORRADOR, para todos los instrumentos que imprimen.
    - Hasta aquí el documento solo salía de lo registrado: Talento Humano no podía revisar cómo quedaría antes de suscribir [TH 27].
