@@ -45,8 +45,11 @@ function Formulario({ puesto, onClose }: { puesto: PuestoConRelaciones; onClose:
   const { data: gruposRaw } = useGruposOcupacionales()
   const { data: cargosRaw } = useCargos()
 
+  // Los grados de la escala de la LOSEP, como en la nueva escala: sin los de
+  // las autoridades electas ni los de los obreros. Se ofrecía el NJS-10 del
+  // Prefecto (hallazgo T2).
   const grupos = (gruposRaw ?? [])
-    .filter((g) => g.regimen === 'losep' && g.activo)
+    .filter((g) => g.admite_escala)
     .map((g) => ({ value: String(g.id), label: `${g.grado_codigo} — ${g.denominacion_generica ?? g.grupo} (${dinero(g.rmu)})` }))
   const cargos = ((cargosRaw ?? []) as Cargo[]).map((c) => ({ value: String(c.id), label: c.nombre }))
 

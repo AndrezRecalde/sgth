@@ -157,6 +157,33 @@ test('cada causal pide lo suyo, y el grado de un puesto ocupado no baja', functi
         ->assertJsonCount(3, 'datos.causales');
 });
 
+/**
+ * La revisión solo miraba que el grado nuevo fuera de la LOSEP y estuviera
+ * activo: en la tercera prueba un puesto de analista subió al NJS-10 del
+ * Prefecto (hallazgo T2). El grado nuevo es de la escala, con la misma regla
+ * que la nueva escala de remuneraciones.
+ */
+test('el grado nuevo es de la escala: ni el de una autoridad electa, ni el de los obreros, ni uno inactivo', function () {
+    $grado = fn (array $atributos) => GrupoOcupacional::create([
+        'grado_numerico' => 10, 'grupo' => 'Grado de prueba', 'denominacion_generica' => 'Grado de prueba',
+        'rmu' => 6000, 'regimen' => 'losep', 'activo' => true, ...$atributos,
+    ]);
+    $impedimentos = fn (GrupoOcupacional $g) => ($this->previa)(['puestos' => [['puesto_id' => $this->puesto->id, 'grupo_ocupacional_id' => $g->id]]])
+        ->assertOk()->json('datos.puestos.0.impedimentos');
+
+    expect($impedimentos($grado(['grado_codigo' => 'NJS-10', 'rol_puesto' => 'dignatario'])))
+        ->toBe(['El grado NJS-10 es el de una autoridad de elección popular: su remuneración la fija la ley.'])
+        ->and($impedimentos($grado(['grado_codigo' => 'NJS-7', 'rol_puesto' => 'dignatario'])))
+        ->toBe(['El grado NJS-7 es el de una autoridad de elección popular: su remuneración la fija la ley.'])
+        ->and(implode(' ', $impedimentos($grado(['grado_codigo' => 'CT-3', 'regimen' => 'codigo_trabajo']))))
+        ->toContain('El grado CT-3 es de los obreros')
+        ->and($impedimentos($grado(['grado_codigo' => 'SP14', 'activo' => false])))
+        ->toBe(['El grado SP14 está inactivo.']);
+
+    // Un grado de la escala sigue valiendo.
+    expect($impedimentos($this->sp12))->toBe([]);
+});
+
 test('ni el Prefecto, ni el puesto de obreros, ni el que tiene una subrogación vigente se revisan', function () {
     $prefectura = Puesto::create([
         'unidad_administrativa_id' => unidadDePrueba(['nombre' => 'Prefectura'])->id, 'cargo_id' => Cargo::firstOrCreate(['nombre' => 'Prefecto/a'])->id,
