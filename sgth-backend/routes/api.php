@@ -1455,6 +1455,7 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
                 ->group(function () {
                     Route::get('/', [BienesInstitucionalesController::class, 'index']);
                     Route::get('filtros', [BienesInstitucionalesController::class, 'filtros']);
+                    Route::get('excel', [BienesInstitucionalesController::class, 'excel']);
                     Route::get('{bien}', [BienesInstitucionalesController::class, 'show'])->where('bien', '[0-9]{1,9}');
                 });
 

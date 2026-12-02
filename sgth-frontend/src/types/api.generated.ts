@@ -1231,6 +1231,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/inventario/bienes-institucionales/excel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lo filtrado, sin paginar, en Excel (D6). Debajo del título dice qué
+         *     filtros se usaron, cuántos bienes son y cuándo se generó: impreso o
+         *     reenviado, el archivo tiene que decir de qué es
+         */
+        get: operations["bienesInstitucionales.excel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/inventario/bienes-institucionales/{bien}": {
         parameters: {
             query?: never;
@@ -22005,14 +22026,7 @@ export interface operations {
     "bienesInstitucionales.index": {
         parameters: {
             query?: {
-                codigo?: string | null;
-                servidor?: string | null;
-                unidad?: string | null;
-                ubicacion_id?: number | null;
-                categoria_id?: number | null;
                 page?: number | null;
-                /** @description Fuera de la validación: llega como «true» o «1» según quién lo mande. */
-                sin_custodio?: boolean;
             };
             header?: never;
             path?: never;
@@ -22070,6 +22084,26 @@ export interface operations {
                         };
                         meta: null;
                     };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "bienesInstitucionales.excel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
                 };
             };
             401: components["responses"]["AuthenticationException"];

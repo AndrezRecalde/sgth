@@ -1,4 +1,6 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
+import { notificar } from '@/components/ui'
+import { guardarArchivo } from '@/lib/archivo'
 import { clavesInventario } from '../constants/claves'
 import { bienesInstitucionalesService, type FiltrosBienesInstitucionales } from '../services/bienesInstitucionalesService'
 
@@ -29,5 +31,16 @@ export function useBienInstitucional(id: number | null) {
     enabled: id !== null,
     // Un 404 es definitivo: el bien se dio de baja.
     retry: false,
+  })
+}
+
+/** Lo filtrado en Excel (D6): los mismos filtros de la tabla, sin paginar. */
+export function useDescargarExcelBienesInstitucionales() {
+  return useMutation({
+    mutationFn: async (filtros: FiltrosBienesInstitucionales) => {
+      const { blob, nombre } = await bienesInstitucionalesService.excel(filtros)
+      guardarArchivo(blob, nombre ?? 'bienes-institucionales.xlsx')
+    },
+    onError: notificar.alFallar('No se pudo descargar el Excel de los bienes'),
   })
 }
