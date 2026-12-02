@@ -1,7 +1,7 @@
 'use client'
 
 import { Box, Grid, Text } from '@mantine/core'
-import type { PuestoConRelaciones } from '@/types/api'
+import type { PuestoConRelaciones, TipoSubrogacion } from '@/types/api'
 import { BloqueDetalle } from './BloqueDetalle'
 
 interface Props {
@@ -16,6 +16,12 @@ interface Props {
   puesto?: PuestoConRelaciones | null
   /** R.M.U. del subrogante, para calcular la diferencia que se le pagará. */
   rmuSubrogante?: number | null
+  /**
+   * La figura del acto. El encargo no subroga a nadie: el puesto está vacante
+   * y se encarga. Hasta el 2026-12-02 el bloque decía «Puesto a subrogar» en
+   * los dos casos, lo que la verificación de la tercera prueba de flujo anotó.
+   */
+  figura?: TipoSubrogacion | null
 }
 
 function Campo({ etiqueta, valor }: { etiqueta: string; valor?: string | null }) {
@@ -37,7 +43,7 @@ const dinero = (v?: number | null) => (v != null ? `$ ${v.toFixed(2)}` : null)
  * entre lo que el servidor ya gana y lo que corresponde al puesto que asume.
  * Sin verla, Talento Humano aprueba un gasto que no está viendo.
  */
-export function SituacionSubrogadaPanel({ unidad, puesto, rmuSubrogante }: Props) {
+export function SituacionSubrogadaPanel({ unidad, puesto, rmuSubrogante, figura }: Props) {
   const rmuPuesto = puesto?.rmu != null ? Number(puesto.rmu) : null
 
   const diferencia = rmuPuesto != null && rmuSubrogante != null
@@ -46,7 +52,9 @@ export function SituacionSubrogadaPanel({ unidad, puesto, rmuSubrogante }: Props
 
   return (
     <BloqueDetalle altoCompleto>
-      <Text size="sm" fw={700} mb="xs">PUESTO A SUBROGAR</Text>
+      <Text size="sm" fw={700} mb="xs">
+        {figura === 'encargo' ? 'PUESTO A ENCARGAR' : 'PUESTO A SUBROGAR'}
+      </Text>
       <Grid>
         <Grid.Col span={12}>
           <Campo etiqueta="Unidad administrativa" valor={unidad?.nombre} />

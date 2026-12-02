@@ -63,6 +63,7 @@ export function SubrogacionSituacion({ datos }: { datos: Datos }) {
           unidad={datos.unidadSel}
           puesto={datos.puestoSel}
           rmuSubrogante={datos.rmuSubrogante}
+          figura={datos.tipo}
         />
       </Grid.Col>
     </Grid>
