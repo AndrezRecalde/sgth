@@ -55,7 +55,7 @@ final class MisBienesService
         $aSuCargo = array_map(function (BienOlympo $bien) use ($asignaciones, $servidor, &$cruzadas) {
             $delCodigo = $asignaciones->filter(
                 fn (AsignacionBien $a) => ! isset($cruzadas[$a->id])
-                    && self::mismoCodigo($a->bien?->codigo_institucional, $bien->codigo),
+                    && CodigoInstitucional::iguales($a->bien?->codigo_institucional, $bien->codigo),
             );
             // Si el código está dos veces, primero la custodia, que trae el acta.
             $asignacion = $delCodigo->first(fn (AsignacionBien $a) => self::esCustodio($a, $servidor->id))
@@ -101,13 +101,5 @@ final class MisBienesService
     private static function esCustodio(AsignacionBien $asignacion, int $servidorId): bool
     {
         return (int) $asignacion->servidor_id === $servidorId;
-    }
-
-    /** «001774», «1774» y « 1774 » son el mismo código; «000000» es «0». */
-    private static function mismoCodigo(?string $tic, string $olympo): bool
-    {
-        $normalizar = fn (string $codigo): string => ltrim(trim($codigo), '0') ?: '0';
-
-        return $tic !== null && trim($tic) !== '' && $normalizar($tic) === $normalizar($olympo);
     }
 }

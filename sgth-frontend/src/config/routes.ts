@@ -160,6 +160,8 @@ export const ROUTES = {
     /** La solicitud de materiales a bodega (fase 5.4c). */
     SOLICITUDES_BODEGA: '/tic/inventario/consumibles/solicitudes',
     EQUIPO:        (id: number) => `/tic/inventario/equipos/${id}`,
+    /** Todos los bienes de Olympo, solo en consulta (docs/diseno-bienes-olympo.md, 5.2). */
+    BIENES_INSTITUCIONALES: '/tic/inventario/bienes-institucionales',
     EQUIPO_EDITAR: (id: number) => `/tic/inventario/equipos/${id}/editar`,
     MANTENIMIENTOS: '/tic/inventario/mantenimientos',
     /** La mesa de ayuda (fase 3.4): la bandeja y cada ticket. */

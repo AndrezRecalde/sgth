@@ -154,6 +154,7 @@ use App\Http\Controllers\Comunicados\ComunicadoController;
 use App\Http\Controllers\Comunicados\SeguimientoComunicadoController;
 use App\Http\Controllers\InventarioTi\ConstatacionController;
 use App\Http\Controllers\InventarioTi\BajaController;
+use App\Http\Controllers\InventarioTi\BienesInstitucionalesController;
 use App\Http\Controllers\InventarioTi\BienInformaticoController;
 use App\Http\Controllers\InventarioTi\CatalogoInventarioController;
 use App\Http\Controllers\InventarioTi\EtiquetaBienController;
@@ -1444,6 +1445,18 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
         ->group(function () {
             $ver = 'permission:ver-inventario-ti|gestionar-inventario-ti';
             $gestionar = 'permission:gestionar-inventario-ti';
+
+            // «Bienes institucionales» (docs/diseno-bienes-olympo.md, 5.2):
+            // todos los bienes de Olympo, solo en consulta. Su permiso es
+            // individual: no lo da `ver-inventario-ti` (D4). El id, de hasta 9
+            // dígitos, como los de Olympo.
+            Route::prefix('bienes-institucionales')
+                ->middleware('permission:ver-bienes-institucionales')
+                ->group(function () {
+                    Route::get('/', [BienesInstitucionalesController::class, 'index']);
+                    Route::get('filtros', [BienesInstitucionalesController::class, 'filtros']);
+                    Route::get('{bien}', [BienesInstitucionalesController::class, 'show'])->where('bien', '[0-9]{1,9}');
+                });
 
             // Bienes
             Route::apiResource('bienes', BienInformaticoController::class)

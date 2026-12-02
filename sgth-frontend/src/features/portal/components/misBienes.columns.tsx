@@ -3,6 +3,7 @@ import type { DataTableColumn } from 'mantine-datatable'
 import { StatusBadge, TableActions, type TableAction } from '@/components/ui'
 import { dineroConMiles } from '@/lib/dinero'
 import { formatFecha } from '@/lib/fecha'
+import { CodigoBienOlympo } from '@/features/inventario-ti/components/CodigoBienOlympo'
 import type { MiBien, MiEquipoTic } from '@/types/api'
 
 /**
@@ -11,25 +12,6 @@ import type { MiBien, MiEquipoTic } from '@/types/api'
  */
 const DESDE_SM = (theme: MantineTheme) => `(min-width: ${theme.breakpoints.sm})`
 const DESDE_MD = (theme: MantineTheme) => `(min-width: ${theme.breakpoints.md})`
-
-/**
- * El código y, debajo, el anterior: el de la etiqueta vieja que muchos bienes
- * todavía llevan pegada. Si no cabe en una línea, el anterior baja entero,
- * porque cortado en los guiones se lee mal; en un teléfono se deja cortar
- * (`partible`), porque entero no le deja sitio a la compra.
- */
-function CodigoDelBien({ bien, partible = false }: { bien: MiBien; partible?: boolean }) {
-  return (
-    <div>
-      <Text size="sm" fw={600}>{bien.codigo}</Text>
-      {bien.codigo_anterior && (
-        <Text size="xs" c="dimmed">
-          Anterior: <span style={partible ? undefined : { whiteSpace: 'nowrap' }}>{bien.codigo_anterior}</span>
-        </Text>
-      )}
-    </div>
-  )
-}
 
 /**
  * Los bienes que Olympo tiene a su nombre (diseño, 5.1). Cada dato de abajo
@@ -43,14 +25,14 @@ export function columnasMisBienes(accionesDe: (b: MiBien) => TableAction[]): Dat
       accessor: 'codigo',
       title: 'Código',
       visibleMediaQuery: DESDE_SM,
-      render: (b) => <CodigoDelBien bien={b} />,
+      render: (b) => <CodigoBienOlympo codigo={b.codigo} codigoAnterior={b.codigo_anterior} />,
     },
     {
       accessor: 'nombre',
       title: 'Bien',
       render: (b) => (
         <div>
-          <Box hiddenFrom="sm" mb={4}><CodigoDelBien bien={b} partible /></Box>
+          <Box hiddenFrom="sm" mb={4}><CodigoBienOlympo codigo={b.codigo} codigoAnterior={b.codigo_anterior} partible /></Box>
           <Text size="sm" fw={500}>{b.nombre}</Text>
           {b.descripcion && <Text size="xs" c="dimmed" lineClamp={2}>{b.descripcion}</Text>}
         </div>

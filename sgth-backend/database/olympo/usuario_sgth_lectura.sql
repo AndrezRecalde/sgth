@@ -82,13 +82,19 @@ GRANT SELECT (id, code, codeant, name, category_id, location_id, department_id, 
 GRANT SELECT (id, name) ON public.account_asset_category TO sgth_lectura;
 GRANT SELECT (id, name) ON public.stock_asset TO sgth_lectura;
 
--- Quién lo tiene a su cargo, y la unidad y el estado de esa persona.
+-- Quién lo tiene a su cargo, y la unidad y el estado de esa persona. De la
+-- unidad, el nombre corto: el completo repite la jerarquía varias veces.
 GRANT SELECT (asset_id, employee_id) ON public.asset_employee TO sgth_lectura;
 GRANT SELECT (department_id, active) ON public.hr_employee TO sgth_lectura;
+GRANT SELECT (name) ON public.hr_department TO sgth_lectura;
 
--- Los traspasos: desde cuándo lo tiene y con qué documento.
-GRANT SELECT (id, date, state, document_number, previous_custody_id)
+-- Los traspasos: desde cuándo lo tiene, con qué documento, de quién y a
+-- quién o a qué ubicación. De los custodios externos (res_partner) solo se
+-- sabe que lo son: su nombre no se lee.
+GRANT SELECT (id, date, state, document_number, previous_custody_id, previous_custody_ext_id, destination_id)
     ON public.asset_transaction_transfer TO sgth_lectura;
 GRANT SELECT (asset_id, asset_transaction_transfer_id) ON public.asset_transaction_transfer_lines TO sgth_lectura;
 GRANT SELECT (asset_transaction_transfer_id, hr_employee_id)
     ON public.asset_transaction_transfer_hr_employee_rel TO sgth_lectura;
+GRANT SELECT (asset_transaction_transfer_id)
+    ON public.asset_transaction_transfer_res_partner_rel TO sgth_lectura;

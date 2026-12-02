@@ -39,7 +39,7 @@ function crearOlympoDePrueba(): void
         'hr_employee (id serial primary key, name varchar, identification_id varchar, passport_id varchar, work_email varchar, department_id int, active boolean default true)',
         // El rol de pago.
         'res_company (id serial primary key, name varchar)',
-        'hr_department (id serial primary key, complete_name varchar)',
+        'hr_department (id serial primary key, name varchar, complete_name varchar)',
         'hr_job (id serial primary key, name varchar)',
         'hr_contract (id serial primary key, date_admission_institution date)',
         'base_element (id serial primary key, code varchar, name varchar)',
@@ -54,9 +54,10 @@ function crearOlympoDePrueba(): void
         'stock_asset (id serial primary key, name varchar)',
         'account_asset_asset (id serial primary key, code varchar, codeant varchar, name text, category_id int, location_id int, department_id int, purchase_date date, purchase_value double precision, active boolean default true)',
         'asset_employee (asset_id int, employee_id int)',
-        'asset_transaction_transfer (id serial primary key, date date, state varchar, document_number varchar, previous_custody_id int)',
+        'asset_transaction_transfer (id serial primary key, date date, state varchar, document_number varchar, previous_custody_id int, previous_custody_ext_id int, destination_id int)',
         'asset_transaction_transfer_lines (asset_id int, asset_transaction_transfer_id int)',
         'asset_transaction_transfer_hr_employee_rel (asset_transaction_transfer_id int, hr_employee_id int)',
+        'asset_transaction_transfer_res_partner_rel (asset_transaction_transfer_id int)',
     ] as $tabla) {
         $olympo->statement("create table olympo_pruebas.{$tabla}");
     }
@@ -90,7 +91,8 @@ function usuarioDelPortalOlympo(?Servidor $servidor, string $rol = 'servidor'): 
 
 /**
  * Un bien vigente en Olympo. Con `custodio` (el id del empleado) queda a su
- * cargo; con `categoria` y `ubicacion` como texto se crean al vuelo.
+ * cargo. La categoría y la ubicación se crean al vuelo con `categoria` y
+ * `ubicacion` como texto, o se reusan con `categoria_id` y `ubicacion_id`.
  */
 function bienOlympoDePrueba(array $datos): int
 {
@@ -100,8 +102,11 @@ function bienOlympoDePrueba(array $datos): int
         'code'           => $datos['codigo'],
         'codeant'        => $datos['codigo_anterior'] ?? null,
         'name'           => $datos['nombre'] ?? 'SILLA GIRATORIA',
-        'category_id'    => $olympo->table('account_asset_category')->insertGetId(['name' => $datos['categoria'] ?? 'MOBILIARIOS']),
-        'location_id'    => $olympo->table('stock_asset')->insertGetId(['name' => $datos['ubicacion'] ?? 'BODEGA']),
+        'category_id'    => $datos['categoria_id']
+            ?? $olympo->table('account_asset_category')->insertGetId(['name' => $datos['categoria'] ?? 'MOBILIARIOS']),
+        'location_id'    => $datos['ubicacion_id']
+            ?? $olympo->table('stock_asset')->insertGetId(['name' => $datos['ubicacion'] ?? 'BODEGA']),
+        'department_id'  => $datos['unidad_id'] ?? null,
         'purchase_date'  => $datos['compra'] ?? '2024-03-01',
         'purchase_value' => $datos['valor'] ?? 100,
         'active'         => $datos['vigente'] ?? true,
@@ -114,16 +119,29 @@ function bienOlympoDePrueba(array $datos): int
     return $bien;
 }
 
-/** Un traspaso de un bien a un empleado. */
-function traspasoOlympoDePrueba(int $bien, int $aEmpleado, string $fecha, ?string $documento = null, string $estado = 'approved'): int
+/**
+ * Un traspaso de un bien. Va a un empleado (`$aEmpleado`), a un custodio
+ * externo (`a_externo`) o a ninguno, y en `$extra` puede llevar de quién sale
+ * (`de`, el id del empleado, o `de_externo`) y la ubicación a la que va
+ * (`destino`, el id).
+ */
+function traspasoOlympoDePrueba(int $bien, ?int $aEmpleado, string $fecha, ?string $documento = null, string $estado = 'approved', array $extra = []): int
 {
     $olympo = olympoDePrueba();
 
     $traspaso = $olympo->table('asset_transaction_transfer')->insertGetId([
         'date' => $fecha, 'state' => $estado, 'document_number' => $documento,
+        'previous_custody_id'     => $extra['de'] ?? null,
+        'previous_custody_ext_id' => empty($extra['de_externo']) ? null : 99,
+        'destination_id'          => $extra['destino'] ?? null,
     ]);
     $olympo->table('asset_transaction_transfer_lines')->insert(['asset_id' => $bien, 'asset_transaction_transfer_id' => $traspaso]);
-    $olympo->table('asset_transaction_transfer_hr_employee_rel')->insert(['asset_transaction_transfer_id' => $traspaso, 'hr_employee_id' => $aEmpleado]);
+    if ($aEmpleado !== null) {
+        $olympo->table('asset_transaction_transfer_hr_employee_rel')->insert(['asset_transaction_transfer_id' => $traspaso, 'hr_employee_id' => $aEmpleado]);
+    }
+    if (! empty($extra['a_externo'])) {
+        $olympo->table('asset_transaction_transfer_res_partner_rel')->insert(['asset_transaction_transfer_id' => $traspaso]);
+    }
 
     return $traspaso;
 }
