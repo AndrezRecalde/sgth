@@ -4,57 +4,17 @@ use App\Enums\RegimenLaboral;
 use App\Models\Expediente\Servidor;
 use App\Models\User;
 use Database\Seeders\RolPermisoSeeder;
-use Illuminate\Database\ConnectionInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 
 /*
 | «Mis roles de pago» del Portal: los roles que Financiero cerró en Olympo
 | (docs/analisis-rol-de-pago-olympo.md).
 |
-| El CI no llega a Olympo. La conexión `olympo` apunta a la base de pruebas, a
-| un esquema propio donde se crean las tablas del rol con solo las columnas que
-| el SGTH lee: las mismas que database/olympo/usuario_sgth_lectura.sql le deja
-| leer a `sgth_lectura`. El esquema se crea y se borra en cada prueba, porque
-| esa conexión no entra en la transacción de RefreshDatabase.
+| El Olympo de prueba, con su esquema y sus ayudantes, está en
+| tests/Support/OlympoFixtures.php: lo comparte con «Mis bienes».
 */
 
 uses(Tests\TestCase::class, RefreshDatabase::class);
-
-function olympoDePrueba(): ConnectionInterface
-{
-    return DB::connection('olympo');
-}
-
-function crearOlympoDePrueba(): void
-{
-    config(['database.connections.olympo' => array_merge(
-        config('database.connections.pgsql'),
-        ['search_path' => 'olympo_pruebas'],
-    )]);
-    DB::purge('olympo');
-
-    $olympo = olympoDePrueba();
-    $olympo->statement('drop schema if exists olympo_pruebas cascade');
-    $olympo->statement('create schema olympo_pruebas');
-
-    foreach ([
-        'hr_employee (id serial primary key, name varchar, identification_id varchar, passport_id varchar, work_email varchar)',
-        'res_company (id serial primary key, name varchar)',
-        'hr_department (id serial primary key, complete_name varchar)',
-        'hr_job (id serial primary key, name varchar)',
-        'hr_contract (id serial primary key, date_admission_institution date)',
-        'base_element (id serial primary key, code varchar, name varchar)',
-        'account_period (id serial primary key, date_start date, date_stop date)',
-        'hr_payslip_run (id serial primary key, payroll_type_id int, period_id int, notes varchar)',
-        'hr_payslip (id serial primary key, employee_id int, payslip_run_id int, state varchar, company_id int, department_id int, job_id int, contract_id int)',
-        'hr_salary_rule_category (id serial primary key, category_type varchar)',
-        'hr_salary_rule (id serial primary key, name varchar, category_id int, appears_on_confidential boolean)',
-        'hr_payslip_line (id serial primary key, slip_id int, salary_rule_id int, sequence int, total numeric)',
-    ] as $tabla) {
-        $olympo->statement("create table olympo_pruebas.{$tabla}");
-    }
-}
 
 /**
  * Las reglas de un rol de Olympo, con su categoría y si salen en el PDF.
@@ -147,14 +107,6 @@ function lineasMensualesOlympoDePrueba(): array
     ];
 }
 
-function usuarioDelPortalOlympo(?Servidor $servidor, string $rol = 'servidor'): User
-{
-    $usuario = User::factory()->create(['servidor_id' => $servidor?->id]);
-    $usuario->assignRole($rol);
-
-    return $usuario;
-}
-
 beforeEach(function () {
     $this->seed(RolPermisoSeeder::class);
     $this->travelTo(now()->setDate(2026, 11, 15));
@@ -185,8 +137,7 @@ beforeEach(function () {
 });
 
 afterEach(function () {
-    olympoDePrueba()->statement('drop schema if exists olympo_pruebas cascade');
-    DB::purge('olympo');
+    borrarOlympoDePrueba();
 });
 
 // ── El listado ───────────────────────────────────────────────────────────────
@@ -440,8 +391,7 @@ test('sin acceso al Portal no ve roles de pago', function () {
 });
 
 test('si Olympo no responde lo dice con un 503', function () {
-    config(['database.connections.olympo.port' => 1]);
-    DB::purge('olympo');
+    apagarOlympoDePrueba();
 
     $this->actingAs($this->usuario, 'sanctum')
         ->getJson('/api/v1/autoservicio/mis-roles-pago')

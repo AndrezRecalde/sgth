@@ -3189,6 +3189,13 @@
                                                             "null"
                                                         ],
                                                         "additionalProperties": {}
+                                                    },
+                                                    "subrogacion": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Quien la subroga: la jefatura se cubre as\u00ed, y sal\u00eda \u00absin\ncubrir\u00bb con la subrogaci\u00f3n activa (hallazgo T14)."
                                                     }
                                                 },
                                                 "required": [
@@ -3209,7 +3216,8 @@
                                                     "puesto_id",
                                                     "destino",
                                                     "es_jefatura",
-                                                    "reemplazo"
+                                                    "reemplazo",
+                                                    "subrogacion"
                                                 ]
                                             }
                                         },
@@ -43113,6 +43121,80 @@
                 }
             }
         },
+        "/v1/autoservicio/mis-bienes": {
+            "get": {
+                "operationId": "misBienes.index",
+                "tags": [
+                    "MisBienes"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "enum": [
+                                                "Su usuario no est\u00e1 vinculado a un expediente.",
+                                                "No se pudo consultar el sistema financiero (Olympo). Sus equipos de TIC s\u00ed se muestran.",
+                                                "No encontramos bienes a su cargo en el registro de Activos Fijos y Bodega.",
+                                                "Sus bienes."
+                                            ]
+                                        },
+                                        "datos": {
+                                            "type": "object",
+                                            "properties": {
+                                                "a_su_cargo": {
+                                                    "type": [
+                                                        "array",
+                                                        "null"
+                                                    ],
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/MiBienResource"
+                                                    }
+                                                },
+                                                "olympo_disponible": {
+                                                    "type": "boolean"
+                                                },
+                                                "equipos_tic": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/MiEquipoTicResource"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "a_su_cargo",
+                                                "olympo_disponible",
+                                                "equipos_tic"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/autoservicio/mis-cargas-familiares": {
             "get": {
                 "operationId": "misCargasFamiliares.index",
@@ -82651,6 +82733,90 @@
                 ],
                 "title": "MedioNotificacion"
             },
+            "MiBienResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "codigo": {
+                        "type": "string"
+                    },
+                    "codigo_anterior": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "nombre": {
+                        "type": "string"
+                    },
+                    "descripcion": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "categoria": {
+                        "type": "string"
+                    },
+                    "ubicacion": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "fecha_compra": {
+                        "type": "string"
+                    },
+                    "valor_compra": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "desde": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "documento_desde": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "bien_informatico_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "asignacion_tic_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "codigo",
+                    "codigo_anterior",
+                    "nombre",
+                    "descripcion",
+                    "categoria",
+                    "ubicacion",
+                    "fecha_compra",
+                    "valor_compra",
+                    "desde",
+                    "documento_desde",
+                    "bien_informatico_id",
+                    "asignacion_tic_id"
+                ],
+                "title": "MiBienResource"
+            },
             "MiCargaFamiliarResource": {
                 "type": "object",
                 "properties": {
@@ -82831,6 +82997,65 @@
                     "url_verificacion"
                 ],
                 "title": "MiCredencialResource"
+            },
+            "MiEquipoTicResource": {
+                "type": "object",
+                "properties": {
+                    "asignacion_id": {
+                        "type": "integer"
+                    },
+                    "bien_informatico_id": {
+                        "type": "integer"
+                    },
+                    "codigo": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "tipo": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "marca": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "modelo": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "serie": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "es_custodio": {
+                        "type": "boolean"
+                    },
+                    "sin_respaldo_en_olympo": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "asignacion_id",
+                    "bien_informatico_id",
+                    "codigo",
+                    "tipo",
+                    "marca",
+                    "modelo",
+                    "serie",
+                    "es_custodio",
+                    "sin_respaldo_en_olympo"
+                ],
+                "title": "MiEquipoTicResource"
             },
             "MiRolDePagoLineaResource": {
                 "type": "object",
@@ -83710,6 +83935,16 @@
                             "integer",
                             "null"
                         ]
+                    },
+                    "tipo_nombramiento_origen": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/TipoNombramiento"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -83811,7 +84046,8 @@
                     "grupo_ocupacional_origen_id",
                     "cargo_origen_id",
                     "grupo_ocupacional_destino_id",
-                    "cargo_destino_id"
+                    "cargo_destino_id",
+                    "tipo_nombramiento_origen"
                 ],
                 "title": "MovimientoPersonal"
             },
@@ -84151,8 +84387,15 @@
                         ]
                     },
                     "tipo_nombramiento_origen": {
-                        "type": "string",
-                        "description": "La modalidad de donde part\u00eda, congelada al crear la acci\u00f3n (T13)."
+                        "anyOf": [
+                            {
+                                "description": "La modalidad de donde part\u00eda, congelada al crear la acci\u00f3n (T13).",
+                                "$ref": "#/components/schemas/TipoNombramiento"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     },
                     "supuesto_provisional_propuesto": {
                         "anyOf": [
