@@ -123,8 +123,9 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         // Olympo, el sistema financiero, es otro servidor: que no responda no
-        // es un fallo del SGTH. De él solo se leen los roles de pago, así que
-        // no hay nada que deshacer.
+        // es un fallo del SGTH. De él solo se leen los roles de pago y los
+        // bienes, así que no hay nada que deshacer. «Mis bienes» atrapa la
+        // excepción para seguir mostrando los equipos de TIC.
         $exceptions->render(function (\App\Exceptions\OlympoNoDisponibleException $e) {
             \Illuminate\Support\Facades\Log::error('Olympo no respondió: ' . $e->getPrevious()?->getMessage());
 

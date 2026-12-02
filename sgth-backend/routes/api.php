@@ -18,6 +18,7 @@ use App\Http\Controllers\Autoservicio\MiCredencialController;
 use App\Http\Controllers\Autoservicio\MisComunicadosController;
 use App\Http\Controllers\Autoservicio\MiFormacionController;
 use App\Http\Controllers\Autoservicio\MiPerfilController;
+use App\Http\Controllers\Autoservicio\MisBienesController;
 use App\Http\Controllers\Autoservicio\MisEquiposController;
 use App\Http\Controllers\Autoservicio\MisPrestamosController;
 use App\Http\Controllers\Autoservicio\MisRolesDePagoController;
@@ -1244,6 +1245,12 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
         // su PDF y el acuse de recibo. Siempre los del propio servidor.
         // «Mis equipos» (TIC, fase 1.3): los que tiene a su cargo o usa.
         Route::get('mis-equipos', [MisEquiposController::class, 'index'])
+            ->middleware('permission:acceso-autoservicio');
+        // «Mis bienes» (docs/diseno-bienes-olympo.md, 5.1): lo que Olympo tiene
+        // a su nombre, cruzado con los equipos de TIC. Reemplaza a «Mis
+        // equipos» en el Portal; `mis-equipos` se queda porque la usa el
+        // formulario de la mesa de ayuda.
+        Route::get('mis-bienes', [MisBienesController::class, 'index'])
             ->middleware('permission:acceso-autoservicio');
         // «Mi credencial» (Comunicación Social, fase 3.1): la digital y su PDF.
         Route::get('mi-credencial', [MiCredencialController::class, 'show'])

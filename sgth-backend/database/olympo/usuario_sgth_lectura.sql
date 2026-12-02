@@ -1,15 +1,19 @@
 /*
 ================================================================================
-  Usuario sgth_lectura — el SGTH lee los roles de pago de Olympo con él
+  Usuario sgth_lectura — el SGTH lee de Olympo con él los roles de pago y los
+  bienes en custodia
   Base: la de Olympo (en producción, GAD_ESMERALDAS). Lo ejecuta un
   superusuario o el dueño de las tablas (odoo), conectado a esa base.
 
-  El SGTH solo muestra al servidor sus propios roles de pago: no escribe nada
-  en Olympo. Por eso este usuario:
+  El SGTH muestra al servidor sus propios roles de pago y los bienes que tiene
+  a su cargo (docs/diseno-bienes-olympo.md). No escribe nada en Olympo: los
+  bienes se siguen asignando, traspasando y dando de baja allá. Por eso este
+  usuario:
 
-  - lee solo las columnas que arman el rol, no las tablas enteras. De
-    hr_employee, por ejemplo, ve el nombre, la cédula y el correo, pero no
-    la dirección, la cuenta bancaria ni nada más del empleado;
+  - lee solo las columnas que hacen falta, no las tablas enteras. De
+    hr_employee, por ejemplo, ve el nombre, la cédula, el correo, la unidad y
+    si está activo, pero no la dirección, la cuenta bancaria ni nada más del
+    empleado;
   - tiene toda transacción en solo lectura, aunque alguien le diera después
     más permisos por error;
   - corta cualquier consulta que pase de 15 segundos y abre como mucho 10
@@ -65,3 +69,26 @@ GRANT SELECT (id, complete_name) ON public.hr_department TO sgth_lectura;
 GRANT SELECT (id, name) ON public.hr_job TO sgth_lectura;
 GRANT SELECT (id, date_admission_institution) ON public.hr_contract TO sgth_lectura;
 GRANT SELECT (id, name) ON public.res_company TO sgth_lectura;
+
+-- ── Los bienes (agregado el 2-12-2026) ──────────────────────────────────────
+-- Para «Mis bienes», la consulta de TIC y la salida del servidor. Si el
+-- usuario ya existía, basta con volver a ejecutar el script: los GRANT de
+-- arriba se repiten sin cambiar nada y estos se suman.
+
+-- El bien, su categoría y dónde está. El valor es el de compra, tal como se
+-- registró: no se lee nada de la depreciación ni de la contabilidad.
+GRANT SELECT (id, code, codeant, name, category_id, location_id, department_id, purchase_date, purchase_value, active)
+    ON public.account_asset_asset TO sgth_lectura;
+GRANT SELECT (id, name) ON public.account_asset_category TO sgth_lectura;
+GRANT SELECT (id, name) ON public.stock_asset TO sgth_lectura;
+
+-- Quién lo tiene a su cargo, y la unidad y el estado de esa persona.
+GRANT SELECT (asset_id, employee_id) ON public.asset_employee TO sgth_lectura;
+GRANT SELECT (department_id, active) ON public.hr_employee TO sgth_lectura;
+
+-- Los traspasos: desde cuándo lo tiene y con qué documento.
+GRANT SELECT (id, date, state, document_number, previous_custody_id)
+    ON public.asset_transaction_transfer TO sgth_lectura;
+GRANT SELECT (asset_id, asset_transaction_transfer_id) ON public.asset_transaction_transfer_lines TO sgth_lectura;
+GRANT SELECT (asset_transaction_transfer_id, hr_employee_id)
+    ON public.asset_transaction_transfer_hr_employee_rel TO sgth_lectura;

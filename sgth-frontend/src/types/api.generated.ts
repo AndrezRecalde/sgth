@@ -6276,6 +6276,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/autoservicio/mis-bienes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["misBienes.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/autoservicio/mis-cargas-familiares": {
         parameters: {
             query?: never;
@@ -13936,6 +13952,22 @@ export interface components {
          * @enum {string}
          */
         MedioNotificacion: "portal" | "personal";
+        /** MiBienResource */
+        MiBienResource: {
+            id: number;
+            codigo: string;
+            codigo_anterior: string | null;
+            nombre: string;
+            descripcion: string | null;
+            categoria: string;
+            ubicacion: string | null;
+            fecha_compra: string;
+            valor_compra: string | null;
+            desde: string | null;
+            documento_desde: string | null;
+            bien_informatico_id: number | null;
+            asignacion_tic_id: number | null;
+        };
         /** MiCargaFamiliarResource */
         MiCargaFamiliarResource: {
             id: number;
@@ -13983,6 +14015,18 @@ export interface components {
             /** @description El QR en data: URL, para no sumar una librería al frontend. */
             qr: string;
             url_verificacion: string;
+        };
+        /** MiEquipoTicResource */
+        MiEquipoTicResource: {
+            asignacion_id: number;
+            bien_informatico_id: number;
+            codigo: string | null;
+            tipo: string | null;
+            marca: string | null;
+            modelo: string | null;
+            serie: string | null;
+            es_custodio: boolean;
+            sin_respaldo_en_olympo: boolean;
         };
         /** MiRolDePagoLineaResource */
         MiRolDePagoLineaResource: {
@@ -14194,6 +14238,7 @@ export interface components {
             cargo_origen_id: number | null;
             grupo_ocupacional_destino_id: number | null;
             cargo_destino_id: number | null;
+            tipo_nombramiento_origen: components["schemas"]["TipoNombramiento"] | null;
         };
         /** MovimientoPersonalResource */
         MovimientoPersonalResource: {
@@ -14306,8 +14351,7 @@ export interface components {
             grupo_ocupacional_destino_id: number | null;
             cargo_destino_id: number | null;
             tipo_nombramiento_propuesto: components["schemas"]["TipoNombramiento"] | null;
-            /** @description La modalidad de donde partía, congelada al crear la acción (T13). */
-            tipo_nombramiento_origen: string;
+            tipo_nombramiento_origen: components["schemas"]["TipoNombramiento"] | null;
             supuesto_provisional_propuesto: components["schemas"]["SupuestoProvisional"] | null;
             supuesto_provisional_etiqueta: string;
             acta_concurso_numero: string | null;
@@ -20326,6 +20370,11 @@ export interface operations {
                             reemplazo: {
                                 [key: string]: unknown;
                             } | null;
+                            /**
+                             * @description Quien la subroga: la jefatura se cubre así, y salía «sin
+                             *     cubrir» con la subrogación activa (hallazgo T14).
+                             */
+                            subrogacion: string | null;
                         }[];
                         meta: null;
                     };
@@ -36711,6 +36760,36 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "misBienes.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @enum {string} */
+                        mensaje: "Su usuario no está vinculado a un expediente." | "No se pudo consultar el sistema financiero (Olympo). Sus equipos de TIC sí se muestran." | "No encontramos bienes a su cargo en el registro de Activos Fijos y Bodega." | "Sus bienes.";
+                        datos: {
+                            a_su_cargo: components["schemas"]["MiBienResource"][] | null;
+                            olympo_disponible: boolean;
+                            equipos_tic: components["schemas"]["MiEquipoTicResource"][];
+                        };
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
         };
     };
     "misCargasFamiliares.index": {

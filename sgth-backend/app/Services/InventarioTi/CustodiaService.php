@@ -35,7 +35,8 @@ final class CustodiaService implements CustodiaServiceInterface
     public function __construct(private readonly UbicacionesBienService $ubicaciones) {}
 
     private const RELACIONES = [
-        'bien:id,codigo_institucional,modelo,tipo_bien_id,subtipo_bien_id,marca_id,ubicacion_id,estado_operativo',
+        // La serie, para «Mis bienes» del Portal.
+        'bien:id,codigo_institucional,modelo,numero_serie,tipo_bien_id,subtipo_bien_id,marca_id,ubicacion_id,estado_operativo',
         'bien.tipo:id,nombre', 'bien.marca:id,nombre',
         'servidor:id,nombre,apellido,cedula,unidad_administrativa_id',
         'servidor.unidadAdministrativa:id,nombre,acronimo',
