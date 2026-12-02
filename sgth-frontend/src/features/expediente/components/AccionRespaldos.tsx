@@ -5,9 +5,13 @@ import { IconBan } from '@tabler/icons-react'
 import { DetailList, SectionHeading } from '@/components/ui'
 import { BloqueDetalle } from './BloqueDetalle'
 import { etiquetaNombramiento } from '../utils/tipoNombramientoOptions'
+import { DICTAMEN_LABELS } from '@/features/dispensario/services/solicitudCertificacionOptions'
 import { dinero } from '@/lib/dinero'
 import type { MovimientoPersonal } from '@/types/api'
 import { formatFecha, formatFechaHora } from '@/lib/fecha'
+
+const dictamenDe = (dictamen?: string | null): string | null =>
+  dictamen ? DICTAMEN_LABELS[dictamen] ?? dictamen : null
 
 const CORREO: Record<string, string> = {
   institucional: 'Enviado al correo institucional',
@@ -151,10 +155,11 @@ export function AccionRespaldos({ m }: { m: MovimientoPersonal }) {
               : []),
             // La notificación al servidor (fase 6.3a).
             ...(m.notificacion_medio ? notificacionDe(m) : []),
+            // Con su nombre: decía «no_apto», tal cual se guarda.
             {
               label: 'Dictamen médico',
               value: m.requiere_dictamen_medico
-                ? (m.solicitud_certificacion?.dictamen ?? 'Pendiente')
+                ? (dictamenDe(m.solicitud_certificacion?.dictamen) ?? 'Pendiente')
                 : 'No requiere',
             },
             ...(m.caucionado

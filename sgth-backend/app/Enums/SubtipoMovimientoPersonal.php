@@ -661,9 +661,11 @@ enum SubtipoMovimientoPersonal: string
      * puede cambiarlo desde el formulario mientras la acción esté en borrador.
      *
      * La incapacidad también lo traía, y su ficha la dejaba sin registrar: el
-     * dictamen pide aptitud, y quien tiene una incapacidad absoluta no es apto
+     * dictamen pedía aptitud, y quien tiene una incapacidad absoluta no es apto
      * (hallazgo T4 de la tercera prueba). La respalda el documento que la
-     * declara, no la ficha del dispensario (TH, P6, 2026-11-30).
+     * declara, no la ficha del dispensario (TH, P6, 2026-11-30). Desde el
+     * 2026-12-02 la cesación ya no pide aptitud, solo la ficha cerrada
+     * (MovimientoPersonalStateService::validarDictamenMedico).
      */
     public function requiereDictamenMedicoPorDefecto(): bool
     {

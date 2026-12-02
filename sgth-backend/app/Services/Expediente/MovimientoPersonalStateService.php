@@ -1824,9 +1824,16 @@ class MovimientoPersonalStateService
 
     /**
      * Una acción que exige ficha de salud ocupacional no puede registrarse sin
-     * dictamen de aptitud. 'no_apto' tampoco habilita el registro: es una
-     * decisión que Talento Humano debe resolver anulando o corrigiendo la
+     * el dictamen del dispensario. Y si el servidor entra o se queda, el
+     * dictamen tiene que ser de aptitud: 'no_apto' no habilita el registro, es
+     * una decisión que Talento Humano debe resolver anulando o corrigiendo la
      * acción, no un trámite que el sistema pueda dar por cumplido.
+     *
+     * La cesación pide la ficha, no la aptitud. La evaluación de retiro deja
+     * constancia de cómo sale el servidor, no de si puede seguir trabajando, y
+     * quien se jubila no deja de jubilarse por no ser apto. Hasta el
+     * 2026-12-02 se le pedía también, y la jubilación con ficha «no apto» no
+     * se podía registrar (verificación de la tercera prueba de flujo).
      */
     private function validarDictamenMedico(MovimientoPersonal $movimiento): void
     {
@@ -1843,9 +1850,15 @@ class MovimientoPersonalStateService
             );
         }
 
-        if (!AptitudMedica::tryFrom((string) $solicitud->dictamen)?->habilitaIncorporacion()) {
+        if ($movimiento->cierraElVinculo()) {
+            return;
+        }
+
+        $aptitud = AptitudMedica::tryFrom((string) $solicitud->dictamen);
+
+        if (!$aptitud?->habilitaIncorporacion()) {
             throw new ReglaNegocioException(
-                'El dictamen médico no es de aptitud ('.($solicitud->dictamen ?? 'sin dictamen')
+                'El dictamen médico no es de aptitud ('.($aptitud?->etiqueta() ?? 'sin dictamen')
                     .'): no se puede registrar esta acción de personal.'
             );
         }
