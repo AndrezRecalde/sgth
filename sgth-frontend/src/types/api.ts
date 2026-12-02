@@ -1461,6 +1461,12 @@ export type OpcionesBienesInstitucionales =
 /** El bien, la unidad a la que Olympo lo asigna, sus traspasos y su ficha en el inventario TIC si la tiene. */
 export type DetalleBienInstitucional =
   operations['bienesInstitucionales.show']['responses'][200]['content']['application/json']['datos']
+/**
+ * Cuánto tiene a su cargo quien va a salir, para el aviso al preparar una
+ * cesación (D8). `olympo` en null si Olympo no respondió.
+ */
+export type BienesACargo =
+  operations['bienesACargo.show']['responses'][200]['content']['application/json']['datos']
 
 // ── Masa salarial ────────────────────────────────
 /**

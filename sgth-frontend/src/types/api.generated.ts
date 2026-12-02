@@ -1194,6 +1194,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/expediente/servidores/{servidor}/bienes-a-cargo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cuántos tiene en cada registro. `olympo` es null si Olympo no respondió;
+         *     sin conexión configurada (`olympo_conectado` false) no se le pregunta.
+         *     Un equipo en los dos registros se cuenta una vez, como de TIC
+         */
+        get: operations["bienesACargo.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/inventario/bienes-institucionales": {
         parameters: {
             query?: never;
@@ -22023,6 +22044,41 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "bienesACargo.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The servidor ID */
+                servidor: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Lo que tiene a su cargo.";
+                        datos: {
+                            tic: number;
+                            prestamos: number;
+                            olympo: number | null;
+                            olympo_conectado: boolean;
+                        };
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "bienesInstitucionales.index": {
         parameters: {
             query?: {
@@ -28984,7 +29040,7 @@ export interface operations {
                                 /** @enum {string} */
                                 etiqueta: "Liquidación de vacaciones no gozadas y de haberes" | "Indemnización o compensación" | "Devolución de los bienes" | "Devolución de la credencial" | "Baja del usuario" | "Certificado laboral" | "Declaración patrimonial de fin de gestión" | "Prohibición de reingreso";
                                 /** @enum {string} */
-                                responsable: "Director de Talento Humano y Financiero" | "Tecnologías de la Información" | "Comunicación Social" | "Talento Humano" | "El servidor, ante la Contraloría; Talento Humano la registra";
+                                responsable: "Director de Talento Humano y Financiero" | "TIC (equipos) y Activos Fijos y Bodega (en Olympo)" | "Tecnologías de la Información" | "Comunicación Social" | "Talento Humano" | "El servidor, ante la Contraloría; Talento Humano la registra";
                                 estado: string | "no_aplica";
                                 se_marca: boolean;
                                 lo_marca_el_director: boolean;
@@ -29053,7 +29109,7 @@ export interface operations {
                                 /** @enum {string} */
                                 etiqueta: "Liquidación de vacaciones no gozadas y de haberes" | "Indemnización o compensación" | "Devolución de los bienes" | "Devolución de la credencial" | "Baja del usuario" | "Certificado laboral" | "Declaración patrimonial de fin de gestión" | "Prohibición de reingreso";
                                 /** @enum {string} */
-                                responsable: "Director de Talento Humano y Financiero" | "Tecnologías de la Información" | "Comunicación Social" | "Talento Humano" | "El servidor, ante la Contraloría; Talento Humano la registra";
+                                responsable: "Director de Talento Humano y Financiero" | "TIC (equipos) y Activos Fijos y Bodega (en Olympo)" | "Tecnologías de la Información" | "Comunicación Social" | "Talento Humano" | "El servidor, ante la Contraloría; Talento Humano la registra";
                                 estado: string | "no_aplica";
                                 se_marca: boolean;
                                 lo_marca_el_director: boolean;
@@ -29124,7 +29180,7 @@ export interface operations {
                                 /** @enum {string} */
                                 etiqueta: "Liquidación de vacaciones no gozadas y de haberes" | "Indemnización o compensación" | "Devolución de los bienes" | "Devolución de la credencial" | "Baja del usuario" | "Certificado laboral" | "Declaración patrimonial de fin de gestión" | "Prohibición de reingreso";
                                 /** @enum {string} */
-                                responsable: "Director de Talento Humano y Financiero" | "Tecnologías de la Información" | "Comunicación Social" | "Talento Humano" | "El servidor, ante la Contraloría; Talento Humano la registra";
+                                responsable: "Director de Talento Humano y Financiero" | "TIC (equipos) y Activos Fijos y Bodega (en Olympo)" | "Tecnologías de la Información" | "Comunicación Social" | "Talento Humano" | "El servidor, ante la Contraloría; Talento Humano la registra";
                                 estado: string | "no_aplica";
                                 se_marca: boolean;
                                 lo_marca_el_director: boolean;
@@ -29186,7 +29242,7 @@ export interface operations {
                                 /** @enum {string} */
                                 etiqueta: "Liquidación de vacaciones no gozadas y de haberes" | "Indemnización o compensación" | "Devolución de los bienes" | "Devolución de la credencial" | "Baja del usuario" | "Certificado laboral" | "Declaración patrimonial de fin de gestión" | "Prohibición de reingreso";
                                 /** @enum {string} */
-                                responsable: "Director de Talento Humano y Financiero" | "Tecnologías de la Información" | "Comunicación Social" | "Talento Humano" | "El servidor, ante la Contraloría; Talento Humano la registra";
+                                responsable: "Director de Talento Humano y Financiero" | "TIC (equipos) y Activos Fijos y Bodega (en Olympo)" | "Tecnologías de la Información" | "Comunicación Social" | "Talento Humano" | "El servidor, ante la Contraloría; Talento Humano la registra";
                                 estado: string | "no_aplica";
                                 se_marca: boolean;
                                 lo_marca_el_director: boolean;
@@ -29256,7 +29312,7 @@ export interface operations {
                                 /** @enum {string} */
                                 etiqueta: "Liquidación de vacaciones no gozadas y de haberes" | "Indemnización o compensación" | "Devolución de los bienes" | "Devolución de la credencial" | "Baja del usuario" | "Certificado laboral" | "Declaración patrimonial de fin de gestión" | "Prohibición de reingreso";
                                 /** @enum {string} */
-                                responsable: "Director de Talento Humano y Financiero" | "Tecnologías de la Información" | "Comunicación Social" | "Talento Humano" | "El servidor, ante la Contraloría; Talento Humano la registra";
+                                responsable: "Director de Talento Humano y Financiero" | "TIC (equipos) y Activos Fijos y Bodega (en Olympo)" | "Tecnologías de la Información" | "Comunicación Social" | "Talento Humano" | "El servidor, ante la Contraloría; Talento Humano la registra";
                                 estado: string | "no_aplica";
                                 se_marca: boolean;
                                 lo_marca_el_director: boolean;
@@ -29326,7 +29382,7 @@ export interface operations {
                                 /** @enum {string} */
                                 etiqueta: "Liquidación de vacaciones no gozadas y de haberes" | "Indemnización o compensación" | "Devolución de los bienes" | "Devolución de la credencial" | "Baja del usuario" | "Certificado laboral" | "Declaración patrimonial de fin de gestión" | "Prohibición de reingreso";
                                 /** @enum {string} */
-                                responsable: "Director de Talento Humano y Financiero" | "Tecnologías de la Información" | "Comunicación Social" | "Talento Humano" | "El servidor, ante la Contraloría; Talento Humano la registra";
+                                responsable: "Director de Talento Humano y Financiero" | "TIC (equipos) y Activos Fijos y Bodega (en Olympo)" | "Tecnologías de la Información" | "Comunicación Social" | "Talento Humano" | "El servidor, ante la Contraloría; Talento Humano la registra";
                                 estado: string | "no_aplica";
                                 se_marca: boolean;
                                 lo_marca_el_director: boolean;

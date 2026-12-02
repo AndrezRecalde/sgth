@@ -10,6 +10,7 @@ import { formatFecha, formatFechaHora, fromDateValueOrNull, hoyIso, toDateValue 
 import { useDesvinculacion, useDevolverBien, useMarcarPaso } from '../hooks/useDesvinculaciones'
 import type { EstadoPasoDesvinculacion, PasoDeLaDesvinculacion } from '../services/desvinculacionService'
 import { PagoDeLaSalida } from './DesvinculacionPagos'
+import { BienesEnOlympo } from './BienesEnOlympo'
 import { PrestamosSinDevolver } from './PrestamosSinDevolver'
 
 const ESTADO_PASO: Record<EstadoPasoDesvinculacion, { etiqueta: string; tono: 'success' | 'neutral' | 'warning' }> = {
@@ -42,6 +43,9 @@ export function DesvinculacionDetalleModal({ desvinculacionId, onClose }: Props)
   const [observaciones, setObservaciones] = useState('')
 
   const cancelada = data?.estado === 'cancelada'
+  // Para el aviso al confirmar la liquidación (D9).
+  const pasoBienes = data?.pasos.find((x) => x.paso === 'bienes')
+  const bienesPendientes = pasoBienes?.estado === 'pendiente' ? pasoBienes.detalle : null
 
   return (
     <SgthModal
@@ -101,6 +105,7 @@ export function DesvinculacionDetalleModal({ desvinculacionId, onClose }: Props)
                       paso={p}
                       esDirector={esDirector}
                       abierta={!cancelada}
+                      bienesPendientes={bienesPendientes}
                     />
 
                     {(p.bienes ?? []).map((b) => (
@@ -123,6 +128,8 @@ export function DesvinculacionDetalleModal({ desvinculacionId, onClose }: Props)
                     ))}
 
                     <PrestamosSinDevolver prestamos={p.prestamos ?? []} />
+
+                    <BienesEnOlympo bienes={p.bienes_olympo ?? []} olympo={p.olympo} />
 
                     {!cancelada && (
                       <Group gap="xs">

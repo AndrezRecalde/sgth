@@ -48,9 +48,29 @@ final class BienesOlympo
      */
     public function deLaCedula(string $cedula): array
     {
+        return $this->deLasCedulas([$cedula])[trim($cedula)] ?? [];
+    }
+
+    /**
+     * Los bienes de varias cédulas en una sola consulta, por cédula y por
+     * código. La bandeja de salidas lo usa para no preguntarle a Olympo una
+     * vez por persona (diseño, 5.3). Una cédula sin bienes no aparece.
+     *
+     * @param  iterable<?string>  $cedulas
+     * @return array<string, list<BienOlympo>>
+     */
+    public function deLasCedulas(iterable $cedulas): array
+    {
+        $cedulas = collect($cedulas)->map(fn (?string $c) => trim((string) $c))->filter()->unique()->values()->all();
+
+        if ($cedulas === []) {
+            return [];
+        }
+
         $filas = $this->select(
             <<<'SQL'
-            select a.id, a.code as codigo, a.codeant as codigo_anterior, a.name as nombre,
+            select e.identification_id as cedula,
+                   a.id, a.code as codigo, a.codeant as codigo_anterior, a.name as nombre,
                    c.name as categoria, u.name as ubicacion, a.purchase_date as fecha_compra,
                    round(a.purchase_value::numeric, 2) as valor_compra,
                    desde.fecha as desde, desde.documento as documento_desde
@@ -61,12 +81,28 @@ final class BienesOlympo
               left join stock_asset u on u.id = a.location_id
             SQL
             .self::DESDE
-            .' where e.identification_id = ? and a.active'
-            .' order by a.code, a.id',
-            [trim($cedula)],
+            .' where e.identification_id in ('.implode(', ', array_fill(0, count($cedulas), '?')).') and a.active'
+            .' order by e.identification_id, a.code, a.id',
+            $cedulas,
         );
 
-        return array_map(self::bien(...), $filas);
+        $porCedula = [];
+        foreach ($filas as $fila) {
+            $porCedula[trim((string) $fila->cedula)][] = self::bien($fila);
+        }
+
+        return $porCedula;
+    }
+
+    /**
+     * ¿Hay conexión con Olympo? No la hay en el CI ni en una instalación a la
+     * que TIC todavía no le dio el acceso (D10). No es lo mismo que Olympo no
+     * responda: sin conexión no se le pregunta, y lo que depende de él no lo
+     * espera.
+     */
+    public static function configurado(): bool
+    {
+        return filled(config('database.connections.olympo.host'));
     }
 
     /** Lo de un bien en la consulta de TIC, con su custodio si tiene. */

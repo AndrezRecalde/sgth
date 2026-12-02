@@ -86,7 +86,8 @@ export function DesvinculacionesPanel() {
     <Stack gap="md">
       <Alert variant="light" color="ocean" icon={<IconInfoCircle size={16} />}>
         Cuando un cese deja a la persona sin vínculo, empieza su desvinculación: la liquidación y la indemnización, que
-        marca el Director; la devolución de los bienes y la baja del usuario, que hace Tecnologías de la Información; el
+        marca el Director; la devolución de los bienes, que reciben TIC y, los de Olympo, Activos Fijos y Bodega; la baja
+        del usuario, que hace Tecnologías de la Información; el
         certificado laboral y la declaración patrimonial de fin de gestión. Lo que otro módulo registra queda hecho solo.
       </Alert>
 

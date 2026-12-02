@@ -120,6 +120,7 @@ use App\Http\Controllers\Expediente\TerminacionObreroController;
 use App\Http\Controllers\Expediente\ContratoColectivoController;
 use App\Http\Controllers\Expediente\SolicitudAccionPersonalController;
 use App\Http\Controllers\Expediente\SolicitudCargaFamiliarController;
+use App\Http\Controllers\Expediente\BienesACargoController;
 use App\Http\Controllers\Expediente\DesvinculacionController;
 use App\Http\Controllers\Expediente\LoteAccionController;
 use App\Http\Controllers\Expediente\PeriodoDePruebaController;
@@ -704,6 +705,11 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
             ->middleware('role:admin-uath');
         Route::post('salarios-basicos', [ContratoColectivoController::class, 'guardarSalarioBasico'])
             ->middleware('role:admin-uath');
+
+        // Lo que tiene a su cargo quien va a salir: el aviso al preparar una
+        // cesación (docs/diseno-bienes-olympo.md, D8). No frena la acción.
+        Route::get('servidores/{servidor}/bienes-a-cargo', [BienesACargoController::class, 'show'])
+            ->middleware('permission:preparar-accion-personal|registrar-accion-personal');
 
         // La desvinculación de quien sale (diseño, 9.9; fase 7.4a): la ve y la
         // gestiona Talento Humano. La liquidación y la indemnización, además,

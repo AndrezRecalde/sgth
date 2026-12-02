@@ -5,7 +5,6 @@ namespace App\Services\Expediente;
 use App\Contracts\InventarioTi\CustodiaServiceInterface;
 use App\Enums\EstadoContrato;
 use App\Enums\EstadoCredencial;
-use App\Enums\EstadoPrestamo;
 use App\Enums\PasoDesvinculacion;
 use App\Enums\TipoDeclaracion;
 use App\Enums\TipoNombramiento;
@@ -20,6 +19,8 @@ use App\Models\Expediente\MovimientoPersonal;
 use App\Models\InventarioTi\AsignacionBien;
 use App\Models\InventarioTi\PrestamoEquipo;
 use App\Models\User;
+use App\Services\Bienes\BienesACargo;
+use App\Services\Bienes\Olympo\BienOlympo;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -59,6 +60,7 @@ class DesvinculacionService
     public function __construct(
         private readonly CustodiaServiceInterface $custodia,
         private readonly LiquidacionDeLaSalida $liquidacion,
+        private readonly BienesACargo $aCargo,
     ) {
     }
 
@@ -128,18 +130,24 @@ class DesvinculacionService
      */
     public function listar(array $filtros = []): LengthAwarePaginator
     {
-        Desvinculacion::where('estado', Desvinculacion::ABIERTA)->get()
-            ->each(fn (Desvinculacion $d) => $this->actualizarEstado($d));
+        // Lo de Olympo de todas, en una consulta: sin esto, una por persona.
+        $abiertas = Desvinculacion::where('estado', Desvinculacion::ABIERTA)->with('servidor:id,cedula')->get();
+        $this->aCargo->precargarOlympo($abiertas->map(fn (Desvinculacion $d) => $d->servidor?->cedula));
+        $abiertas->each(fn (Desvinculacion $d) => $this->actualizarEstado($d));
 
         $estado = $filtros['estado'] ?? Desvinculacion::ABIERTA;
 
-        return Desvinculacion::query()
+        $pagina = Desvinculacion::query()
             ->when($estado !== 'todas', fn ($q) => $q->where('estado', $estado))
             ->with(['servidor:id,nombre,segundo_nombre,apellido,segundo_apellido,cedula', 'movimientoCierre', 'contrato:id,tipo_nombramiento'])
             ->orderByDesc('fecha_salida')
             ->orderByDesc('id')
-            ->paginate(min((int) ($filtros['per_page'] ?? 15), 100))
-            ->through(fn (Desvinculacion $d) => $this->resumen($d));
+            ->paginate(min((int) ($filtros['per_page'] ?? 15), 100));
+
+        // Las cerradas de la página no pasaron por arriba.
+        $this->aCargo->precargarOlympo(collect($pagina->items())->map(fn (Desvinculacion $d) => $d->servidor?->cedula));
+
+        return $pagina->through(fn (Desvinculacion $d) => $this->resumen($d));
     }
 
     public function detalle(Desvinculacion $desvinculacion): array
@@ -399,7 +407,7 @@ class DesvinculacionService
         $pendiente = DesvinculacionPaso::PENDIENTE;
 
         return match ($paso) {
-            PasoDesvinculacion::BIENES => $this->bienes($servidorId),
+            PasoDesvinculacion::BIENES => $this->bienes($desvinculacion),
 
             PasoDesvinculacion::CREDENCIAL => $this->credencial($servidorId),
 
@@ -514,15 +522,26 @@ class DesvinculacionService
         return number_format($valor, 2, ',', '.');
     }
 
-    /** @return array{0: string, 1: string, 2: array{bienes: list<array<string, mixed>>, prestamos: list<array<string, mixed>>}} */
-    private function bienes(int $servidorId): array
+    /**
+     * Lo que tiene que devolver (docs/diseno-bienes-olympo.md, 5.3): sus
+     * custodias del Inventario TI y sus préstamos, como siempre, y lo que
+     * Olympo tiene a su nombre.
+     *
+     * - Un equipo que está en los dos registros sale una vez, como equipo de
+     *   TIC, que es donde se registra su devolución. Si TIC lo recibe y
+     *   Olympo lo sigue teniendo a su nombre, entonces aparece como de Olympo.
+     * - Lo de Olympo no tiene acción aquí: lo recibe Activos Fijos y Bodega, y
+     *   sale de la lista cuando allá se registra el traspaso.
+     * - Si Olympo no responde, el paso queda pendiente aunque no haya nada más:
+     *   una salida no se cierra sin saber. Sin conexión configurada, no se le
+     *   pregunta, y se dice.
+     *
+     * @return array{0: string, 1: string, 2: array<string, mixed>}
+     */
+    private function bienes(Desvinculacion $desvinculacion): array
     {
-        $asignaciones = AsignacionBien::where('servidor_id', $servidorId)
-            ->where('estado', 'activa')
-            ->whereNull('fecha_devolucion')
-            ->with('bien.tipo:id,nombre', 'bien.marca:id,nombre')
-            ->orderBy('id')
-            ->get();
+        $desvinculacion->loadMissing('servidor:id,cedula');
+        $asignaciones = $this->aCargo->tic($desvinculacion->servidor_id);
 
         $bienes = $asignaciones->map(fn (AsignacionBien $a) => [
             'asignacion_id'    => $a->id,
@@ -532,13 +551,7 @@ class DesvinculacionService
             'fecha_asignacion' => $a->fecha_asignacion?->toDateString(),
         ])->values()->all();
 
-        // Los equipos de préstamo que se llevó y no han vuelto (TIC, fase 2.4):
-        // no son custodia, pero también tiene que devolverlos antes de salir.
-        $prestamos = PrestamoEquipo::where('servidor_id', $servidorId)
-            ->where('estado', EstadoPrestamo::EN_CURSO)
-            ->with('items.bien:id,codigo_institucional')
-            ->orderBy('fin_previsto')
-            ->get()
+        $prestamos = $this->aCargo->prestamos($desvinculacion->servidor_id)
             ->map(fn (PrestamoEquipo $p) => [
                 'prestamo_id'  => $p->id,
                 'folio'        => $p->folio,
@@ -547,14 +560,53 @@ class DesvinculacionService
                 'vencido'      => $p->vencido(),
             ])->values()->all();
 
-        $pendientes = array_filter([
-            match ($asignaciones->count()) { 0 => null, 1 => 'Tiene 1 bien a su cargo', default => "Tiene {$asignaciones->count()} bienes a su cargo" },
-            match (count($prestamos)) { 0 => null, 1 => 'tiene 1 préstamo de TIC sin devolver', default => 'tiene ' . count($prestamos) . ' préstamos de TIC sin devolver' },
-        ]);
+        $configurado = $this->aCargo->olympoConfigurado();
+        $deOlympo = $this->aCargo->sinLosDeTic($asignaciones, $this->aCargo->olympo($desvinculacion->servidor?->cedula));
+        $bienesOlympo = collect($deOlympo ?? [])
+            ->map(fn (BienOlympo $b) => [
+                'codigo'          => $b->codigo,
+                'codigo_anterior' => $b->codigoAnterior,
+                'nombre'          => $b->nombre,
+                'categoria'       => $b->categoria,
+            ])->values()->all();
 
-        return $pendientes === []
-            ? [DesvinculacionPaso::HECHO, 'No tiene bienes a su cargo en el Inventario TI ni equipos prestados.', ['bienes' => [], 'prestamos' => []]]
-            : [DesvinculacionPaso::PENDIENTE, ucfirst(implode(' y ', $pendientes)) . '.', ['bienes' => $bienes, 'prestamos' => $prestamos]];
+        $extra = [
+            'bienes'        => $bienes,
+            'prestamos'     => $prestamos,
+            'bienes_olympo' => $bienesOlympo,
+            // consultado | no_responde | sin_conexion
+            'olympo'        => ! $configurado ? 'sin_conexion' : ($deOlympo === null ? 'no_responde' : 'consultado'),
+        ];
+
+        $cuantos = fn (int $n, string $uno, string $varios) => match ($n) { 0 => null, 1 => $uno, default => sprintf($varios, $n) };
+        $pendientes = array_values(array_filter([
+            $cuantos(count($bienes), '1 bien a su cargo en el Inventario TI', '%d bienes a su cargo en el Inventario TI'),
+            $cuantos(count($bienesOlympo), '1 bien en el registro de Activos Fijos y Bodega', '%d bienes en el registro de Activos Fijos y Bodega'),
+            $cuantos(count($prestamos), '1 préstamo de TIC sin devolver', '%d préstamos de TIC sin devolver'),
+        ]));
+        $noResponde = $deOlympo === null
+            ? 'No se pudo consultar el registro de Activos Fijos y Bodega (Olympo): el paso sigue pendiente hasta que responda.'
+            : null;
+
+        if ($pendientes !== []) {
+            return [DesvinculacionPaso::PENDIENTE, trim('Tiene '.self::enumerar($pendientes).'. '.$noResponde), $extra];
+        }
+
+        if ($noResponde) {
+            return [DesvinculacionPaso::PENDIENTE, 'No tiene bienes del Inventario TI ni equipos prestados. '.$noResponde, $extra];
+        }
+
+        return [DesvinculacionPaso::HECHO, $configurado
+            ? 'No tiene bienes a su cargo en el Inventario TI ni en el registro de Activos Fijos y Bodega, ni equipos prestados.'
+            : 'No tiene bienes a su cargo en el Inventario TI ni equipos prestados. El registro de Activos Fijos y Bodega no está conectado: no se revisó.', $extra];
+    }
+
+    /** «a», «a y b», «a, b y c». */
+    private static function enumerar(array $partes): string
+    {
+        $ultima = array_pop($partes);
+
+        return $partes === [] ? $ultima : implode(', ', $partes).' y '.$ultima;
     }
 
     /**

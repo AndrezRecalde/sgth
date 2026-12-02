@@ -6669,6 +6669,90 @@
                 }
             }
         },
+        "/v1/expediente/servidores/{servidor}/bienes-a-cargo": {
+            "get": {
+                "operationId": "bienesACargo.show",
+                "summary": "Cu\u00e1ntos tiene en cada registro. `olympo` es null si Olympo no respondi\u00f3;\nsin conexi\u00f3n configurada (`olympo_conectado` false) no se le pregunta.\nUn equipo en los dos registros se cuenta una vez, como de TIC",
+                "tags": [
+                    "BienesACargo"
+                ],
+                "parameters": [
+                    {
+                        "name": "servidor",
+                        "in": "path",
+                        "required": true,
+                        "description": "The servidor ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Lo que tiene a su cargo."
+                                        },
+                                        "datos": {
+                                            "type": "object",
+                                            "properties": {
+                                                "tic": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "prestamos": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "olympo": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "olympo_conectado": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "tic",
+                                                "prestamos",
+                                                "olympo",
+                                                "olympo_conectado"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/inventario/bienes-institucionales": {
             "get": {
                 "operationId": "bienesInstitucionales.index",
@@ -23297,6 +23381,7 @@
                                                                 "type": "string",
                                                                 "enum": [
                                                                     "Director de Talento Humano y Financiero",
+                                                                    "TIC (equipos) y Activos Fijos y Bodega (en Olympo)",
                                                                     "Tecnolog\u00edas de la Informaci\u00f3n",
                                                                     "Comunicaci\u00f3n Social",
                                                                     "Talento Humano",
@@ -23544,6 +23629,7 @@
                                                                 "type": "string",
                                                                 "enum": [
                                                                     "Director de Talento Humano y Financiero",
+                                                                    "TIC (equipos) y Activos Fijos y Bodega (en Olympo)",
                                                                     "Tecnolog\u00edas de la Informaci\u00f3n",
                                                                     "Comunicaci\u00f3n Social",
                                                                     "Talento Humano",
@@ -23791,6 +23877,7 @@
                                                                 "type": "string",
                                                                 "enum": [
                                                                     "Director de Talento Humano y Financiero",
+                                                                    "TIC (equipos) y Activos Fijos y Bodega (en Olympo)",
                                                                     "Tecnolog\u00edas de la Informaci\u00f3n",
                                                                     "Comunicaci\u00f3n Social",
                                                                     "Talento Humano",
@@ -24004,6 +24091,7 @@
                                                                 "type": "string",
                                                                 "enum": [
                                                                     "Director de Talento Humano y Financiero",
+                                                                    "TIC (equipos) y Activos Fijos y Bodega (en Olympo)",
                                                                     "Tecnolog\u00edas de la Informaci\u00f3n",
                                                                     "Comunicaci\u00f3n Social",
                                                                     "Talento Humano",
@@ -24250,6 +24338,7 @@
                                                                 "type": "string",
                                                                 "enum": [
                                                                     "Director de Talento Humano y Financiero",
+                                                                    "TIC (equipos) y Activos Fijos y Bodega (en Olympo)",
                                                                     "Tecnolog\u00edas de la Informaci\u00f3n",
                                                                     "Comunicaci\u00f3n Social",
                                                                     "Talento Humano",
@@ -24488,6 +24577,7 @@
                                                                 "type": "string",
                                                                 "enum": [
                                                                     "Director de Talento Humano y Financiero",
+                                                                    "TIC (equipos) y Activos Fijos y Bodega (en Olympo)",
                                                                     "Tecnolog\u00edas de la Informaci\u00f3n",
                                                                     "Comunicaci\u00f3n Social",
                                                                     "Talento Humano",
