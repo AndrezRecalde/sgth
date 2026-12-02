@@ -28,7 +28,12 @@ export const custodiaService = {
     api.get<Blob>(`${URL}/${id}/acta`, { responseType: 'blob' }).then((r) => r.data),
 }
 
-/** «Mis equipos» del Portal: siempre los del propio servidor. */
+/**
+ * Los equipos de TIC del propio servidor y el acta de los que tiene a su
+ * cargo. La pantalla «Mis equipos» se fundió en «Mis bienes», que lee su
+ * propio endpoint; esta lista la sigue usando el formulario de la mesa de
+ * ayuda para elegir el equipo con el problema.
+ */
 export const misEquiposService = {
   listar: () =>
     api.get<ApiResponse<Asignacion[]>>('/autoservicio/mis-equipos').then((r) => r.data.datos ?? []),
