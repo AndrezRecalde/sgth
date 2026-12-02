@@ -1436,6 +1436,18 @@ export type MiRolDePagoLinea   = components['schemas']['MiRolDePagoLineaResource
 export type MisRolesDePago =
   operations['misRolesDePago.index']['responses'][200]['content']['application/json']['datos']
 
+// ── Mis bienes ───────────────────────────────────
+/**
+ * Los bienes que Olympo tiene a nombre del servidor y los equipos de TIC que
+ * usa (docs/diseno-bienes-olympo.md, 5.1). El valor es el de compra, como texto
+ * con dos decimales («1578.00»), no el actual.
+ */
+export type MiBien      = components['schemas']['MiBienResource']
+export type MiEquipoTic = components['schemas']['MiEquipoTicResource']
+/** `a_su_cargo` llega en null si Olympo no respondió: no es lo mismo que no tener bienes. */
+export type MisBienes =
+  operations['misBienes.index']['responses'][200]['content']['application/json']['datos']
+
 // ── Masa salarial ────────────────────────────────
 /**
  * La masa salarial referencial (docs/diseno-masa-salarial.md): la suma de las

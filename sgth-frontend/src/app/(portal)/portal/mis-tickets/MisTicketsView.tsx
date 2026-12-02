@@ -22,7 +22,7 @@ const VACIOS: Record<Vista, string> = {
 
 /**
  * Los pedidos de ayuda del servidor a TIC: en curso, por confirmar y
- * cerrados. Se abre uno nuevo desde aquí o desde «Mis equipos».
+ * cerrados. Se abre uno nuevo desde aquí o desde «Mis bienes».
  */
 export function MisTicketsView() {
   const router = useRouter()

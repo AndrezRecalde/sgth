@@ -780,6 +780,15 @@ export const NAV_PORTAL: NavGroup[] = [
         icon:  'IconReceipt2',
         permiso: 'acceso-autoservicio',
       },
+      {
+        // Lo que Activos Fijos y Bodega tiene a su nombre en Olympo y los
+        // equipos de TIC que usa (docs/diseno-bienes-olympo.md). Reemplazó a
+        // «Mis equipos» de Soporte (D1).
+        label: 'Mis bienes',
+        href:  ROUTES.PORTAL.MIS_BIENES,
+        icon:  'IconPackages',
+        permiso: 'acceso-autoservicio',
+      },
     ],
   },
   {
@@ -867,12 +876,6 @@ export const NAV_PORTAL: NavGroup[] = [
         href:  ROUTES.PORTAL.MIS_TICKETS,
         icon:  'IconHeadset',
         permiso: 'ver-ticket-propio',
-      },
-      {
-        label: 'Mis equipos',
-        href:  ROUTES.PORTAL.MIS_EQUIPOS,
-        icon:  'IconDevices',
-        permiso: 'acceso-autoservicio',
       },
       {
         label: 'Préstamo de equipos',

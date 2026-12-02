@@ -212,8 +212,12 @@ export const ROUTES = {
     MIS_TICKETS:     '/portal/mis-tickets',
     /** Un ticket de la mesa de ayuda, desde quien lo abrió (fase 3.3). */
     MI_TICKET:       (id: number) => `/portal/mis-tickets/${id}`,
-    /** Los equipos de TIC que tiene a su cargo o usa (fase 1.3). */
-    MIS_EQUIPOS:     '/portal/mis-equipos',
+    /**
+     * Los bienes que Olympo tiene a su nombre y los equipos de TIC que usa
+     * (docs/diseno-bienes-olympo.md). Reemplazó a «Mis equipos», cuya ruta
+     * redirige aquí.
+     */
+    MIS_BIENES:      '/portal/mis-bienes',
     /** Préstamo de equipos de TIC (fase 2.2): la disponibilidad y la solicitud. */
     PRESTAMOS:       '/portal/prestamos',
     MIS_PRESTAMOS:   '/portal/mis-prestamos',

@@ -22,7 +22,7 @@ const FORM_PROBLEMA = 'ticket-con-problema'
 const FORM_LIBRE = 'ticket-libre'
 const CAMPOS_LIBRE = ['categoria_id', 'asunto', 'descripcion', 'bien_informatico_id', 'archivo'] as const
 
-/** Al abrirse: vacío, o desde «Mis equipos» con el equipo ya elegido. */
+/** Al abrirse: vacío, o desde «Mis bienes» con el equipo ya elegido. */
 export type PropuestaTicket = { bienId?: number }
 
 interface Props {
