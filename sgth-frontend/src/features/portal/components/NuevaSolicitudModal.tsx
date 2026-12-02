@@ -1,14 +1,18 @@
 'use client'
 
-import { Alert, FileInput, Grid, Input, SegmentedControl, Select, Stack, Text, Textarea } from '@mantine/core'
+import Link from 'next/link'
+import { Alert, Anchor, FileInput, Grid, Input, SegmentedControl, Select, Stack, Text, Textarea } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
-import { IconInfoCircle } from '@tabler/icons-react'
+import { IconInfoCircle, IconPackages } from '@tabler/icons-react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal } from '@/components/ui'
+import { ROUTES } from '@/config/routes'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useTieneFicha } from '@/hooks/useTieneFicha'
 import { erroresDeCampo } from '@/lib/erroresDeCampo'
 import { fromDateValueOrNull, toDateValue } from '@/lib/fecha'
+import { useMisBienes } from '../hooks/useMisBienes'
 import { usePresentarSolicitud } from '../hooks/useMisSolicitudes'
 import { solicitudAccionSchema, type SolicitudAccionFormData } from '../schemas/solicitudAccion.schema'
 
@@ -136,6 +140,8 @@ function Formulario({ onClose }: { onClose: () => void }) {
           <Text size="sm">{ayuda.aviso}</Text>
         </Alert>
 
+        {(tipo === 'renuncia' || tipo === 'jubilacion') && <AvisoDeBienes />}
+
         {esLicencia && (
           <Controller
             name="causal"
@@ -227,5 +233,34 @@ function Formulario({ onClose }: { onClose: () => void }) {
         />
       </Stack>
     </FormModal>
+  )
+}
+
+/**
+ * Antes de presentar la renuncia o la jubilación, lo que tiene a su cargo
+ * (docs/diseno-bienes-olympo.md, D8): los bienes del registro de Activos Fijos
+ * y Bodega y los equipos de TIC de los que es custodio. Es un aviso: la
+ * solicitud se presenta igual, y los bienes se entregan antes de la salida.
+ * Sin bienes, o si no se pudieron consultar, no dice nada.
+ */
+function AvisoDeBienes() {
+  const { data } = useMisBienes(useTieneFicha())
+  const enOlympo = data?.a_su_cargo?.length ?? 0
+  const deTic = data?.equipos_tic.filter((e) => e.es_custodio).length ?? 0
+  const total = enOlympo + deTic
+
+  if (total === 0) {
+    return null
+  }
+
+  return (
+    <Alert variant="light" color="amber" icon={<IconPackages size={16} />}>
+      <Text size="sm">
+        Tiene {total === 1 ? '1 bien' : `${total} bienes`} a su cargo: entréguelos antes de su salida.
+        {enOlympo > 0 && ' Los del registro de Activos Fijos y Bodega los recibe esa unidad.'}
+        {deTic > 0 && ' Los equipos de TIC, la Unidad de TIC.'}
+        {' '}Puede verlos en <Anchor component={Link} href={ROUTES.PORTAL.MIS_BIENES} size="sm">Mis bienes</Anchor>.
+      </Text>
+    </Alert>
   )
 }

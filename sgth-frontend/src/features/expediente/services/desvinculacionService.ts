@@ -1,5 +1,5 @@
 import api from '@/lib/axios'
-import type { ApiResponse, PaginatedResponse } from '@/types/api'
+import type { ApiResponse, BienesACargo, PaginatedResponse } from '@/types/api'
 
 export type EstadoDesvinculacion = 'abierta' | 'cerrada' | 'cancelada'
 export type EstadoPasoDesvinculacion = 'pendiente' | 'hecho' | 'no_aplica'
@@ -53,6 +53,14 @@ export type PasoDeLaDesvinculacion = {
   bienes?: { asignacion_id: number; bien: string; codigo: string | null; numero_serie: string | null; fecha_asignacion: string | null }[]
   /** También en el de los bienes: los préstamos de TIC que no ha devuelto (fase 2.4 de TIC). */
   prestamos?: { prestamo_id: number; folio: string; equipos: string; fin_previsto: string; vencido: boolean }[]
+  /**
+   * También en el de los bienes: lo que Olympo tiene a su nombre y no es un
+   * equipo de TIC (docs/diseno-bienes-olympo.md, 5.3). Lo recibe Activos Fijos
+   * y Bodega allá; aquí no tiene acción.
+   */
+  bienes_olympo?: { codigo: string; codigo_anterior: string | null; nombre: string; categoria: string }[]
+  /** Si se le preguntó a Olympo: sin conexión configurada no se le pregunta. */
+  olympo?: 'consultado' | 'no_responde' | 'sin_conexion'
   /** En el de vacaciones (fase 7.4b). */
   liquidacion?: LiquidacionVacaciones
   confirmada?: boolean
@@ -86,6 +94,10 @@ export const desvinculacionService = {
 
   obtener: (id: number) =>
     api.get<ApiResponse<DesvinculacionDetalle>>(`/expediente/desvinculaciones/${id}`).then((r) => r.data.datos),
+
+  /** Lo que tiene a su cargo quien va a salir: el aviso al preparar la cesación (D8). */
+  bienesACargo: (servidorId: number) =>
+    api.get<ApiResponse<BienesACargo>>(`/expediente/servidores/${servidorId}/bienes-a-cargo`).then((r) => r.data.datos),
 
   marcar: (id: number, paso: PasoDesvinculacion, estado: EstadoPasoDesvinculacion, nota?: string) =>
     api

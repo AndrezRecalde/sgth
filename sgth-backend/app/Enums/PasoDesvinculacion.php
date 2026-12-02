@@ -40,7 +40,9 @@ enum PasoDesvinculacion: string
     {
         return match ($this) {
             self::VACACIONES, self::INDEMNIZACION => 'Director de Talento Humano y Financiero',
-            self::BIENES, self::USUARIO           => 'Tecnologías de la Información',
+            // Lo de Olympo lo recibe Activos Fijos y Bodega, allá (docs/diseno-bienes-olympo.md, 5.3).
+            self::BIENES                          => 'TIC (equipos) y Activos Fijos y Bodega (en Olympo)',
+            self::USUARIO                         => 'Tecnologías de la Información',
             self::CREDENCIAL                      => 'Comunicación Social',
             self::CERTIFICADO                     => 'Talento Humano',
             self::DECLARACION                     => 'El servidor, ante la Contraloría; Talento Humano la registra',

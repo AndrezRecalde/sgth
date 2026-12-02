@@ -18,10 +18,17 @@ import { numeroDe } from '@/lib/numero'
  * Sin montos calculados (2026-10-20): los valores los calcula Financiero.
  */
 export function PagoDeLaSalida({
-  desvinculacionId, paso, esDirector, abierta,
-}: { desvinculacionId: number; paso: PasoDeLaDesvinculacion; esDirector: boolean; abierta: boolean }) {
+  desvinculacionId, paso, esDirector, abierta, bienesPendientes,
+}: {
+  desvinculacionId: number
+  paso: PasoDeLaDesvinculacion
+  esDirector: boolean
+  abierta: boolean
+  /** Lo que dice el paso de los bienes si sigue pendiente: se avisa al confirmar la liquidación (D9). */
+  bienesPendientes?: string | null
+}) {
   if (paso.paso === 'vacaciones' && paso.liquidacion) {
-    return <Vacaciones desvinculacionId={desvinculacionId} paso={paso} puede={esDirector && abierta} />
+    return <Vacaciones desvinculacionId={desvinculacionId} paso={paso} puede={esDirector && abierta} bienesPendientes={bienesPendientes} />
   }
   if (paso.paso === 'indemnizacion' && paso.indemnizacion && paso.estado === 'pendiente') {
     return <Indemnizacion desvinculacionId={desvinculacionId} paso={paso} puede={esDirector && abierta} />
@@ -37,7 +44,12 @@ function numero(v: number): string {
   return v.toLocaleString('es-EC', { maximumFractionDigits: 2 })
 }
 
-function Vacaciones({ desvinculacionId, paso, puede }: { desvinculacionId: number; paso: PasoDeLaDesvinculacion; puede: boolean }) {
+function Vacaciones({ desvinculacionId, paso, puede, bienesPendientes }: {
+  desvinculacionId: number
+  paso: PasoDeLaDesvinculacion
+  puede: boolean
+  bienesPendientes?: string | null
+}) {
   const { confirmar: confirmarLiquidacion } = usePagosDeLaSalida(desvinculacionId)
   const l = paso.liquidacion!
   const p = l.proporcional
@@ -66,7 +78,23 @@ function Vacaciones({ desvinculacionId, paso, puede }: { desvinculacionId: numbe
             loading={confirmarLiquidacion.isPending}
             onClick={() => confirmar({
               title: 'Confirmar los días',
-              message: `Se confirman ${numero(l.dias)} días: quedan congelados y llegan a Financiero en las novedades del mes de la salida.`,
+              // En línea: `confirmar` pinta el mensaje dentro de un párrafo.
+              message: (
+                <>
+                  Se confirman {numero(l.dias)} días: quedan congelados y llegan a Financiero en las novedades del mes de la salida.
+                  {/* La liquidación no espera la devolución, pero el Director
+                      lo sabe antes de confirmar (D9, TH y Financiero, 2026-12-02). */}
+                  {bienesPendientes && (
+                    <>
+                      <br /><br />
+                      <Text span size="sm" c="amber">
+                        Quedan bienes sin devolver: {bienesPendientes} La liquidación no los espera; se siguen
+                        recibiendo en su paso.
+                      </Text>
+                    </>
+                  )}
+                </>
+              ),
               confirmLabel: 'Confirmar',
               onConfirm: () => confirmarLiquidacion.mutate(),
             })}

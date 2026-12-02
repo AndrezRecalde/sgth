@@ -15,6 +15,15 @@ export function useDesvinculaciones(filtros: FiltrosDesvinculaciones) {
   })
 }
 
+/** Lo que tiene a su cargo quien va a salir, para el aviso al preparar la cesación (D8). */
+export function useBienesACargo(servidorId: number) {
+  return useQuery({
+    queryKey: ['desvinculaciones', 'bienes-a-cargo', servidorId],
+    queryFn: () => desvinculacionService.bienesACargo(servidorId),
+    staleTime: 1000 * 60,
+  })
+}
+
 /** Una desvinculación, con sus pasos: los que se leen de su módulo, al día. */
 export function useDesvinculacion(id: number | null) {
   return useQuery({

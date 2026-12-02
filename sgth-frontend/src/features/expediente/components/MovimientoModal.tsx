@@ -22,6 +22,7 @@ import { getApiErrorMessage } from '@/types/api'
 import { MovimientoPasoTipo } from './MovimientoPasoTipo'
 import { MovimientoSituacionPropuesta } from './MovimientoSituacionPropuesta'
 import { MovimientoDatosDelActo } from './MovimientoDatosDelActo'
+import { AvisoBienesDeLaSalida } from './AvisoBienesDeLaSalida'
 import { MovimientoDatosAdenda } from './MovimientoDatosAdenda'
 import { MovimientoDatosCambioObrero } from './MovimientoDatosCambioObrero'
 import { MovimientoPlazoParaPresentarse } from './MovimientoPlazoParaPresentarse'
@@ -291,6 +292,9 @@ function FormularioAccion({
 
         <Stepper.Step label="Detalle" description="Datos de la acción">
           <Stack gap="sm" mt="md">
+            {/* Lo que tiene que devolver quien sale: un aviso, no frena el acto (D8). */}
+            {claseElegida?.familia === 'cesacion' && <AvisoBienesDeLaSalida servidorId={servidorId} />}
+
             {muestraPropuesta && (
               <Grid>
                 <Grid.Col span={{ base: 12, md: 6 }}>

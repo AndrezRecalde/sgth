@@ -28,6 +28,11 @@
              fallaban las diez que usan caché etiquetada, porque ese almacén no
              soporta etiquetas. -->
         <env name="CACHE_STORE" value="array" />
+        <!-- Sin conexión con Olympo, como en el CI: si no, en una máquina con
+             `DB_OLYMPO_*` en su `.env` las pruebas de la salida le preguntaban
+             al Olympo de verdad. Las que lo necesitan arman el suyo con
+             `crearOlympoDePrueba()` (tests/Support/OlympoFixtures.php). -->
+        <env name="DB_OLYMPO_HOST" value="" />
         <!-- Telescope y Pulse apagados en pruebas. Los dos vienen con
              `env('…_ENABLED', true)`, así que estaban ACTIVOS y grababan
              mientras corría la suite.
