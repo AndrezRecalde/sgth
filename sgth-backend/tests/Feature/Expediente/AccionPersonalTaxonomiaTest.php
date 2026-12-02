@@ -454,7 +454,46 @@ test('no se puede registrar una acción con dictamen pendiente', function () {
         ->toThrow(ReglaNegocioException::class, 'aún no ha emitido el dictamen');
 });
 
-test('un dictamen de no apto tampoco habilita el registro', function () {
+test('al ingreso, un dictamen de no apto no lo habilita', function () {
+    $this->contador++;
+
+    $aspirante = Servidor::create([
+        'user_id'         => User::factory()->create()->id,
+        'cedula'          => str_pad((string) (9100000000 + $this->contador), 10, '0', STR_PAD_LEFT),
+        'nombre'          => 'Aspirante',
+        'apellido'        => 'Nuevo'.$this->contador,
+        'regimen_laboral' => 'losep',
+    ]);
+
+    // El ingreso nace exigiendo la ficha: nadie se vincula sin ella.
+    $movimiento = $this->service->registrar($aspirante->id, [
+        'tipo_movimiento'             => TipoMovimientoPersonal::INGRESO->value,
+        'lugar_trabajo'               => 'Edificio Central',
+        'tipo_nombramiento_propuesto' => TipoNombramiento::PERMANENTE->value,
+        'remuneracion_propuesta'      => 1200,
+        'puesto_destino_id'           => $this->puesto->id,
+        'unidad_destino_id'           => $this->unidad->id,
+        'descripcion'                 => 'Ingreso por concurso',
+        'fecha_efectiva'              => '2026-08-01',
+    ]);
+
+    $movimiento = $this->stateService->transicionar($movimiento, EstadoAccionPersonal::SUSCRITA);
+
+    $solicitud = SolicitudCertificacionMedica::where('movimiento_personal_id', $movimiento->id)->first();
+    expect($solicitud->tipo_evento)->toBe('ingreso');
+    $solicitud->update(['estado' => 'completada', 'dictamen' => 'no_apto']);
+
+    expect(fn () => $this->stateService->transicionar($movimiento->fresh(), EstadoAccionPersonal::REGISTRADA))
+        ->toThrow(ReglaNegocioException::class, 'no es de aptitud (No apto)');
+});
+
+/*
+| La cesación pide la ficha, no la aptitud: la evaluación de retiro deja
+| constancia de cómo sale el servidor. Hasta el 2026-12-02 se le pedía aptitud
+| también, y la jubilación con ficha «no apto» no se podía registrar; lo anotó
+| la verificación de la tercera prueba de flujo de Acciones de Personal.
+*/
+test('la jubilación con dictamen de no apto se registra: el retiro no pide aptitud', function () {
     $servidor = ($this->servidorCon)(TipoNombramiento::PERMANENTE);
 
     $movimiento = $this->service->registrar($servidor->id, [
@@ -469,8 +508,30 @@ test('un dictamen de no apto tampoco habilita el registro', function () {
     SolicitudCertificacionMedica::where('movimiento_personal_id', $movimiento->id)
         ->update(['estado' => 'completada', 'dictamen' => 'no_apto']);
 
+    $registrado = $this->stateService->transicionar($movimiento->fresh(), EstadoAccionPersonal::REGISTRADA);
+
+    expect($registrado->estado)->toBe(EstadoAccionPersonal::REGISTRADA)
+        ->and($registrado->codigo_registro)->toStartWith('AP-');
+});
+
+test('la jubilación con ficha sigue esperando a que el dispensario la cierre', function () {
+    $servidor = ($this->servidorCon)(TipoNombramiento::PERMANENTE);
+
+    $movimiento = $this->service->registrar($servidor->id, [
+        'tipo_movimiento'    => TipoMovimientoPersonal::CESACION_FUNCIONES->value,
+        'subtipo_movimiento' => SubtipoMovimientoPersonal::JUBILACION->value,
+        'descripcion'        => 'Jubilación',
+        'fecha_efectiva'     => '2026-08-01',
+    ]);
+
+    $movimiento = $this->stateService->transicionar($movimiento, EstadoAccionPersonal::SUSCRITA);
+
+    // En curso, con la aptitud ya anotada pero sin el dictamen emitido.
+    SolicitudCertificacionMedica::where('movimiento_personal_id', $movimiento->id)
+        ->update(['estado' => 'en_proceso', 'dictamen' => 'no_apto']);
+
     expect(fn () => $this->stateService->transicionar($movimiento->fresh(), EstadoAccionPersonal::REGISTRADA))
-        ->toThrow(ReglaNegocioException::class, 'no es de aptitud');
+        ->toThrow(ReglaNegocioException::class, 'aún no ha emitido el dictamen');
 });
 
 test('con dictamen de aptitud la acción se registra', function () {

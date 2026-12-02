@@ -56,3 +56,34 @@ describe('AccionRespaldos · firmantes sellados', () => {
     expect(screen.queryByText('Firmantes sellados')).toBeNull()
   })
 })
+
+/*
+| El dictamen salía como se guarda: «no_apto». Se notó al arreglar la jubilación
+| con ficha «no apto», que desde el 2026-12-02 se registra y lo enseña.
+*/
+describe('AccionRespaldos · dictamen médico', () => {
+  it('el dictamen se lee con su nombre', () => {
+    pintar({
+      requiere_dictamen_medico: true,
+      solicitud_certificacion: { id: 1, estado: 'completada', dictamen: 'no_apto' },
+    })
+
+    expect(screen.getByText('No apto')).toBeTruthy()
+    expect(screen.queryByText('no_apto')).toBeNull()
+  })
+
+  it('sin dictamen todavía, pendiente', () => {
+    pintar({
+      requiere_dictamen_medico: true,
+      solicitud_certificacion: { id: 1, estado: 'pendiente', dictamen: null },
+    })
+
+    expect(screen.getByText('Pendiente')).toBeTruthy()
+  })
+
+  it('si no pide ficha, no la requiere', () => {
+    pintar({ requiere_dictamen_medico: false })
+
+    expect(screen.getByText('No requiere')).toBeTruthy()
+  })
+})

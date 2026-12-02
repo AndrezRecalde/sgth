@@ -93,6 +93,12 @@ export function MovimientoDatosDelActo({
   const conFormatoDelMinisterio = !esRegistroDeContrato && !actoDeAutoridad && !contratoCivil && !registroInterno
   const baseDeLaClase = clase?.causales.find((c) => c.codigo === causal)?.base_legal ?? clase?.base_legal ?? null
 
+  // La cesación pide la ficha, no la aptitud: la evaluación de retiro dice cómo
+  // sale el servidor, y quien se jubila no deja de jubilarse por no ser apto.
+  const queExigeLaFicha = clase?.familia === 'cesacion'
+    ? 'no podrá registrarse hasta que el dispensario cierre la evaluación de retiro.'
+    : 'no podrá registrarse sin dictamen de aptitud del dispensario.'
+
   return (
     <>
       <Textarea
@@ -290,8 +296,8 @@ export function MovimientoDatosDelActo({
             <Switch
               label="Requiere ficha de salud ocupacional"
               description={contratoCivil
-                ? 'Opcional en el contrato civil. Si se marca, no podrá registrarse sin dictamen de aptitud del dispensario.'
-                : 'Si se marca, no podrá registrarse sin dictamen de aptitud del dispensario.'}
+                ? `Opcional en el contrato civil. Si se marca, ${queExigeLaFicha}`
+                : `Si se marca, ${queExigeLaFicha}`}
               checked={!!field.value}
               onChange={(e) => field.onChange(e.currentTarget.checked)}
             />
