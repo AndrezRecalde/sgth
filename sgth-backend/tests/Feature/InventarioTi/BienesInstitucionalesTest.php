@@ -179,6 +179,71 @@ test('un bien sin equipo en TIC no trae enlace, y uno dado de baja o que no exis
     $this->getJson(URL_BIENES_INSTITUCIONALES.'/999999')->assertNotFound();
 });
 
+// ── El Excel ─────────────────────────────────────────────────────────────────
+
+/** La hoja del Excel descargado con esos filtros. */
+function hojaDelExcelDeBienes(array $filtros = []): PhpOffice\PhpSpreadsheet\Worksheet\Worksheet
+{
+    $respuesta = test()->get(URL_BIENES_INSTITUCIONALES.'/excel?'.http_build_query($filtros))->assertOk();
+
+    expect($respuesta->headers->get('content-type'))->toContain('spreadsheetml');
+
+    return PhpOffice\PhpSpreadsheet\IOFactory::load($respuesta->getFile()->getPathname())->getActiveSheet();
+}
+
+test('el Excel lleva título, filtros y encabezados, con los códigos y la cédula como texto y sin total', function () {
+    $this->travelTo(now()->setDate(2026, 12, 2)->setTime(10, 30));
+
+    $respuesta = $this->get(URL_BIENES_INSTITUCIONALES.'/excel')->assertOk();
+    expect($respuesta->headers->get('content-disposition'))->toContain('bienes-institucionales_2026-12-02.xlsx');
+
+    $hoja = hojaDelExcelDeBienes();
+
+    expect($hoja->getTitle())->toBe('Bienes')
+        ->and($hoja->getCell('A1')->getValue())->toBe('Bienes institucionales')
+        ->and($hoja->getCell('A2')->getValue())->toBe('Registro de Activos Fijos y Bodega · Todos los bienes vigentes · 4 bienes · Generado el 02/12/2026 10:30')
+        ->and($hoja->rangeToArray('A4:L4')[0])->toBe([
+            'N.º', 'Código', 'Código anterior', 'Bien', 'Descripción', 'Categoría', 'Ubicación',
+            'Custodio', 'Cédula', 'Unidad del custodio', 'Compra', 'Valor de compra',
+        ])
+        // Por código, como la consulta; como número, Excel se come los ceros.
+        ->and($hoja->getCell('B5')->getValue())->toBe('000397')
+        ->and($hoja->getCell('B5')->getDataType())->toBe(PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING)
+        ->and($hoja->getCell('H6')->getValue())->toBe('QUIÑONEZ MINA MARTA (inactivo en Olympo)')
+        ->and($hoja->getCell('H7')->getValue())->toBe('Sin custodio')
+        // El computador, con todo.
+        ->and($hoja->rangeToArray('B8:J8')[0])->toBe([
+            '001774', '003-01-022-03636', 'COMPUTADOR TODO EN UNO', 'CON TECLADO', 'EQUIPOS INFORMÁTICOS',
+            'OFICINA TIC', 'CORTEZ VALENCIA ANA LUCIA', '0801111111', 'GESTION DE TECNOLOGIA',
+        ])
+        ->and($hoja->getCell('I8')->getDataType())->toBe(PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING)
+        ->and(PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($hoja->getCell('K8')->getValue())->format('Y-m-d'))->toBe('2026-04-10')
+        ->and($hoja->getStyle('K8')->getNumberFormat()->getFormatCode())->toBe('dd/mm/yyyy')
+        ->and($hoja->getCell('L8')->getValue())->toEqual(1578)
+        ->and($hoja->getStyle('L8')->getNumberFormat()->getFormatCode())->toBe('#,##0.00')
+        // Es el valor de compra: no se suma.
+        ->and($hoja->getCell('A9')->getValue())->toBeNull()
+        ->and($hoja->getAutoFilter()->getRange())->toBe('A4:L8');
+});
+
+test('el Excel trae solo lo filtrado y dice los filtros con sus nombres', function () {
+    $hoja = hojaDelExcelDeBienes(['categoria_id' => $this->muebles, 'sin_custodio' => 1]);
+
+    expect($hoja->getCell('A2')->getValue())->toStartWith('Registro de Activos Fijos y Bodega · Categoría: MOBILIARIOS · Sin custodio · 1 bien · ')
+        ->and($hoja->getCell('B5')->getValue())->toBe('000600')
+        ->and($hoja->getCell('B6')->getValue())->toBeNull();
+
+    expect(hojaDelExcelDeBienes(['ubicacion_id' => $this->oficinaTic, 'unidad' => 'GESTION DE TECNOLOGIA'])->getCell('A2')->getValue())
+        ->toContain('Unidad del custodio: GESTION DE TECNOLOGIA · Ubicación: OFICINA TIC · 1 bien');
+});
+
+test('el Excel sin resultados lo dice', function () {
+    $hoja = hojaDelExcelDeBienes(['codigo' => 'no-existe']);
+
+    expect($hoja->getCell('A2')->getValue())->toContain('Código: no-existe · 0 bienes')
+        ->and($hoja->getCell('A5')->getValue())->toBe('Ningún bien cumple los filtros.');
+});
+
 // ── Acceso y fallas ──────────────────────────────────────────────────────────
 
 test('sin el permiso individual responde 403, aunque tenga el inventario TIC', function () {
@@ -188,6 +253,7 @@ test('sin el permiso individual responde 403, aunque tenga el inventario TIC', f
 
     $this->getJson(URL_BIENES_INSTITUCIONALES)->assertForbidden();
     $this->getJson(URL_BIENES_INSTITUCIONALES.'/filtros')->assertForbidden();
+    $this->getJson(URL_BIENES_INSTITUCIONALES.'/excel')->assertForbidden();
     $this->getJson(URL_BIENES_INSTITUCIONALES."/{$this->silla}")->assertForbidden();
 });
 

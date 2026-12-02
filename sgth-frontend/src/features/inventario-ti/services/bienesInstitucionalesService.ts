@@ -1,4 +1,5 @@
 import api from '@/lib/axios'
+import { nombreDelArchivo } from '@/lib/archivo'
 import type { ApiResponse, BienInstitucional, DetalleBienInstitucional, OpcionesBienesInstitucionales } from '@/types/api'
 
 const URL = '/inventario/bienes-institucionales'
@@ -32,4 +33,9 @@ export const bienesInstitucionalesService = {
 
   ver: (id: number) =>
     api.get<ApiResponse<DetalleBienInstitucional>>(`${URL}/${id}`).then((r) => r.data.datos),
+
+  /** Lo filtrado en Excel, con el nombre que le pone el backend («bienes-institucionales_2026-12-02.xlsx»). */
+  excel: (filtros: FiltrosBienesInstitucionales) => api
+    .get<Blob>(`${URL}/excel`, { params: filtros, responseType: 'blob' })
+    .then((r) => ({ blob: r.data, nombre: nombreDelArchivo(r.headers?.['content-disposition']) })),
 }

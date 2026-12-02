@@ -126,6 +126,27 @@ final class BienesOlympo
     }
 
     /**
+     * Todos los bienes que cumplen los filtros, sin paginar, para el Excel de
+     * la consulta (D6). Los filtros son los de `buscar()`. Sin filtros son los
+     * 6741 bienes, que Olympo devuelve en menos de un segundo.
+     *
+     * @param  array{codigo?: ?string, servidor?: ?string, unidad?: ?string, ubicacion_id?: ?int, categoria_id?: ?int, sin_custodio?: ?bool}  $filtros
+     * @return list<BienInstitucional>
+     */
+    public function todos(array $filtros): array
+    {
+        [$condiciones, $parametros] = self::condiciones($filtros);
+
+        return array_map(self::institucional(...), $this->select(
+            self::CAMPOS_INSTITUCIONAL
+            .self::DESDE_INSTITUCIONAL
+            .' where '.implode(' and ', $condiciones)
+            .' order by a.code, a.id',
+            $parametros,
+        ));
+    }
+
+    /**
      * Un bien vigente con su unidad y sus traspasos aprobados, del más antiguo
      * al último. Null si no existe o está dado de baja.
      */

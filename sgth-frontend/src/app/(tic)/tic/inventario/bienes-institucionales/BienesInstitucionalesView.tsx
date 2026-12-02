@@ -3,12 +3,12 @@
 import { useState } from 'react'
 import { Button } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
-import { IconPackages } from '@tabler/icons-react'
+import { IconFileSpreadsheet, IconPackages } from '@tabler/icons-react'
 import { DataState, PAGINACION_ES, PageHeader, PageShell, SgthTable } from '@/components/ui'
 import { BienInstitucionalDrawer } from '@/features/inventario-ti/components/BienInstitucionalDrawer'
 import { BienesInstitucionalesFiltros, type TextosBienesInstitucionales } from '@/features/inventario-ti/components/BienesInstitucionalesFiltros'
 import { columnasBienesInstitucionales } from '@/features/inventario-ti/components/bienesInstitucionales.columns'
-import { useBienesInstitucionales } from '@/features/inventario-ti/hooks/useBienesInstitucionales'
+import { useBienesInstitucionales, useDescargarExcelBienesInstitucionales } from '@/features/inventario-ti/hooks/useBienesInstitucionales'
 import type { FiltrosBienesInstitucionales } from '@/features/inventario-ti/services/bienesInstitucionalesService'
 import type { BienInstitucional } from '@/types/api'
 
@@ -35,6 +35,7 @@ export function BienesInstitucionalesView() {
     ...(debounced.servidor.trim().length >= 2 ? { servidor: debounced.servidor.trim() } : {}),
   }
   const { data, isLoading, isFetching, error, refetch } = useBienesInstitucionales(consulta, page)
+  const excel = useDescargarExcelBienesInstitucionales()
 
   const hayFiltros = textos.codigo.trim() !== '' || textos.servidor.trim() !== ''
     || Object.values(filtros).some((v) => v !== undefined)
@@ -60,6 +61,18 @@ export function BienesInstitucionalesView() {
       <PageHeader
         title="Bienes institucionales"
         description="Todos los bienes del registro de Activos Fijos y Bodega, con su custodio. Solo consulta: se administran en el sistema financiero."
+        actions={(
+          // Lo que muestra la tabla con sus filtros, todas las páginas (D6).
+          <Button
+            variant="light"
+            leftSection={<IconFileSpreadsheet size={16} />}
+            loading={excel.isPending}
+            disabled={!data?.total}
+            onClick={() => excel.mutate(consulta)}
+          >
+            Descargar Excel{data?.total ? ` (${data.total})` : ''}
+          </Button>
+        )}
       />
 
       <BienesInstitucionalesFiltros

@@ -6678,61 +6678,6 @@
                 ],
                 "parameters": [
                     {
-                        "name": "codigo",
-                        "in": "query",
-                        "schema": {
-                            "type": [
-                                "string",
-                                "null"
-                            ],
-                            "maxLength": 50
-                        }
-                    },
-                    {
-                        "name": "servidor",
-                        "in": "query",
-                        "schema": {
-                            "type": [
-                                "string",
-                                "null"
-                            ],
-                            "maxLength": 100
-                        }
-                    },
-                    {
-                        "name": "unidad",
-                        "in": "query",
-                        "schema": {
-                            "type": [
-                                "string",
-                                "null"
-                            ],
-                            "maxLength": 255
-                        }
-                    },
-                    {
-                        "name": "ubicacion_id",
-                        "in": "query",
-                        "schema": {
-                            "type": [
-                                "integer",
-                                "null"
-                            ],
-                            "minimum": 1
-                        }
-                    },
-                    {
-                        "name": "categoria_id",
-                        "in": "query",
-                        "schema": {
-                            "type": [
-                                "integer",
-                                "null"
-                            ],
-                            "minimum": 1
-                        }
-                    },
-                    {
                         "name": "page",
                         "in": "query",
                         "schema": {
@@ -6741,15 +6686,6 @@
                                 "null"
                             ],
                             "minimum": 1
-                        }
-                    },
-                    {
-                        "name": "sin_custodio",
-                        "in": "query",
-                        "description": "Fuera de la validaci\u00f3n: llega como \u00abtrue\u00bb o \u00ab1\u00bb seg\u00fan qui\u00e9n lo mande.",
-                        "schema": {
-                            "type": "boolean",
-                            "default": false
                         }
                     }
                 ],
@@ -6891,6 +6827,30 @@
                                         "datos",
                                         "meta"
                                     ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/inventario/bienes-institucionales/excel": {
+            "get": {
+                "operationId": "bienesInstitucionales.excel",
+                "summary": "Lo filtrado, sin paginar, en Excel (D6). Debajo del t\u00edtulo dice qu\u00e9\nfiltros se usaron, cu\u00e1ntos bienes son y cu\u00e1ndo se gener\u00f3: impreso o\nreenviado, el archivo tiene que decir de qu\u00e9 es",
+                "tags": [
+                    "BienesInstitucionales"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
                                 }
                             }
                         }
