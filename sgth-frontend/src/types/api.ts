@@ -1448,6 +1448,20 @@ export type MiEquipoTic = components['schemas']['MiEquipoTicResource']
 export type MisBienes =
   operations['misBienes.index']['responses'][200]['content']['application/json']['datos']
 
+// ── Bienes institucionales (TIC) ─────────────────
+/**
+ * Todos los bienes de Olympo, con su custodio y sus traspasos, para quien
+ * tiene `ver-bienes-institucionales` (docs/diseno-bienes-olympo.md, 5.2).
+ */
+export type BienInstitucional = components['schemas']['BienInstitucionalResource']
+export type TraspasoOlympo    = components['schemas']['TraspasoOlympoResource']
+/** Categorías y ubicaciones por id; las unidades de los custodios, por nombre. */
+export type OpcionesBienesInstitucionales =
+  operations['bienesInstitucionales.filtros']['responses'][200]['content']['application/json']['datos']
+/** El bien, la unidad a la que Olympo lo asigna, sus traspasos y su ficha en el inventario TIC si la tiene. */
+export type DetalleBienInstitucional =
+  operations['bienesInstitucionales.show']['responses'][200]['content']['application/json']['datos']
+
 // ── Masa salarial ────────────────────────────────
 /**
  * La masa salarial referencial (docs/diseno-masa-salarial.md): la suma de las

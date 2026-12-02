@@ -610,6 +610,15 @@ export const NAV_TIC: NavGroup[] = [
         icon:     'IconScan',
         permisos: ['ver-inventario-ti', 'gestionar-inventario-ti'],
       },
+      {
+        // Todos los bienes de Olympo, no solo los informáticos
+        // (docs/diseno-bienes-olympo.md, 5.2). El permiso es individual: TI
+        // se lo da desde Usuarios a un servidor de TIC, y ningún rol lo trae.
+        label:   'Bienes institucionales',
+        href:    ROUTES.TIC.BIENES_INSTITUCIONALES,
+        icon:    'IconPackages',
+        permiso: 'ver-bienes-institucionales',
+      },
     ],
   },
   {

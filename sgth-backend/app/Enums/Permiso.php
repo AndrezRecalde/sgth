@@ -254,6 +254,12 @@ enum Permiso: string
     case VER_INVENTARIO_TI = 'ver-inventario-ti';
     case GESTIONAR_INVENTARIO_TI = 'gestionar-inventario-ti';
     case DAR_BAJA_BIEN = 'dar-baja-bien';
+    // Consultar todos los bienes de Olympo, con su custodio y sus traspasos
+    // (docs/diseno-bienes-olympo.md, 5.2). No va en ningún rol: TI lo asigna
+    // persona por persona desde Usuarios, a un servidor de TIC (D4, decisión
+    // del 2026-12-02). Activos Fijos y Bodega administra en Olympo y no lo
+    // necesita.
+    case VER_BIENES_INSTITUCIONALES = 'ver-bienes-institucionales';
     case REGISTRAR_MANTENIMIENTO = 'registrar-mantenimiento';
     // Préstamo de equipos (fase 2.1): aprobar, entregar, recibir y el préstamo
     // directo. Pedir uno desde el Portal va con `acceso-autoservicio`.

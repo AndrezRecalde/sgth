@@ -1194,6 +1194,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/inventario/bienes-institucionales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los bienes que cumplen los filtros, por código y de 15 en 15 */
+        get: operations["bienesInstitucionales.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventario/bienes-institucionales/filtros": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Las opciones de los filtros: categorías y ubicaciones por id, y las
+         *     unidades de los custodios por nombre, como su filtro
+         */
+        get: operations["bienesInstitucionales.filtros"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventario/bienes-institucionales/{bien}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Un bien con su unidad y su historial de traspasos. Si el código está en
+         *     el inventario TIC, `bien_informatico_id` lleva a la ficha del equipo
+         */
+        get: operations["bienesInstitucionales.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/dispensario/consultas/borrador": {
         parameters: {
             query?: never;
@@ -11785,6 +11842,25 @@ export interface components {
             /** Format: date-time */
             updated_at: string | null;
         };
+        /** BienInstitucionalResource */
+        BienInstitucionalResource: {
+            id: number;
+            codigo: string;
+            codigo_anterior: string | null;
+            nombre: string;
+            descripcion: string | null;
+            categoria: string;
+            ubicacion: string | null;
+            fecha_compra: string;
+            valor_compra: string | null;
+            custodio: {
+                nombre: string;
+                cedula: string | null;
+                unidad: string | null;
+                /** @description False si ya no está activo en Olympo y el bien sigue a su nombre. */
+                activo: boolean;
+            } | null;
+        };
         /** BorradorConsulta */
         BorradorConsulta: {
             id: number;
@@ -14668,6 +14744,11 @@ export interface components {
             anulado_en: string | null;
             anulado_por: number | null;
             motivo_anulacion: string | null;
+        };
+        /** OpcionOlympoResource */
+        OpcionOlympoResource: {
+            id: number;
+            nombre: string;
         };
         /** OrdenExamen */
         OrdenExamen: {
@@ -18005,6 +18086,15 @@ export interface components {
             descripcion: string;
             /** Format: date-time */
             fecha_efectiva: string;
+        };
+        /** TraspasoOlympoResource */
+        TraspasoOlympoResource: {
+            id: number;
+            fecha: string;
+            documento: string | null;
+            de: string | null;
+            a: string | null;
+            ubicacion: string | null;
         };
         /** Triaje */
         Triaje: {
@@ -21910,6 +22000,126 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "bienesInstitucionales.index": {
+        parameters: {
+            query?: {
+                codigo?: string | null;
+                servidor?: string | null;
+                unidad?: string | null;
+                ubicacion_id?: number | null;
+                categoria_id?: number | null;
+                page?: number | null;
+                /** @description Fuera de la validación: llega como «true» o «1» según quién lo mande. */
+                sin_custodio?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Los bienes de Olympo.";
+                        datos: components["schemas"]["BienInstitucionalResource"][];
+                        meta: {
+                            pagina_actual: number;
+                            por_pagina: number;
+                            total: number;
+                            ultima_pagina: number;
+                            desde: number | null;
+                            hasta: number | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "bienesInstitucionales.filtros": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Las opciones de los filtros.";
+                        datos: {
+                            categorias: components["schemas"]["OpcionOlympoResource"][];
+                            ubicaciones: components["schemas"]["OpcionOlympoResource"][];
+                            unidades: string[];
+                        };
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "bienesInstitucionales.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bien: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "El bien con su historial de traspasos.";
+                        datos: {
+                            bien: components["schemas"]["BienInstitucionalResource"];
+                            unidad_del_bien: string | null;
+                            traspasos: components["schemas"]["TraspasoOlympoResource"][];
+                            bien_informatico_id: number | null;
+                        };
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "No encontramos ese bien en Olympo.";
+                        datos: null;
+                        errores: null;
+                    };
+                };
+            };
         };
     };
     "dispensario.consultas.borrador.show": {

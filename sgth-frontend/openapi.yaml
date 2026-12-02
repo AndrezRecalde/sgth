@@ -6669,6 +6669,353 @@
                 }
             }
         },
+        "/v1/inventario/bienes-institucionales": {
+            "get": {
+                "operationId": "bienesInstitucionales.index",
+                "summary": "Los bienes que cumplen los filtros, por c\u00f3digo y de 15 en 15",
+                "tags": [
+                    "BienesInstitucionales"
+                ],
+                "parameters": [
+                    {
+                        "name": "codigo",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 50
+                        }
+                    },
+                    {
+                        "name": "servidor",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 100
+                        }
+                    },
+                    {
+                        "name": "unidad",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 255
+                        }
+                    },
+                    {
+                        "name": "ubicacion_id",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "categoria_id",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "sin_custodio",
+                        "in": "query",
+                        "description": "Fuera de la validaci\u00f3n: llega como \u00abtrue\u00bb o \u00ab1\u00bb seg\u00fan qui\u00e9n lo mande.",
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Los bienes de Olympo."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/BienInstitucionalResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "pagina_actual": {
+                                                    "type": "integer"
+                                                },
+                                                "por_pagina": {
+                                                    "type": "integer"
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                },
+                                                "ultima_pagina": {
+                                                    "type": "integer"
+                                                },
+                                                "desde": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "hasta": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "pagina_actual",
+                                                "por_pagina",
+                                                "total",
+                                                "ultima_pagina",
+                                                "desde",
+                                                "hasta"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/inventario/bienes-institucionales/filtros": {
+            "get": {
+                "operationId": "bienesInstitucionales.filtros",
+                "summary": "Las opciones de los filtros: categor\u00edas y ubicaciones por id, y las\nunidades de los custodios por nombre, como su filtro",
+                "tags": [
+                    "BienesInstitucionales"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Las opciones de los filtros."
+                                        },
+                                        "datos": {
+                                            "type": "object",
+                                            "properties": {
+                                                "categorias": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/OpcionOlympoResource"
+                                                    }
+                                                },
+                                                "ubicaciones": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/OpcionOlympoResource"
+                                                    }
+                                                },
+                                                "unidades": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "categorias",
+                                                "ubicaciones",
+                                                "unidades"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/inventario/bienes-institucionales/{bien}": {
+            "get": {
+                "operationId": "bienesInstitucionales.show",
+                "summary": "Un bien con su unidad y su historial de traspasos. Si el c\u00f3digo est\u00e1 en\nel inventario TIC, `bien_informatico_id` lleva a la ficha del equipo",
+                "tags": [
+                    "BienesInstitucionales"
+                ],
+                "parameters": [
+                    {
+                        "name": "bien",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "El bien con su historial de traspasos."
+                                        },
+                                        "datos": {
+                                            "type": "object",
+                                            "properties": {
+                                                "bien": {
+                                                    "$ref": "#/components/schemas/BienInstitucionalResource"
+                                                },
+                                                "unidad_del_bien": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "traspasos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/TraspasoOlympoResource"
+                                                    }
+                                                },
+                                                "bien_informatico_id": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "bien",
+                                                "unidad_del_bien",
+                                                "traspasos",
+                                                "bien_informatico_id"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "No encontramos ese bien en Olympo."
+                                        },
+                                        "datos": {
+                                            "type": "null"
+                                        },
+                                        "errores": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "errores"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/dispensario/consultas/borrador": {
             "get": {
                 "operationId": "dispensario.consultas.borrador.show",
@@ -74717,6 +75064,96 @@
                 ],
                 "title": "BienInformaticoResource"
             },
+            "BienInstitucionalResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "codigo": {
+                        "type": "string"
+                    },
+                    "codigo_anterior": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "nombre": {
+                        "type": "string"
+                    },
+                    "descripcion": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "categoria": {
+                        "type": "string"
+                    },
+                    "ubicacion": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "fecha_compra": {
+                        "type": "string"
+                    },
+                    "valor_compra": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "custodio": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "nombre": {
+                                "type": "string"
+                            },
+                            "cedula": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "unidad": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "activo": {
+                                "type": "boolean",
+                                "description": "False si ya no est\u00e1 activo en Olympo y el bien sigue a su nombre."
+                            }
+                        },
+                        "required": [
+                            "nombre",
+                            "cedula",
+                            "unidad",
+                            "activo"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "codigo",
+                    "codigo_anterior",
+                    "nombre",
+                    "descripcion",
+                    "categoria",
+                    "ubicacion",
+                    "fecha_compra",
+                    "valor_compra",
+                    "custodio"
+                ],
+                "title": "BienInstitucionalResource"
+            },
             "BorradorConsulta": {
                 "type": "object",
                 "properties": {
@@ -85538,6 +85975,22 @@
                     "motivo_anulacion"
                 ],
                 "title": "OdontogramaProcedimiento"
+            },
+            "OpcionOlympoResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "nombre": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "nombre"
+                ],
+                "title": "OpcionOlympoResource"
             },
             "OrdenExamen": {
                 "type": "object",
@@ -97033,6 +97486,50 @@
                     "fecha_efectiva"
                 ],
                 "title": "TraspasoDePuestoRequest"
+            },
+            "TraspasoOlympoResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "fecha": {
+                        "type": "string"
+                    },
+                    "documento": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "de": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "a": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "ubicacion": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "fecha",
+                    "documento",
+                    "de",
+                    "a",
+                    "ubicacion"
+                ],
+                "title": "TraspasoOlympoResource"
             },
             "Triaje": {
                 "type": "object",

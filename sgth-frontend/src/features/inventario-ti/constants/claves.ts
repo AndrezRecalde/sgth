@@ -47,4 +47,11 @@ export const clavesInventario = {
     porUnidad: ['inventario-ti', 'ubicaciones', 'por-unidad'] as const,
     sugerida: (unidadId: number | null, servidorId: number | null) => ['inventario-ti', 'ubicaciones', 'sugerida', unidadId, servidorId] as const,
   },
+
+  /** Los bienes de Olympo: solo se leen, así que nada del inventario los invalida. */
+  institucionales: {
+    lista: (filtros: unknown, page: number) => ['inventario-ti', 'institucionales', 'lista', filtros, page] as const,
+    filtros: ['inventario-ti', 'institucionales', 'filtros'] as const,
+    uno: (id: number) => ['inventario-ti', 'institucionales', id] as const,
+  },
 }
