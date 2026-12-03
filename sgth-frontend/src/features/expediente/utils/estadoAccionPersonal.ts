@@ -18,6 +18,15 @@ export const TONO_ACCION: Record<EstadoAccionPersonal, SemanticTone> = {
 }
 
 /**
+ * Una acción «en trámite» —el reintegro, el nombramiento definitivo, el inicio
+ * del período que todavía no se registra— espera que alguien la suscriba o la
+ * registre: `warning`, como la suscrita. Salía `info` en Ausencias y en
+ * Períodos de prueba y `warning` en Autoridades, en la misma pantalla
+ * (revisión de diseño de Acciones de Personal, 2026-12-02).
+ */
+export const TONO_EN_TRAMITE: SemanticTone = 'warning'
+
+/**
  * Lo que dice la notificación de un cambio de estado (regla 08: el título dice
  * qué pasó).
  *

@@ -7,7 +7,6 @@ import type { DataTableColumn } from 'mantine-datatable'
 import {
   DataState, MotivoModal, SgthTable, StatusBadge, TableActions, Toolbar, confirmar, notificar, type TableAction,
 } from '@/components/ui'
-import type { SemanticTone } from '@/config/design.tokens'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { abrirOGuardarArchivo } from '@/lib/archivo'
 import { formatFecha } from '@/lib/fecha'
@@ -15,6 +14,7 @@ import { getApiErrorMessage } from '@/types/api'
 import { usePrepararSolicitud, useRechazarSolicitud, useSolicitudesAccion } from '../hooks/useSolicitudesAccion'
 import { solicitudesAccionService } from '../services/solicitudesAccionService'
 import type { EstadoSolicitudAccion, SolicitudAccion } from '@/features/portal/services/misSolicitudesService'
+import { TONO_SOLICITUD_ACCION } from '@/features/portal/utils/estadoSolicitudAccion'
 
 const ESTADOS = [
   { value: 'pendiente', label: 'Pendientes' },
@@ -22,13 +22,6 @@ const ESTADOS = [
   { value: 'rechazada', label: 'Rechazadas' },
   { value: 'retirada', label: 'Retiradas' },
 ]
-
-const TONO: Record<EstadoSolicitudAccion, SemanticTone> = {
-  pendiente: 'warning',
-  atendida: 'success',
-  rechazada: 'danger',
-  retirada: 'neutral',
-}
 
 /**
  * Las solicitudes del portal (diseño, 9.13; fase 6.3b): renuncia, licencia sin
@@ -119,7 +112,7 @@ export function SolicitudesDelPortalPanel() {
       width: 230,
       render: (s) => (
         <div>
-          <StatusBadge tone={TONO[s.estado]}>{s.estado_etiqueta}</StatusBadge>
+          <StatusBadge tone={TONO_SOLICITUD_ACCION[s.estado]}>{s.estado_etiqueta}</StatusBadge>
           {s.aceptada_por_el_plazo && (
             <Text size="xs" c="dimmed" mt={2}>Se tiene por aceptada (Reglamento a la LOSEP, Art. 102)</Text>
           )}

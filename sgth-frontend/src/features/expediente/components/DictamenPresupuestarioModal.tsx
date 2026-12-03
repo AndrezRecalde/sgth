@@ -111,7 +111,9 @@ export function DictamenPresupuestarioModal({ opened, onClose, movimiento }: Pro
               <Text size="xs" fw={600} c="dimmed" tt="uppercase">
                 {esSubrogacion ? 'Diferencia mensual a pagar' : 'Remuneración mensual'}
               </Text>
-              <Text size="lg" fw={700} c="emerald">{dinero(comprometido)}</Text>
+              {/* Sin color: lo que se compromete es un egreso de la institución, y
+                  el verde se lee como ingreso (regla 03, montos). */}
+              <Text size="lg" fw={700}>{dinero(comprometido)}</Text>
             </div>
           )}
 
