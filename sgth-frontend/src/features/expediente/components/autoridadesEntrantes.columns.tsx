@@ -2,6 +2,7 @@ import { Text } from '@mantine/core'
 import type { DataTableColumn } from 'mantine-datatable'
 import { StatusBadge } from '@/components/ui'
 import { formatFecha } from '@/lib/fecha'
+import { TONO_EN_TRAMITE } from '../utils/estadoAccionPersonal'
 import type { AutoridadEntrante } from '../services/autoridadElectaService'
 
 /** A quién sucede, y si su período termina a tiempo (2026-10-21). */
@@ -47,7 +48,7 @@ export const getAutoridadEntranteColumns = (): DataTableColumn<AutoridadEntrante
         {e.inicio.codigo_registro ? (
           <Text size="sm" ff="monospace">{e.inicio.codigo_registro}</Text>
         ) : (
-          <StatusBadge tone="warning">En trámite</StatusBadge>
+          <StatusBadge tone={TONO_EN_TRAMITE}>En trámite</StatusBadge>
         )}
         {e.credencial && <Text size="xs" c="dimmed">Credencial {e.credencial}</Text>}
         {e.designacion && <Text size="xs" c="dimmed">Designado por el Consejo: {e.designacion}</Text>}
