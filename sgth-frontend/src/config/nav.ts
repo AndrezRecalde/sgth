@@ -168,6 +168,29 @@ export const NAV_SGTH: NavGroup[] = [
         ],
       },
       {
+        // Los estudiantes de pasantía y prácticas (docs/diseno-pasantias.md,
+        // DU1). No son servidores: van aparte del Expediente. El permiso es el
+        // de los endpoints de `pasantias/`; el auditor lo tiene para consultar.
+        label:   'Pasantías',
+        href:    ROUTES.SGTH.PASANTIAS_CONVENIOS,
+        icon:    'IconBackpack',
+        permiso: 'ver-pasantias',
+        children: [
+          {
+            label:   'Convenios',
+            href:    ROUTES.SGTH.PASANTIAS_CONVENIOS,
+            icon:    'IconFileCertificate',
+            permiso: 'ver-pasantias',
+          },
+          {
+            label:   'Instituciones educativas',
+            href:    ROUTES.SGTH.PASANTIAS_INSTITUCIONES,
+            icon:    'IconBuildingBank',
+            permiso: 'ver-pasantias',
+          },
+        ],
+      },
+      {
         label: 'Novedades del mes',
         href:  ROUTES.SGTH.NOMINA,
         icon:  'IconCash',

@@ -48,6 +48,10 @@ export const ROUTES = {
     CARGAS_POR_VALIDAR_DE: (servidorId: number) =>
       `/sgth/expediente/cargas-por-validar?servidor=${servidorId}`,
     ACCIONES_PERSONAL: '/sgth/expediente/acciones-personal',
+    // Los estudiantes de pasantía y prácticas (docs/diseno-pasantias.md): no
+    // son servidores, así que no cuelgan del Expediente.
+    PASANTIAS_CONVENIOS:     '/sgth/pasantias/convenios',
+    PASANTIAS_INSTITUCIONES: '/sgth/pasantias/instituciones',
     NOMINA:           '/sgth/nomina',
     ASISTENCIA:       '/sgth/asistencia',
     ASISTENCIA_PERMISOS:    '/sgth/asistencia/permisos',

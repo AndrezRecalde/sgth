@@ -371,6 +371,9 @@ class RolPermisoSeeder extends Seeder
             Permiso::VER_CREDENCIALES,
             // Redacta, publica y sigue las noticias y comunicados.
             ...self::PERMISOS_COMUNICADOS,
+            // Los estudiantes de pasantía y sus convenios (diseño, 6.12).
+            Permiso::VER_PASANTIAS,
+            Permiso::GESTIONAR_PASANTIAS,
         ]));
 
         // ASISTENTE_UATH
@@ -416,6 +419,10 @@ class RolPermisoSeeder extends Seeder
             // da a la persona como permiso adicional desde Usuarios (D1).
             Permiso::REDACTAR_COMUNICADOS,
             Permiso::VER_LECTURAS_COMUNICADOS,
+            // Registra a los estudiantes de pasantía y sus convenios, igual
+            // que el director (diseño de pasantías, 6.12).
+            Permiso::VER_PASANTIAS,
+            Permiso::GESTIONAR_PASANTIAS,
         ]));
 
         // Aquí estaban ANALISTA_UATH y MAXIMA_AUTORIDAD, retirados el
@@ -512,6 +519,8 @@ class RolPermisoSeeder extends Seeder
             // Para filtrar por servidor en Accidentes, EPP, Consolidado y
             // Períodos.
             Permiso::BUSCAR_SERVIDORES,
+            // Las pasantías y sus convenios, solo para consultarlos.
+            Permiso::VER_PASANTIAS,
         ]));
     }
 

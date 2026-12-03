@@ -2999,6 +2999,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/pasantias/convenios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["convenio.index"];
+        put?: never;
+        post: operations["convenio.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pasantias/convenios/{convenio}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Corrige el convenio. Va por POST: lleva el PDF, y PUT no admite multipart */
+        post: operations["convenio.update"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pasantias/convenios/{convenio}/terminar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["convenio.terminar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pasantias/convenios/{convenio}/documento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Descarga el PDF: el archivo vive en el disco privado */
+        get: operations["convenio.descargar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/seleccion/convocatorias": {
         parameters: {
             query?: never;
@@ -5346,6 +5412,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/pasantias/instituciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Todas, sin páginas: son decenas. Con `activa=1`, las que se ofrecen al registrar */
+        get: operations["institucionEducativa.index"];
+        put?: never;
+        post: operations["institucionEducativa.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pasantias/instituciones/{institucion}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["institucionEducativa.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/dispensario/inventario/medicinas/buscar": {
         parameters: {
             query?: never;
@@ -6821,6 +6920,38 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/pasantias/modalidades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["modalidadPasantia.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pasantias/modalidades/{modalidad}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["modalidadPasantia.update"];
         trace?: never;
     };
     "/v1/inventario/consumibles/ingresos": {
@@ -11940,6 +12071,13 @@ export interface components {
             nueva_contrasena?: string;
         };
         /**
+         * CambiarModalidadRequest
+         * @description Encender o apagar una modalidad de pasantía.
+         */
+        CambiarModalidadRequest: {
+            activa: boolean;
+        };
+        /**
          * CancelarSolicitudCertificacionRequest
          * @description El motivo por el que se retira una solicitud de certificación médica.
          *
@@ -13659,6 +13797,28 @@ export interface components {
             archivo?: string | null;
         };
         /**
+         * GuardarConvenioRequest
+         * @description Un convenio con una institución educativa (docs/diseno-pasantias.md, 6.8):
+         *     su número, las modalidades que cubre, la vigencia, quién lo administra y el
+         *     PDF firmado. El número no se repite dentro de la misma institución.
+         */
+        GuardarConvenioRequest: {
+            institucion_educativa_id: number;
+            numero: string;
+            objeto?: string | null;
+            /** Format: date-time */
+            fecha_suscripcion?: string | null;
+            /** Format: date-time */
+            vigente_desde: string;
+            /** Format: date-time */
+            vigente_hasta?: string | null;
+            administrador_servidor_id?: number | null;
+            observacion?: string | null;
+            /** Format: binary */
+            archivo?: string | null;
+            modalidades: components["schemas"]["ModalidadPasantia"][];
+        };
+        /**
          * GuardarEquivalenciaManualRequest
          * @description A qué unidad de hoy corresponde una gestión del Manual de Puestos (P4,
          *     PR 12). Sin unidad, vuelve a la sugerida. El permiso lo pide la ruta.
@@ -13682,6 +13842,19 @@ export interface components {
             admite_multa?: boolean;
             porcentaje_maximo_multa?: number | null;
             activo?: boolean;
+        };
+        /**
+         * GuardarInstitucionEducativaRequest
+         * @description Una institución educativa del catálogo (docs/diseno-pasantias.md, 6.8). El
+         *     nombre no se repite, sin importar mayúsculas ni espacios de más: la base lo
+         *     vigila también, con un índice sobre `LOWER(TRIM(nombre))`.
+         */
+        GuardarInstitucionEducativaRequest: {
+            nombre: string;
+            siglas?: string | null;
+            tipo: components["schemas"]["TipoInstitucionEducativa"];
+            canton_id?: number | null;
+            activa?: boolean;
         };
         /**
          * GuardarPerfilPuestoRequest
@@ -14208,6 +14381,12 @@ export interface components {
             total_descuentos: string;
             a_pagar: string;
         };
+        /**
+         * ModalidadPasantia
+         * @description Cómo llega un estudiante a hacer su práctica en el GADPE (docs/diseno-pasantias.md, 6.2). Solo la pasantía del Ministerio del Trabajo se paga: lleva reconocimiento económico de al menos un tercio del salario básico y afiliación al IESS (Acuerdo MDT-2017-0109, arts. 11 y 12). Las prácticas son académicas: sus horas las fija la institución educativa (Reglamento de Régimen Académico, art. 42) y no generan pago (LOSEP, art. 59).  Talento Humano recibe las cuatro (D1, 2026-12-03) y enciende o apaga cada una en `modalidades_pasantia`.
+         * @enum {string}
+         */
+        ModalidadPasantia: "pasantia" | "practica_laboral" | "servicio_comunitario" | "practica_bachillerato";
         /**
          * MotivoAjusteConsumible
          * @description Por qué se ajusta el saldo de un consumible (fase 5.4a); siempre con el detalle.
@@ -16240,6 +16419,12 @@ export interface components {
             reemplazar?: boolean;
             archivos: string[];
         };
+        /**
+         * SituacionConvenio
+         * @description En qué punto está un convenio con una institución educativa. No se guarda: sale de sus fechas y de si se dio por terminado (docs/diseno-pasantias.md, 6.8).
+         * @enum {string}
+         */
+        SituacionConvenio: "por_iniciar" | "vigente" | "por_vencer" | "vencido" | "terminado";
         /** Sla */
         Sla: {
             id: number;
@@ -17748,6 +17933,15 @@ export interface components {
             /** @enum {string} */
             base_legal: "LOSEP Art. 17 b.1" | "LOSEP Art. 17 b.3" | "LOSEP Art. 17 b.4" | "LOSEP Art. 17 b.5" | "LOSEP Arts. 17 b.5 y 68";
         };
+        /**
+         * TerminarConvenioRequest
+         * @description Dar por terminado un convenio antes de su fin: la fecha y el motivo.
+         */
+        TerminarConvenioRequest: {
+            /** Format: date-time */
+            terminado_en: string;
+            motivo: string;
+        };
         /** TicketResource */
         TicketResource: {
             id: number;
@@ -17950,6 +18144,12 @@ export interface components {
          * @enum {string}
          */
         TipoFichaFemo: "ingreso" | "periodica" | "reintegro" | "retiro" | "especial";
+        /**
+         * TipoInstitucionEducativa
+         * @description De dónde vienen los estudiantes. Las tres primeras son del sistema de educación superior (LOES, art. 14); el colegio firma convenios de práctica para el bachillerato (LOSEP, art. 59).
+         * @enum {string}
+         */
+        TipoInstitucionEducativa: "universidad" | "escuela_politecnica" | "instituto_superior" | "colegio";
         /**
          * TipoMantenimiento
          * @description Qué se le hizo a un equipo (docs/diseno-subsistema-tic.md, fase 1.5). La repotenciación —el cambio a SSD del Excel de TIC, más memoria— mejora el equipo en vez de repararlo, y conviene contarla aparte de la reparación.
@@ -27329,6 +27529,162 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "convenio.index": {
+        parameters: {
+            query?: {
+                institucion_educativa_id?: number | null;
+                situacion?: components["schemas"]["SituacionConvenio"];
+                buscar?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Convenios con instituciones educativas.";
+                        datos: unknown[];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "convenio.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["GuardarConvenioRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Convenio registrado.";
+                        datos: unknown[];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "convenio.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The convenio ID */
+                convenio: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["GuardarConvenioRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Convenio actualizado.";
+                        datos: unknown[];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "convenio.terminar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The convenio ID */
+                convenio: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TerminarConvenioRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Convenio terminado.";
+                        datos: unknown[];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "convenio.descargar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The convenio ID */
+                convenio: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "convocatoria.index": {
         parameters: {
             query?: {
@@ -34059,6 +34415,103 @@ export interface operations {
             403: components["responses"]["AuthorizationException"];
         };
     };
+    "institucionEducativa.index": {
+        parameters: {
+            query?: {
+                buscar?: string | null;
+                tipo?: string | null;
+                activa?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Instituciones educativas.";
+                        datos: unknown[];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "institucionEducativa.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuardarInstitucionEducativaRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Institución educativa registrada.";
+                        datos: unknown[];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "institucionEducativa.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The institucion ID */
+                institucion: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuardarInstitucionEducativaRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Institución educativa actualizada.";
+                        datos: unknown[];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "inventarioMedicinas.buscar": {
         parameters: {
             query: {
@@ -37983,6 +38436,67 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "modalidadPasantia.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Modalidades de pasantía.";
+                        datos: unknown[];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "modalidadPasantia.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The modalidad ID */
+                modalidad: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CambiarModalidadRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @enum {string} */
+                        mensaje: "Modalidad encendida." | "Modalidad apagada: ya no se ofrece al registrar.";
+                        datos: unknown[];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "movimientoConsumible.ingresos": {

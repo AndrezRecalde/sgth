@@ -138,6 +138,19 @@ describe('buildNav', () => {
     expect(pantallas('sgth', 'asistente-uath')).not.toContain(ROUTES.SGTH.ESTRUCTURA_MASA_SALARIAL)
   })
 
+  it('las pantallas de pasantías las ven Talento Humano y el auditor, y nadie más', () => {
+    // docs/diseno-pasantias.md, 6.12: `ver-pasantias`. El tutor y el jefe no
+    // las necesitan: lo suyo va en el Portal.
+    for (const rol of ['admin-uath', 'asistente-uath', 'auditor'] as const) {
+      expect(pantallas('sgth', rol), rol).toContain(ROUTES.SGTH.PASANTIAS_CONVENIOS)
+      expect(pantallas('sgth', rol), rol).toContain(ROUTES.SGTH.PASANTIAS_INSTITUCIONES)
+    }
+
+    for (const rol of ROLES.filter((r) => !['admin-uath', 'asistente-uath', 'auditor'].includes(r))) {
+      expect(pantallas('sgth', rol), rol).not.toContain(ROUTES.SGTH.PASANTIAS_CONVENIOS)
+    }
+  })
+
   it('al técnico de Asistencia le ofrece Asistencia entera y nada más del SGTH', () => {
     // Decisión del 2026-10-30: el módulo con sus acciones, sin el resto de TH.
     expect(pantallas('sgth', 'tecnico-asistencia')).toEqual([

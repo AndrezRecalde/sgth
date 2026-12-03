@@ -46,6 +46,8 @@ it('no entra a lo de Talento Humano', function (string $metodo, string $ruta) {
     'las subrogaciones'            => ['GET', '/api/v1/expediente/subrogaciones/vigentes'],
     'crear una partida'            => ['POST', '/api/v1/estructura/partidas-presupuestarias'],
     'crear una entidad financiera' => ['POST', '/api/v1/catalogos/entidades-financieras'],
+    'los convenios de pasantía'    => ['GET', '/api/v1/pasantias/convenios'],
+    'registrar una institución educativa' => ['POST', '/api/v1/pasantias/instituciones'],
 ]);
 
 it('conserva lo técnico, que tiene en su rol', function (string $ruta) {

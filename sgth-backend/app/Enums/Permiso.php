@@ -345,6 +345,15 @@ enum Permiso: string
     case PUBLICAR_COMUNICADOS = 'publicar-comunicados';
     case VER_LECTURAS_COMUNICADOS = 'ver-lecturas-comunicados';
 
+    // ── Pasantías y prácticas preprofesionales ──────────────────
+    // docs/diseno-pasantias.md, 6.12. El tutor y el jefe de la unidad no los
+    // necesitan: lo suyo lo deciden la designación y el puesto.
+    // Consultar pasantías, convenios e instituciones educativas: Talento
+    // Humano y el auditor.
+    case VER_PASANTIAS = 'ver-pasantias';
+    // Registrarlos y cambiarlos: solo Talento Humano.
+    case GESTIONAR_PASANTIAS = 'gestionar-pasantias';
+
     // ── ADMIN SISTEMA ────────────────────────────────────────────
     case GESTIONAR_USUARIOS = 'gestionar-usuarios';
     case ACTIVAR_USUARIO = 'activar-usuario';
