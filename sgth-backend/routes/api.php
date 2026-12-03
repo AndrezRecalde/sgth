@@ -167,6 +167,9 @@ use App\Http\Controllers\InventarioTi\ReglasPrestamoController;
 use App\Http\Controllers\InventarioTi\ReporteUsoPrestamoController;
 use App\Http\Controllers\InventarioTi\UbicacionesBienController;
 use App\Http\Controllers\Nomina\NovedadNominaController;
+use App\Http\Controllers\Pasantias\ConvenioController;
+use App\Http\Controllers\Pasantias\InstitucionEducativaController;
+use App\Http\Controllers\Pasantias\ModalidadPasantiaController;
 use App\Http\Controllers\Reporte\ReporteSiithSutController;
 use App\Http\Controllers\Reporteria\DashboardController;
 use App\Http\Controllers\Reporteria\ReporteController;
@@ -1003,6 +1006,35 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
             ->middleware('permission:ver-novedades-nomina');
         Route::post('novedades/entregar', [NovedadNominaController::class, 'entregar'])
             ->middleware('permission:entregar-novedades-nomina');
+    });
+
+    // Pasantías y prácticas preprofesionales (docs/diseno-pasantias.md). El
+    // estudiante no es un servidor: nada de esto toca el expediente. PR 1: las
+    // modalidades que se reciben, las instituciones educativas y sus convenios.
+    Route::prefix('pasantias')->group(function () {
+        Route::get('modalidades', [ModalidadPasantiaController::class, 'index'])
+            ->middleware('permission:ver-pasantias');
+        Route::patch('modalidades/{modalidad}', [ModalidadPasantiaController::class, 'update'])
+            ->middleware('permission:gestionar-pasantias');
+
+        Route::get('instituciones', [InstitucionEducativaController::class, 'index'])
+            ->middleware('permission:ver-pasantias');
+        Route::post('instituciones', [InstitucionEducativaController::class, 'store'])
+            ->middleware('permission:gestionar-pasantias');
+        Route::put('instituciones/{institucion}', [InstitucionEducativaController::class, 'update'])
+            ->middleware('permission:gestionar-pasantias');
+
+        Route::get('convenios', [ConvenioController::class, 'index'])
+            ->middleware('permission:ver-pasantias');
+        Route::post('convenios', [ConvenioController::class, 'store'])
+            ->middleware('permission:gestionar-pasantias');
+        // Por POST: lleva el PDF, y PUT no admite multipart.
+        Route::post('convenios/{convenio}', [ConvenioController::class, 'update'])
+            ->middleware('permission:gestionar-pasantias');
+        Route::post('convenios/{convenio}/terminar', [ConvenioController::class, 'terminar'])
+            ->middleware('permission:gestionar-pasantias');
+        Route::get('convenios/{convenio}/documento', [ConvenioController::class, 'descargar'])
+            ->middleware('permission:ver-pasantias');
     });
 
     // Módulo 04: Asistencia, Permisos y Vacaciones
