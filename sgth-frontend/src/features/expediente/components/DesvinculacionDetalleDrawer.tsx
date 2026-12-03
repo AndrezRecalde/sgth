@@ -1,23 +1,22 @@
 'use client'
 
 import { useState } from 'react'
-import { Alert, Button, Group, Paper, Stack, Text } from '@mantine/core'
-import { IconArrowBackUp, IconBan, IconCheck, IconInfoCircle, IconPackageImport } from '@tabler/icons-react'
-import { DataState, MotivoModal, SgthModal, StatusBadge } from '@/components/ui'
+import { Alert, Button, Group, Stack, Text } from '@mantine/core'
+import { IconArrowBackUp, IconBan, IconCheck, IconInfoCircle } from '@tabler/icons-react'
+import {
+  DataState, ModalFooter, MotivoModal, SectionHeading, SgthDrawer, SgthTable, StatusBadge,
+} from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { formatFecha, formatFechaHora } from '@/lib/fecha'
 import { useDesvinculacion, useMarcarPaso } from '../hooks/useDesvinculaciones'
+import { ETIQUETA_PASO, TONO_PASO } from '../utils/estadoDesvinculacion'
+import type { PasoDeLaDesvinculacion } from '../services/desvinculacionService'
 import { DevolucionBienModal } from './DevolucionBienModal'
-import type { EstadoPasoDesvinculacion, PasoDeLaDesvinculacion } from '../services/desvinculacionService'
 import { PagoDeLaSalida } from './DesvinculacionPagos'
 import { BienesEnOlympo } from './BienesEnOlympo'
 import { PrestamosSinDevolver } from './PrestamosSinDevolver'
-
-const ESTADO_PASO: Record<EstadoPasoDesvinculacion, { etiqueta: string; tono: 'success' | 'neutral' | 'warning' }> = {
-  hecho: { etiqueta: 'Hecho', tono: 'success' },
-  no_aplica: { etiqueta: 'No aplica', tono: 'neutral' },
-  pendiente: { etiqueta: 'Pendiente', tono: 'warning' },
-}
+import { BloqueDetalle } from './BloqueDetalle'
+import { getBienesDeLaSalidaColumns } from './bienesDeLaSalida.columns'
 
 interface Props {
   desvinculacionId: number | null
@@ -30,8 +29,12 @@ interface Props {
  * liquidación y la indemnización, cuando el Director las confirma con su
  * cálculo, y la prohibición de reingreso sigue a la indemnización. Todo paso
  * puede no aplicar, con su motivo.
+ *
+ * Es el detalle de una fila de la lista, así que va en un cajón y no en un
+ * modal (regla 06, paneles laterales): la lista sigue a la vista. Hasta el
+ * 2026-12-02 era un modal sin pie, que solo se cerraba con la X.
  */
-export function DesvinculacionDetalleModal({ desvinculacionId, onClose }: Props) {
+export function DesvinculacionDetalleDrawer({ desvinculacionId, onClose }: Props) {
   const { data, isLoading, error, refetch } = useDesvinculacion(desvinculacionId)
   const { hasPermiso } = useAuth()
   const esDirector = hasPermiso('registrar-accion-personal')
@@ -43,13 +46,18 @@ export function DesvinculacionDetalleModal({ desvinculacionId, onClose }: Props)
   // Para el aviso al confirmar la liquidación (D9).
   const pasoBienes = data?.pasos.find((x) => x.paso === 'bienes')
   const bienesPendientes = pasoBienes?.estado === 'pendiente' ? pasoBienes.detalle : null
+  const columnasBienes = getBienesDeLaSalidaColumns({
+    cancelada,
+    onDevolver: (b) => setADevolver({ asignacionId: b.asignacion_id, bien: b.bien }),
+  })
 
   return (
-    <SgthModal
+    <SgthDrawer
       opened={desvinculacionId !== null}
       onClose={onClose}
-      title={data ? `Desvinculación de ${data.servidor}` : 'Desvinculación'}
-      size="lg"
+      title="Desvinculación"
+      description={data?.servidor}
+      ancho="lg"
     >
       <DataState loading={isLoading} error={error} errorTitle="No se pudo cargar la desvinculación" onRetry={refetch}>
         {data && (
@@ -80,12 +88,15 @@ export function DesvinculacionDetalleModal({ desvinculacionId, onClose }: Props)
               const puedeMarcarHecho = p.se_marca && (!p.lo_marca_el_director || esDirector)
 
               return (
-                <Paper key={p.paso} withBorder p="sm" radius="md">
-                  <Stack gap={6}>
-                    <Group justify="space-between" wrap="nowrap" gap="sm">
-                      <Text size="sm" fw={600}>{p.etiqueta}</Text>
-                      <StatusBadge tone={ESTADO_PASO[p.estado].tono}>{ESTADO_PASO[p.estado].etiqueta}</StatusBadge>
-                    </Group>
+                // El bloque del cajón y su título de sección, en vez del `Paper`
+                // copiado a mano y un `Text` en negrita (regla 06).
+                <BloqueDetalle key={p.paso}>
+                  <Stack gap="xs">
+                    <SectionHeading
+                      title={p.etiqueta}
+                      mb={0}
+                      action={<StatusBadge tone={TONO_PASO[p.estado]}>{ETIQUETA_PASO[p.estado]}</StatusBadge>}
+                    />
                     <Text size="xs" c="dimmed">{p.responsable}</Text>
                     <Text size="sm">{p.detalle}</Text>
 
@@ -105,24 +116,9 @@ export function DesvinculacionDetalleModal({ desvinculacionId, onClose }: Props)
                       bienesPendientes={bienesPendientes}
                     />
 
-                    {(p.bienes ?? []).map((b) => (
-                      <Group key={b.asignacion_id} justify="space-between" wrap="nowrap" gap="sm">
-                        <Text size="xs">
-                          {b.bien}{b.codigo ? ` · ${b.codigo}` : ''}{b.numero_serie ? ` · serie ${b.numero_serie}` : ''}
-                          {b.fecha_asignacion ? ` · desde el ${formatFecha(b.fecha_asignacion)}` : ''}
-                        </Text>
-                        {!cancelada && (
-                          <Button
-                            size="compact-xs"
-                            variant="light"
-                            leftSection={<IconPackageImport size={14} />}
-                            onClick={() => setADevolver({ asignacionId: b.asignacion_id, bien: b.bien })}
-                          >
-                            Registrar la devolución
-                          </Button>
-                        )}
-                      </Group>
-                    ))}
+                    {!!p.bienes?.length && (
+                      <SgthTable records={p.bienes} columns={columnasBienes} idAccessor="asignacion_id" minHeight={0} />
+                    )}
 
                     <PrestamosSinDevolver prestamos={p.prestamos ?? []} />
 
@@ -170,12 +166,14 @@ export function DesvinculacionDetalleModal({ desvinculacionId, onClose }: Props)
                       </Group>
                     )}
                   </Stack>
-                </Paper>
+                </BloqueDetalle>
               )
             })}
           </Stack>
         )}
       </DataState>
+
+      <ModalFooter onCancel={onClose} cancelLabel="Cerrar" sinPrincipal />
 
       <MotivoModal
         opened={!!accion}
@@ -196,6 +194,6 @@ export function DesvinculacionDetalleModal({ desvinculacionId, onClose }: Props)
       {desvinculacionId !== null && (
         <DevolucionBienModal desvinculacionId={desvinculacionId} bien={aDevolver} onClose={() => setADevolver(null)} />
       )}
-    </SgthModal>
+    </SgthDrawer>
   )
 }
