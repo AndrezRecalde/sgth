@@ -43,9 +43,12 @@ export function AccionAnotaciones({ m }: { m: MovimientoPersonal }) {
         <Stack gap="xs">
           {anotaciones.map((a) => (
             <Paper key={a.id} withBorder p="xs" radius="sm">
-              <Group justify="space-between" wrap="nowrap" align="baseline">
+              {/* Baja de línea si no cabe: con `nowrap` y un autor de nombre
+                  largo, en un teléfono la etiqueta quedaba en pocas letras por
+                  renglón. */}
+              <Group justify="space-between" gap="xs" align="baseline">
                 <Text size="sm" fw={500}>{a.etiqueta}</Text>
-                <Text size="xs" c="dimmed" style={{ whiteSpace: 'nowrap' }}>
+                <Text size="xs" c="dimmed">
                   {formatFechaHora(a.created_at)}
                   {a.registrado_por ? ` · ${a.registrado_por}` : ''}
                 </Text>

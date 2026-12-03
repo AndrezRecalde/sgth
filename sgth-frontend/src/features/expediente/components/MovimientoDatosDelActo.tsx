@@ -1,6 +1,6 @@
 'use client'
 
-import { Alert, Group, Switch, Text, Textarea, TextInput } from '@mantine/core'
+import { Alert, Grid, Switch, Text, Textarea, TextInput } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { Controller, useWatch, type UseFormReturn } from 'react-hook-form'
 import { IconInfoCircle } from '@tabler/icons-react'
@@ -170,7 +170,10 @@ export function MovimientoDatosDelActo({
               {clase.aviso}
             </Alert>
           )}
-          <Group grow>
+          {/* Una rejilla y no un `Group grow`, que no baja de línea: en un
+              teléfono quedaban dos casillas de unos 165 px (regla 07, rejilla). */}
+          <Grid>
+            <Grid.Col span={{ base: 12, sm: 6 }}>
             <Controller
               name="fecha_inicio"
               control={control}
@@ -186,6 +189,8 @@ export function MovimientoDatosDelActo({
                 />
               )}
             />
+            </Grid.Col>
+            <Grid.Col span={{ base: 12, sm: 6 }}>
             <Controller
               name="fecha_fin"
               control={control}
@@ -201,7 +206,8 @@ export function MovimientoDatosDelActo({
                 />
               )}
             />
-          </Group>
+            </Grid.Col>
+          </Grid>
         </>
       )}
 
@@ -365,14 +371,17 @@ export function MovimientoDatosDelActo({
       />
 
       {caucionado && (
-        <Group grow>
+        <Grid>
+          <Grid.Col span={{ base: 12, sm: 6 }}>
           <TextInput
-            label="Caución registrada con No."
+            label="Caución registrada con N.º"
             withAsterisk={obligatorio('caucion_numero')}
             {...contained}
             {...register('caucion_numero')}
             error={errors.caucion_numero?.message}
           />
+          </Grid.Col>
+          <Grid.Col span={{ base: 12, sm: 6 }}>
           <Controller
             name="caucion_fecha"
             control={control}
@@ -387,7 +396,8 @@ export function MovimientoDatosDelActo({
               />
             )}
           />
-        </Group>
+          </Grid.Col>
+        </Grid>
       )}
 
       <Textarea

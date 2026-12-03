@@ -1,6 +1,6 @@
 'use client'
 
-import { Alert, Group, Input, SegmentedControl, Stack, Text, Textarea, TextInput } from '@mantine/core'
+import { Alert, Grid, Input, SegmentedControl, Stack, Text, Textarea, TextInput } from '@mantine/core'
 import { IconInfoCircle } from '@tabler/icons-react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -152,7 +152,9 @@ function Formulario({ movimiento, onClose }: Omit<Props, 'opened'>) {
                   {...contained}
                   {...register('razon')}
                 />
-                <Group grow align="flex-start">
+                {/* En el teléfono, uno debajo del otro (regla 07, rejilla). */}
+                <Grid>
+                  <Grid.Col span={{ base: 12, sm: 6 }}>
                   <TextInput
                     label="Testigo"
                     placeholder="Nombre completo"
@@ -161,6 +163,8 @@ function Formulario({ movimiento, onClose }: Omit<Props, 'opened'>) {
                     {...contained}
                     {...register('testigo_nombre')}
                   />
+                  </Grid.Col>
+                  <Grid.Col span={{ base: 12, sm: 6 }}>
                   <TextInput
                     label="Cédula del testigo"
                     withAsterisk={obligatorio('testigo_cedula')}
@@ -170,7 +174,8 @@ function Formulario({ movimiento, onClose }: Omit<Props, 'opened'>) {
                     {...contained}
                     {...register('testigo_cedula')}
                   />
-                </Group>
+                  </Grid.Col>
+                </Grid>
               </>
             )}
           </>
