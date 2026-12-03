@@ -5,6 +5,7 @@ import { Alert, Select, Stack, Text } from '@mantine/core'
 import { IconInfoCircle, IconUserOff } from '@tabler/icons-react'
 import { DataState, SgthTable, Toolbar } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { plural } from '@/lib/plural'
 import { useAusenciasTemporales } from '../hooks/useAusenciasTemporales'
 import { usePuedePrepararAcciones } from '../hooks/usePuedePrepararAccion'
 import type { AusenciaTemporal } from '../services/ausenciaTemporalService'
@@ -54,7 +55,8 @@ export function AusenciasTemporalesPanel() {
       <Toolbar
         actions={
           <Text size="sm" c="dimmed">
-            {ausencias.length} ausencia(s) {cobertura ? 'en el filtro' : 'vigente(s)'}
+            {plural(ausencias.length, 'ausencia', 'ausencias')}{' '}
+            {cobertura ? 'en el filtro' : ausencias.length === 1 ? 'vigente' : 'vigentes'}
           </Text>
         }
       >

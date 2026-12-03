@@ -10,6 +10,7 @@ import {
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { abrirOGuardarArchivo } from '@/lib/archivo'
 import { formatFecha } from '@/lib/fecha'
+import { plural } from '@/lib/plural'
 import { getApiErrorMessage } from '@/types/api'
 import { usePrepararSolicitud, useRechazarSolicitud, useSolicitudesAccion } from '../hooks/useSolicitudesAccion'
 import { solicitudesAccionService } from '../services/solicitudesAccionService'
@@ -91,7 +92,8 @@ export function SolicitudesDelPortalPanel() {
     },
     {
       accessor: 'fecha_desde',
-      title: 'Desde',
+      // Muestra el rango «del … al …»: «Desde» nombraba solo la mitad.
+      title: 'Período',
       width: 170,
       render: (s) => (s.fecha_hasta ? `${formatFecha(s.fecha_desde)} al ${formatFecha(s.fecha_hasta)}` : formatFecha(s.fecha_desde)),
     },
@@ -115,7 +117,7 @@ export function SolicitudesDelPortalPanel() {
 
   return (
     <Stack gap="md">
-      <Toolbar actions={<Text size="sm" c="dimmed">{solicitudes.length} solicitud(es)</Text>}>
+      <Toolbar actions={<Text size="sm" c="dimmed">{plural(solicitudes.length, 'solicitud', 'solicitudes')}</Text>}>
         <Select
           label="Estado"
           placeholder="Todas"

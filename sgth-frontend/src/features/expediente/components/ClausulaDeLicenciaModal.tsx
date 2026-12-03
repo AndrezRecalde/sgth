@@ -13,6 +13,7 @@ import { useGuardarClausulaDeLicencia } from '../hooks/useContratoColectivo'
 import { clausulaDeLicenciaSchema, type ClausulaDeLicenciaFormData } from '../schemas/clausulaDeLicencia.schema'
 import type { ClausulaDeLicencia, ContratoColectivo } from '../services/contratoColectivoService'
 import { numeroDe } from '@/lib/numero'
+import { plural } from '@/lib/plural'
 
 const CAMPOS = ['clausula', 'causa', 'alcance', 'nombre', 'dias', 'dias_por_anio', 'observacion'] as const
 
@@ -213,7 +214,7 @@ function Formulario({ contrato, clausula, onClose }: Omit<Props, 'opened'>) {
 
         {clase === 'amplia' && topeLegal != null && (
           <Text size="xs" c="dimmed">
-            La ley da {topeLegal} día(s) ({caso?.base_legal ?? causa?.base_legal}): la cláusula tiene que dar más.
+            La ley da {plural(topeLegal, 'día', 'días')} ({caso?.base_legal ?? causa?.base_legal}): la cláusula tiene que dar más.
           </Text>
         )}
 

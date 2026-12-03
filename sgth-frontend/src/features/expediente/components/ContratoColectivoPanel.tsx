@@ -10,6 +10,7 @@ import {
 import { useAuth } from '@/hooks/useAuth'
 import { guardarArchivo } from '@/lib/archivo'
 import { formatFecha } from '@/lib/fecha'
+import { plural } from '@/lib/plural'
 import { getApiErrorMessage } from '@/types/api'
 import { useContratoColectivo } from '../hooks/useContratoColectivo'
 import {
@@ -144,7 +145,7 @@ export function ContratoColectivoPanel() {
                   {
                     label: 'Licencias pactadas',
                     value: vigente.clausulas_de_licencia?.length
-                      ? `${vigente.clausulas_de_licencia.length} cláusula(s)`
+                      ? plural(vigente.clausulas_de_licencia.length, 'cláusula', 'cláusulas')
                       : 'Sin cláusula',
                   },
                 ]}

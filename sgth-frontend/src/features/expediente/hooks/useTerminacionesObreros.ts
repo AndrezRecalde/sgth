@@ -11,18 +11,29 @@ export function useTerminacionesObreros(sinActa = false) {
   })
 }
 
-export function useGuardarActaFiniquito() {
+/**
+ * Lo que dice la notificación: al corregir un acta ya registrada decía
+ * «Acta de finiquito registrada» (revisión de diseño, 2026-12-02).
+ */
+export function avisosDelActaFiniquito(corrige: boolean) {
+  return corrige
+    ? { exito: 'Acta de finiquito corregida', fallo: 'No se pudo corregir el acta de finiquito' }
+    : { exito: 'Acta de finiquito registrada', fallo: 'No se pudo registrar el acta de finiquito' }
+}
+
+export function useGuardarActaFiniquito(corrige = false) {
   const qc = useQueryClient()
+  const avisos = avisosDelActaFiniquito(corrige)
 
   return useMutation({
     mutationFn: ({ movimientoId, data }: { movimientoId: number; data: ActaFiniquitoData }) =>
       terminacionObreroService.guardarActa(movimientoId, data),
     onSuccess: () => {
-      notificar.exito('Acta de finiquito registrada', 'Quedó enlazada a la terminación del obrero.')
+      notificar.exito(avisos.exito, 'Quedó enlazada a la terminación del obrero.')
       qc.invalidateQueries({ queryKey: ['terminaciones-obreros'] })
     },
     // Los errores de campo los pinta el formulario; lo demás —una fecha antes
     // de la terminación— llega como mensaje.
-    onError: notificar.alFallarSalvoCampos('No se pudo registrar el acta de finiquito'),
+    onError: notificar.alFallarSalvoCampos(avisos.fallo),
   })
 }
