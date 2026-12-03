@@ -19071,6 +19071,323 @@
                 }
             }
         },
+        "/v1/pasantias/convenios": {
+            "get": {
+                "operationId": "convenio.index",
+                "tags": [
+                    "Convenio"
+                ],
+                "parameters": [
+                    {
+                        "name": "institucion_educativa_id",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "situacion",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/SituacionConvenio"
+                        }
+                    },
+                    {
+                        "name": "buscar",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 100
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Convenios con instituciones educativas."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "convenio.store",
+                "tags": [
+                    "Convenio"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GuardarConvenioRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Convenio registrado."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/convenios/{convenio}": {
+            "post": {
+                "operationId": "convenio.update",
+                "summary": "Corrige el convenio. Va por POST: lleva el PDF, y PUT no admite multipart",
+                "tags": [
+                    "Convenio"
+                ],
+                "parameters": [
+                    {
+                        "name": "convenio",
+                        "in": "path",
+                        "required": true,
+                        "description": "The convenio ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GuardarConvenioRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Convenio actualizado."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/convenios/{convenio}/terminar": {
+            "post": {
+                "operationId": "convenio.terminar",
+                "tags": [
+                    "Convenio"
+                ],
+                "parameters": [
+                    {
+                        "name": "convenio",
+                        "in": "path",
+                        "required": true,
+                        "description": "The convenio ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TerminarConvenioRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Convenio terminado."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/convenios/{convenio}/documento": {
+            "get": {
+                "operationId": "convenio.descargar",
+                "summary": "Descarga el PDF: el archivo vive en el disco privado",
+                "tags": [
+                    "Convenio"
+                ],
+                "parameters": [
+                    {
+                        "name": "convenio",
+                        "in": "path",
+                        "required": true,
+                        "description": "The convenio ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/seleccion/convocatorias": {
             "get": {
                 "operationId": "convocatoria.index",
@@ -35104,6 +35421,217 @@
                 }
             }
         },
+        "/v1/pasantias/instituciones": {
+            "get": {
+                "operationId": "institucionEducativa.index",
+                "summary": "Todas, sin p\u00e1ginas: son decenas. Con `activa=1`, las que se ofrecen al registrar",
+                "tags": [
+                    "InstitucionEducativa"
+                ],
+                "parameters": [
+                    {
+                        "name": "buscar",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 100
+                        }
+                    },
+                    {
+                        "name": "tipo",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 30
+                        }
+                    },
+                    {
+                        "name": "activa",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Instituciones educativas."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "institucionEducativa.store",
+                "tags": [
+                    "InstitucionEducativa"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GuardarInstitucionEducativaRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Instituci\u00f3n educativa registrada."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/instituciones/{institucion}": {
+            "put": {
+                "operationId": "institucionEducativa.update",
+                "tags": [
+                    "InstitucionEducativa"
+                ],
+                "parameters": [
+                    {
+                        "name": "institucion",
+                        "in": "path",
+                        "required": true,
+                        "description": "The institucion ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GuardarInstitucionEducativaRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Instituci\u00f3n educativa actualizada."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/v1/dispensario/inventario/medicinas/buscar": {
             "get": {
                 "operationId": "inventarioMedicinas.buscar",
@@ -45498,6 +46026,126 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/modalidades": {
+            "get": {
+                "operationId": "modalidadPasantia.index",
+                "tags": [
+                    "ModalidadPasantia"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Modalidades de pasant\u00eda."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/modalidades/{modalidad}": {
+            "patch": {
+                "operationId": "modalidadPasantia.update",
+                "tags": [
+                    "ModalidadPasantia"
+                ],
+                "parameters": [
+                    {
+                        "name": "modalidad",
+                        "in": "path",
+                        "required": true,
+                        "description": "The modalidad ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CambiarModalidadRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "enum": [
+                                                "Modalidad encendida.",
+                                                "Modalidad apagada: ya no se ofrece al registrar."
+                                            ]
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -75330,6 +75978,19 @@
                 },
                 "title": "CambiarContrasenaRequest"
             },
+            "CambiarModalidadRequest": {
+                "type": "object",
+                "description": "Encender o apagar una modalidad de pasant\u00eda.",
+                "properties": {
+                    "activa": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "activa"
+                ],
+                "title": "CambiarModalidadRequest"
+            },
             "CancelarSolicitudCertificacionRequest": {
                 "type": "object",
                 "description": "El motivo por el que se retira una solicitud de certificaci\u00f3n m\u00e9dica.\n\nEl tope de 500 es el mismo que pide `MotivoModal` en el frontend, que es el\nmodal con el que se escribe: sin \u00e9l, el formulario aceptaba un texto que el\nAPI no rechazaba pero que no cab\u00eda en la columna.",
@@ -81660,6 +82321,80 @@
                 ],
                 "title": "GuardarContratoColectivoRequest"
             },
+            "GuardarConvenioRequest": {
+                "type": "object",
+                "description": "Un convenio con una instituci\u00f3n educativa (docs/diseno-pasantias.md, 6.8):\nsu n\u00famero, las modalidades que cubre, la vigencia, qui\u00e9n lo administra y el\nPDF firmado. El n\u00famero no se repite dentro de la misma instituci\u00f3n.",
+                "properties": {
+                    "institucion_educativa_id": {
+                        "type": "integer"
+                    },
+                    "numero": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "objeto": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 2000
+                    },
+                    "fecha_suscripcion": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "vigente_desde": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "vigente_hasta": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "administrador_servidor_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "observacion": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 1000
+                    },
+                    "archivo": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "binary",
+                        "contentMediaType": "application/octet-stream",
+                        "maxLength": 10240
+                    },
+                    "modalidades": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ModalidadPasantia"
+                        },
+                        "minItems": 1
+                    }
+                },
+                "required": [
+                    "institucion_educativa_id",
+                    "numero",
+                    "vigente_desde",
+                    "modalidades"
+                ],
+                "title": "GuardarConvenioRequest"
+            },
             "GuardarEquivalenciaManualRequest": {
                 "type": "object",
                 "description": "A qu\u00e9 unidad de hoy corresponde una gesti\u00f3n del Manual de Puestos (P4,\nPR 12). Sin unidad, vuelve a la sugerida. El permiso lo pide la ruta.",
@@ -81726,6 +82461,41 @@
                     "descripcion"
                 ],
                 "title": "GuardarFaltaReglamentoRequest"
+            },
+            "GuardarInstitucionEducativaRequest": {
+                "type": "object",
+                "description": "Una instituci\u00f3n educativa del cat\u00e1logo (docs/diseno-pasantias.md, 6.8). El\nnombre no se repite, sin importar may\u00fasculas ni espacios de m\u00e1s: la base lo\nvigila tambi\u00e9n, con un \u00edndice sobre `LOWER(TRIM(nombre))`.",
+                "properties": {
+                    "nombre": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 200
+                    },
+                    "siglas": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 30
+                    },
+                    "tipo": {
+                        "$ref": "#/components/schemas/TipoInstitucionEducativa"
+                    },
+                    "canton_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "activa": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "nombre",
+                    "tipo"
+                ],
+                "title": "GuardarInstitucionEducativaRequest"
             },
             "GuardarPerfilPuestoRequest": {
                 "type": "object",
@@ -83807,6 +84577,17 @@
                     "a_pagar"
                 ],
                 "title": "MiRolDePagoResumenResource"
+            },
+            "ModalidadPasantia": {
+                "type": "string",
+                "description": "C\u00f3mo llega un estudiante a hacer su pr\u00e1ctica en el GADPE (docs/diseno-pasantias.md, 6.2). Solo la pasant\u00eda del Ministerio del Trabajo se paga: lleva reconocimiento econ\u00f3mico de al menos un tercio del salario b\u00e1sico y afiliaci\u00f3n al IESS (Acuerdo MDT-2017-0109, arts. 11 y 12). Las pr\u00e1cticas son acad\u00e9micas: sus horas las fija la instituci\u00f3n educativa (Reglamento de R\u00e9gimen Acad\u00e9mico, art. 42) y no generan pago (LOSEP, art. 59).  Talento Humano recibe las cuatro (D1, 2026-12-03) y enciende o apaga cada una en `modalidades_pasantia`.\n",
+                "enum": [
+                    "pasantia",
+                    "practica_laboral",
+                    "servicio_comunitario",
+                    "practica_bachillerato"
+                ],
+                "title": "ModalidadPasantia"
             },
             "MotivoAjusteConsumible": {
                 "type": "string",
@@ -91248,6 +92029,18 @@
                 ],
                 "title": "SimularCargaFotografiasRequest"
             },
+            "SituacionConvenio": {
+                "type": "string",
+                "description": "En qu\u00e9 punto est\u00e1 un convenio con una instituci\u00f3n educativa. No se guarda: sale de sus fechas y de si se dio por terminado (docs/diseno-pasantias.md, 6.8).\n",
+                "enum": [
+                    "por_iniciar",
+                    "vigente",
+                    "por_vencer",
+                    "vencido",
+                    "terminado"
+                ],
+                "title": "SituacionConvenio"
+            },
             "Sla": {
                 "type": "object",
                 "properties": {
@@ -96452,6 +97245,26 @@
                 ],
                 "title": "SupuestoProvisionalResource"
             },
+            "TerminarConvenioRequest": {
+                "type": "object",
+                "description": "Dar por terminado un convenio antes de su fin: la fecha y el motivo.",
+                "properties": {
+                    "terminado_en": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "motivo": {
+                        "type": "string",
+                        "minLength": 5,
+                        "maxLength": 1000
+                    }
+                },
+                "required": [
+                    "terminado_en",
+                    "motivo"
+                ],
+                "title": "TerminarConvenioRequest"
+            },
             "TicketResource": {
                 "type": "object",
                 "properties": {
@@ -97079,6 +97892,17 @@
                     "especial"
                 ],
                 "title": "TipoFichaFemo"
+            },
+            "TipoInstitucionEducativa": {
+                "type": "string",
+                "description": "De d\u00f3nde vienen los estudiantes. Las tres primeras son del sistema de educaci\u00f3n superior (LOES, art. 14); el colegio firma convenios de pr\u00e1ctica para el bachillerato (LOSEP, art. 59).\n",
+                "enum": [
+                    "universidad",
+                    "escuela_politecnica",
+                    "instituto_superior",
+                    "colegio"
+                ],
+                "title": "TipoInstitucionEducativa"
             },
             "TipoMantenimiento": {
                 "type": "string",
