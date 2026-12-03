@@ -168,8 +168,10 @@ use App\Http\Controllers\InventarioTi\ReporteUsoPrestamoController;
 use App\Http\Controllers\InventarioTi\UbicacionesBienController;
 use App\Http\Controllers\Nomina\NovedadNominaController;
 use App\Http\Controllers\Pasantias\ConvenioController;
+use App\Http\Controllers\Pasantias\DocumentoPasantiaController;
 use App\Http\Controllers\Pasantias\InstitucionEducativaController;
 use App\Http\Controllers\Pasantias\ModalidadPasantiaController;
+use App\Http\Controllers\Pasantias\PasantiaController;
 use App\Http\Controllers\Reporte\ReporteSiithSutController;
 use App\Http\Controllers\Reporteria\DashboardController;
 use App\Http\Controllers\Reporteria\ReporteController;
@@ -1035,6 +1037,27 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
             ->middleware('permission:gestionar-pasantias');
         Route::get('convenios/{convenio}/documento', [ConvenioController::class, 'descargar'])
             ->middleware('permission:ver-pasantias');
+
+        // PR 2: el estudiante y su pasantía, con sus documentos.
+        Route::middleware('permission:ver-pasantias')->group(function () {
+            Route::get('/', [PasantiaController::class, 'index']);
+            Route::get('pasantes/buscar', [PasantiaController::class, 'buscarPasante']);
+            Route::get('{pasantia}', [PasantiaController::class, 'show'])->whereNumber('pasantia');
+            Route::get('{pasantia}/documentos/{documento}', [DocumentoPasantiaController::class, 'descargar'])
+                ->whereNumber('pasantia')->scopeBindings();
+        });
+        Route::middleware('permission:gestionar-pasantias')->group(function () {
+            Route::post('/', [PasantiaController::class, 'store']);
+            Route::put('pasantes/{pasante}', [PasantiaController::class, 'corregirPasante']);
+            Route::put('{pasantia}', [PasantiaController::class, 'update'])->whereNumber('pasantia');
+            Route::get('{pasantia}/tutores', [PasantiaController::class, 'tutores'])->whereNumber('pasantia');
+            Route::patch('{pasantia}/tutor', [PasantiaController::class, 'designarTutor'])->whereNumber('pasantia');
+            Route::post('{pasantia}/ampliar', [PasantiaController::class, 'ampliar'])->whereNumber('pasantia');
+            Route::post('{pasantia}/anular', [PasantiaController::class, 'anular'])->whereNumber('pasantia');
+            Route::post('{pasantia}/documentos', [DocumentoPasantiaController::class, 'store'])->whereNumber('pasantia');
+            Route::delete('{pasantia}/documentos/{documento}', [DocumentoPasantiaController::class, 'destroy'])
+                ->whereNumber('pasantia')->scopeBindings();
+        });
     });
 
     // Módulo 04: Asistencia, Permisos y Vacaciones

@@ -1,0 +1,133 @@
+import type { ModalidadPasantia } from './modalidadesService'
+
+/*
+| Los tipos de las pasantías (docs/diseno-pasantias.md, 6.3 y 6.4). Los
+| recursos del backend se resuelven a mano en el controlador, así que el
+| OpenAPI no los describe: se escriben aquí, como los de los convenios.
+*/
+
+/** Se guarda el estado; la situación de una registrada sale de las fechas. */
+export type SituacionPasantia = 'por_iniciar' | 'en_curso' | 'por_cerrar' | 'finalizada' | 'terminada' | 'anulada'
+export type EstadoPasantia = 'registrada' | 'finalizada' | 'terminada' | 'anulada'
+
+export type TipoDocumentoPasantia =
+  | 'oficio_institucion' | 'cedula' | 'matricula' | 'convenio_individual' | 'oficio_aceptacion'
+  | 'aviso_entrada_iess' | 'aviso_salida_iess' | 'hoja_asistencia' | 'evaluacion_institucion' | 'otro'
+
+export type Genero = 'masculino' | 'femenino' | 'otro'
+export type TipoDiscapacidad = 'fisica' | 'sensorial' | 'intelectual' | 'psicosocial' | 'visceral' | 'multiple'
+export type AutoidentificacionEtnica = 'indigena' | 'mestizo' | 'montubio' | 'afroecuatoriano' | 'blanco' | 'otro'
+
+/** El estudiante: la persona, una sola vez por documento. No es un servidor. */
+export type Pasante = {
+  id: number
+  tipo_documento: 'cedula' | 'pasaporte'
+  numero_documento: string
+  nombres: string
+  apellidos: string
+  nombre_completo: string
+  genero: Genero
+  fecha_nacimiento: string
+  correo: string | null
+  telefono: string | null
+  contacto_emergencia_nombre: string | null
+  contacto_emergencia_parentesco: string | null
+  contacto_emergencia_telefono: string | null
+  tiene_discapacidad: boolean
+  tipo_discapacidad: TipoDiscapacidad | null
+  tipo_discapacidad_etiqueta: string | null
+  porcentaje_discapacidad: number | null
+  autoidentificacion_etnica: AutoidentificacionEtnica | null
+  autoidentificacion_etnica_etiqueta: string | null
+  representante_nombre: string | null
+  representante_documento: string | null
+  representante_parentesco: string | null
+  representante_telefono: string | null
+}
+
+/** Una fila del listado. */
+export type PasantiaFila = {
+  id: number
+  pasante: { id: number; numero_documento: string; nombre_completo: string }
+  modalidad: ModalidadPasantia
+  modalidad_etiqueta: string
+  institucion: string | null
+  institucion_siglas: string | null
+  carrera: string
+  unidad: string | null
+  /** Solo el nombre del servidor. */
+  tutor: string | null
+  fecha_inicio: string
+  fecha_fin_prevista: string
+  estado: EstadoPasantia
+  situacion: SituacionPasantia
+  situacion_etiqueta: string
+}
+
+export type DocumentoPasantia = {
+  id: number
+  tipo: TipoDocumentoPasantia
+  tipo_etiqueta: string
+  nombre: string
+  observacion: string | null
+  subido_en: string | null
+}
+
+/** La ficha completa. */
+export type Pasantia = Omit<PasantiaFila, 'pasante'> & {
+  pasante: Pasante
+  es_pagada: boolean
+  institucion_educativa_id: number
+  convenio_id: number | null
+  convenio_numero: string | null
+  oficio_institucion_numero: string
+  oficio_institucion_fecha: string
+  oficio_institucion_firmante: string
+  oficio_institucion_cargo: string
+  nivel: string | null
+  tutor_academico_nombre: string | null
+  tutor_academico_correo: string | null
+  tutor_academico_telefono: string | null
+  unidad_administrativa_id: number
+  tutor_servidor_id: number | null
+  /** Vacía: es el jefe que puso el sistema al registrar. */
+  tutor_designado_en: string | null
+  oficio_aceptacion_quipux: string | null
+  /** Días ISO: 1 = lunes … 7 = domingo. */
+  dias_jornada: number[]
+  hora_entrada: string
+  hora_salida: string
+  horas_diarias: number
+  horas_semanales: number
+  horas_requeridas: number | null
+  actividades_planificadas: string
+  reconocimiento_mensual: number | null
+  certificacion_presupuestaria: string | null
+  iess_entrada: string | null
+  iess_salida: string | null
+  motivo_anulacion: string | null
+  anulada_en: string | null
+  documentos: DocumentoPasantia[]
+  /** Los de la lista de Talento Humano que todavía no se suben. */
+  documentos_faltantes: { tipo: TipoDocumentoPasantia; etiqueta: string }[]
+  /** Lo que conviene revisar y no impide guardar. */
+  advertencias: string[]
+}
+
+/** Lo que se sabe de un documento antes de registrar. */
+export type PasanteEncontrado = {
+  pasante: Pasante | null
+  /** El nombre, si es de un servidor con vínculo vigente: no se registra. */
+  servidor: string | null
+  pasantias: PasantiaFila[]
+}
+
+export type TutorPosible = { id: number; nombre: string; unidad: string | null }
+
+export type FiltrosPasantias = {
+  buscar?: string
+  situacion?: SituacionPasantia
+  modalidad?: ModalidadPasantia
+  institucion_educativa_id?: number
+  unidad_administrativa_id?: number
+}

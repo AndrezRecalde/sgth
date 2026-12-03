@@ -48,6 +48,8 @@ it('no entra a lo de Talento Humano', function (string $metodo, string $ruta) {
     'crear una entidad financiera' => ['POST', '/api/v1/catalogos/entidades-financieras'],
     'los convenios de pasantía'    => ['GET', '/api/v1/pasantias/convenios'],
     'registrar una institución educativa' => ['POST', '/api/v1/pasantias/instituciones'],
+    'las pasantías'                => ['GET', '/api/v1/pasantias'],
+    'registrar una pasantía'       => ['POST', '/api/v1/pasantias'],
 ]);
 
 it('conserva lo técnico, que tiene en su rol', function (string $ruta) {

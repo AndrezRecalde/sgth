@@ -172,10 +172,16 @@ export const NAV_SGTH: NavGroup[] = [
         // DU1). No son servidores: van aparte del Expediente. El permiso es el
         // de los endpoints de `pasantias/`; el auditor lo tiene para consultar.
         label:   'Pasantías',
-        href:    ROUTES.SGTH.PASANTIAS_CONVENIOS,
+        href:    ROUTES.SGTH.PASANTIAS,
         icon:    'IconBackpack',
         permiso: 'ver-pasantias',
         children: [
+          {
+            label:   'Pasantías',
+            href:    ROUTES.SGTH.PASANTIAS,
+            icon:    'IconSchool',
+            permiso: 'ver-pasantias',
+          },
           {
             label:   'Convenios',
             href:    ROUTES.SGTH.PASANTIAS_CONVENIOS,
