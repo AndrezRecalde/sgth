@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { notificar } from '@/components/ui'
-import { getApiErrorMessage, type CatalogoAccionesPersonal } from '@/types/api'
+import type { CatalogoAccionesPersonal } from '@/types/api'
 import { movimientoService } from '../services/movimientoService'
 import type { MovimientoFormData } from '../schemas/movimiento.schema'
 import { admiteMarcacion, llevaNumeroDeContrato } from '../utils/nombramiento'
@@ -164,16 +164,15 @@ export function useGuardarAccionPersonal({
       qc.invalidateQueries({ queryKey: ['bandeja-movimientos'] })
       onGuardado()
     },
-    onError: (error) => {
-      notificar.error(
-        edicion ? 'No se pudo guardar' : 'No se pudo registrar',
-        getApiErrorMessage(
-          error,
-          edicion
-            ? 'No se pudo actualizar el borrador.'
-            : 'No se pudo registrar la acción de personal.',
-        ),
-      )
-    },
+    // Un 422 con errores por campo lo pinta el formulario, cada uno bajo su
+    // casilla (`MovimientoModal`): en un formulario de unos treinta campos, el
+    // aviso rojo no decía cuál estaba mal (regla 07; revisión de diseño,
+    // 2026-12-02). Lo demás —un 403, un 500, un 422 sin campos— se notifica.
+    onError: notificar.alFallarSalvoCampos(tituloDelFalloAlGuardar(edicion)),
   })
+}
+
+/** El título del fallo, el mismo para el aviso y para los errores sin campo. */
+export function tituloDelFalloAlGuardar(edicion: boolean): string {
+  return edicion ? 'No se pudo guardar el borrador' : 'No se pudo registrar la acción de personal'
 }

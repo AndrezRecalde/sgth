@@ -6,11 +6,14 @@ import { ModalFooter, SgthModal } from '@/components/ui'
 import { useForm, useWatch, type DefaultValues } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { enfocarPrimerError } from '@/lib/enfocarError'
+import { erroresAlFormulario } from '@/lib/erroresAlFormulario'
+import { erroresDeCampo } from '@/lib/erroresDeCampo'
+import { plural } from '@/lib/plural'
 import { CamposObligatorios, useCamposObligatorios } from '@/hooks/useObligatorio'
 import { IconInfoCircle } from '@tabler/icons-react'
 import { crearMovimientoSchema, type MovimientoFormData } from '../schemas/movimiento.schema'
 import { SituacionActualPanel } from './SituacionActualPanel'
-import { useGuardarAccionPersonal } from '../hooks/useGuardarAccionPersonal'
+import { tituloDelFalloAlGuardar, useGuardarAccionPersonal } from '../hooks/useGuardarAccionPersonal'
 import { useCatalogoAcciones } from '../hooks/useCatalogoAcciones'
 import {
   buscarClase, causalesDisponibles, clasesDisponibles, type VinculoDelServidor,
@@ -126,6 +129,9 @@ export function MovimientoModal({
  * los datos que necesita. Qué bloque aparece lo dice la clase elegida, que
  * trae del catálogo lo que pide.
  */
+/** Los campos del primer paso: con un error en ellos, se vuelve a él. */
+const CAMPOS_DEL_PASO_TIPO: readonly string[] = ['clase', 'causal']
+
 function FormularioAccion({
   catalogo,
   servidorId,
@@ -231,6 +237,24 @@ function FormularioAccion({
     onGuardado: handleClose,
   })
 
+  /**
+   * El 422 del backend, cada error bajo su campo (regla 07). Antes solo salía
+   * en un aviso rojo: con unos treinta campos repartidos en dos pasos, quien
+   * registraba tenía que adivinar cuál era —un puesto sin plaza, una
+   * ejecutoria anterior al cese— (revisión de diseño, 2026-12-02).
+   *
+   * Si el campo es del paso de la clase, se vuelve a él: el error estaría
+   * puesto donde no se ve. Lo que no es de ningún campo va a la notificación.
+   */
+  const alFallarElGuardado = (error: unknown, formulario?: HTMLElement) => {
+    const campos = erroresDeCampo(error)
+    if (!campos) return
+
+    erroresAlFormulario(error, form.setError, Object.keys(schema.shape), tituloDelFalloAlGuardar(edicion))
+    if (Object.keys(campos).some((campo) => CAMPOS_DEL_PASO_TIPO.includes(campo))) setPaso(0)
+    enfocarPrimerError(formulario)
+  }
+
   if (!sinPasoDeTipo && clases.length === 0) {
     return (
       <Alert icon={<IconInfoCircle size={16} />} color="amber" variant="light">
@@ -257,7 +281,9 @@ function FormularioAccion({
   return (
     <form
       onSubmit={handleSubmit(
-        (v) => guardar.mutate(v),
+        (v, evento) => guardar.mutate(v, {
+          onError: (error) => alFallarElGuardado(error, evento?.target as HTMLElement | undefined),
+        }),
         (_errores, evento) => enfocarPrimerError(evento?.target as HTMLElement | undefined),
       )}
       noValidate
@@ -340,8 +366,8 @@ function FormularioAccion({
                 anterior, o uno oculto por la clase elegida—. */}
             {Object.keys(errors).length > 0 && (
               <Alert color="red" variant="light" icon={<IconInfoCircle size={16} />}>
-                Revise los campos marcados: hay {Object.keys(errors).length} dato(s)
-                que el formulario no puede enviar todavía.
+                Revise los campos marcados: hay {plural(Object.keys(errors).length, 'dato', 'datos')} que
+                el formulario no puede enviar todavía.
               </Alert>
             )}
 
