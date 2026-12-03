@@ -1,15 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { Alert, Progress, Select, Stack, Text } from '@mantine/core'
-import { IconInfoCircle, IconList, IconUserMinus } from '@tabler/icons-react'
-import type { DataTableColumn } from 'mantine-datatable'
-import { DataState, PAGINACION_ES, SgthTable, StatusBadge, TableActions, Toolbar } from '@/components/ui'
+import { Alert, Select, Stack } from '@mantine/core'
+import { IconInfoCircle, IconUserMinus } from '@tabler/icons-react'
+import { DataState, PAGINACION_ES, SgthTable, Toolbar } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
-import { formatFecha } from '@/lib/fecha'
 import { useDesvinculaciones } from '../hooks/useDesvinculaciones'
-import type { Desvinculacion, FiltrosDesvinculaciones } from '../services/desvinculacionService'
-import { DesvinculacionDetalleModal } from './DesvinculacionDetalleModal'
+import type { FiltrosDesvinculaciones } from '../services/desvinculacionService'
+import { DesvinculacionDetalleDrawer } from './DesvinculacionDetalleDrawer'
+import { getDesvinculacionesColumns } from './desvinculaciones.columns'
 
 const POR_PAGINA = 15
 
@@ -19,9 +18,6 @@ const ESTADOS = [
   { value: 'cancelada', label: 'Canceladas' },
   { value: 'todas', label: 'Todas' },
 ]
-
-const TONO = { abierta: 'warning', cerrada: 'success', cancelada: 'neutral' } as const
-const ETIQUETA = { abierta: 'Abierta', cerrada: 'Completa', cancelada: 'Cancelada' } as const
 
 /**
  * Lo que pasa después de la salida (diseño, 9.9; fase 7.4a): una
@@ -36,51 +32,7 @@ export function DesvinculacionesPanel() {
   const { data, isLoading, error, refetch } = useDesvinculaciones({ estado, page: pagina, per_page: POR_PAGINA })
   const filas = data?.data ?? []
 
-  const columnas: DataTableColumn<Desvinculacion>[] = [
-    {
-      accessor: 'servidor',
-      title: 'Servidor',
-      render: (d) => (
-        <Stack gap={0}>
-          <Text size="sm" fw={500}>{d.servidor}</Text>
-          <Text size="xs" c="dimmed">{d.cedula ?? '—'}</Text>
-        </Stack>
-      ),
-    },
-    {
-      accessor: 'fecha_salida',
-      title: 'Salida',
-      render: (d) => (
-        <Stack gap={0}>
-          <Text size="sm">{formatFecha(d.fecha_salida)}</Text>
-          <Text size="xs" c="dimmed">{d.causal ?? 'Cese'}{d.acto ? ` · ${d.acto}` : ''}</Text>
-        </Stack>
-      ),
-    },
-    {
-      accessor: 'pasos_hechos',
-      title: 'Pasos',
-      width: 160,
-      render: (d) => (
-        <Stack gap={2}>
-          <Text size="xs">{d.pasos_hechos} de {d.pasos_total}</Text>
-          <Progress value={(d.pasos_hechos / Math.max(d.pasos_total, 1)) * 100} size="sm" />
-        </Stack>
-      ),
-    },
-    {
-      accessor: 'estado',
-      title: 'Estado',
-      render: (d) => <StatusBadge tone={TONO[d.estado]}>{ETIQUETA[d.estado]}</StatusBadge>,
-    },
-    {
-      accessor: 'acciones',
-      title: '',
-      render: (d) => (
-        <TableActions actions={[{ label: 'Ver sus pasos', icon: <IconList size={14} />, onClick: () => setVerId(d.id) }]} />
-      ),
-    },
-  ]
+  const columnas = getDesvinculacionesColumns({ onVer: (d) => setVerId(d.id) })
 
   return (
     <Stack gap="md">
@@ -130,7 +82,7 @@ export function DesvinculacionesPanel() {
         />
       </DataState>
 
-      <DesvinculacionDetalleModal desvinculacionId={verId} onClose={() => setVerId(null)} />
+      <DesvinculacionDetalleDrawer desvinculacionId={verId} onClose={() => setVerId(null)} />
     </Stack>
   )
 }
