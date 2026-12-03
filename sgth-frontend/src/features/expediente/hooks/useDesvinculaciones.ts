@@ -67,12 +67,13 @@ export function usePagosDeLaSalida(id: number) {
       mutationFn: (datos: { concepto: ConceptoIndemnizacion; monto: number; resolucion: string }) =>
         desvinculacionService.registrarIndemnizacion(id, datos),
       onSuccess: alTerminar('Indemnización registrada'),
-      onError: notificar.alFallar('No se pudo registrar la indemnización'),
+      // Lo que es de un campo lo pinta el formulario (`IndemnizacionModal`).
+      onError: notificar.alFallarSalvoCampos('No se pudo registrar la indemnización'),
     }),
     devolucion: useMutation({
       mutationFn: (datos: { fecha: string; documento: string }) => desvinculacionService.registrarDevolucion(id, datos),
-      onSuccess: alTerminar('Devolución registrada'),
-      onError: notificar.alFallar('No se pudo registrar la devolución'),
+      onSuccess: alTerminar('Devolución de la indemnización registrada'),
+      onError: notificar.alFallarSalvoCampos('No se pudo registrar la devolución de la indemnización'),
     }),
   }
 }
@@ -84,9 +85,10 @@ export function useDevolverBien(id: number) {
     mutationFn: ({ asignacionId, fecha, observaciones }: { asignacionId: number; fecha: string; observaciones?: string }) =>
       desvinculacionService.devolverBien(id, asignacionId, fecha, observaciones),
     onSuccess: (r) => {
-      notificar.exito('Devolución registrada', r.mensaje)
+      notificar.exito('Devolución del bien registrada', r.mensaje)
       qc.invalidateQueries({ queryKey: ['desvinculaciones'] })
     },
-    onError: notificar.alFallar('No se pudo registrar la devolución'),
+    // Lo que es de un campo lo pinta el formulario (`DevolucionBienModal`).
+    onError: notificar.alFallarSalvoCampos('No se pudo registrar la devolución del bien'),
   })
 }

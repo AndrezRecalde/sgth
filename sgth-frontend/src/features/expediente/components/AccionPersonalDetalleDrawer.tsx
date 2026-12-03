@@ -6,8 +6,11 @@ import {
 import { useState } from 'react'
 import { Alert, Button, Group, Stack, Text } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
-import { IconAlertTriangle, IconFileOff, IconStack2, IconUserOff } from '@tabler/icons-react'
+import { IconAlertTriangle, IconFileOff, IconInfoCircle, IconStack2, IconUserOff } from '@tabler/icons-react'
 import { useMovimiento } from '../hooks/useMovimientoMutations'
+import { requiereCompletarVinculo } from '../utils/estadoAccionPersonal'
+import { faltanParaElVinculo } from '../utils/completarVinculoValores'
+import { nombreServidor } from './bandejaAcciones.columns'
 import { AccionAnotaciones } from './AccionAnotaciones'
 import { ActosDelLoteModal } from './ActosDelLoteModal'
 import { AccionLoQueCorresponde } from './AccionLoQueCorresponde'
@@ -57,7 +60,10 @@ export function AccionPersonalDetalleDrawer({ opened, onClose, movimientoId }: P
 
   const contenido = (m: MovimientoPersonal) => {
     const estado = m.estado
-    const esIngreso = m.clase === 'ingreso'
+    // El mismo criterio con el que el pie abre «Aprobar y registrar el
+    // vínculo»: el ingreso y la restitución suscritos.
+    const completaVinculo = requiereCompletarVinculo(estado, m.clase)
+    const faltan = completaVinculo ? faltanParaElVinculo(m) : []
 
     return (
       <Stack gap="md">
@@ -79,10 +85,8 @@ export function AccionPersonalDetalleDrawer({ opened, onClose, movimientoId }: P
 
         <BloqueDetalle>
           <DetailList items={[
-            {
-              label: 'Servidor',
-              value: [m.servidor?.apellido, m.servidor?.nombre].filter(Boolean).join(' '),
-            },
+            // Los cuatro nombres, como la fila de la bandeja.
+            { label: 'Servidor', value: nombreServidor(m.servidor) },
             { label: 'Cédula', value: m.servidor?.cedula },
             { label: 'Rige desde', value: formatFecha(m.fecha_efectiva) },
             { label: 'Código', value: m.codigo_registro },
@@ -151,12 +155,20 @@ export function AccionPersonalDetalleDrawer({ opened, onClose, movimientoId }: P
 
         <ActosDelLoteModal loteId={loteVisto} onClose={() => setLoteVisto(null)} />
 
-        {esIngreso && estado === 'suscrita' && (
+        {/* Dice lo que de verdad falta. Avisaba siempre del número de contrato y
+            de la remuneración, también en el nombramiento permanente, que no
+            lleva número, y en el borrador que ya los traía. */}
+        {completaVinculo && (faltan.length > 0 ? (
           <Alert variant="light" color="amber" icon={<IconAlertTriangle size={16} />}>
-            Al aprobar se creará el contrato. Se pedirán el número de contrato y la
-            remuneración, que aún no están registrados.
+            Al aprobar se registrará el vínculo, y falta {faltan.join(' y ')}:{' '}
+            {faltan.length > 1 ? 'se pedirán' : 'se pedirá'} en el formulario antes de registrarla.
           </Alert>
-        )}
+        ) : (
+          <Alert variant="light" color="ocean" icon={<IconInfoCircle size={16} />}>
+            Al aprobar se registrará el vínculo con los datos de la acción: el formulario los trae
+            escritos para revisarlos antes de registrarla.
+          </Alert>
+        ))}
 
         <AccionPersonalPie
           m={m}
@@ -206,6 +218,10 @@ export function AccionPersonalDetalleDrawer({ opened, onClose, movimientoId }: P
       // El registro del contrato o el acto de autoridad no son una «Acción de
       // personal» (hallazgo T12): el título dice el instrumento.
       title={m?.instrumento_etiqueta ?? 'Acción de personal'}
+      // De quién es y cuál: el cuerpo se va con el scroll y, al llegar al pie
+      // —Anular, Pasar a Registrada—, nada lo decía (regla 06, paneles
+      // laterales; revisión de diseño, 2026-12-02).
+      description={m ? [nombreServidor(m.servidor), m.codigo_registro].filter(Boolean).join(' · ') : undefined}
       ancho="lg"
     >
       {/* Los cuatro estados, no solo el normal.

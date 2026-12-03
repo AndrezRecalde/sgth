@@ -1,0 +1,82 @@
+/* El fondo tenue del color del Portal que se desvanece en la superficie. */
+.felicitacion {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: var(--mantine-spacing-md);
+  border-color: var(--sgth-accent-border);
+  background: linear-gradient(135deg, var(--sgth-accent-light) 0%, var(--sgth-surface) 75%);
+}
+
+.cuerpo {
+  position: relative;
+}
+
+.isotipo {
+  flex: 0 0 auto;
+  object-fit: contain;
+}
+
+.titulo {
+  margin: 0;
+  font-family: var(--mantine-font-family-headings);
+  font-size: var(--mantine-font-size-xl);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--sgth-accent-text);
+}
+
+/* Confeti en la esquina: papelitos del acento que caen una sola vez al entrar. */
+.confeti {
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: 220px;
+  height: 100%;
+  pointer-events: none;
+}
+
+.confeti > span {
+  position: absolute;
+  top: -12px;
+  width: 7px;
+  height: 12px;
+  border-radius: 2px;
+  background-color: var(--sgth-accent);
+  opacity: 0.35;
+  animation: caer var(--duracion, 1.6s) var(--sgth-easing) both;
+}
+
+.confeti > span:nth-child(1) { right: 24px; --hasta: 28px; --giro: 40deg; }
+.confeti > span:nth-child(2) { right: 52px; --hasta: 70px; --giro: -30deg; --duracion: 1.9s; opacity: 0.55; }
+.confeti > span:nth-child(3) { right: 84px; --hasta: 18px; --giro: 75deg; --duracion: 1.4s; }
+.confeti > span:nth-child(4) { right: 112px; --hasta: 96px; --giro: -60deg; --duracion: 2.1s; opacity: 0.25; }
+.confeti > span:nth-child(5) { right: 140px; --hasta: 44px; --giro: 20deg; --duracion: 1.7s; opacity: 0.5; }
+.confeti > span:nth-child(6) { right: 168px; --hasta: 82px; --giro: -15deg; --duracion: 2s; }
+.confeti > span:nth-child(7) { right: 196px; --hasta: 30px; --giro: 55deg; --duracion: 1.5s; opacity: 0.25; }
+.confeti > span:nth-child(8) { right: 38px; --hasta: 112px; --giro: -80deg; --duracion: 2.2s; border-radius: 999px; width: 8px; height: 8px; }
+.confeti > span:nth-child(9) { right: 128px; --hasta: 128px; --giro: 30deg; --duracion: 2.3s; border-radius: 999px; width: 8px; height: 8px; opacity: 0.45; }
+
+@keyframes caer {
+  from {
+    transform: translateY(-20px) rotate(0deg);
+  }
+  to {
+    transform: translateY(var(--hasta)) rotate(var(--giro));
+  }
+}
+
+/* En el teléfono el confeti se queda en la franja del isotipo, lejos del texto. */
+@media (max-width: 36em) {
+  .confeti {
+    width: 60%;
+    height: 80px;
+    overflow: hidden;
+  }
+
+  .confeti > span:nth-child(n + 5) {
+    display: none;
+  }
+
+  .titulo {
+    font-size: var(--mantine-font-size-lg);
+  }
+}
