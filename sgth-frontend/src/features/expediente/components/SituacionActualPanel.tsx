@@ -1,8 +1,8 @@
 'use client'
 
-import { Alert, Box, Grid, Skeleton, Text } from '@mantine/core'
+import { Alert, Skeleton, Text } from '@mantine/core'
 import { IconAlertTriangle } from '@tabler/icons-react'
-import { SectionHeading } from '@/components/ui'
+import { DetailList, SectionHeading, type DetailItem } from '@/components/ui'
 import { getApiErrorMessage } from '@/types/api'
 import { formatFecha } from '@/lib/fecha'
 import { useServidor } from '../hooks/useServidor'
@@ -24,15 +24,6 @@ interface Props {
   conPlazo?: boolean
   /** Muestra el lugar de trabajo: el cambio de lugar del obrero lo mueve (fase 4.3). */
   conLugar?: boolean
-}
-
-function Campo({ etiqueta, valor }: { etiqueta: string; valor?: string | null }) {
-  return (
-    <Box>
-      <Text size="xs" fw={600} c="dimmed" tt="uppercase">{etiqueta}</Text>
-      <Text size="sm">{valor?.toString().trim() || '—'}</Text>
-    </Box>
-  )
 }
 
 /**
@@ -79,67 +70,51 @@ export function SituacionActualPanel({
   const rmu = contrato?.remuneracion
   const rmuFmt = rmu != null ? `$ ${Number(rmu).toFixed(2)}` : null
 
+  // Pares etiqueta/valor: `DetailList`, como el resto de detalles (regla 06).
+  // Era un `Campo` propio con la etiqueta en mayúsculas, y la situación
+  // actual se veía distinta de cualquier otro detalle del sistema.
+  const items: DetailItem[] = [
+    ...(soloVinculo
+      ? [{ label: 'Servidor', value: `${apellidos} ${nombres}`.trim(), ancho: true }]
+      : [
+          { label: 'Apellidos', value: apellidos },
+          { label: 'Nombres', value: nombres },
+          { label: 'Cédula', value: s.cedula },
+          { label: 'Papeleta de votación', value: s.numero_papeleta_votacion },
+        ]),
+    ...(sinVinculo
+      ? []
+      : [
+          {
+            label: 'Unidad administrativa',
+            value: contrato?.unidad_administrativa?.nombre ?? s.unidad_administrativa?.nombre,
+            ancho: true,
+          },
+          { label: 'Puesto', value: puesto?.cargo?.nombre, ancho: true },
+          { label: 'R.M.U.', value: rmuFmt },
+          { label: 'Partida presupuestaria', value: partidaDelVinculo(contrato) },
+          ...(conLugar ? [{ label: 'Lugar de trabajo', value: contrato?.lugar_trabajo, ancho: true }] : []),
+          ...(conPlazo
+            ? [{
+                label: 'Plazo',
+                value: contrato?.fecha_fin ? `Hasta el ${formatFecha(contrato.fecha_fin)}` : 'Sin plazo',
+                ancho: true,
+              }]
+            : []),
+        ]),
+  ]
+
   return (
     <BloqueDetalle hundido>
       <SectionHeading title={titulo} mb="xs" />
-      <Grid>
-        {!soloVinculo && (
-          <>
-            <Grid.Col span={{ base: 12, xs: 6 }}><Campo etiqueta="Apellidos" valor={apellidos} /></Grid.Col>
-            <Grid.Col span={{ base: 12, xs: 6 }}><Campo etiqueta="Nombres" valor={nombres} /></Grid.Col>
-            <Grid.Col span={{ base: 12, xs: 6 }}><Campo etiqueta="Cédula" valor={s.cedula} /></Grid.Col>
-            <Grid.Col span={{ base: 12, xs: 6 }}>
-              <Campo etiqueta="Papeleta de votación" valor={s.numero_papeleta_votacion} />
-            </Grid.Col>
-          </>
-        )}
-        {soloVinculo && (
-          <Grid.Col span={12}>
-            <Campo etiqueta="Servidor" valor={`${apellidos} ${nombres}`.trim()} />
-          </Grid.Col>
-        )}
-        {sinVinculo ? (
-          // Un ingreso no tiene situación previa que comparar. Mostrar unidad,
-          // puesto y R.M.U. en blanco haría pensar que faltan datos por leer.
-          <Grid.Col span={12}>
-            <Text size="sm" c="dimmed">
-              Sin vínculo laboral vigente — no hay situación previa que comparar.
-            </Text>
-          </Grid.Col>
-        ) : (
-          <>
-            <Grid.Col span={12}>
-              <Campo
-                etiqueta="Unidad administrativa"
-                valor={contrato?.unidad_administrativa?.nombre ?? s.unidad_administrativa?.nombre}
-              />
-            </Grid.Col>
-            <Grid.Col span={12}>
-              <Campo etiqueta="Puesto" valor={puesto?.cargo?.nombre} />
-            </Grid.Col>
-            <Grid.Col span={{ base: 12, xs: 6 }}><Campo etiqueta="R.M.U." valor={rmuFmt} /></Grid.Col>
-            <Grid.Col span={{ base: 12, xs: 6 }}>
-              <Campo
-                etiqueta="Partida presupuestaria"
-                valor={partidaDelVinculo(contrato)}
-              />
-            </Grid.Col>
-            {conLugar && (
-              <Grid.Col span={12}>
-                <Campo etiqueta="Lugar de trabajo" valor={contrato?.lugar_trabajo} />
-              </Grid.Col>
-            )}
-            {conPlazo && (
-              <Grid.Col span={12}>
-                <Campo
-                  etiqueta="Plazo"
-                  valor={contrato?.fecha_fin ? `Hasta el ${formatFecha(contrato.fecha_fin)}` : 'Sin plazo'}
-                />
-              </Grid.Col>
-            )}
-          </>
-        )}
-      </Grid>
+      <DetailList items={items} columnas={2} />
+      {sinVinculo && (
+        // Un ingreso no tiene situación previa que comparar. Mostrar unidad,
+        // puesto y R.M.U. en blanco haría pensar que faltan datos por leer.
+        <Text size="sm" c="dimmed" mt="sm">
+          Sin vínculo laboral vigente — no hay situación previa que comparar.
+        </Text>
+      )}
     </BloqueDetalle>
   )
 }

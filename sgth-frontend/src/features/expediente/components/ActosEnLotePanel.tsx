@@ -247,7 +247,9 @@ export function ActosEnLotePanel() {
 
       <Toolbar
         actions={puedePreparar && (
-          <Button leftSection={<IconPlus size={16} />} onClick={abrirNuevo}>Nuevo incremento en lote</Button>
+          // Tenue, como la acción principal de toda pestaña: el relleno es del envío
+          // de un formulario (regla 06, botones). Sin `variant` salía relleno.
+          <Button variant="light" leftSection={<IconPlus size={16} />} onClick={abrirNuevo}>Nuevo incremento en lote</Button>
         )}
       >
         <Select

@@ -1,6 +1,6 @@
 'use client'
 
-import { Alert, Button, Grid, Input, NumberInput, SegmentedControl, Select, Stack, Switch, Text, Textarea, TextInput } from '@mantine/core'
+import { Alert, Button, Grid, Group, Input, NumberInput, SegmentedControl, Select, Stack, Switch, Text, Textarea, TextInput } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { IconEye, IconInfoCircle } from '@tabler/icons-react'
 import type { DataTableColumn } from 'mantine-datatable'
@@ -251,15 +251,17 @@ function Formulario({ onClose }: { onClose: () => void }) {
           </Grid.Col>
         </Grid>
 
-        <Button
-          variant="light"
-          leftSection={<IconEye size={16} />}
-          onClick={verVistaPrevia}
-          loading={previsualizar.isPending}
-          style={{ alignSelf: 'flex-start' }}
-        >
-          Ver a quiénes alcanza
-        </Button>
+        {/* En un `Group` para que no se estire a lo ancho, sin `style` fijo (regla 09). */}
+        <Group>
+          <Button
+            variant="light"
+            leftSection={<IconEye size={16} />}
+            onClick={verVistaPrevia}
+            loading={previsualizar.isPending}
+          >
+            Ver a quiénes alcanza
+          </Button>
+        </Group>
 
         {vista && (
           <Stack gap="xs">

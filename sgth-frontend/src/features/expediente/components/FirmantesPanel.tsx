@@ -1,10 +1,10 @@
 'use client'
 
-import { Alert, Button, Card, Group, SimpleGrid, Skeleton, Stack, Text } from '@mantine/core'
+import { Alert, Button, Card, SimpleGrid, Skeleton, Stack, Text } from '@mantine/core'
 import { IconAlertTriangle, IconInfoCircle, IconRefresh } from '@tabler/icons-react'
 import { useFirmantesVigentes } from '../hooks/useFirmantes'
 import { getApiErrorMessage, type FirmanteVigente } from '@/types/api'
-import { StatusBadge } from '@/components/ui'
+import { SectionHeading, StatusBadge } from '@/components/ui'
 
 function nombre(s?: { nombre?: string | null; apellido?: string | null } | null): string {
   if (!s) return '—'
@@ -14,14 +14,13 @@ function nombre(s?: { nombre?: string | null; apellido?: string | null } | null)
 function Tarjeta({ firmante }: { firmante: FirmanteVigente }) {
   return (
     <Card withBorder radius="md" padding="sm">
-      <Group justify="space-between" align="flex-start" wrap="nowrap">
-        <Text size="xs" fw={600} c="dimmed" tt="uppercase">
-          {firmante.etiqueta}
-        </Text>
-        {firmante.subrogado && (
-          <StatusBadge>Subrogado</StatusBadge>
-        )}
-      </Group>
+      {/* El rol es el título de la tarjeta: `SectionHeading`, un encabezado de
+          verdad, y no un `Text` en mayúsculas (regla 06). */}
+      <SectionHeading
+        title={firmante.etiqueta}
+        mb={0}
+        action={firmante.subrogado ? <StatusBadge>Subrogado</StatusBadge> : undefined}
+      />
 
       <Text size="sm" fw={500} mt={6}>
         {firmante.resuelto ? nombre(firmante.servidor) : 'Sin resolver'}
@@ -89,7 +88,7 @@ export function FirmantesPanel({ compacto = false }: { compacto?: boolean }) {
           <Button
             size="compact-xs"
             variant="light"
-            leftSection={<IconRefresh size={13} />}
+            leftSection={<IconRefresh size={14} />}
             onClick={() => refetch()}
           >
             Reintentar

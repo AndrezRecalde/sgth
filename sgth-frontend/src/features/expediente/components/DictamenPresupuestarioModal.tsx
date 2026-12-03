@@ -4,7 +4,7 @@ import { Alert, Stack, Text, TextInput } from '@mantine/core'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod/v4'
-import { ModalFooter, SgthModal } from '@/components/ui'
+import { DetailList, ModalFooter, SgthModal } from '@/components/ui'
 import { IconInfoCircle } from '@tabler/icons-react'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { useCamposObligatorios } from '@/hooks/useObligatorio'
@@ -107,14 +107,15 @@ export function DictamenPresupuestarioModal({ opened, onClose, movimiento }: Pro
           </Alert>
 
           {comprometido != null && comprometido > 0 && (
-            <div>
-              <Text size="xs" fw={600} c="dimmed" tt="uppercase">
-                {esSubrogacion ? 'Diferencia mensual a pagar' : 'Remuneración mensual'}
-              </Text>
-              {/* Sin color: lo que se compromete es un egreso de la institución, y
-                  el verde se lee como ingreso (regla 03, montos). */}
-              <Text size="lg" fw={700}>{dinero(comprometido)}</Text>
-            </div>
+            // Un par etiqueta/valor: `DetailList` (regla 06). Sin color: lo que
+            // se compromete es un egreso, y el verde se lee como ingreso (regla 03).
+            <DetailList
+              columnas={1}
+              items={[{
+                label: esSubrogacion ? 'Diferencia mensual a pagar' : 'Remuneración mensual',
+                value: <Text size="lg" fw={700}>{dinero(comprometido)}</Text>,
+              }]}
+            />
           )}
 
           <TextInput

@@ -11,7 +11,9 @@
   border-radius: var(--mantine-radius-md);
   padding: var(--mantine-spacing-sm);
   background-color: var(--sgth-surface);
-  transition: border-color 120ms ease, background-color 120ms ease;
+  /* Los tiempos y la curva del sistema (regla 03, movimiento). */
+  transition: border-color var(--sgth-motion-fast) var(--sgth-easing),
+    background-color var(--sgth-motion-fast) var(--sgth-easing);
   width: 100%;
   text-align: left;
 }
