@@ -33,7 +33,7 @@ export function ActaFiniquitoModal({ terminacion, onClose }: Props) {
 
 function FormularioActa({ terminacion, onClose }: { terminacion: TerminacionObrero; onClose: () => void }) {
   const contained = useContainedInput()
-  const guardar = useGuardarActaFiniquito()
+  const guardar = useGuardarActaFiniquito(Boolean(terminacion.acta))
   const acta = terminacion.acta
 
   const {
@@ -88,7 +88,7 @@ function FormularioActa({ terminacion, onClose }: { terminacion: TerminacionObre
     >
       <Stack gap="sm">
         <Text size="sm" c="dimmed">
-          {nombreDelObrero(terminacion.servidor)} —{terminacion.causal_etiqueta}, desde el{' '}
+          {nombreDelObrero(terminacion.servidor)} — {terminacion.causal_etiqueta}, desde el{' '}
           {formatFecha(terminacion.fecha_efectiva)} ({terminacion.codigo_registro})
         </Text>
 

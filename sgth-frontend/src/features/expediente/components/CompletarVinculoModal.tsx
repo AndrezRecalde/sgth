@@ -137,7 +137,7 @@ function Formulario({
             <TextInput
               label="Número de resolución"
               withAsterisk={obligatorio('resolucion_numero')}
-              placeholder="Opcional"
+              placeholder={obligatorio('resolucion_numero') ? undefined : 'Opcional'}
               error={errors.resolucion_numero?.message}
               {...contained}
               {...register('resolucion_numero')}

@@ -1,5 +1,6 @@
 import type { ClaseAccionPersonal, EstadoAccionPersonal } from '@/types/api'
 import type { SemanticTone } from '@/config/design.tokens'
+import { plural } from '@/lib/plural'
 
 export const ESTADO_LABELS: Record<EstadoAccionPersonal, string> = {
   borrador: 'Borrador',
@@ -7,6 +8,22 @@ export const ESTADO_LABELS: Record<EstadoAccionPersonal, string> = {
   registrada: 'Registrada',
   notificada: 'Notificada',
   anulada: 'Anulada',
+}
+
+const ESTADO_EN_PLURAL: Record<EstadoAccionPersonal, string> = {
+  borrador: 'borradores',
+  suscrita: 'suscritas',
+  registrada: 'registradas',
+  notificada: 'notificadas',
+  anulada: 'anuladas',
+}
+
+/**
+ * «1 borrador», «3 borradores». Los actos de un lote decían «3 borrador» y
+ * «2 registrada» (revisión de diseño de Acciones de Personal, 2026-12-02).
+ */
+export function cuentaPorEstado(estado: EstadoAccionPersonal, n: number): string {
+  return plural(n, ESTADO_LABELS[estado].toLowerCase(), ESTADO_EN_PLURAL[estado])
 }
 
 export const TONO_ACCION: Record<EstadoAccionPersonal, SemanticTone> = {

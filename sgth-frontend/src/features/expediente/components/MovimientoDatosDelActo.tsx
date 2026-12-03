@@ -109,7 +109,7 @@ export function MovimientoDatosDelActo({
       <Textarea
         label="Explicación"
         withAsterisk={obligatorio('descripcion')}
-        placeholder="Detalle y justificación de la acción de personal"
+        description="El detalle y la justificación de la acción de personal."
         autosize
         minRows={3}
         {...contained}
@@ -209,7 +209,8 @@ export function MovimientoDatosDelActo({
         <TextInput
           label="Institución de destino"
           withAsterisk={obligatorio('institucion_destino')}
-          placeholder="La entidad del Estado a la que va el servidor"
+          description="La entidad del Estado a la que va el servidor."
+          placeholder="Ej. Ministerio de Salud Pública"
           error={errors.institucion_destino?.message}
           {...contained}
           {...register('institucion_destino')}

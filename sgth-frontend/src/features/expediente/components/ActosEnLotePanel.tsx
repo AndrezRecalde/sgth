@@ -15,6 +15,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { guardarArchivo } from '@/lib/archivo'
 import { formatFecha } from '@/lib/fecha'
+import { plural } from '@/lib/plural'
 import { getApiErrorMessage } from '@/types/api'
 import {
   useDescartarLote, useLotesAccion, useNotificarLote, useRegistrarLote, useRevertirLote,
@@ -22,7 +23,7 @@ import {
 import {
   loteAccionService, type FiltrosLotes, type LoteAccion, type NotificacionDelLote, type ResultadoDelLote,
 } from '../services/contratoColectivoService'
-import { ESTADO_LABELS, TONO_ACCION } from '../utils/estadoAccionPersonal'
+import { ESTADO_LABELS, TONO_ACCION, cuentaPorEstado } from '../utils/estadoAccionPersonal'
 import { dinero } from '@/lib/dinero'
 import { ActosDelLoteModal } from './ActosDelLoteModal'
 import { IncrementoEnLoteModal } from './IncrementoEnLoteModal'
@@ -185,7 +186,7 @@ export function ActosEnLotePanel() {
             {esTraspaso(l)
               ? `Traspaso de ${l.traspaso?.puesto ?? 'puesto'}: ${l.traspaso?.unidad_origen ?? '—'} → ${l.traspaso?.unidad_destino ?? '—'}`
               : esRevision(l)
-                ? `${l.revision?.causal ?? 'Revisión'} de ${l.revision?.puestos.length ?? 0} puesto(s)`
+                ? `${l.revision?.causal ?? 'Revisión'} de ${plural(l.revision?.puestos.length ?? 0, 'puesto', 'puestos')}`
                 : `Incremento de ${calculo(l)}`} · desde el {formatFecha(l.fecha_efectiva)}
           </Text>
           {esRevision(l)
@@ -221,7 +222,7 @@ export function ActosEnLotePanel() {
             // El tono del mapa de la bandeja: «Anulada» salía gris aquí y roja
             // allá, y «Borrador» ámbar aquí y gris allá (regla 06).
             <StatusBadge key={estado} tone={TONO_ACCION[estado]}>
-              {n} {ESTADO_LABELS[estado].toLowerCase()}
+              {cuentaPorEstado(estado, n)}
             </StatusBadge>
           ))}
         </Group>

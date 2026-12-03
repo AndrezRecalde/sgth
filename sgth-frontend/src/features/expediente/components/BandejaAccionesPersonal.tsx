@@ -10,6 +10,7 @@ import { POR_PAGINA_BANDEJA, useBandejaMovimientos } from '../hooks/useMovimient
 import { useCatalogoAcciones } from '../hooks/useCatalogoAcciones'
 import { useLotesAccion } from '../hooks/useContratoColectivo'
 import { formatFecha } from '@/lib/fecha'
+import { plural } from '@/lib/plural'
 import { AccionPersonalDetalleDrawer } from './AccionPersonalDetalleDrawer'
 import { getBandejaAccionesColumns } from './bandejaAcciones.columns'
 import { ESTADO_LABELS } from '../utils/estadoAccionPersonal'
@@ -17,6 +18,21 @@ import type { EstadoAccionPersonal, InstrumentoActo } from '@/types/api'
 
 const ESTADO_OPTIONS = (Object.keys(ESTADO_LABELS) as EstadoAccionPersonal[])
   .map((e) => ({ value: e, label: ESTADO_LABELS[e] }))
+
+/**
+ * «1 acción notificada sin acuse», «3 acciones en borrador». Decía «1 acción(es)
+ * notificadas», que se leía a medias (regla 08; revisión de diseño, 2026-12-02).
+ */
+export function cuentaDeLaBandeja(
+  total: number,
+  filtro: { sinAcuse: boolean; sinPosesion: boolean; estado: EstadoAccionPersonal | null },
+): string {
+  const acciones = plural(total, 'acción', 'acciones')
+  if (filtro.sinAcuse) return `${acciones} ${total === 1 ? 'notificada' : 'notificadas'} sin acuse`
+  if (filtro.sinPosesion) return `${acciones} sin posesión`
+
+  return filtro.estado ? `${acciones} en ${ESTADO_LABELS[filtro.estado].toLowerCase()}` : `${acciones} en total`
+}
 
 /**
  * Bandeja transversal de acciones de personal. Existe para revisar y aprobar
@@ -91,11 +107,7 @@ export function BandejaAccionesPersonal() {
       <Toolbar
         actions={
           <Text size="sm" c="dimmed">
-            {total} acción(es) {sinAcuse
-              ? 'notificadas sin acuse'
-              : sinPosesion
-                ? 'sin posesión'
-                : estado ? `en ${ESTADO_LABELS[estado].toLowerCase()}` : 'en total'}
+            {cuentaDeLaBandeja(total, { sinAcuse, sinPosesion, estado })}
           </Text>
         }
       >

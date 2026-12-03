@@ -31,8 +31,12 @@ export function RegistrarPosesionModal({ opened, movimiento, onClose }: Props) {
 
 function Formulario({ movimiento, onClose }: Omit<Props, 'opened'>) {
   const contained = useContainedInput()
-  const registrar = useRegistrarPosesion()
   const esContrato = movimiento.instrumento === 'registro_contrato'
+  const registrar = useRegistrarPosesion(esContrato)
+  // «Tenía hasta…» solo si el plazo ya pasó; decía «Tenía» también con días
+  // por delante. Vence el mismo día que en el backend: antes de hoy.
+  const vence = movimiento.presentacion_vence_el
+  const plazo = vence ? `${vence < hoyIso() ? 'Tenía' : 'Tiene'} hasta el ${formatFecha(vence)} para presentarse` : null
 
   const esquema = useMemo(() => crearPosesionSchema(!esContrato), [esContrato])
 
@@ -68,11 +72,11 @@ function Formulario({ movimiento, onClose }: Omit<Props, 'opened'>) {
       submitting={registrar.isPending}
     >
       <Stack gap="sm">
-        {movimiento.presentacion_vence_el && (
+        {plazo && (
           <Text size="sm" c="dimmed">
             {esContrato
-              ? `Tenía hasta el ${formatFecha(movimiento.presentacion_vence_el)} para presentarse: 24 horas desde el registro del contrato.`
-              : `Tenía hasta el ${formatFecha(movimiento.presentacion_vence_el)} para presentarse (Reglamento a la LOSEP, Art. 20).`}
+              ? `${plazo}: 24 horas desde el registro del contrato.`
+              : `${plazo} (Reglamento a la LOSEP, Art. 20).`}
           </Text>
         )}
         <Controller

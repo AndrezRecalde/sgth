@@ -6,6 +6,7 @@ import { IconEdit, IconFileText, IconPlus, IconTrash } from '@tabler/icons-react
 import type { DataTableColumn } from 'mantine-datatable'
 import { DataState, SgthDrawer, SgthTable, TableActions, confirmar, type TableAction } from '@/components/ui'
 import { useCausasLicencia } from '@/features/asistencia/hooks/useLicencias'
+import { plural } from '@/lib/plural'
 import { useEliminarClausulaDeLicencia } from '../hooks/useContratoColectivo'
 import type { ClausulaDeLicencia, ContratoColectivo } from '../services/contratoColectivoService'
 import { ClausulaDeLicenciaModal } from './ClausulaDeLicenciaModal'
@@ -38,7 +39,7 @@ export function ClausulasDeLicenciaDrawer({ contrato, puedeCargar, onClose }: Pr
 
     return {
       titulo: (causa?.etiqueta ?? c.causa) + (caso ? ` · ${caso.etiqueta}` : ''),
-      detalle: legal != null ? `Amplía la ley, que da ${legal} día(s)` : 'Amplía la ley',
+      detalle: legal != null ? `Amplía la ley, que da ${plural(legal, 'día', 'días')}` : 'Amplía la ley',
     }
   }
 

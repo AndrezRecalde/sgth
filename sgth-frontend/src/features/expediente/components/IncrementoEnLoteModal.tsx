@@ -266,8 +266,8 @@ function Formulario({ onClose }: { onClose: () => void }) {
         {vista && (
           <Stack gap="xs">
             <Text size="sm">
-              <b>{vista.incluidos.length}</b> obrero(s) reciben el incremento
-              {vista.omitidos.length > 0 && <>; <b>{vista.omitidos.length}</b> se omiten</>}.
+              <b>{vista.incluidos.length}</b> {vista.incluidos.length === 1 ? 'obrero recibe' : 'obreros reciben'} el incremento
+              {vista.omitidos.length > 0 && <>; <b>{vista.omitidos.length}</b> {vista.omitidos.length === 1 ? 'se omite' : 'se omiten'}</>}.
             </Text>
             {vista.incluidos.length > 0 && (
               <SgthTable records={vista.incluidos} columns={columnas} idAccessor="servidor_id" minHeight={80} maxHeight={260} />
@@ -290,7 +290,7 @@ function Formulario({ onClose }: { onClose: () => void }) {
             <TextInput
               label="Documento de origen"
               withAsterisk={obligatorio('documento_origen')}
-              placeholder="Ej. el acuerdo de la tabla sectorial, o la cláusula del contrato colectivo"
+              description="El acuerdo de la tabla sectorial o la cláusula del contrato colectivo."
               error={errors.documento_origen?.message}
               {...contained}
               {...register('documento_origen')}
@@ -300,6 +300,7 @@ function Formulario({ onClose }: { onClose: () => void }) {
             <TextInput
               label="Dictamen presupuestario"
               withAsterisk={obligatorio('dictamen_presupuestario_ref')}
+              placeholder="Ej. DF-CP-2026-0142"
               error={errors.dictamen_presupuestario_ref?.message}
               {...contained}
               {...register('dictamen_presupuestario_ref')}
@@ -309,7 +310,7 @@ function Formulario({ onClose }: { onClose: () => void }) {
         <Textarea
           label="Explicación"
           withAsterisk={obligatorio('descripcion')}
-          placeholder="Va en la hoja de registro interno de cada obrero"
+          description="Va en la hoja de registro interno de cada obrero."
           autosize
           minRows={2}
           error={errors.descripcion?.message}

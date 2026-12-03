@@ -156,7 +156,7 @@ function Formulario({ contrato, onClose }: { contrato: ContratoColectivo | null;
             <TextInput
               label="Dictamen del Ministerio de Finanzas N.º"
               withAsterisk={obligatorio('dictamen_finanzas_numero')}
-              placeholder="Sin él, sus cláusulas no se aplican"
+              description="Sin él, sus cláusulas no se aplican."
               error={errors.dictamen_finanzas_numero?.message}
               {...contained}
               {...register('dictamen_finanzas_numero')}
@@ -211,7 +211,8 @@ function Formulario({ contrato, onClose }: { contrato: ContratoColectivo | null;
         <Textarea
           label="Observación"
           withAsterisk={obligatorio('observacion')}
-          placeholder="Opcional: las demás cláusulas, que el sistema no calcula"
+          description="Las demás cláusulas, que el sistema no calcula."
+          placeholder={obligatorio('observacion') ? undefined : 'Opcional'}
           autosize
           minRows={2}
           error={errors.observacion?.message}

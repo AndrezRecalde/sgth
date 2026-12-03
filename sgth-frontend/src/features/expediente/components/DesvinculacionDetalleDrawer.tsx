@@ -183,6 +183,11 @@ export function DesvinculacionDetalleDrawer({ desvinculacionId, onClose }: Props
           ? 'Anote cómo se hizo: el documento, la fecha o el monto.'
           : 'Diga por qué este paso no corresponde a esta salida.'}
         etiqueta={accion?.estado === 'hecho' ? 'Cómo se hizo' : 'Por qué no aplica'}
+        // Sin él salía el de omisión, «Por qué se realiza esta acción», que no
+        // es lo que pide ninguna de las dos etiquetas.
+        placeholder={accion?.estado === 'hecho'
+          ? 'Ej. Oficio GADPE-TH-2026-0145, del 12/12/2026'
+          : 'Ej. No tenía bienes a su cargo'}
         confirmLabel={accion?.estado === 'hecho' ? 'Marcar como hecho' : 'No aplica'}
         cargando={marcar.isPending}
         onConfirm={(nota) => accion && marcar.mutate(
