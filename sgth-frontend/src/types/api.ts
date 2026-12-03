@@ -1448,6 +1448,13 @@ export type MiEquipoTic = components['schemas']['MiEquipoTicResource']
 export type MisBienes =
   operations['misBienes.index']['responses'][200]['content']['application/json']['datos']
 
+// ── Cumpleaños de hoy (Portal) ───────────────────
+/** Quien cumple años hoy, como lo ve cualquier servidor: nombre, cargo y unidad; ni fecha ni edad. */
+export type Cumpleanero = components['schemas']['CumpleaneroResource']
+/** El día de Ecuador, si el de la sesión es su cumpleaños y quiénes cumplen en la institución. */
+export type CumpleanosDeHoy =
+  operations['cumpleanos.index']['responses'][200]['content']['application/json']['datos']
+
 // ── Bienes institucionales (TIC) ─────────────────
 /**
  * Todos los bienes de Olympo, con su custodio y sus traspasos, para quien

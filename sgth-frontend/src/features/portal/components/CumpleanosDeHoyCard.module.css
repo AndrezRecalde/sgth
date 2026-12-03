@@ -1,0 +1,33 @@
+/* Una lista de verdad (ul/li) para que el lector de pantalla diga cuántos son. */
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fila {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-md);
+}
+
+/* El propio servidor, con el color del Portal y su filete, como una noticia fijada. */
+.usted {
+  background-color: var(--sgth-accent-light);
+  box-shadow: inset 3px 0 0 var(--sgth-accent);
+}
+
+.contenido {
+  flex: 1;
+  min-width: 0;
+}
+
+/* «Usted» no se encoge: se recorta el nombre. */
+.marca {
+  flex-shrink: 0;
+}
