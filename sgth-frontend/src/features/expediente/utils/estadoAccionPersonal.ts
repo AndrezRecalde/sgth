@@ -17,6 +17,63 @@ export const TONO_ACCION: Record<EstadoAccionPersonal, SemanticTone> = {
   anulada: 'danger',
 }
 
+/**
+ * Lo que dice la notificación de un cambio de estado (regla 08: el título dice
+ * qué pasó).
+ *
+ * Decía siempre «Acción actualizada · La acción de personal avanzó de
+ * estado», también al anular: quien acababa de anular un acto leía que había
+ * avanzado (revisión de diseño de Acciones de Personal, 2026-12-02).
+ *
+ * El registro del contrato, el acto de autoridad y los documentos del Código
+ * del Trabajo no son una «acción de personal» (hallazgo T12): para ellos el
+ * título habla del acto.
+ */
+const PARTICIPIO: Record<EstadoAccionPersonal, { accion: string; acto: string }> = {
+  borrador: { accion: 'devuelta a borrador', acto: 'devuelto a borrador' },
+  suscrita: { accion: 'suscrita', acto: 'suscrito' },
+  registrada: { accion: 'registrada', acto: 'registrado' },
+  notificada: { accion: 'notificada', acto: 'notificado' },
+  anulada: { accion: 'anulada', acto: 'anulado' },
+}
+
+const VERBO: Record<EstadoAccionPersonal, string> = {
+  borrador: 'devolver a borrador',
+  suscrita: 'suscribir',
+  registrada: 'registrar',
+  notificada: 'notificar',
+  anulada: 'anular',
+}
+
+export function avisoDelCambioDeEstado(
+  estado: EstadoAccionPersonal,
+  m?: { instrumento?: string | null; codigo_registro?: string | null } | null,
+): { titulo: string; mensaje: string } {
+  const esAccion = !m?.instrumento || m.instrumento === 'accion_personal'
+  const titulo = esAccion ? `Acción ${PARTICIPIO[estado].accion}` : `Acto ${PARTICIPIO[estado].acto}`
+  const codigo = m?.codigo_registro
+
+  const mensaje: Record<EstadoAccionPersonal, string> = {
+    borrador: 'Vuelve a poder corregirse.',
+    suscrita: 'Ahora espera su registro.',
+    registrada: codigo ? `Lleva el número ${codigo} y ya consta en el expediente.` : 'Ya consta en el expediente.',
+    notificada: 'El servidor quedó notificado.',
+    anulada: codigo ? `${codigo} deja de surtir efecto.` : 'No llegó a registrarse: no deja documento.',
+  }
+
+  return { titulo, mensaje: mensaje[estado] }
+}
+
+/** El título del fallo dice qué no se pudo hacer: «No se pudo anular…». */
+export function tituloDelFalloDeEstado(estado: EstadoAccionPersonal): string {
+  return `No se pudo ${VERBO[estado]} la acción de personal`
+}
+
+/** La transición viaja con el estado como texto; esto lo reconoce. */
+export function esEstadoAccion(estado: string): estado is EstadoAccionPersonal {
+  return Object.hasOwn(ESTADO_LABELS, estado)
+}
+
 // `TRANSICIONES` vivía aquí como copia del grafo del backend. Desde la fase
 // 1.3 cada acción trae `transiciones_permitidas`, que además descuenta los
 // permisos de quien mira y la regla de no tramitar lo propio.
