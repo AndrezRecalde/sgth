@@ -1,13 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { Alert, Button, Group, Paper, Stack, Text, TextInput } from '@mantine/core'
-import { DatePickerInput } from '@mantine/dates'
+import { Alert, Button, Group, Paper, Stack, Text } from '@mantine/core'
 import { IconArrowBackUp, IconBan, IconCheck, IconInfoCircle, IconPackageImport } from '@tabler/icons-react'
 import { DataState, MotivoModal, SgthModal, StatusBadge } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
-import { formatFecha, formatFechaHora, fromDateValueOrNull, hoyIso, toDateValue } from '@/lib/fecha'
-import { useDesvinculacion, useDevolverBien, useMarcarPaso } from '../hooks/useDesvinculaciones'
+import { formatFecha, formatFechaHora } from '@/lib/fecha'
+import { useDesvinculacion, useMarcarPaso } from '../hooks/useDesvinculaciones'
+import { DevolucionBienModal } from './DevolucionBienModal'
 import type { EstadoPasoDesvinculacion, PasoDeLaDesvinculacion } from '../services/desvinculacionService'
 import { PagoDeLaSalida } from './DesvinculacionPagos'
 import { BienesEnOlympo } from './BienesEnOlympo'
@@ -36,11 +36,8 @@ export function DesvinculacionDetalleModal({ desvinculacionId, onClose }: Props)
   const { hasPermiso } = useAuth()
   const esDirector = hasPermiso('registrar-accion-personal')
   const marcar = useMarcarPaso(desvinculacionId ?? 0)
-  const devolver = useDevolverBien(desvinculacionId ?? 0)
   const [accion, setAccion] = useState<{ paso: PasoDeLaDesvinculacion; estado: 'hecho' | 'no_aplica' } | null>(null)
   const [aDevolver, setADevolver] = useState<{ asignacionId: number; bien: string } | null>(null)
-  const [fecha, setFecha] = useState(hoyIso())
-  const [observaciones, setObservaciones] = useState('')
 
   const cancelada = data?.estado === 'cancelada'
   // Para el aviso al confirmar la liquidación (D9).
@@ -119,7 +116,7 @@ export function DesvinculacionDetalleModal({ desvinculacionId, onClose }: Props)
                             size="compact-xs"
                             variant="light"
                             leftSection={<IconPackageImport size={14} />}
-                            onClick={() => { setFecha(hoyIso()); setObservaciones(''); setADevolver({ asignacionId: b.asignacion_id, bien: b.bien }) }}
+                            onClick={() => setADevolver({ asignacionId: b.asignacion_id, bien: b.bien })}
                           >
                             Registrar la devolución
                           </Button>
@@ -196,37 +193,9 @@ export function DesvinculacionDetalleModal({ desvinculacionId, onClose }: Props)
         )}
       />
 
-      <SgthModal opened={!!aDevolver} onClose={() => setADevolver(null)} title="Registrar la devolución" size="sm">
-        <Stack gap="sm">
-          <Text size="sm">{aDevolver?.bien}</Text>
-          <DatePickerInput
-            label="Fecha de devolución"
-            withAsterisk
-            valueFormat="DD/MM/YYYY"
-            maxDate={hoyIso()}
-            value={toDateValue(fecha)}
-            onChange={(d) => setFecha(fromDateValueOrNull(d) ?? hoyIso())}
-          />
-          <TextInput
-            label="Observaciones"
-            description="El acta de Tecnologías de la Información y el estado en que se recibe."
-            value={observaciones}
-            onChange={(e) => setObservaciones(e.currentTarget.value)}
-          />
-          <Group justify="flex-end">
-            <Button variant="default" onClick={() => setADevolver(null)}>Cancelar</Button>
-            <Button
-              loading={devolver.isPending}
-              onClick={() => aDevolver && devolver.mutate(
-                { asignacionId: aDevolver.asignacionId, fecha, observaciones: observaciones.trim() || undefined },
-                { onSuccess: () => setADevolver(null) },
-              )}
-            >
-              Registrar
-            </Button>
-          </Group>
-        </Stack>
-      </SgthModal>
+      {desvinculacionId !== null && (
+        <DevolucionBienModal desvinculacionId={desvinculacionId} bien={aDevolver} onClose={() => setADevolver(null)} />
+      )}
     </SgthModal>
   )
 }

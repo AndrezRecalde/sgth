@@ -19,7 +19,8 @@ recordarlas:
 - colores fuera de la paleta (`blue`, `orange`, `gray`, `var(--mantine-color-gray-2)`…) y
   `notifications` de Mantine fuera de `src/components/`
 - títulos de notificación genéricos: «Error», «Éxito», «Eliminado», «Error al …»,
-  «No se pudo <verbo>» sin decir qué (ver [08](08-datos-y-estado.md))
+  «No se pudo <verbo>» sin decir qué, también dentro de un ternario (ver
+  [08](08-datos-y-estado.md))
 - `<form>` sin `noValidate` y `'use client'` en un `page.tsx`
 - un `import` fuera de la cabecera del archivo (`import/first`, se autoarregla
   con `npx eslint src --fix`)

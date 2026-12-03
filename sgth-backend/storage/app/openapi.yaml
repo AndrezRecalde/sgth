@@ -21297,6 +21297,72 @@
                 }
             }
         },
+        "/v1/autoservicio/cumpleanos-de-hoy": {
+            "get": {
+                "operationId": "cumpleanos.index",
+                "tags": [
+                    "Cumpleanos"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "enum": [
+                                                "Hoy nadie cumple a\u00f1os en la instituci\u00f3n.",
+                                                "Los cumplea\u00f1os de hoy."
+                                            ]
+                                        },
+                                        "datos": {
+                                            "type": "object",
+                                            "properties": {
+                                                "fecha": {
+                                                    "type": "string"
+                                                },
+                                                "es_mi_cumpleanos": {
+                                                    "type": "boolean"
+                                                },
+                                                "cumpleaneros": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/CumpleaneroResource"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "fecha",
+                                                "es_mi_cumpleanos",
+                                                "cumpleaneros"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/sso/cumplimiento/lista-verificacion": {
             "get": {
                 "operationId": "cumplimientoNormativa.listaVerificacion",
@@ -78500,6 +78566,41 @@
                     "deleted_at"
                 ],
                 "title": "CuentaBancariaServidor"
+            },
+            "CumpleaneroResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "nombre": {
+                        "type": "string"
+                    },
+                    "cargo": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "unidad": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "es_usted": {
+                        "type": "boolean",
+                        "description": "Para marcar en la lista al propio servidor."
+                    }
+                },
+                "required": [
+                    "id",
+                    "nombre",
+                    "cargo",
+                    "unidad",
+                    "es_usted"
+                ],
+                "title": "CumpleaneroResource"
             },
             "CumplimientoNormativa": {
                 "type": "object",

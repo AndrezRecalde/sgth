@@ -13,6 +13,7 @@ use App\Http\Controllers\Asistencia\VacacionController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Autoservicio\AutoservicioController;
+use App\Http\Controllers\Autoservicio\CumpleanosController;
 use App\Http\Controllers\Autoservicio\MisActividadesController;
 use App\Http\Controllers\Autoservicio\MiCredencialController;
 use App\Http\Controllers\Autoservicio\MisComunicadosController;
@@ -1263,6 +1264,11 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
         Route::get('mi-credencial', [MiCredencialController::class, 'show'])
             ->middleware('permission:acceso-autoservicio');
         Route::get('mi-credencial/pdf', [MiCredencialController::class, 'pdf'])
+            ->middleware('permission:acceso-autoservicio');
+        // Los cumpleaños de hoy en el inicio del Portal (2026-12-02): los
+        // servidores activos que cumplen años, sin fecha ni edad, y si es el
+        // propio, para la felicitación de la institución.
+        Route::get('cumpleanos-de-hoy', [CumpleanosController::class, 'index'])
             ->middleware('permission:acceso-autoservicio');
         // «Noticias y comunicados» (docs/diseno-noticias-comunicados.md, 5): lo
         // que Talento Humano publicó para quien pregunta. Abrir una la deja

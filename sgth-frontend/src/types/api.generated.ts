@@ -3273,6 +3273,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/autoservicio/cumpleanos-de-hoy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["cumpleanos.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sso/cumplimiento/lista-verificacion": {
         parameters: {
             query?: never;
@@ -12764,6 +12780,15 @@ export interface components {
             updated_at: string | null;
             /** Format: date-time */
             deleted_at: string | null;
+        };
+        /** CumpleaneroResource */
+        CumpleaneroResource: {
+            id: number;
+            nombre: string;
+            cargo: string | null;
+            unidad: string | null;
+            /** @description Para marcar en la lista al propio servidor. */
+            es_usted: boolean;
         };
         /** CumplimientoNormativa */
         CumplimientoNormativa: {
@@ -28195,6 +28220,36 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "cumpleanos.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @enum {string} */
+                        mensaje: "Hoy nadie cumple años en la institución." | "Los cumpleaños de hoy.";
+                        datos: {
+                            fecha: string;
+                            es_mi_cumpleanos: boolean;
+                            cumpleaneros: components["schemas"]["CumpleaneroResource"][];
+                        };
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
         };
     };
     "cumplimientoNormativa.listaVerificacion": {

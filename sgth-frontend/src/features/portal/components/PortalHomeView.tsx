@@ -1,7 +1,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { Grid, Skeleton } from '@mantine/core'
+import { Grid, Skeleton, Stack } from '@mantine/core'
 import { PageHeader } from '@/components/ui'
 import api from '@/lib/axios'
 import { useAuth } from '@/hooks/useAuth'
@@ -10,6 +10,9 @@ import { PerfilServidorCard } from './PerfilServidorCard'
 import { NoticiasCard } from './NoticiasCard'
 import { DocumentosPorAcusarAviso } from './DocumentosPorAcusarAviso'
 import { ComunicadosPorConfirmarAviso } from './ComunicadosPorConfirmarAviso'
+import { CumpleanosDeHoyCard } from './CumpleanosDeHoyCard'
+import { FelicitacionCumpleanos } from './FelicitacionCumpleanos'
+import { useCumpleanosDeHoy } from '../hooks/useCumpleanosDeHoy'
 
 export function PortalHomeView() {
   const { usuario, isAuthenticated, setAuth } = useAuth()
@@ -29,6 +32,8 @@ export function PortalHomeView() {
   })
 
   const usuarioActual = perfil ?? usuario
+  // La misma consulta que la lista de cumpleaños: dice si hoy es el suyo.
+  const esMiCumpleanos = useCumpleanosDeHoy().data?.es_mi_cumpleanos ?? false
 
   if (isLoading || !usuarioActual) {
     return (
@@ -45,12 +50,16 @@ export function PortalHomeView() {
   return (
     <>
       <PageHeader title="Mi portal" description="Su ficha y las novedades de la institución" />
+      {esMiCumpleanos && <FelicitacionCumpleanos nombre={usuarioActual.servidor?.nombre} />}
       {/* Solo quien es servidor tiene documentos laborales (fase 6.3a). */}
       {usuarioActual.servidor_id && <DocumentosPorAcusarAviso />}
       <ComunicadosPorConfirmarAviso />
       <Grid>
         <Grid.Col span={{ base: 12, md: 6 }}>
-          <PerfilServidorCard usuario={usuarioActual} />
+          <Stack>
+            <PerfilServidorCard usuario={usuarioActual} />
+            <CumpleanosDeHoyCard />
+          </Stack>
         </Grid.Col>
         <Grid.Col span={{ base: 12, md: 6 }}>
           <NoticiasCard />

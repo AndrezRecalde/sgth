@@ -134,7 +134,14 @@ el mensaje, que en `alFallar` lo pone el API.
 Un `onError` compartido por todas las mutaciones de un hook obliga a un título
 genérico; cada mutación declara el suyo. ESLint rechaza los títulos «Error»,
 «Éxito», «Eliminado», «Registrado», «Error al …» y «No se pudo <verbo>» sin
-decir qué.
+decir qué, también en los dos lados de un ternario. Hasta el 2026-12-02 solo
+miraba el literal directo, y «edicion ? 'No se pudo guardar' : 'No se pudo
+registrar'» pasaba.
+
+Una mutación que cambia de estado dice **a cuál**: la transición de una acción
+de personal notificaba «La acción de personal avanzó de estado» también al
+anularla. Ahora el título sale del estado al que llega («Acción anulada»,
+«Acción suscrita»), igual que el del fallo («No se pudo anular…»).
 
 Un error que el usuario puede corregir en un campo va **al campo**, no a una
 notificación (ver [07](07-formularios.md)).
