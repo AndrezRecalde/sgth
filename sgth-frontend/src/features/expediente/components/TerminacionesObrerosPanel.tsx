@@ -1,10 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { Alert, Group, Stack, Switch, Text } from '@mantine/core'
+import { Alert, Stack, Switch, Text } from '@mantine/core'
 import { IconDownload, IconFileCheck, IconInfoCircle, IconUserMinus } from '@tabler/icons-react'
 import type { DataTableColumn } from 'mantine-datatable'
-import { DataState, SgthTable, StatusBadge, TableActions, notificar, type TableAction } from '@/components/ui'
+import { DataState, SgthTable, StatusBadge, TableActions, Toolbar, notificar, type TableAction } from '@/components/ui'
 import { guardarArchivo } from '@/lib/archivo'
 import { formatFecha } from '@/lib/fecha'
 import { getApiErrorMessage } from '@/types/api'
@@ -129,13 +129,15 @@ export function TerminacionesObrerosPanel() {
         regístrela aquí cuando se firme.
       </Alert>
 
-      <Group justify="flex-end">
+      {/* El filtro, en `Toolbar` como en la bandeja y en Ausencias: era un
+          `Group` suelto a la derecha (regla 06). */}
+      <Toolbar>
         <Switch
           label="Solo las que no tienen acta"
           checked={soloSinActa}
           onChange={(e) => setSoloSinActa(e.currentTarget.checked)}
         />
-      </Group>
+      </Toolbar>
 
       <DataState
         loading={isLoading}
@@ -146,7 +148,11 @@ export function TerminacionesObrerosPanel() {
         emptyProps={{
           icon: IconUserMinus,
           title: soloSinActa ? 'No hay actas de finiquito pendientes' : 'Sin terminaciones de obreros',
-          description: 'Aquí aparecen las terminaciones de obreros ya registradas, con su acta de finiquito.',
+          // Qué falta y qué hacer (regla 05): con el interruptor, cómo ver todas.
+          description: soloSinActa
+            ? 'Todas las terminaciones registradas tienen su acta. Apague «Solo las que no tienen acta» para verlas.'
+            : 'Aquí aparecen las terminaciones de obreros ya registradas, con su acta de finiquito. Se registran '
+              + 'desde «Nueva acción de personal», con su causal del Código del Trabajo.',
         }}
       >
         <SgthTable records={terminaciones} columns={columnas} idAccessor="movimiento_id" minHeight={200} />

@@ -65,9 +65,10 @@ export function DesvinculacionesPanel() {
         emptyProps={{
           icon: IconUserMinus,
           title: 'Sin desvinculaciones',
+          // Se abren solas con el cese: lo que se puede hacer es mirar las demás.
           description: estado === 'abierta'
-            ? 'Nadie tiene pasos pendientes de su salida.'
-            : 'Ninguna desvinculación coincide con el filtro.',
+            ? 'Nadie tiene pasos pendientes de su salida. Las completas y las canceladas están en el filtro «Estado».'
+            : 'Ninguna desvinculación está en ese estado. Elija «Todas» en el filtro para verlas todas.',
         }}
       >
         <SgthTable

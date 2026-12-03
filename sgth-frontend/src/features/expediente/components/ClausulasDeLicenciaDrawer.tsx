@@ -122,7 +122,9 @@ export function ClausulasDeLicenciaDrawer({ contrato, puedeCargar, onClose }: Pr
             emptyProps={{
               icon: IconFileText,
               title: 'Sin licencias pactadas',
-              description: 'Con este contrato, los obreros tienen las licencias de la ley.',
+              // Qué falta y qué hacer (regla 05).
+              description: 'Con este contrato, los obreros tienen las licencias de la ley. Si el contrato amplía '
+                + 'alguna o crea una nueva, regístrela con «Agregar cláusula».',
             }}
           >
             <SgthTable records={clausulas} columns={columnas} minHeight={120} />

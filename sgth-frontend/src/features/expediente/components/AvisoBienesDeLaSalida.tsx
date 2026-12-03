@@ -22,7 +22,20 @@ function enumerar(partes: string[]): string {
  * «Devolución de los bienes» de la salida. Sin bienes, no dice nada.
  */
 export function AvisoBienesDeLaSalida({ servidorId }: { servidorId: number }) {
-  const { data } = useBienesACargo(servidorId)
+  const { data, isError } = useBienesACargo(servidorId)
+
+  // Si la consulta falla, se dice: callar se leía como «no tiene nada a su
+  // cargo» justo en una cesación (revisión de diseño, 2026-12-02).
+  if (isError) {
+    return (
+      <Alert variant="light" color="amber" icon={<IconPackages size={16} />}>
+        <Text size="sm">
+          No se pudo consultar lo que tiene a su cargo. La acción se registra igual: los bienes se reciben
+          después, en el paso «Devolución de los bienes» de su salida.
+        </Text>
+      </Alert>
+    )
+  }
 
   if (!data) {
     return null
