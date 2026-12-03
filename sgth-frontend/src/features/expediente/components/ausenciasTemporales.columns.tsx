@@ -3,6 +3,7 @@ import { IconArrowBackUp } from '@tabler/icons-react'
 import type { DataTableColumn } from 'mantine-datatable'
 import { StatusBadge, TableActions } from '@/components/ui'
 import { formatFecha } from '@/lib/fecha'
+import { TONO_EN_TRAMITE } from '../utils/estadoAccionPersonal'
 import type { AusenciaTemporal, ReintegroAusencia } from '../services/ausenciaTemporalService'
 
 /**
@@ -33,7 +34,7 @@ function Reintegro({ reintegro }: { reintegro: ReintegroAusencia | null }) {
   if (!reintegro.codigo_registro) {
     return (
       <Tooltip label="Está en la bandeja de acciones de personal, por suscribir y registrar" withArrow>
-        <StatusBadge tone="info">En trámite</StatusBadge>
+        <StatusBadge tone={TONO_EN_TRAMITE}>En trámite</StatusBadge>
       </Tooltip>
     )
   }

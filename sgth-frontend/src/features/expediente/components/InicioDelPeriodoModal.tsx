@@ -243,8 +243,10 @@ function Formulario({ onClose, reeleccion }: Omit<Props, 'opened'>) {
           años y se cierra solo el día que termina.
         </Alert>
 
+        {/* Solo informa cuándo empieza el nuevo período: azul, no ámbar, que
+            es para advertir (regla 03). */}
         {reeleccion && (
-          <Alert color="amber" variant="light" icon={<IconInfoCircle size={16} />}>
+          <Alert color="ocean" variant="light" icon={<IconInfoCircle size={16} />}>
             Su período actual termina el <b>{formatFecha(reeleccion.hasta)}</b>. El nuevo
             empieza después, sin cortar su antigüedad ni su nómina.
           </Alert>

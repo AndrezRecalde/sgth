@@ -2,10 +2,10 @@
 
 import { Text } from '@mantine/core'
 import type { DataTableColumn } from 'mantine-datatable'
-import { DataState, SgthModal, SgthTable } from '@/components/ui'
+import { DataState, SgthModal, SgthTable, StatusBadge } from '@/components/ui'
 import { useLoteAccion } from '../hooks/useContratoColectivo'
 import type { ActoDelLote } from '../services/contratoColectivoService'
-import { ESTADO_LABELS } from '../utils/estadoAccionPersonal'
+import { ESTADO_LABELS, TONO_ACCION } from '../utils/estadoAccionPersonal'
 import { dinero } from '@/lib/dinero'
 
 /**
@@ -38,7 +38,7 @@ export function ActosDelLoteModal({ loteId, onClose }: { loteId: number | null; 
       width: 170,
       render: (a) => (
         <div>
-          <Text size="sm">{ESTADO_LABELS[a.estado]}</Text>
+          <StatusBadge tone={TONO_ACCION[a.estado]}>{ESTADO_LABELS[a.estado]}</StatusBadge>
           {a.codigo_registro && <Text size="xs" c="dimmed">{a.codigo_registro}</Text>}
         </div>
       ),

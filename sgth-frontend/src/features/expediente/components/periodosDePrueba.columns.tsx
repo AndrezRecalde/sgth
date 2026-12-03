@@ -3,11 +3,13 @@ import { IconArrowBackUp, IconCertificate } from '@tabler/icons-react'
 import type { DataTableColumn } from 'mantine-datatable'
 import { StatusBadge, TableActions } from '@/components/ui'
 import { formatFecha } from '@/lib/fecha'
+import { TONO_EN_TRAMITE } from '../utils/estadoAccionPersonal'
 import type { PeriodoDePrueba } from '../services/periodoDePruebaService'
 
 /** Lo que falta de la prueba, o que ya concluyó. */
 function Restante({ p }: { p: PeriodoDePrueba }) {
-  if (p.concluida) return <StatusBadge tone="info">Concluido</StatusBadge>
+  // Terminó: neutral. `info` es lo que sigue en curso (regla 06).
+  if (p.concluida) return <StatusBadge tone="neutral">Concluido</StatusBadge>
   if (p.dias_restantes === null) return null
 
   return (
@@ -22,7 +24,7 @@ function Salida({ p }: { p: PeriodoDePrueba }) {
   if (p.reintegro) {
     return p.reintegro.codigo_registro
       ? <Text size="sm" ff="monospace">Reintegro {p.reintegro.codigo_registro}</Text>
-      : <StatusBadge tone="info">Reintegro en trámite</StatusBadge>
+      : <StatusBadge tone={TONO_EN_TRAMITE}>Reintegro en trámite</StatusBadge>
   }
 
   if (!p.definitivo) {
@@ -37,7 +39,7 @@ function Salida({ p }: { p: PeriodoDePrueba }) {
 
   return p.definitivo.codigo_registro
     ? <Text size="sm" ff="monospace">{p.definitivo.codigo_registro}</Text>
-    : <StatusBadge tone="info">En trámite</StatusBadge>
+    : <StatusBadge tone={TONO_EN_TRAMITE}>En trámite</StatusBadge>
 }
 
 interface Opciones {
@@ -67,7 +69,8 @@ export const getPeriodoDePruebaColumns = ({
     title: 'Por qué',
     width: 130,
     render: (p) => (
-      <StatusBadge tone={p.motivo === 'ascenso' ? 'info' : 'neutral'}>
+      // Una categoría: sin tono (regla 06).
+      <StatusBadge>
         {p.motivo === 'ascenso' ? 'Ascenso' : 'Ingreso'}
       </StatusBadge>
     ),
