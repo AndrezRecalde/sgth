@@ -21611,6 +21611,10 @@ export interface operations {
             };
         };
         responses: {
+            /**
+             * @description Las del Prefecto que pasan de tres días traen la subrogación por ley
+             *     del Viceprefecto en borrador; la pantalla dice si se preparó.
+             */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -21623,6 +21627,7 @@ export interface operations {
                             vacacion_id: number;
                             folio: string | null;
                             dias: number;
+                            subrogacion_preparada: boolean;
                         };
                         meta: null;
                     };
@@ -30845,7 +30850,7 @@ export interface operations {
                         /** @constant */
                         mensaje: "Documento subido.";
                         datos: {
-                            id: string;
+                            id: number;
                         };
                         meta: null;
                     };

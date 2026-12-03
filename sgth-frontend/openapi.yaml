@@ -4530,7 +4530,7 @@
                 },
                 "responses": {
                     "201": {
-                        "description": "",
+                        "description": "Las del Prefecto que pasan de tres d\u00edas traen la subrogaci\u00f3n por ley\ndel Viceprefecto en borrador; la pantalla dice si se prepar\u00f3.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4556,12 +4556,16 @@
                                                 },
                                                 "dias": {
                                                     "type": "number"
+                                                },
+                                                "subrogacion_preparada": {
+                                                    "type": "boolean"
                                                 }
                                             },
                                             "required": [
                                                 "vacacion_id",
                                                 "folio",
-                                                "dias"
+                                                "dias",
+                                                "subrogacion_preparada"
                                             ]
                                         },
                                         "meta": {
@@ -26563,7 +26567,7 @@
                                             "type": "object",
                                             "properties": {
                                                 "id": {
-                                                    "type": "string"
+                                                    "type": "integer"
                                                 }
                                             },
                                             "required": [

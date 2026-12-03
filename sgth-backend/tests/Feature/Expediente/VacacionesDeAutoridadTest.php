@@ -2,15 +2,22 @@
 
 namespace Tests\Feature\Expediente;
 
+use App\Enums\EstadoAccionPersonal;
 use App\Enums\EstadoVacacion;
+use App\Enums\InstrumentoActo;
+use App\Enums\MotivoSubrogacion;
+use App\Enums\TipoMovimientoPersonal;
 use App\Enums\TipoNombramiento;
 use App\Models\Asistencia\PeriodoVacacion;
 use App\Models\Asistencia\Vacacion;
 use App\Models\Estructura\GrupoOcupacional;
+use App\Models\Estructura\PartidaPresupuestaria;
 use App\Models\Estructura\Puesto;
 use App\Models\Estructura\UnidadAdministrativa;
 use App\Models\Expediente\ContratoServidor;
+use App\Models\Expediente\MovimientoPersonal;
 use App\Models\Expediente\Servidor;
+use App\Models\Expediente\Subrogacion;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -133,6 +140,9 @@ test('el Consejo se las concede por resolución, y los días salen del saldo', f
 
     $id = ($this->conceder)($prefecta, $desde->toDateString(), $hasta->toDateString())
         ->assertCreated()
+        // Sin Viceprefecto no hay subrogación que preparar, y las vacaciones
+        // se registran igual.
+        ->assertJsonPath('datos.subrogacion_preparada', false)
         ->json('datos.vacacion_id');
 
     $vacacion = Vacacion::findOrFail($id);
@@ -146,6 +156,110 @@ test('el Consejo se las concede por resolución, y los días salen del saldo', f
         // cambia cómo se cuentan.
         ->and((float) $vacacion->dias_solicitados)->toBe(7.0)
         ->and((float) PeriodoVacacion::where('servidor_id', $prefecta->id)->sum('dias_saldo'))->toBe(23.0);
+});
+
+// ── La subrogación por ley del Viceprefecto ─────────────────────
+//
+// Las vacaciones del Prefecto que pasan de tres días lo dejan ausente igual
+// que su licencia del Consejo: el Viceprefecto lo subroga por ley (COOTAD Art.
+// 52 núm. 1). Solo la licencia la preparaba (revisión de diseño de Acciones
+// de Personal, 2026-12-02).
+
+/** El Viceprefecto en funciones, para que haya quien subrogue. */
+function viceprefectoEnFunciones(): Servidor
+{
+    // La diferencia de la subrogación se imputa a la 510512.
+    PartidaPresupuestaria::firstOrCreate(['codigo' => '510512'], [
+        'descripcion' => 'Subrogaciones', 'grupo_gasto' => 'Gastos en Personal', 'activo' => true, 'disponible' => true,
+    ]);
+
+    $unidad = UnidadAdministrativa::create(['codigo' => 'VICE', 'nombre' => 'Viceprefectura', 'nivel' => 1]);
+    $puesto = Puesto::create([
+        'unidad_administrativa_id' => $unidad->id, 'plazas' => 1, 'es_jefe' => true,
+        'grupo_ocupacional_id'     => GrupoOcupacional::create([
+            'grado_codigo' => 'NJS-7', 'grado_numerico' => 7, 'grupo' => 'NJS',
+            'denominacion_generica' => 'Viceprefecto/a', 'rmu' => 4048, 'regimen' => 'losep',
+            'activo' => true, 'rol_puesto' => 'dignatario',
+        ])->id,
+    ]);
+
+    $vice = Servidor::create([
+        'cedula' => '8699999999', 'nombre' => 'Vice', 'apellido' => 'Prefecto', 'regimen_laboral' => 'losep',
+    ]);
+    ContratoServidor::create([
+        'servidor_id'              => $vice->id,
+        'tipo_nombramiento'        => TipoNombramiento::ELECCION_POPULAR->value,
+        'numero_contrato'          => 'CRED-VICE',
+        'unidad_administrativa_id' => $unidad->id,
+        'puesto_id'                => $puesto->id,
+        'fecha_inicio'             => '2023-05-15',
+        'fecha_fin'                => now()->addYear()->toDateString(),
+        'remuneracion'             => 4048,
+        'estado'                   => 'vigente',
+    ]);
+
+    return $vice;
+}
+
+/** La subrogación por ley que quedó en borrador para el Viceprefecto, si la hay. */
+function subrogacionDelVice(Servidor $vice): ?MovimientoPersonal
+{
+    return MovimientoPersonal::where('servidor_id', $vice->id)
+        ->where('tipo_movimiento', TipoMovimientoPersonal::SUBROGACION->value)
+        ->first();
+}
+
+test('las vacaciones del Prefecto de más de tres días preparan la subrogación por ley del Viceprefecto', function () {
+    $prefecta = ($this->conSaldo)();
+    $vice = viceprefectoEnFunciones();
+    $desde = Carbon::create(now()->year, 7, 1)->next(Carbon::MONDAY);
+
+    $respuesta = ($this->conceder)($prefecta, $desde->toDateString(), $desde->copy()->addDays(4)->toDateString())
+        ->assertCreated()
+        ->assertJsonPath('datos.subrogacion_preparada', true)
+        ->assertJsonPath('mensaje', fn (string $m) => str_contains($m, 'subrogación por ley del Viceprefecto'));
+
+    $vacacion = Vacacion::findOrFail($respuesta->json('datos.vacacion_id'));
+    $subrogacion = subrogacionDelVice($vice);
+
+    expect($subrogacion)->not->toBeNull()
+        ->and($subrogacion->estado)->toBe(EstadoAccionPersonal::BORRADOR)
+        ->and($subrogacion->instrumento)->toBe(InstrumentoActo::ACTO_AUTORIDAD)
+        ->and($subrogacion->fecha_inicio->toDateString())->toBe($vacacion->fecha_inicio->toDateString())
+        ->and($subrogacion->fecha_fin->toDateString())->toBe($vacacion->fecha_fin->toDateString())
+        ->and($subrogacion->resolucion_numero)->toBe('RES-CP-2026-120')
+        ->and(Subrogacion::where('movimiento_personal_id', $subrogacion->id)->value('motivo'))
+        ->toBe(MotivoSubrogacion::VACACIONES);
+});
+
+test('tres días o menos no la preparan: la ley pide que la ausencia pase de tres', function () {
+    $prefecta = ($this->conSaldo)();
+    $vice = viceprefectoEnFunciones();
+    $martes = Carbon::create(now()->year, 7, 1)->next(Carbon::TUESDAY);
+
+    ($this->conceder)($prefecta, $martes->toDateString(), $martes->copy()->addDays(2)->toDateString())
+        ->assertCreated()
+        ->assertJsonPath('datos.subrogacion_preparada', false);
+
+    expect(subrogacionDelVice($vice))->toBeNull();
+});
+
+test('las del Viceprefecto no preparan nada: la subrogación por ley es al Prefecto', function () {
+    ($this->conSaldo)();
+    $vice = viceprefectoEnFunciones();
+    PeriodoVacacion::create([
+        'servidor_id' => $vice->id, 'anio' => now()->year,
+        'fecha_inicio_periodo' => Carbon::create(now()->year, 1, 1), 'fecha_fin_periodo' => Carbon::create(now()->year, 12, 31),
+        'regimen' => 'losep', 'anios_antiguedad' => 3, 'dias_generados' => 30, 'dias_utilizados' => 0,
+        'dias_saldo' => 30, 'saldo_acumulado' => 30, 'estado' => 'abierto',
+    ]);
+    $desde = Carbon::create(now()->year, 7, 1)->next(Carbon::MONDAY);
+
+    ($this->conceder)($vice, $desde->toDateString(), $desde->copy()->addDays(4)->toDateString())
+        ->assertCreated()
+        ->assertJsonPath('datos.subrogacion_preparada', false);
+
+    expect(MovimientoPersonal::where('tipo_movimiento', TipoMovimientoPersonal::SUBROGACION->value)->count())->toBe(0);
 });
 
 test('sin la resolución del Consejo no se registran', function () {
