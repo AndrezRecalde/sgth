@@ -166,7 +166,7 @@ export function useGuardarAccionPersonal({
     },
     onError: (error) => {
       notificar.error(
-        edicion ? 'No se pudo guardar' : 'No se pudo registrar',
+        edicion ? 'No se pudo guardar el borrador' : 'No se pudo registrar la acción de personal',
         getApiErrorMessage(
           error,
           edicion

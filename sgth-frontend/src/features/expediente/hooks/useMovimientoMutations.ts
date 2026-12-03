@@ -5,6 +5,7 @@ import type {
 } from '../services/movimientoService'
 import { getApiErrorMessage } from '@/types/api'
 import { notificar } from '@/components/ui'
+import { avisoDelCambioDeEstado, esEstadoAccion, tituloDelFalloDeEstado } from '../utils/estadoAccionPersonal'
 
 /**
  * Una multa o una suspensión registrada sale por correo al jefe de Gestión
@@ -65,8 +66,12 @@ export function useMovimientoMutations() {
   const transicionar = useMutation({
     mutationFn: ({ id, ...datos }: { id: number } & TransicionarData) =>
       movimientoService.transicionar(id, datos),
-    onSuccess: ({ avisoFinanciero }, { estado }) => {
-      notificar.exito('Acción actualizada', 'La acción de personal avanzó de estado.')
+    onSuccess: ({ movimiento, avisoFinanciero }, { estado }) => {
+      // Dice qué pasó: decía «avanzó de estado» también al anular.
+      if (esEstadoAccion(estado)) {
+        const { titulo, mensaje } = avisoDelCambioDeEstado(estado, movimiento)
+        notificar.exito(titulo, mensaje)
+      }
       avisarFinanciero(avisoFinanciero, estado === 'anulada')
       qc.invalidateQueries({ queryKey: ['movimientos'] })
       qc.invalidateQueries({ queryKey: ['movimiento'] })
@@ -102,9 +107,9 @@ export function useMovimientoMutations() {
       // entera (hallazgo N11).
       qc.invalidateQueries({ queryKey: ['expediente'] })
     },
-    onError: (error) => {
+    onError: (error, { estado }) => {
       notificar.error(
-        'No se pudo cambiar el estado de la acción de personal',
+        esEstadoAccion(estado) ? tituloDelFalloDeEstado(estado) : 'No se pudo cambiar el estado de la acción de personal',
         getApiErrorMessage(error, 'Inténtelo de nuevo en unos segundos.'),
       )
     },

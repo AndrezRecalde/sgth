@@ -92,6 +92,12 @@ const COLORES_FUERA_DE_PALETA = [
   "Literal[value=/var\\(--mantine-color-(blue|gray|orange|teal|yellow|violet|grape|cyan|green|indigo|pink|lime)-/]",
 ].map((selector) => ({ selector, message: MENSAJE_PALETA }));
 
+/** La llamada a `notificar` y los títulos que no dicen qué pasó (regla 08). */
+const NOTIFICACION =
+  'CallExpression[callee.property.name=/^(exito|error|aviso|alFallar)$/]:not([callee.object.name="console"])';
+const TITULO_GENERICO =
+  '/^(Error|Éxito|Exito|Aviso|Atención|Advertencia|Listo|Hecho|Guardado|Eliminado|Eliminada|Registrado|Registrada|Actualizado|Finalizado|Cancelado|Operación exitosa|No se pudo [a-záéíóú]+|No se pudieron [a-záéíóú]+|Error al .+)$/';
+
 const SINTAXIS_TS = [
   {
     selector: 'TSAsExpression[expression.type="TSAsExpression"][expression.typeAnnotation.type="TSUnknownKeyword"]',
@@ -138,9 +144,14 @@ const SINTAXIS_TS = [
   },
   // El título de una notificación dice qué pasó y con qué. Eran 105 «Error»
   // idénticos: la misma notificación roja para un cargo, un turno o una nómina.
+  //
+  // También los dos lados de un ternario: «edicion ? 'No se pudo guardar' :
+  // 'No se pudo registrar'» pasaba porque el primer argumento no era un
+  // literal (revisión de diseño de Acciones de Personal, 2026-12-02).
   {
     selector:
-      'CallExpression[callee.property.name=/^(exito|error|aviso|alFallar)$/]:not([callee.object.name="console"]) > Literal.arguments:first-child[value=/^(Error|Éxito|Exito|Aviso|Atención|Advertencia|Listo|Hecho|Guardado|Eliminado|Eliminada|Registrado|Registrada|Actualizado|Finalizado|Cancelado|Operación exitosa|No se pudo [a-záéíóú]+|No se pudieron [a-záéíóú]+|Error al .+)$/]',
+      `${NOTIFICACION} > Literal.arguments:first-child[value=${TITULO_GENERICO}], `
+      + `${NOTIFICACION} > ConditionalExpression.arguments:first-child > Literal[value=${TITULO_GENERICO}]`,
     message: "Título de notificación genérico: diga qué pasó y con qué, «No se pudo anular el permiso» o «Cargo creado» (regla 08).",
   },
 ];
