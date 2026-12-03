@@ -20,7 +20,8 @@ export function useTranscribir() {
   return useMutation({
     mutationFn: ({ portal, ids }: { portal: PortalReporte; ids: number[] }) => reporteSiithService.transcribir(portal, ids),
     onSuccess: (r) => {
-      notificar.exito('Transcritos', r.mensaje)
+      // El título dice qué pasó y con qué (regla 08): decía solo «Transcritos».
+      notificar.exito('Actos marcados como transcritos', r.mensaje)
       qc.invalidateQueries({ queryKey: ['reporte-siith'] })
     },
     onError: notificar.alFallar('No se pudieron marcar como transcritos'),
