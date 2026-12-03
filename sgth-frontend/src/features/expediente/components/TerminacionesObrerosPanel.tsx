@@ -98,7 +98,8 @@ export function TerminacionesObrerosPanel() {
               </>
             )
             : reintegrado(t)
-              ? <StatusBadge tone="info">Reintegrado</StatusBadge>
+              // Quedó sin efecto y cerrada: neutral, no `info` (en curso).
+              ? <StatusBadge tone="neutral">Reintegrado</StatusBadge>
               : <StatusBadge tone="warning">Pendiente</StatusBadge>}
           {t.reintegro && (
             <Text size="xs" c="dimmed" mt={2}>

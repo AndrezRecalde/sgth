@@ -8,21 +8,14 @@ import {
   AvisoSinFicha, DataState, PageHeader, PageShell, SgthTable, StatusBadge, TableActions, confirmar, notificar,
   type TableAction,
 } from '@/components/ui'
-import type { SemanticTone } from '@/config/design.tokens'
 import { useTieneFicha } from '@/hooks/useTieneFicha'
 import { abrirOGuardarArchivo } from '@/lib/archivo'
 import { formatFecha } from '@/lib/fecha'
 import { getApiErrorMessage } from '@/types/api'
 import { useMisSolicitudes, useRetirarSolicitud } from '../hooks/useMisSolicitudes'
-import { misSolicitudesService, type EstadoSolicitudAccion, type SolicitudAccion } from '../services/misSolicitudesService'
+import { misSolicitudesService, type SolicitudAccion } from '../services/misSolicitudesService'
+import { TONO_SOLICITUD_ACCION } from '../utils/estadoSolicitudAccion'
 import { NuevaSolicitudModal } from './NuevaSolicitudModal'
-
-const TONO: Record<EstadoSolicitudAccion, SemanticTone> = {
-  pendiente: 'warning',
-  atendida: 'success',
-  rechazada: 'danger',
-  retirada: 'neutral',
-}
 
 /**
  * Sus solicitudes de renuncia, licencia sin remuneración y jubilación (diseño,
@@ -90,7 +83,7 @@ export function MisSolicitudesView() {
       width: 240,
       render: (s) => (
         <div>
-          <StatusBadge tone={TONO[s.estado]}>{s.estado_etiqueta}</StatusBadge>
+          <StatusBadge tone={TONO_SOLICITUD_ACCION[s.estado]}>{s.estado_etiqueta}</StatusBadge>
           {s.estado === 'rechazada' && s.motivo_rechazo && (
             <Text size="xs" c="dimmed" mt={2}>{s.motivo_rechazo}</Text>
           )}

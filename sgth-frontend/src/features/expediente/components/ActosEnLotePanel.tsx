@@ -22,7 +22,7 @@ import {
 import {
   loteAccionService, type FiltrosLotes, type LoteAccion, type NotificacionDelLote, type ResultadoDelLote,
 } from '../services/contratoColectivoService'
-import { ESTADO_LABELS } from '../utils/estadoAccionPersonal'
+import { ESTADO_LABELS, TONO_ACCION } from '../utils/estadoAccionPersonal'
 import { dinero } from '@/lib/dinero'
 import { ActosDelLoteModal } from './ActosDelLoteModal'
 import { IncrementoEnLoteModal } from './IncrementoEnLoteModal'
@@ -218,10 +218,9 @@ export function ActosEnLotePanel() {
       render: (l) => (
         <Group gap={4}>
           {(Object.entries(l.por_estado) as [keyof typeof ESTADO_LABELS, number][]).map(([estado, n]) => (
-            <StatusBadge
-              key={estado}
-              tone={estado === 'registrada' || estado === 'notificada' ? 'success' : estado === 'anulada' ? 'neutral' : 'warning'}
-            >
+            // El tono del mapa de la bandeja: «Anulada» salía gris aquí y roja
+            // allá, y «Borrador» ámbar aquí y gris allá (regla 06).
+            <StatusBadge key={estado} tone={TONO_ACCION[estado]}>
               {n} {ESTADO_LABELS[estado].toLowerCase()}
             </StatusBadge>
           ))}

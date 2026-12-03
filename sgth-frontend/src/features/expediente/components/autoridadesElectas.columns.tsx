@@ -7,7 +7,8 @@ import type { AutoridadElecta } from '../services/autoridadElectaService'
 
 /** Lo que le queda al período. */
 function Restante({ a }: { a: AutoridadElecta }) {
-  if (a.dias_restantes < 0) return <StatusBadge tone="info">Terminado</StatusBadge>
+  // Terminó: neutral. `info` es lo que sigue en curso (regla 06).
+  if (a.dias_restantes < 0) return <StatusBadge tone="neutral">Terminado</StatusBadge>
 
   return (
     <StatusBadge tone={a.dias_restantes <= 30 ? 'warning' : 'neutral'}>
@@ -64,7 +65,7 @@ function Siguiente({ a }: { a: AutoridadElecta }) {
   if (a.cese) {
     return (
       <div>
-        <StatusBadge tone="warning">{a.cese.causal ?? 'Cese'}</StatusBadge>
+        <StatusBadge>{a.cese.causal ?? 'Cese'}</StatusBadge>
         <Text size="xs" c="dimmed">
           {a.cese.codigo_registro ?? 'En trámite'} · rige el {formatFecha(a.cese.fecha_efectiva)}
         </Text>
