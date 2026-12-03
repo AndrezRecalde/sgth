@@ -3,7 +3,9 @@
 import { useState } from 'react'
 import { Alert, Button, SegmentedControl, Select, Stack, Switch, Text } from '@mantine/core'
 import { MonthPickerInput } from '@mantine/dates'
-import { IconCheck, IconDownload, IconFileReport, IconInfoCircle, IconSettings } from '@tabler/icons-react'
+import {
+  IconAlertTriangle, IconCheck, IconDownload, IconFileReport, IconInfoCircle, IconSettings,
+} from '@tabler/icons-react'
 import dayjs from 'dayjs'
 import type { DataTableColumn } from 'mantine-datatable'
 import { DataState, SgthModal, SgthTable, StatusBadge, Toolbar, confirmar, notificar } from '@/components/ui'
@@ -13,11 +15,13 @@ import { guardarArchivo } from '@/lib/archivo'
 import { formatFecha } from '@/lib/fecha'
 import { getApiErrorMessage } from '@/types/api'
 import { dinero } from '@/lib/dinero'
+import { plural } from '@/lib/plural'
 import {
   useActualizarConfiguracionSiith, useConfiguracionSiith, useReporteSiith, useTranscribir,
 } from '../hooks/useReporteSiith'
 import {
-  reporteSiithService, type ActoDelReporte, type ClaseDelReporte, type PortalReporte, type SituacionReporte,
+  reporteSiithService, type ActoDelReporte, type ClaseDelReporte, type PortalReporte, type ReporteSiith,
+  type SituacionReporte,
 } from '../services/reporteSiithService'
 
 const SITUACIONES = [
@@ -130,13 +134,16 @@ export function ReporteSiithPanel() {
             <Button variant="default" leftSection={<IconDownload size={16} />} loading={descargando} onClick={descargar}>
               Excel
             </Button>
+            {/* La acción principal de la pestaña, tenue como las demás: el
+                relleno es del envío de un formulario (regla 06, botones). */}
             <Button
+              variant="light"
               leftSection={<IconCheck size={16} />}
               disabled={!marcables.length}
               loading={transcribir.isPending}
               onClick={() => confirmar({
                 title: 'Marcar como transcritos',
-                message: `Se marcan ${marcables.length} acto(s) como ya transcritos al ${portal.toUpperCase()}: dejan de salir en los pendientes.`,
+                message: `Se marcan ${plural(marcables.length, 'acto', 'actos')} como ya transcritos al ${portal.toUpperCase()}: dejan de salir en los pendientes.`,
                 confirmLabel: 'Marcar',
                 onConfirm: () => transcribir.mutate(
                   { portal, ids: marcables.map((a) => a.movimiento_id) },
@@ -149,7 +156,10 @@ export function ReporteSiithPanel() {
           </>
         }
       >
+        {/* Sin etiqueta visible, como el selector de vista de las demás barras
+            de filtros; el nombre lo dice el lector de pantalla. */}
         <SegmentedControl
+          aria-label="Portal del Ministerio"
           data={[{ value: 'siith', label: 'SIITH' }, { value: 'sut', label: 'SUT' }]}
           value={portal}
           onChange={(v) => { setPortal(v as PortalReporte); setSeleccion([]) }}
@@ -173,8 +183,10 @@ export function ReporteSiithPanel() {
         />
       </Toolbar>
 
+      {/* Pide algo a alguien —anularlos allá—: advierte en ámbar. El rojo es de
+          un error, y aquí nada falló (regla 03). */}
       {data && data.resumen.anulaciones_pendientes > 0 && (
-        <Alert variant="light" color="red" icon={<IconInfoCircle size={16} />}>
+        <Alert variant="light" color="amber" icon={<IconAlertTriangle size={16} />}>
           {data.resumen.anulaciones_pendientes === 1 ? 'Un acto transcrito se anuló' : `${data.resumen.anulaciones_pendientes} actos transcritos se anularon`}:
           anúlelos también en el {portal.toUpperCase()} y márquelos.
         </Alert>
@@ -186,13 +198,7 @@ export function ReporteSiithPanel() {
         errorTitle="No se pudo cargar el reporte"
         onRetry={refetch}
         empty={!actos.length}
-        emptyProps={{
-          icon: IconFileReport,
-          title: situacion === 'pendientes' ? 'Nada pendiente de transcribir' : 'Sin actos',
-          description: situacion === 'pendientes'
-            ? `Todo lo registrado hasta ${data?.etiqueta ?? 'este mes'} ya está en el ${portal.toUpperCase()}.`
-            : 'Ningún acto de las clases que se reportan se registró en el mes.',
-        }}
+        emptyProps={vacioDelReporte(situacion, portal, data)}
       >
         <SgthTable
           records={actos}
@@ -208,6 +214,47 @@ export function ReporteSiithPanel() {
       <ConfiguracionModal opened={configurando} onClose={() => setConfigurando(false)} puedeCambiar={esDirector} />
     </Stack>
   )
+}
+
+/**
+ * El vacío dice qué falta según la situación que se mira.
+ *
+ * Con «Transcritos» decía «Ningún acto … se registró en el mes», aunque hubiera
+ * actos registrados que esperaban su transcripción: lo que faltaba era
+ * marcarlos, no registrarlos (revisión de diseño de Acciones de Personal,
+ * 2026-12-02).
+ */
+export function vacioDelReporte(
+  situacion: SituacionReporte,
+  portal: PortalReporte,
+  data?: Pick<ReporteSiith, 'etiqueta'> | null,
+) {
+  const nombre = portal.toUpperCase()
+  const mes = data?.etiqueta ?? 'este mes'
+
+  if (situacion === 'pendientes') {
+    return {
+      icon: IconFileReport,
+      title: 'Nada pendiente de transcribir',
+      description: `Todo lo registrado hasta ${mes} ya está en el ${nombre}.`,
+    }
+  }
+
+  if (situacion === 'transcritos') {
+    return {
+      icon: IconFileReport,
+      title: 'Nada transcrito todavía',
+      // El resumen se cuenta sobre lo que se ve: aquí no dice cuántos esperan.
+      description: `Ningún acto de ${mes} se marcó como transcrito al ${nombre}. Los que esperan su `
+        + 'transcripción están en «Pendientes de transcribir».',
+    }
+  }
+
+  return {
+    icon: IconFileReport,
+    title: 'Sin actos en el mes',
+    description: `Ningún acto de las clases que se reportan al ${nombre} se registró en ${mes}. Si esperaba alguno, revise «Qué se reporta».`,
+  }
 }
 
 /** Qué clase se reporta a cada portal; las marcas las cambia el Director. */
