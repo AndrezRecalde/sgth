@@ -156,6 +156,7 @@ function Formulario({ contrato, clausula, onClose }: Omit<Props, 'opened'>) {
                   <Select
                     label="Causa de la ley que amplía"
                     withAsterisk={obligatorio('causa')}
+                    allowDeselect={!obligatorio('causa')}
                     placeholder="Seleccione la causa"
                     data={causas.map((c) => ({ value: c.codigo, label: c.etiqueta }))}
                     searchable
@@ -195,6 +196,7 @@ function Formulario({ contrato, clausula, onClose }: Omit<Props, 'opened'>) {
                 // A mano y no del esquema: si la causa exige decir de quién lo
                 // sabe el catálogo que manda el backend, no el esquema.
                 withAsterisk={causa.exige_alcance}
+                allowDeselect={!causa.exige_alcance}
                 error={errors.alcance?.message}
                 {...contained}
                 value={field.value ?? null}

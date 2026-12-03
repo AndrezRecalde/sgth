@@ -60,7 +60,9 @@ function FormularioSubrogacionPorLey({ onClose }: { onClose: () => void }) {
       onClose()
     } catch (error) {
       const campos = erroresDeCampo(error)
-      for (const campo of ['fecha_inicio', 'fecha_fin', 'motivo', 'resolucion_numero'] as const) {
+      // También la observación, que el formulario enseña: un 422 solo en ella
+      // no se pintaba en ningún sitio ni se notificaba.
+      for (const campo of ['fecha_inicio', 'fecha_fin', 'motivo', 'resolucion_numero', 'observacion'] as const) {
         if (campos?.[campo]) setError(campo, { type: 'server', message: campos[campo] })
       }
     }
@@ -114,6 +116,7 @@ function FormularioSubrogacionPorLey({ onClose }: { onClose: () => void }) {
             <Select
               label="Motivo de la ausencia"
               withAsterisk={obligatorio('motivo')}
+              allowDeselect={!obligatorio('motivo')}
               data={MOTIVOS}
               value={field.value}
               onChange={(v) => field.onChange(v ?? '')}

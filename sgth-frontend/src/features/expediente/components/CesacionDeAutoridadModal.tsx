@@ -119,6 +119,7 @@ function Formulario({ autoridad, onClose }: { autoridad: AutoridadElecta; onClos
             <Select
               label="Por qué termina"
               withAsterisk={obligatorio('causal')}
+              allowDeselect={!obligatorio('causal')}
               placeholder="Seleccionar"
               data={CAUSALES}
               value={field.value ?? null}

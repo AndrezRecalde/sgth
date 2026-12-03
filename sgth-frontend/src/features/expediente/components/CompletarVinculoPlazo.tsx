@@ -49,9 +49,11 @@ export function CompletarVinculoPlazo({
               <DatePickerInput
                 label="Fecha de término"
                 withAsterisk={obligatorio('fecha_fin_propuesta')}
-                description="Servicios Profesionales toma el 31 de diciembre de su año si se deja vacío."
+                description={obligatorio('fecha_fin_propuesta')
+                  ? 'Lo pactado en el contrato: sin él no se registra.'
+                  : 'Servicios Profesionales toma el 31 de diciembre de su año si se deja vacío.'}
                 valueFormat="DD/MM/YYYY"
-                clearable
+                clearable={!obligatorio('fecha_fin_propuesta')}
                 // El término no puede ser anterior al inicio: pasaba y el
                 // contrato nacía con el fin antes que el principio.
                 minDate={toDateValue(fechaEfectiva) ?? undefined}

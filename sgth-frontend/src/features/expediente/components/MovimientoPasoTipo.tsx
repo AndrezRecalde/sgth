@@ -74,6 +74,7 @@ export function MovimientoPasoTipo({
             <Select
               label="Tipo de acción de personal"
               withAsterisk={obligatorio('clase')}
+              allowDeselect={!obligatorio('clase')}
               placeholder="Seleccione el tipo de acción"
               data={opciones}
               value={field.value || null}
@@ -93,6 +94,7 @@ export function MovimientoPasoTipo({
             <Select
               label="Causal"
               withAsterisk={obligatorio('causal')}
+              allowDeselect={!obligatorio('causal')}
               placeholder="Seleccione la causal"
               description={baseLegal
                 ? `Base legal: ${baseLegal}.`

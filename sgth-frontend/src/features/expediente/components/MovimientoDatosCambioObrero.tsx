@@ -89,10 +89,11 @@ export function MovimientoDatosCambioObrero({ form, servidorId, clase }: Props) 
                       <Select
                         label="Unidad administrativa"
                         withAsterisk={obligatorio('unidad_destino_id')}
+                        allowDeselect={!obligatorio('unidad_destino_id')}
                         placeholder={cambio === 'lugar' ? 'La misma' : 'Seleccionar'}
                         data={unidades.map((u) => ({ value: String(u.id), label: u.nombre ?? `Unidad ${u.id}` }))}
                         searchable
-                        clearable
+                        clearable={!obligatorio('unidad_destino_id')}
                         value={field.value ? String(field.value) : null}
                         onChange={(v) => {
                           field.onChange(v ? Number(v) : null)
@@ -111,6 +112,7 @@ export function MovimientoDatosCambioObrero({ form, servidorId, clase }: Props) 
                       <Select
                         label="Puesto"
                         withAsterisk={obligatorio('puesto_destino_id')}
+                        allowDeselect={!obligatorio('puesto_destino_id')}
                         description={descripcionRecorte ?? (cambio === 'lugar'
                           ? 'De la misma denominación: si cambia, es un cambio de ocupación.'
                           : 'Del catálogo de obreros.')}
@@ -119,7 +121,7 @@ export function MovimientoDatosCambioObrero({ form, servidorId, clase }: Props) 
                           value: String(p.id), label: p.cargo?.nombre ?? `Puesto ${p.id}`,
                         }))}
                         searchable
-                        clearable
+                        clearable={!obligatorio('puesto_destino_id')}
                         searchValue={searchValue}
                         onSearchChange={onSearchChange}
                         disabled={!unidadId}
@@ -162,6 +164,7 @@ export function MovimientoDatosCambioObrero({ form, servidorId, clase }: Props) 
                   control={control}
                   render={({ field }) => (
                     <NumberInput
+                      hideControls
                       label="Remuneración mensual"
                       withAsterisk={obligatorio('remuneracion_propuesta')}
                       description="Nunca menor que la actual."
