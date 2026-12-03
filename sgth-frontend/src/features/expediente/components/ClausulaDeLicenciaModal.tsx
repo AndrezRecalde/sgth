@@ -1,6 +1,7 @@
 'use client'
 
 import { Grid, Input, NumberInput, SegmentedControl, Select, Stack, Text, Textarea, TextInput } from '@mantine/core'
+import { useMediaQuery } from '@mantine/hooks'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal } from '@/components/ui'
@@ -42,6 +43,9 @@ export function ClausulaDeLicenciaModal({ opened, contrato, clausula, onClose }:
 
 function Formulario({ contrato, clausula, onClose }: Omit<Props, 'opened'>) {
   const contained = useContainedInput()
+  // En un teléfono las dos opciones no caben lado a lado: Mantine las cortaba
+  // («Amplía una caus…»). Ahí van una debajo de otra.
+  const estrecho = useMediaQuery('(max-width: 36em)')
   const guardar = useGuardarClausulaDeLicencia()
 
   // Las de la ley que tienen días que ampliar: la pactada no, y la catastrófica
@@ -124,6 +128,7 @@ function Formulario({ contrato, clausula, onClose }: Omit<Props, 'opened'>) {
               <SegmentedControl
                 data={CLASES}
                 fullWidth
+                orientation={estrecho ? 'vertical' : 'horizontal'}
                 value={field.value}
                 onChange={(v) => {
                   field.onChange(v)
