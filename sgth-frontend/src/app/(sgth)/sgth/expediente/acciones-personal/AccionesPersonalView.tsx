@@ -1,11 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { Tabs } from '@mantine/core'
+import { Select, Tabs } from '@mantine/core'
 import {
   IconBuildingBank, IconDoorExit, IconFileReport, IconFileText, IconHourglass, IconInbox, IconMailForward, IconSignature,
-  IconStack2, IconUserMinus, IconUserOff, IconUserPlus,
+  IconStack2, IconUserMinus, IconUserOff, IconUserPlus, type Icon,
 } from '@tabler/icons-react'
+import { useContainedInput } from '@/hooks/useContainedInput'
 import { SelectorServidorCategoria } from '@/features/expediente/components/SelectorServidorCategoria'
 import { MovimientoModal } from '@/features/expediente/components/MovimientoModal'
 import { BandejaAccionesPersonal } from '@/features/expediente/components/BandejaAccionesPersonal'
@@ -25,6 +26,47 @@ import type { FamiliaDelCatalogo } from '@/types/api'
 import { useServidorDeBusqueda } from '@/features/expediente/hooks/useServidorDeBusqueda'
 import { PageHeader, PageShell } from '@/components/ui'
 
+interface Seccion {
+  value: string
+  label: string
+  icono: Icon
+  /** Quién la ve; sin esto, todos los que entran a la pantalla. */
+  pide?: 'preparar' | 'actoDeAutoridad'
+}
+
+/**
+ * Las pestañas de la pantalla, en una sola lista: de ella salen la cinta de
+ * pestañas y el selector del teléfono, para que no ofrezcan cosas distintas.
+ */
+const SECCIONES: Seccion[] = [
+  { value: 'bandeja', label: 'Bandeja de acciones', icono: IconInbox },
+  // La pestaña de registrar es de quien prepara acciones (diseño, 6.3). A
+  // quien solo suscribe o registra le queda la bandeja.
+  { value: 'nueva', label: 'Nueva acción de personal', icono: IconUserPlus, pide: 'preparar' },
+  // Renuncias, licencias y jubilaciones pedidas desde el portal (fase 6.3b).
+  { value: 'solicitudes', label: 'Solicitudes del portal', icono: IconMailForward, pide: 'preparar' },
+  { value: 'ausencias', label: 'Ausencias y reemplazos', icono: IconUserOff },
+  { value: 'prueba', label: 'Períodos de prueba', icono: IconHourglass },
+  // Toda la pestaña va con `registrar-acto-autoridad` (D3): quien no lo tiene
+  // recibía un 403 del servidor y una pestaña con un error donde no tenía
+  // nada que hacer.
+  { value: 'autoridades', label: 'Autoridades electas', icono: IconBuildingBank, pide: 'actoDeAutoridad' },
+  { value: 'terminaciones-obreros', label: 'Terminaciones de obreros', icono: IconUserMinus },
+  { value: 'lotes', label: 'Actos en lote', icono: IconStack2 },
+  { value: 'desvinculaciones', label: 'Desvinculaciones', icono: IconDoorExit },
+  { value: 'reporte-siith', label: 'Reporte SIITH/SUT', icono: IconFileReport },
+  { value: 'contrato-colectivo', label: 'Contrato colectivo', icono: IconFileText },
+  { value: 'firmantes', label: 'Firmantes', icono: IconSignature },
+]
+
+export function seccionesVisibles(
+  { puedePreparar, puedeActoAutoridad }: { puedePreparar: boolean; puedeActoAutoridad: boolean },
+): Seccion[] {
+  return SECCIONES.filter((s) => (s.pide === 'preparar' ? puedePreparar
+    : s.pide === 'actoDeAutoridad' ? puedeActoAutoridad
+      : true))
+}
+
 export function AccionesPersonalView() {
   /*
   | Se guarda el id, no una copia del servidor.
@@ -42,10 +84,11 @@ export function AccionesPersonalView() {
   const [servidorId, setServidorId] = useState<number | null>(null)
   const { data: servidor = null } = useServidorDeBusqueda(servidorId)
 
-  // La pestaña de registrar es de quien prepara acciones (diseño, 6.3). A
-  // quien solo suscribe o registra le queda la bandeja.
   const puedePreparar = usePuedePrepararAccion()
   const puedeActoAutoridad = usePuedeRegistrarActoDeAutoridad()
+  const secciones = seccionesVisibles({ puedePreparar, puedeActoAutoridad })
+  const [seccion, setSeccion] = useState('bandeja')
+  const contained = useContainedInput()
 
   /**
    * La familia elegida es lo que abre el formulario: no hace falta un
@@ -71,54 +114,31 @@ export function AccionesPersonalView() {
       {/* Sin esto Mantine monta las cuatro pestañas de golpe y la pantalla
           arranca pidiendo la bandeja, las ausencias y los firmantes aunque
           solo se vaya a mirar una. La ficha del servidor ya lo hacía así. */}
-      <Tabs defaultValue="bandeja" keepMounted={false}>
-        <Tabs.List mb="md">
-          <Tabs.Tab value="bandeja" leftSection={<IconInbox size={16} />}>
-            Bandeja de acciones
-          </Tabs.Tab>
-          {puedePreparar && (
-            <Tabs.Tab value="nueva" leftSection={<IconUserPlus size={16} />}>
-              Nueva acción de personal
+      <Tabs
+        value={seccion}
+        onChange={(v) => { if (v) setSeccion(v) }}
+        keepMounted={false}
+      >
+        {/* En un teléfono, doce pestañas son una cinta que se recorre de lado
+            sin ver dónde se está; ahí la lista cede su sitio a un selector con
+            las mismas opciones (regla 06, «Pestañas»). Lo decide el CSS, no
+            `useMediaQuery`, para que el servidor y el navegador pinten lo mismo. */}
+        <Select
+          label="Sección"
+          hiddenFrom="sm"
+          mb="md"
+          data={secciones.map(({ value, label }) => ({ value, label }))}
+          value={seccion}
+          onChange={(v) => { if (v) setSeccion(v) }}
+          allowDeselect={false}
+          {...contained}
+        />
+        <Tabs.List mb="md" visibleFrom="sm">
+          {secciones.map(({ value, label, icono: Icono }) => (
+            <Tabs.Tab key={value} value={value} leftSection={<Icono size={16} />}>
+              {label}
             </Tabs.Tab>
-          )}
-          {/* Renuncias, licencias y jubilaciones pedidas desde el portal (fase 6.3b). */}
-          {puedePreparar && (
-            <Tabs.Tab value="solicitudes" leftSection={<IconMailForward size={16} />}>
-              Solicitudes del portal
-            </Tabs.Tab>
-          )}
-          <Tabs.Tab value="ausencias" leftSection={<IconUserOff size={16} />}>
-            Ausencias y reemplazos
-          </Tabs.Tab>
-          <Tabs.Tab value="prueba" leftSection={<IconHourglass size={16} />}>
-            Períodos de prueba
-          </Tabs.Tab>
-          {/* Toda la pestaña va con `registrar-acto-autoridad` (D3): quien no
-              lo tiene recibía un 403 del servidor y una pestaña con un error
-              donde no tenía nada que hacer. */}
-          {puedeActoAutoridad && (
-            <Tabs.Tab value="autoridades" leftSection={<IconBuildingBank size={16} />}>
-              Autoridades electas
-            </Tabs.Tab>
-          )}
-          <Tabs.Tab value="terminaciones-obreros" leftSection={<IconUserMinus size={16} />}>
-            Terminaciones de obreros
-          </Tabs.Tab>
-          <Tabs.Tab value="lotes" leftSection={<IconStack2 size={16} />}>
-            Actos en lote
-          </Tabs.Tab>
-          <Tabs.Tab value="desvinculaciones" leftSection={<IconDoorExit size={16} />}>
-            Desvinculaciones
-          </Tabs.Tab>
-          <Tabs.Tab value="reporte-siith" leftSection={<IconFileReport size={16} />}>
-            Reporte SIITH/SUT
-          </Tabs.Tab>
-          <Tabs.Tab value="contrato-colectivo" leftSection={<IconFileText size={16} />}>
-            Contrato colectivo
-          </Tabs.Tab>
-          <Tabs.Tab value="firmantes" leftSection={<IconSignature size={16} />}>
-            Firmantes
-          </Tabs.Tab>
+          ))}
         </Tabs.List>
 
         <Tabs.Panel value="bandeja">

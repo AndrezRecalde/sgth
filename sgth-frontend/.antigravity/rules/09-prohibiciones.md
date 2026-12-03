@@ -167,6 +167,15 @@ antes de que exista una hoja de estilos.
 Se copia y pega, y la próxima vez que cambie hay que cazar diez copias. Va a un
 CSS Module. `style={{}}` puntual para un valor calculado sí es aceptable.
 
+**El ancho mínimo de un campo de filtro es la otra excepción.**
+`style={{ minWidth: 220 }}` en un `Select` o un `TextInput` dentro de una
+`Toolbar` fija el ancho con el que ese campo se lee completo. La barra se parte
+en filas antes de apretarlo (ver `Toolbar.module.css`), así que no desborda en
+un teléfono. Es un valor fijo y aparece más de cien veces, pero no es un estilo
+copiado para que todo se vea igual: cada campo pide el ancho de lo que muestra
+(revisión de diseño de Acciones de Personal, diciembre de 2026: la regla decía
+«solo un valor calculado» y el código llevaba 123 de estos).
+
 **Nunca un color pensado para un solo esquema.** Ver [03](03-design-system.md).
 
 ## Componentes
