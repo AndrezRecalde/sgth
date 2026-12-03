@@ -198,7 +198,10 @@ test('se rechaza con el motivo; la renuncia sin respuesta en 15 días ya no', fu
     $jubilacion = ($this->presentar)($otro, ['tipo' => 'jubilacion', 'fecha_desde' => '2026-12-01'])->json('datos.id');
 
     $this->actingAs($this->th, 'sanctum');
-    $lista = collect($this->getJson('/api/v1/expediente/solicitudes-accion')->assertOk()->json('datos'));
+    $respuesta = $this->getJson('/api/v1/expediente/solicitudes-accion')->assertOk();
+    // La cuenta del aviso va en meta: la lista es una página.
+    expect($respuesta->json('meta.renuncias_aceptadas_por_el_plazo'))->toBe(1);
+    $lista = collect($respuesta->json('datos.data'));
     expect($lista->firstWhere('id', $vieja)['aceptada_por_el_plazo'])->toBeTrue()
         ->and($lista->firstWhere('id', $jubilacion)['aceptada_por_el_plazo'])->toBeFalse();
 
@@ -212,6 +215,33 @@ test('se rechaza con el motivo; la renuncia sin respuesta en 15 días ya no', fu
 
     $this->actingAs($otro, 'sanctum')->getJson('/api/v1/autoservicio/mis-solicitudes')
         ->assertJsonPath('datos.0.motivo_rechazo', 'Falta el certificado actualizado del IESS.');
+});
+
+test('Talento Humano las ve por páginas, las pendientes primero', function () {
+    [, $uno] = ($this->servidor)();
+    [, $dos] = ($this->servidor)();
+    [, $tres] = ($this->servidor)();
+    $primera = ($this->presentar)($uno, ['tipo' => 'jubilacion', 'fecha_desde' => '2026-12-01'])->json('datos.id');
+    $segunda = ($this->presentar)($dos, ['tipo' => 'jubilacion', 'fecha_desde' => '2026-12-01'])->json('datos.id');
+    $rechazada = ($this->presentar)($tres, ['tipo' => 'jubilacion', 'fecha_desde' => '2026-12-01'])->json('datos.id');
+
+    $this->actingAs($this->th, 'sanctum');
+    $this->postJson("/api/v1/expediente/solicitudes-accion/{$rechazada}/rechazar", ['motivo' => 'Falta el certificado del IESS.'])
+        ->assertOk();
+
+    $this->getJson('/api/v1/expediente/solicitudes-accion?per_page=2')
+        ->assertOk()
+        ->assertJsonPath('datos.total', 3)
+        ->assertJsonPath('datos.last_page', 2)
+        ->assertJsonCount(2, 'datos.data')
+        ->assertJsonPath('datos.data.0.id', $primera)
+        ->assertJsonPath('datos.data.1.id', $segunda);
+
+    $this->getJson('/api/v1/expediente/solicitudes-accion?per_page=2&page=2')
+        ->assertJsonCount(1, 'datos.data')
+        ->assertJsonPath('datos.data.0.id', $rechazada);
+
+    $this->getJson('/api/v1/expediente/solicitudes-accion?per_page=101')->assertStatus(422);
 });
 
 test('nadie atiende la suya, y el servidor no entra a la bandeja', function () {

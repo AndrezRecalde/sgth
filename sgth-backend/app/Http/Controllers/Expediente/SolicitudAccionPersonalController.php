@@ -25,13 +25,16 @@ class SolicitudAccionPersonalController extends Controller
     public function index(Request $request): JsonResponse
     {
         $datos = $request->validate([
-            'estado' => ['nullable', Rule::enum(EstadoSolicitudAccion::class)],
+            'estado'   => ['nullable', Rule::enum(EstadoSolicitudAccion::class)],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
 
+        // `through()` conserva la forma del paginador, como la bandeja.
         return ApiResponse::ok(
-            SolicitudAccionPersonalResource::collection($this->solicitudes->paraTalentoHumano($datos['estado'] ?? null))
-                ->resolve($request),
-            'Solicitudes del portal.'
+            $this->solicitudes->paraTalentoHumano($datos['estado'] ?? null, (int) ($datos['per_page'] ?? 15))
+                ->through(fn (SolicitudAccionPersonal $s) => (new SolicitudAccionPersonalResource($s))->resolve($request)),
+            'Solicitudes del portal.',
+            meta: ['renuncias_aceptadas_por_el_plazo' => $this->solicitudes->renunciasAceptadasPorElPlazo()],
         );
     }
 

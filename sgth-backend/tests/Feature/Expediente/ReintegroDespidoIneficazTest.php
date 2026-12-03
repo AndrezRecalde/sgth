@@ -369,14 +369,14 @@ test('la terminación reintegrada ya no espera su acta de finiquito', function (
 
     $this->getJson('/api/v1/expediente/terminaciones-obreros?sin_acta=1')
         ->assertOk()
-        ->assertJsonPath('datos.0.movimiento_id', $terminacion->id);
+        ->assertJsonPath('datos.data.0.movimiento_id', $terminacion->id);
 
     $reintegro = ($this->registrar)(($this->reintegrar)($obrero)->json('datos.id'));
 
-    $this->getJson('/api/v1/expediente/terminaciones-obreros?sin_acta=1')->assertOk()->assertJsonCount(0, 'datos');
+    $this->getJson('/api/v1/expediente/terminaciones-obreros?sin_acta=1')->assertOk()->assertJsonCount(0, 'datos.data');
     $this->getJson('/api/v1/expediente/terminaciones-obreros')
         ->assertOk()
-        ->assertJsonPath('datos.0.reintegro.codigo_registro', $reintegro->codigo_registro);
+        ->assertJsonPath('datos.data.0.reintegro.codigo_registro', $reintegro->codigo_registro);
 });
 
 // ── Catálogo, formulario y hoja ─────────────────────────────────

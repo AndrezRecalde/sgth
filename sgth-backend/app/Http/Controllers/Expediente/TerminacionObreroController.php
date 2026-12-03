@@ -23,8 +23,12 @@ class TerminacionObreroController extends Controller
 
     public function index(Request $request): JsonResponse
     {
+        $datos = $request->validate([
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+
         return ApiResponse::ok(
-            $this->terminaciones->listar($request->boolean('sin_acta')),
+            $this->terminaciones->listar($request->boolean('sin_acta'), (int) ($datos['per_page'] ?? 15)),
             'Terminaciones de obreros.'
         );
     }

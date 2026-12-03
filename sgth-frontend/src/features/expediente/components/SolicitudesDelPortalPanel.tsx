@@ -5,7 +5,8 @@ import { Alert, Select, Stack, Text } from '@mantine/core'
 import { IconBan, IconFileText, IconInbox, IconInfoCircle, IconPlayerPlay } from '@tabler/icons-react'
 import type { DataTableColumn } from 'mantine-datatable'
 import {
-  DataState, MotivoModal, SgthTable, StatusBadge, TableActions, Toolbar, confirmar, notificar, type TableAction,
+  DataState, MotivoModal, PAGINACION_ES, SgthTable, StatusBadge, TableActions, Toolbar, confirmar, notificar,
+  type TableAction,
 } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { abrirOGuardarArchivo } from '@/lib/archivo'
@@ -17,6 +18,8 @@ import { solicitudesAccionService } from '../services/solicitudesAccionService'
 import { usePuedePrepararAcciones } from '../hooks/usePuedePrepararAccion'
 import type { EstadoSolicitudAccion, SolicitudAccion } from '@/features/portal/services/misSolicitudesService'
 import { TONO_SOLICITUD_ACCION } from '@/features/portal/utils/estadoSolicitudAccion'
+
+const POR_PAGINA = 15
 
 const ESTADOS = [
   { value: 'pendiente', label: 'Pendientes' },
@@ -35,13 +38,16 @@ const ESTADOS = [
 export function SolicitudesDelPortalPanel() {
   const contained = useContainedInput('sm')
   const [estado, setEstado] = useState<EstadoSolicitudAccion | null>('pendiente')
-  const { data, isLoading, error, refetch } = useSolicitudesAccion(estado)
+  // Por páginas: con «Atendidas» o sin filtro traía el historial entero.
+  const [pagina, setPagina] = useState(1)
+  const { data, isLoading, error, refetch } = useSolicitudesAccion({ estado, page: pagina, per_page: POR_PAGINA })
   const preparar = usePrepararSolicitud()
   const puedePreparar = usePuedePrepararAcciones()
   const rechazar = useRechazarSolicitud()
   const [rechazando, setRechazando] = useState<SolicitudAccion | null>(null)
-  const solicitudes = data ?? []
-  const vencidas = solicitudes.filter((s) => s.aceptada_por_el_plazo).length
+  const solicitudes = data?.data ?? []
+  // De todas las páginas, y solo donde se ven las pendientes.
+  const vencidas = estado === null || estado === 'pendiente' ? data?.renunciasAceptadasPorElPlazo ?? 0 : 0
 
   const verRespaldo = async (s: SolicitudAccion) => {
     try {
@@ -117,13 +123,13 @@ export function SolicitudesDelPortalPanel() {
 
   return (
     <Stack gap="md">
-      <Toolbar actions={<Text size="sm" c="dimmed">{plural(solicitudes.length, 'solicitud', 'solicitudes')}</Text>}>
+      <Toolbar actions={<Text size="sm" c="dimmed">{plural(data?.total ?? 0, 'solicitud', 'solicitudes')}</Text>}>
         <Select
           label="Estado"
           placeholder="Todas"
           data={ESTADOS}
           value={estado}
-          onChange={(v) => setEstado(v as EstadoSolicitudAccion | null)}
+          onChange={(v) => { setEstado(v as EstadoSolicitudAccion | null); setPagina(1) }}
           clearable
           {...contained}
           style={{ minWidth: 220 }}
@@ -144,6 +150,7 @@ export function SolicitudesDelPortalPanel() {
         errorTitle="No se pudieron cargar las solicitudes del portal"
         onRetry={refetch}
         empty={!solicitudes.length}
+        page={pagina}
         emptyProps={{
           icon: IconInbox,
           title: 'Sin solicitudes',
@@ -153,7 +160,16 @@ export function SolicitudesDelPortalPanel() {
             : 'No hay solicitudes en ese estado. Elija otro en el filtro «Estado».',
         }}
       >
-        <SgthTable records={solicitudes} columns={columnas} minHeight={160} />
+        <SgthTable
+          {...PAGINACION_ES}
+          records={solicitudes}
+          columns={columnas}
+          totalRecords={data?.total ?? 0}
+          recordsPerPage={POR_PAGINA}
+          page={pagina}
+          onPageChange={setPagina}
+          minHeight={160}
+        />
       </DataState>
 
       <MotivoModal

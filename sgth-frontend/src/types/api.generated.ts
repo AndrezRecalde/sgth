@@ -45989,6 +45989,7 @@ export interface operations {
         parameters: {
             query?: {
                 estado?: components["schemas"]["EstadoSolicitudAccion"];
+                per_page?: number | null;
             };
             header?: never;
             path?: never;
@@ -45996,6 +45997,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `through()` conserva la forma del paginador, como la bandeja. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -46005,8 +46007,10 @@ export interface operations {
                         exito: boolean;
                         /** @constant */
                         mensaje: "Solicitudes del portal.";
-                        datos: unknown[];
-                        meta: null;
+                        datos: components["schemas"]["LengthAwarePaginator"];
+                        meta: {
+                            renuncias_aceptadas_por_el_plazo: number;
+                        };
                     };
                 };
             };
@@ -47483,6 +47487,7 @@ export interface operations {
     "terminacionObrero.index": {
         parameters: {
             query?: {
+                per_page?: number | null;
                 sin_acta?: boolean;
             };
             header?: never;
@@ -47500,25 +47505,13 @@ export interface operations {
                         exito: boolean;
                         /** @constant */
                         mensaje: "Terminaciones de obreros.";
-                        datos: {
-                            movimiento_id: number;
-                            codigo_registro: string | null;
-                            servidor: string;
-                            causal: string;
-                            causal_etiqueta: string;
-                            fecha_efectiva: string;
-                            acta: components["schemas"]["ActaFiniquito"];
-                            reintegro: {
-                                id: number;
-                                codigo_registro: string | null;
-                                estado: string;
-                            } | null;
-                        }[];
+                        datos: components["schemas"]["LengthAwarePaginator"];
                         meta: null;
                     };
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "terminacionObrero.guardarActa": {

@@ -63588,11 +63588,23 @@
                         "schema": {
                             "$ref": "#/components/schemas/EstadoSolicitudAccion"
                         }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1,
+                            "maximum": 100
+                        }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "`through()` conserva la forma del paginador, como la bandeja.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -63606,11 +63618,19 @@
                                             "const": "Solicitudes del portal."
                                         },
                                         "datos": {
-                                            "type": "array",
-                                            "items": {}
+                                            "$ref": "#/components/schemas/LengthAwarePaginator"
                                         },
                                         "meta": {
-                                            "type": "null"
+                                            "type": "object",
+                                            "properties": {
+                                                "renuncias_aceptadas_por_el_plazo": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "renuncias_aceptadas_por_el_plazo"
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -67197,6 +67217,18 @@
                 ],
                 "parameters": [
                     {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    },
+                    {
                         "name": "sin_acta",
                         "in": "query",
                         "schema": {
@@ -67221,71 +67253,7 @@
                                             "const": "Terminaciones de obreros."
                                         },
                                         "datos": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object",
-                                                "properties": {
-                                                    "movimiento_id": {
-                                                        "type": "integer"
-                                                    },
-                                                    "codigo_registro": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "servidor": {
-                                                        "type": "string"
-                                                    },
-                                                    "causal": {
-                                                        "type": "string"
-                                                    },
-                                                    "causal_etiqueta": {
-                                                        "type": "string"
-                                                    },
-                                                    "fecha_efectiva": {
-                                                        "type": "string"
-                                                    },
-                                                    "acta": {
-                                                        "$ref": "#/components/schemas/ActaFiniquito"
-                                                    },
-                                                    "reintegro": {
-                                                        "type": [
-                                                            "object",
-                                                            "null"
-                                                        ],
-                                                        "properties": {
-                                                            "id": {
-                                                                "type": "integer"
-                                                            },
-                                                            "codigo_registro": {
-                                                                "type": [
-                                                                    "string",
-                                                                    "null"
-                                                                ]
-                                                            },
-                                                            "estado": {
-                                                                "type": "string"
-                                                            }
-                                                        },
-                                                        "required": [
-                                                            "id",
-                                                            "codigo_registro",
-                                                            "estado"
-                                                        ]
-                                                    }
-                                                },
-                                                "required": [
-                                                    "movimiento_id",
-                                                    "codigo_registro",
-                                                    "servidor",
-                                                    "causal",
-                                                    "causal_etiqueta",
-                                                    "fecha_efectiva",
-                                                    "acta",
-                                                    "reintegro"
-                                                ]
-                                            }
+                                            "$ref": "#/components/schemas/LengthAwarePaginator"
                                         },
                                         "meta": {
                                             "type": "null"
@@ -67300,6 +67268,9 @@
                                 }
                             }
                         }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
