@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Alert, Button, Group, List, SimpleGrid, Stack } from '@mantine/core'
 import { IconAlertTriangle, IconBan, IconCalendarPlus } from '@tabler/icons-react'
-import { DataState, MotivoModal, PageHeader, PageShell, StatusBadge } from '@/components/ui'
+import { DataState, MotivoModal, PageHeader, PageShell, SectionCard, StatusBadge } from '@/components/ui'
 import { SEMANTIC_COLOR } from '@/config/design.tokens'
 import { ROUTES } from '@/config/routes'
 import { AmpliarPlazoModal } from '@/features/pasantias/components/AmpliarPlazoModal'
@@ -14,6 +14,7 @@ import { DocumentosPasantia } from '@/features/pasantias/components/DocumentosPa
 import { FichaEstudiante } from '@/features/pasantias/components/FichaEstudiante'
 import { FichaJornada } from '@/features/pasantias/components/FichaJornada'
 import { FichaPractica } from '@/features/pasantias/components/FichaPractica'
+import { TablaAsistencia } from '@/features/pasantias/components/TablaAsistencia'
 import { TONO_SITUACION_PASANTIA } from '@/features/pasantias/constants/pasantias'
 import { useAnularPasantia } from '@/features/pasantias/hooks/useAccionesPasantia'
 import { usePasantia } from '@/features/pasantias/hooks/usePasantias'
@@ -77,6 +78,10 @@ export function PasantiaView({ id }: { id: number }) {
                 <DocumentosPasantia pasantia={pasantia} puedeGestionar={puedeGestionar} />
               </Stack>
             </SimpleGrid>
+
+            <SectionCard title="Asistencia" description="La hoja de firmas de la institución educativa, semana por semana. La pasa el tutor; Talento Humano también puede.">
+              <TablaAsistencia pasantiaId={pasantia.id} horasDiarias={pasantia.horas_diarias} />
+            </SectionCard>
 
             {abierto === 'estudiante' && <CorregirEstudianteModal pasantia={pasantia} onClose={cerrar} />}
             {abierto === 'practica' && <CorregirPracticaModal pasantia={pasantia} onClose={cerrar} />}

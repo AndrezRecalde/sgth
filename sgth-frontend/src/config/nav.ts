@@ -36,16 +36,25 @@ export interface NavGroup {
 export const JEFATURA = 'jefatura'
 
 /**
+ * La tutoría de pasantes, como guarda del menú: la da la designación, no un
+ * rol (`servidor.tutorias`; docs/diseno-pasantias.md, 6.5). Como `JEFATURA`.
+ */
+export const TUTORIA = 'tutoria'
+
+/**
  * Los roles con los que se arma el menú: los de la persona y, si dirige
- * alguna unidad, `JEFATURA`. Lo usan todas las piezas del shell que leen el
- * menú, para que el lateral, las migas, el buscador y la guarda coincidan.
+ * alguna unidad, `JEFATURA`; si tiene estudiantes a cargo, `TUTORIA`. Lo usan
+ * todas las piezas del shell que leen el menú, para que el lateral, las migas,
+ * el buscador y la guarda coincidan.
  */
 export function rolesDelMenu(
-  usuario: { roles?: string[]; servidor?: { jefaturas?: unknown[] } | null } | null,
+  usuario: { roles?: string[]; servidor?: { jefaturas?: unknown[]; tutorias?: number } | null } | null,
 ): string[] {
-  const roles = usuario?.roles ?? []
+  const roles = [...(usuario?.roles ?? [])]
+  if (usuario?.servidor?.jefaturas?.length) roles.push(JEFATURA)
+  if (usuario?.servidor?.tutorias) roles.push(TUTORIA)
 
-  return usuario?.servidor?.jefaturas?.length ? [...roles, JEFATURA] : roles
+  return roles
 }
 
 // ── SGTH ─────────────────────────────
@@ -852,6 +861,14 @@ export const NAV_PORTAL: NavGroup[] = [
         href:  ROUTES.PORTAL.MI_EQUIPO,
         icon:  'IconUsersGroup',
         roles: [JEFATURA],
+      },
+      {
+        // Los estudiantes de pasantía que tiene a cargo como tutor: pasa su
+        // asistencia. La guarda es la designación, no un rol.
+        label: 'Mis pasantes',
+        href:  ROUTES.PORTAL.MIS_PASANTES,
+        icon:  'IconSchool',
+        roles: [TUTORIA],
       },
       {
         // Las solicitudes que se atienden con una acción de personal (fase 6.3b).

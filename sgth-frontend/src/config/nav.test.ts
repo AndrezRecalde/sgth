@@ -9,6 +9,7 @@ import {
   JEFATURA,
   puedeAbrirPantalla,
   rolesDelMenu,
+  TUTORIA,
 } from './nav'
 import { ROUTES, type Subsistema } from './routes'
 
@@ -427,5 +428,24 @@ describe('la jefatura en el menú', () => {
       .toContain(ROUTES.PORTAL.MI_EQUIPO)
     expect(puedeAbrirPantalla('portal', ROUTES.PORTAL.MI_EQUIPO, permisos, roles)).toBe(false)
     expect(puedeAbrirPantalla('portal', ROUTES.PORTAL.MI_EQUIPO, permisos, [...roles, JEFATURA])).toBe(true)
+  })
+})
+
+describe('la tutoría de pasantes en el menú', () => {
+  it('suma TUTORIA a quien tiene estudiantes a cargo, y a nadie más', () => {
+    expect(rolesDelMenu({ roles: ['servidor'], servidor: { tutorias: 2 } })).toEqual(['servidor', TUTORIA])
+    expect(rolesDelMenu({ roles: ['servidor'], servidor: { tutorias: 0 } })).toEqual(['servidor'])
+    expect(rolesDelMenu({ roles: ['servidor'], servidor: { jefaturas: [{}], tutorias: 1 } })).toEqual(['servidor', JEFATURA, TUTORIA])
+  })
+
+  it('ofrece «Mis pasantes» por la designación y no por ningún rol', () => {
+    const [permisos, roles] = sesion('servidor')
+
+    for (const rol of ROLES) {
+      expect(pantallas('portal', rol), rol).not.toContain(ROUTES.PORTAL.MIS_PASANTES)
+    }
+
+    expect(puedeAbrirPantalla('portal', ROUTES.PORTAL.MIS_PASANTES, permisos, roles)).toBe(false)
+    expect(puedeAbrirPantalla('portal', ROUTES.PORTAL.MI_PASANTE(4), permisos, [...roles, TUTORIA])).toBe(true)
   })
 })

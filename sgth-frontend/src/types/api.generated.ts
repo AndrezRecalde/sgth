@@ -466,6 +466,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/pasantias/{pasantia}/asistencia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["asistenciaPasantia.show"];
+        /** Una o varias semanas de una vez */
+        put: operations["asistenciaPasantia.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/dispensario/atenciones-enfermeria": {
         parameters: {
             query?: never;
@@ -4439,6 +4456,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/autoservicio/mi-equipo/estudiantes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["estudiantesDelEquipo.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/autoservicio/mi-equipo/estudiantes/{pasantia}/tutores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["estudiantesDelEquipo.tutores"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/autoservicio/mi-equipo/estudiantes/{pasantia}/tutor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["estudiantesDelEquipo.designarTutor"];
+        trace?: never;
+    };
     "/v1/inventario/bienes/{bien}/etiqueta": {
         parameters: {
             query?: never;
@@ -6774,6 +6839,38 @@ export interface paths {
         };
         /** El acta es del custodio: quien solo usa el equipo no la firmó */
         get: operations["misEquipos.acta"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/autoservicio/mis-pasantes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["misPasantes.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/autoservicio/mis-pasantes/{pasantia}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["misPasantes.show"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13975,6 +14072,25 @@ export interface components {
             producto_entregable?: string | null;
         };
         /**
+         * GuardarAsistenciaRequest
+         * @description Una o varias semanas de la hoja de firmas (docs/diseno-pasantias.md, 6.5).
+         *     Aquí va la forma; qué día lleva horas o falta lo decide `AsistenciaPasantia`,
+         *     que sabe del horario y de los feriados.
+         */
+        GuardarAsistenciaRequest: {
+            semanas: {
+                /** Format: date-time */
+                semana: string;
+                dias: {
+                    horas?: number | null;
+                    /** @enum {string|null} */
+                    falta?: "justificada" | "injustificada" | null;
+                }[];
+                actividades?: string | null;
+                observaciones?: string | null;
+            }[];
+        };
+        /**
          * GuardarClausulaDeLicenciaRequest
          * @description Una cláusula de licencia del contrato colectivo (fase 5.3): amplía una causa
          *     de la ley o crea una con su nombre. Que mejore la ley y que no se repita lo
@@ -19338,6 +19454,11 @@ export interface components {
                     como: string;
                 }[];
                 /**
+                 * @description Cuántas pasantías registradas tiene a cargo como tutor. Con
+                 *     alguna, el Portal le ofrece «Mis pasantes» (docs/diseno-pasantias.md, 6.5).
+                 */
+                tutorias: number;
+                /**
                  * @description La foto vigente, para el avatar del menú. La imagen se pide
                  *     aparte por su id (Comunicación Social, fase 1.1).
                  */
@@ -20870,6 +20991,109 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "asistenciaPasantia.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The pasantia ID */
+                pasantia: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Asistencia de la pasantía.";
+                        datos: {
+                            resumen: {
+                                horas: number;
+                                horas_requeridas: number | null;
+                                dias_programados: number;
+                                dias_asistidos: number;
+                                faltas_justificadas: number;
+                                faltas_injustificadas: number;
+                                porcentaje: number | null;
+                                /** @constant */
+                                minimo: 80;
+                                alcanza_minimo: boolean | null;
+                                semanas_total: number;
+                                semanas_registradas: number;
+                                semanas_pendientes: number;
+                            };
+                            semanas: unknown[];
+                            editable: string;
+                        };
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "asistenciaPasantia.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The pasantia ID */
+                pasantia: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuardarAsistenciaRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Asistencia guardada.";
+                        datos: {
+                            resumen: {
+                                horas: number;
+                                horas_requeridas: number | null;
+                                dias_programados: number;
+                                dias_asistidos: number;
+                                faltas_justificadas: number;
+                                faltas_injustificadas: number;
+                                porcentaje: number | null;
+                                /** @constant */
+                                minimo: 80;
+                                alcanza_minimo: boolean | null;
+                                semanas_total: number;
+                                semanas_registradas: number;
+                                semanas_pendientes: number;
+                            };
+                            semanas: unknown[];
+                            editable: string;
+                        };
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
         };
@@ -30845,7 +31069,7 @@ export interface operations {
                         /** @constant */
                         mensaje: "Documento subido.";
                         datos: {
-                            id: string;
+                            id: number;
                         };
                         meta: null;
                     };
@@ -32266,6 +32490,105 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "estudiantesDelEquipo.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Estudiantes de la unidad.";
+                        datos: unknown[];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "estudiantesDelEquipo.tutores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The pasantia ID */
+                pasantia: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Servidores que pueden ser tutores.";
+                        datos: {
+                            id: number;
+                            nombre: string | null;
+                            unidad: string;
+                        }[];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "estudiantesDelEquipo.designarTutor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The pasantia ID */
+                pasantia: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    tutor_servidor_id: number;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Tutor designado.";
+                        datos: unknown[];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
         };
@@ -38496,6 +38819,63 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "misPasantes.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Mis pasantes.";
+                        datos: unknown[];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "misPasantes.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The pasantia ID */
+                pasantia: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Pasantía.";
+                        datos: unknown[];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
         };
     };

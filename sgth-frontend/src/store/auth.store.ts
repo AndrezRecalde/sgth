@@ -45,6 +45,8 @@ export interface UsuarioAuth {
      * o por encargo. Con alguna, el Portal le ofrece «Mi equipo».
      */
     jefaturas?: Jefatura[]
+    /** Pasantías registradas que tiene a cargo como tutor. Con alguna, el Portal le ofrece «Mis pasantes». */
+    tutorias?: number
   } | null
   roles:    string[]
   permisos: string[]

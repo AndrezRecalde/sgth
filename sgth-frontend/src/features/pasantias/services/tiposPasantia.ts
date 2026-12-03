@@ -131,3 +131,90 @@ export type FiltrosPasantias = {
   institucion_educativa_id?: number
   unidad_administrativa_id?: number
 }
+
+// ── El seguimiento (PR 3, docs/diseno-pasantias.md, 6.5) ──────────
+
+export type Falta = 'justificada' | 'injustificada'
+
+/** Un día de la semana en la tabla de asistencia. */
+export type DiaAsistencia = {
+  /** ISO: 1 = lunes … 7 = domingo. */
+  dia: number
+  fecha: string
+  en_periodo: boolean
+  /** Del horario, dentro del período y no feriado: lleva horas o falta. */
+  programado: boolean
+  feriado: boolean
+  futuro: boolean
+  horas: number | null
+  falta: Falta | null
+}
+
+export type SemanaAsistencia = {
+  /** El lunes. */
+  semana: string
+  dias: DiaAsistencia[]
+  registrada: boolean
+  /** Ya pasó y no se registró. */
+  pendiente: boolean
+  horas_total: number
+  actividades: string | null
+  observaciones: string | null
+}
+
+/** El avance: la regla de `AsistenciaPasantia`, la misma del cierre. */
+export type ResumenAsistencia = {
+  horas: number
+  horas_requeridas: number | null
+  dias_programados: number
+  dias_asistidos: number
+  faltas_justificadas: number
+  faltas_injustificadas: number
+  /** Sobre las semanas registradas; vacío si todavía no hay ninguna. */
+  porcentaje: number | null
+  minimo: number
+  alcanza_minimo: boolean | null
+  semanas_total: number
+  semanas_registradas: number
+  semanas_pendientes: number
+}
+
+export type Asistencia = {
+  resumen: ResumenAsistencia
+  semanas: SemanaAsistencia[]
+  /** Si quien mira puede registrar: el tutor o Talento Humano, mientras esté registrada. */
+  editable: boolean
+}
+
+/** Lo que se envía de una semana. */
+export type SemanaAGuardar = {
+  semana: string
+  dias: Record<number, { horas: number | null; falta: Falta | null }>
+  actividades: string | null
+}
+
+/** Una pasantía como la ven el tutor y el jefe: sin los datos personales del estudiante. */
+export type PasantiaPortal = {
+  id: number
+  estudiante: string
+  modalidad_etiqueta: string
+  institucion: string | null
+  carrera: string
+  unidad: string | null
+  tutor_servidor_id: number | null
+  tutor: string | null
+  fecha_inicio: string
+  fecha_fin_prevista: string
+  dias_jornada: number[]
+  hora_entrada: string
+  hora_salida: string
+  situacion: SituacionPasantia
+  situacion_etiqueta: string
+  avance: ResumenAsistencia
+  /** Solo en el detalle. */
+  actividades_planificadas?: string
+  nivel?: string | null
+  tutor_academico_nombre?: string | null
+  tutor_academico_correo?: string | null
+  tutor_academico_telefono?: string | null
+}
