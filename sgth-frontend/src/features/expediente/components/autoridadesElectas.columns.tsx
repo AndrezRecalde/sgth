@@ -1,5 +1,5 @@
 import { Text } from '@mantine/core'
-import { IconBeach, IconCalendarEvent, IconFileText, IconUmbrella, IconUserCheck, IconUserOff } from '@tabler/icons-react'
+import { IconBeach, IconCalendarEvent, IconCalendarPause, IconFileText, IconUserCheck, IconUserOff } from '@tabler/icons-react'
 import type { DataTableColumn } from 'mantine-datatable'
 import { StatusBadge, TableActions } from '@/components/ui'
 import { formatFecha } from '@/lib/fecha'
@@ -177,7 +177,8 @@ export const getAutoridadElectaColumns = ({
             label: 'Corregir el fin del período',
             icon: <IconCalendarEvent size={14} />,
             onClick: () => onFijarFin(a),
-            hidden: !a.puede_fijar_fin || !puedePreparar(a.servidor.id),
+            disabled: !a.puede_fijar_fin,
+            hidden: !puedePreparar(a.servidor.id),
           },
           {
             label: 'Completar la asunción',
@@ -186,34 +187,41 @@ export const getAutoridadElectaColumns = ({
             hidden: !a.asuncion,
           },
           {
-            // Se esconde si ya hay un período siguiente —es uno por autoridad,
-            // y el sistema rechaza el segundo— o si está cesando.
+            // Deshabilitada si ya hay un período siguiente —es uno por
+            // autoridad, y el sistema rechaza el segundo— o si está cesando.
+            // Por el estado se deshabilita; se esconde solo por permiso
+            // (regla 06).
             label: 'Registrar su reelección',
             icon: <IconUserCheck size={14} />,
             onClick: () => onReelegir(a),
-            hidden: Boolean(a.siguiente) || Boolean(a.cese) || !puedePreparar(a.servidor.id),
+            disabled: Boolean(a.siguiente) || Boolean(a.cese),
+            hidden: !puedePreparar(a.servidor.id),
           },
           {
             label: 'Registrar licencia del Consejo',
-            icon: <IconBeach size={14} />,
+            // La playa es de las vacaciones; la licencia, una pausa.
+            icon: <IconCalendarPause size={14} />,
             onClick: () => onLicencia(a),
             // Con una licencia en curso, la siguiente se registra cuando esa
             // termina: el tope de los 60 días las suma todas igualmente.
-            hidden: Boolean(a.ausencia) || Boolean(a.cese) || !puedePreparar(a.servidor.id),
+            disabled: Boolean(a.ausencia) || Boolean(a.cese),
+            hidden: !puedePreparar(a.servidor.id),
           },
           {
             label: 'Registrar vacaciones del Consejo',
-            icon: <IconUmbrella size={14} />,
+            icon: <IconBeach size={14} />,
             onClick: () => onVacaciones(a),
             // Se puede registrar con una licencia en curso: son dos permisos
             // distintos, y lo que no cabe lo dicen los dos topes.
-            hidden: Boolean(a.cese) || !puedePreparar(a.servidor.id),
+            disabled: Boolean(a.cese),
+            hidden: !puedePreparar(a.servidor.id),
           },
           {
             label: 'Registrar cesación',
             icon: <IconUserOff size={14} />,
             onClick: () => onCesar(a),
-            hidden: Boolean(a.cese) || !puedePreparar(a.servidor.id),
+            disabled: Boolean(a.cese),
+            hidden: !puedePreparar(a.servidor.id),
           },
         ]}
       />

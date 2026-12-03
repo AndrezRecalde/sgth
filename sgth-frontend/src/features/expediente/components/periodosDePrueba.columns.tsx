@@ -120,14 +120,18 @@ export const getPeriodoDePruebaColumns = ({
               label: 'Preparar nombramiento definitivo',
               icon: <IconCertificate size={14} />,
               onClick: () => onPrepararDefinitivo(p),
-              hidden: !p.concluida || !sinSalida || !puede,
+              // Por el estado, deshabilitada; por permiso, escondida (regla 06).
+              disabled: !p.concluida || !sinSalida,
+              hidden: !puede,
             },
             {
               // Si no supera la prueba, vuelve a su puesto (LOSEP 17 b.5).
               label: 'Reintegrar al puesto anterior',
               icon: <IconArrowBackUp size={14} />,
               onClick: () => onReintegrar(p),
-              hidden: p.motivo !== 'ascenso' || !sinSalida || !puede,
+              // Solo existe en el ascenso: en el ingreso no hay puesto al que volver.
+              disabled: !sinSalida,
+              hidden: p.motivo !== 'ascenso' || !puede,
             },
           ]}
         />

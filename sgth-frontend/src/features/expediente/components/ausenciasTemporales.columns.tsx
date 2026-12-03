@@ -156,8 +156,11 @@ export const getAusenciaColumns = ({
             label: 'Reintegrar',
             icon: <IconArrowBackUp size={14} />,
             onClick: () => onReintegrar(a),
-            // Uno por ausencia: si ya hay, se sigue en la bandeja.
-            hidden: !!a.reintegro || !puedePreparar(a.servidor.id),
+            // Uno por ausencia: si ya hay, se sigue en la bandeja. Por el
+            // estado se deshabilita; se esconde solo por permiso (regla 06):
+            // escondido, el menú desaparecía entero sin decir por qué.
+            disabled: !!a.reintegro,
+            hidden: !puedePreparar(a.servidor.id),
           },
         ]}
       />
