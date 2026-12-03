@@ -304,6 +304,37 @@ que también es pegajoso aquí.
 Antes eran siete anchos (480, 520, 560, 580, 720, `lg`, `xl`) y la cabecera
 armada de cuatro formas.
 
+## Pestañas
+
+**Con más de seis pestañas, por debajo de 768 px (`sm`) la cinta cede su sitio
+a un `Select` «Sección».** En un teléfono, doce pestañas son una cinta que se
+recorre de lado sin ver dónde se está ni cuántas quedan (revisión de diseño de
+Acciones de Personal, diciembre de 2026).
+
+- La cinta y el selector salen de **una sola lista** —valor, etiqueta, icono y
+  el permiso que la muestra—, para que no ofrezcan cosas distintas.
+- `Tabs` controlado (`value` y `onChange`): el `Select` cambia el mismo valor.
+- El cambio lo hace el CSS (`visibleFrom="sm"` en `Tabs.List`, `hiddenFrom="sm"`
+  en el `Select`), no `useMediaQuery`: el servidor y el navegador pintan lo
+  mismo y la página no salta al hidratar.
+- El `Select` lleva `allowDeselect={false}`: siempre hay una sección abierta.
+
+```tsx
+<Tabs value={seccion} onChange={(v) => { if (v) setSeccion(v) }} keepMounted={false}>
+  <Select label="Sección" hiddenFrom="sm" mb="md" data={opciones} value={seccion}
+    onChange={(v) => { if (v) setSeccion(v) }} allowDeselect={false} {...contained} />
+  <Tabs.List mb="md" visibleFrom="sm">
+    {secciones.map(({ value, label, icono: Icono }) => (
+      <Tabs.Tab key={value} value={value} leftSection={<Icono size={16} />}>{label}</Tabs.Tab>
+    ))}
+  </Tabs.List>
+  …paneles…
+</Tabs>
+```
+
+El ejemplo vivo es `AccionesPersonalView.tsx`. Con seis pestañas o menos, la
+cinta cabe o se recorre con poco: se queda.
+
 ## Botones
 
 ```tsx
