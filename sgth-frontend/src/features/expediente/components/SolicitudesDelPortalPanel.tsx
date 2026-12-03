@@ -14,6 +14,7 @@ import { formatFecha } from '@/lib/fecha'
 import { getApiErrorMessage } from '@/types/api'
 import { usePrepararSolicitud, useRechazarSolicitud, useSolicitudesAccion } from '../hooks/useSolicitudesAccion'
 import { solicitudesAccionService } from '../services/solicitudesAccionService'
+import { usePuedePrepararAcciones } from '../hooks/usePuedePrepararAccion'
 import type { EstadoSolicitudAccion, SolicitudAccion } from '@/features/portal/services/misSolicitudesService'
 
 const ESTADOS = [
@@ -42,6 +43,7 @@ export function SolicitudesDelPortalPanel() {
   const [estado, setEstado] = useState<EstadoSolicitudAccion | null>('pendiente')
   const { data, isLoading, error, refetch } = useSolicitudesAccion(estado)
   const preparar = usePrepararSolicitud()
+  const puedePreparar = usePuedePrepararAcciones()
   const rechazar = useRechazarSolicitud()
   const [rechazando, setRechazando] = useState<SolicitudAccion | null>(null)
   const solicitudes = data ?? []
@@ -58,31 +60,18 @@ export function SolicitudesDelPortalPanel() {
     }
   }
 
-  const accionesDe = (s: SolicitudAccion): TableAction[] => [
-    { label: 'Ver el respaldo', icon: <IconFileText size={14} />, onClick: () => verRespaldo(s) },
-    ...(s.estado === 'pendiente'
-      ? [
-          {
-            label: 'Preparar la acción',
-            icon: <IconPlayerPlay size={14} />,
-            onClick: () => confirmar({
-              title: 'Preparar la acción',
-              message: `Se prepara en borrador la acción que atiende ${s.folio}, con sus fechas y su referencia. `
-                + 'La revisa y la corrige en la bandeja antes de suscribirla.',
-              confirmLabel: 'Preparar',
-              onConfirm: () => preparar.mutate(s.id),
-            }),
-          },
-          {
-            label: 'Rechazar',
-            icon: <IconBan size={14} />,
-            color: 'red',
-            hidden: s.aceptada_por_el_plazo,
-            onClick: () => setRechazando(s),
-          },
-        ]
-      : []),
-  ]
+  const accionesDe = (s: SolicitudAccion) => accionesDeLaSolicitud(s, {
+    puedePreparar,
+    onVerRespaldo: verRespaldo,
+    onPreparar: (sol) => confirmar({
+      title: 'Preparar la acción',
+      message: `Se prepara en borrador la acción que atiende ${sol.folio}, con sus fechas y su referencia. `
+        + 'La revisa y la corrige en la bandeja antes de suscribirla.',
+      confirmLabel: 'Preparar',
+      onConfirm: () => preparar.mutate(sol.id),
+    }),
+    onRechazar: setRechazando,
+  })
 
   const nombre = (s: SolicitudAccion) => [s.servidor?.apellido, s.servidor?.nombre].filter(Boolean).join(' ') || '—'
 
@@ -186,4 +175,44 @@ export function SolicitudesDelPortalPanel() {
       />
     </Stack>
   )
+}
+
+/*
+| Las acciones de una fila. Por el estado de la solicitud se deshabilitan; se
+| esconden solo por permiso (regla 06). Antes «Preparar» y «Rechazar»
+| desaparecían fuera de «pendiente», y se ofrecían en la solicitud propia de
+| quien mira, que el backend rechaza: nadie tramita sus propios actos (TH 24),
+| como en las demás pestañas (revisión de diseño, 2026-12-02).
+*/
+export function accionesDeLaSolicitud(
+  s: SolicitudAccion,
+  { puedePreparar, onVerRespaldo, onPreparar, onRechazar }: {
+    puedePreparar: (servidorId?: number | null) => boolean
+    onVerRespaldo: (s: SolicitudAccion) => void
+    onPreparar: (s: SolicitudAccion) => void
+    onRechazar: (s: SolicitudAccion) => void
+  },
+): TableAction[] {
+  const atendible = s.estado === 'pendiente'
+  const sinPermiso = !puedePreparar(s.servidor?.id ?? null)
+
+  return [
+    { label: 'Ver el respaldo', icon: <IconFileText size={14} />, onClick: () => onVerRespaldo(s) },
+    {
+      label: 'Preparar la acción',
+      icon: <IconPlayerPlay size={14} />,
+      disabled: !atendible,
+      hidden: sinPermiso,
+      onClick: () => onPreparar(s),
+    },
+    {
+      label: 'Rechazar',
+      icon: <IconBan size={14} />,
+      color: 'red',
+      // La que venció el plazo se tiene por aceptada (Reglamento a la LOSEP, Art. 102).
+      disabled: !atendible || s.aceptada_por_el_plazo,
+      hidden: sinPermiso,
+      onClick: () => onRechazar(s),
+    },
+  ]
 }
