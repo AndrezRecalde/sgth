@@ -174,8 +174,8 @@ export function AccionRespaldos({ m }: { m: MovimientoPersonal }) {
         {/* Por qué se anuló. Se pide al anular desde el 2026-09-27; en lo anulado
             antes no hay nada que mostrar, así que el bloque no se monta. */}
         {m.estado === 'anulada' && m.motivo_anulacion && (
-          <Alert variant="light" color="red" icon={<IconBan size={16} />}>
-            <Text size="sm" fw={600} mb={2}>Motivo de la anulación</Text>
+          // El título va en el del `Alert`, no en un `Text` en negrita (regla 06).
+          <Alert variant="light" color="red" icon={<IconBan size={16} />} title="Motivo de la anulación">
             <Text size="sm">{m.motivo_anulacion}</Text>
           </Alert>
         )}

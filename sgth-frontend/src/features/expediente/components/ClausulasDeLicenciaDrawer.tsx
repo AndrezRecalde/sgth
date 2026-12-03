@@ -110,7 +110,7 @@ export function ClausulasDeLicenciaDrawer({ contrato, puedeCargar, onClose }: Pr
 
           {puedeCargar && (
             <div>
-              <Button size="xs" leftSection={<IconPlus size={14} />} onClick={() => setAbierta({ clausula: null })}>
+              <Button size="xs" variant="light" leftSection={<IconPlus size={14} />} onClick={() => setAbierta({ clausula: null })}>
                 Agregar cláusula
               </Button>
             </div>

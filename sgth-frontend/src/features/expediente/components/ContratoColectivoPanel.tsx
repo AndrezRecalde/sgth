@@ -162,7 +162,7 @@ export function ContratoColectivoPanel() {
               title="Contratos colectivos registrados"
               mb="xs"
               action={puedeCargar && (
-                <Button size="xs" leftSection={<IconPlus size={14} />} onClick={() => setContratoAbierto({ contrato: null })}>
+                <Button size="xs" variant="light" leftSection={<IconPlus size={14} />} onClick={() => setContratoAbierto({ contrato: null })}>
                   Registrar contrato
                 </Button>
               )}

@@ -101,6 +101,11 @@ export function MovimientoDatosDelActo({
 
   return (
     <>
+      {/* El bloque central iba de corrido: explicación, fechas, resolución, base
+          legal, acto de origen y ficha de salud, sin un solo título, y los campos
+          del documento no se distinguían de los del acto (regla 07, formularios
+          largos; revisión de diseño, 2026-12-02). */}
+      <SectionHeading title="Datos del acto" mt={4} mb={4} />
       <Textarea
         label="Explicación"
         withAsterisk={obligatorio('descripcion')}
@@ -259,6 +264,8 @@ export function MovimientoDatosDelActo({
           )}
         />
       )}
+
+      <SectionHeading title="Documento" mt={4} mb={4} />
 
       {/* En el cese de una autoridad es su documento de origen (fase 4.1); en
           el contrato civil, el documento firmado por las partes (fase 4.2); y
