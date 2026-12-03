@@ -151,8 +151,10 @@ export function AccionPersonalPie({ m, onClose, onCompletarVinculo, onPedirDicta
           )}
 
           {puedeAnular && (
+            // Una acción que destruye va tenue en rojo, no sutil (regla 06,
+            // botones), como «Anular» en la posesión.
             <Button
-              variant="subtle"
+              variant="light"
               color="red"
               leftSection={<IconBan size={14} />}
               onClick={abrirAnular}

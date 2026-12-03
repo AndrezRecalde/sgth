@@ -1,7 +1,7 @@
 import type { DefaultValues } from 'react-hook-form'
 import type { MovimientoPersonal } from '@/types/api'
 import type { CompletarVinculoFormData } from '../schemas/completarVinculo.schema'
-import { admiteMarcacion, esLosep } from './nombramiento'
+import { admiteMarcacion, esLosep, llevaNumeroDeContrato } from './nombramiento'
 
 /** Nombramientos cuyo vínculo lleva plazo pactado. */
 const CON_PLAZO = ['servicios_ocasionales', 'servicios_profesionales']
@@ -44,4 +44,27 @@ export function valoresIniciales(
     puede_marcar: admiteMarcacion(nombramiento) && (movimiento.puede_marcar ?? false),
     fecha_fin_propuesta: movimiento.fecha_fin_propuesta?.split('T')[0] ?? null,
   }
+}
+
+/**
+ * Lo que el formulario de «Aprobar y registrar el vínculo» todavía tendrá que
+ * pedir, porque ni la acción ni el puesto lo traen: el número de contrato, si
+ * la modalidad lo lleva, y la remuneración.
+ *
+ * El cajón avisaba siempre «Se pedirán el número de contrato y la
+ * remuneración, que aún no están registrados». Desde el hallazgo T9 el
+ * nombramiento permanente no lleva número y su R.M.U. sale del puesto, y un
+ * borrador puede traer los dos: el aviso anunciaba algo que no iba a pasar
+ * (revisión de diseño de Acciones de Personal, 2026-12-02).
+ */
+export function faltanParaElVinculo(movimiento: MovimientoPersonal): string[] {
+  const valores = valoresIniciales(movimiento)
+  const faltan: string[] = []
+
+  if (llevaNumeroDeContrato(movimiento.tipo_nombramiento_propuesto) && !valores.numero_contrato) {
+    faltan.push('el número de contrato')
+  }
+  if (valores.remuneracion_propuesta == null) faltan.push('la remuneración')
+
+  return faltan
 }
