@@ -158,14 +158,17 @@ export function BandejaAccionesPersonal() {
         page={pagina}
         emptyProps={{
           icon: IconFileDescription,
-          title: 'Sin acciones de personal',
+          // Un vacío dice qué falta y qué hacer (regla 05): la bandeja abre en
+          // «Borrador», y el vacío decía que no había acciones cuando lo que las
+          // recortaba era el filtro.
+          title: sinPosesion || sinAcuse || estado ? 'Nada con estos filtros' : 'Sin acciones de personal',
           description: sinPosesion
-            ? 'Ningún ingreso espera la posesión.'
+            ? 'Ningún ingreso espera la posesión. Apague «Sin posesión» para ver las demás.'
             : sinAcuse
-              ? 'Nada de lo notificado por el portal espera el acuse.'
+              ? 'Nada de lo notificado por el portal espera el acuse. Apague «Sin acuse» para ver las demás.'
               : estado
-                ? 'Ninguna acción se encuentra en ese estado.'
-                : 'No hay acciones de personal registradas.',
+                ? 'Ninguna acción está en ese estado. Cambie o quite el filtro «Estado» para ver las demás.'
+                : 'Todavía no hay acciones de personal. Se registran desde «Nueva acción de personal».',
         }}
       >
         <SgthTable

@@ -8,7 +8,7 @@ import {
 } from '@tabler/icons-react'
 import type { DataTableColumn } from 'mantine-datatable'
 import {
-  DataState, MotivoModal, PAGINACION_ES, SgthModal, SgthTable, StatusBadge, TableActions, Toolbar, confirmar, notificar,
+  DataState, ModalFooter, MotivoModal, PAGINACION_ES, SgthModal, SgthTable, StatusBadge, TableActions, Toolbar, confirmar, notificar,
   type TableAction,
 } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
@@ -284,9 +284,11 @@ export function ActosEnLotePanel() {
         emptyProps={{
           icon: IconStack2,
           title: 'Sin actos en lote',
+          // Con filtros, cómo ver los demás; sin ellos, dónde nacen (regla 05).
           description: tipo || situacion
-            ? 'Ningún lote coincide con los filtros.'
-            : 'Aquí aparecen los incrementos de los obreros, los traspasos de puestos y las revisiones de su clasificación.',
+            ? 'Ningún lote coincide con los filtros. Quítelos para ver todos.'
+            : 'Aquí aparecen los incrementos de los obreros, los traspasos de puestos y las revisiones de su '
+              + 'clasificación. El incremento se crea con «Nuevo incremento en lote»; el traspaso y la revisión, en Estructura.',
         }}
       >
         <SgthTable
@@ -350,6 +352,8 @@ export function ActosEnLotePanel() {
             ))}
           </Stack>
         )}
+        {/* Un modal de consulta se cierra con «Cerrar», no solo con la X (regla 06). */}
+        <ModalFooter onCancel={() => setNotificacion(null)} cancelLabel="Cerrar" sinPrincipal />
       </SgthModal>
 
       <SgthModal opened={!!resultado} onClose={() => setResultado(null)} title="Lo que quedó pendiente" size="lg">
@@ -363,6 +367,7 @@ export function ActosEnLotePanel() {
             ))}
           </Stack>
         )}
+        <ModalFooter onCancel={() => setResultado(null)} cancelLabel="Cerrar" sinPrincipal />
       </SgthModal>
     </Stack>
   )
