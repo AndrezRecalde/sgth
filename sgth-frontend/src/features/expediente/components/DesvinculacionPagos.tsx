@@ -1,15 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { Button, Group, NumberInput, Select, Stack, Text, TextInput } from '@mantine/core'
-import { DatePickerInput } from '@mantine/dates'
+import { Button, Group, Stack, Text } from '@mantine/core'
 import { IconCash, IconCheck, IconReceiptRefund } from '@tabler/icons-react'
-import { SgthModal, confirmar } from '@/components/ui'
-import { fromDateValueOrNull, hoyIso, toDateValue } from '@/lib/fecha'
-import { dinero } from '@/lib/dinero'
+import { confirmar } from '@/components/ui'
 import { usePagosDeLaSalida } from '../hooks/useDesvinculaciones'
-import type { ConceptoIndemnizacion, PasoDeLaDesvinculacion } from '../services/desvinculacionService'
-import { numeroDe } from '@/lib/numero'
+import type { PasoDeLaDesvinculacion } from '../services/desvinculacionService'
+import { IndemnizacionModal } from './IndemnizacionModal'
+import { DevolucionIndemnizacionModal } from './DevolucionIndemnizacionModal'
 
 /**
  * Lo que trae la salida, en su paso de la desvinculación (fase 7.4b): los días
@@ -107,59 +105,37 @@ function Vacaciones({ desvinculacionId, paso, puede, bienesPendientes }: {
   )
 }
 
+/**
+ * El registro de la indemnización, en su modal con esquema (regla 07). Iba en
+ * línea dentro del paso: tres campos de 30 px sin asterisco y el botón gris
+ * hasta escribir tres caracteres en la resolución, sin decir por qué.
+ */
 function Indemnizacion({ desvinculacionId, paso, puede }: { desvinculacionId: number; paso: PasoDeLaDesvinculacion; puede: boolean }) {
-  const { indemnizacion: registrar } = usePagosDeLaSalida(desvinculacionId)
-  const i = paso.indemnizacion!
-  const [concepto, setConcepto] = useState<ConceptoIndemnizacion | null>(null)
-  const [monto, setMonto] = useState<number | ''>('')
-  const [resolucion, setResolucion] = useState('')
+  const [abierto, setAbierto] = useState(false)
 
   if (!puede) {
     return <Text size="xs" c="dimmed">La registra el Director de Talento Humano.</Text>
   }
 
   return (
-    <Stack gap={6} mt={4}>
-      <Text size="xs" c="dimmed">
-        Lo que pagó Financiero, con la resolución que la dispuso: el valor y su tope los calcula él.
-      </Text>
-      <Group grow align="flex-end" gap="xs">
-        <Select
-          size="xs"
-          label="Concepto"
-          data={Object.entries(i.conceptos).map(([value, label]) => ({ value, label }))}
-          value={concepto}
-          onChange={(v) => setConcepto(v as ConceptoIndemnizacion | null)}
-        />
-        <NumberInput size="xs" label="Monto pagado" min={0} decimalScale={2} prefix="$ " hideControls value={monto} onChange={(v) => setMonto(numeroDe(v) ?? '')} />
-        <TextInput size="xs" label="Resolución" value={resolucion} onChange={(e) => setResolucion(e.currentTarget.value)} />
-      </Group>
-      <Group>
-        <Button
-          size="compact-xs"
-          variant="light"
-          leftSection={<IconCash size={14} />}
-          disabled={!concepto || !monto || resolucion.trim().length < 3}
-          loading={registrar.isPending}
-          onClick={() => confirmar({
-            title: 'Registrar la indemnización',
-            message: `Se registran ${dinero(Number(monto))} pagados por Financiero: quien la cobra no reingresa al sector público mientras no la devuelva (Mandato Constituyente 2, art. 8).`,
-            confirmLabel: 'Registrar',
-            onConfirm: () => concepto && registrar.mutate({ concepto, monto: Number(monto), resolucion: resolucion.trim() }),
-          })}
-        >
+    <>
+      <Group mt={4}>
+        <Button size="compact-xs" variant="light" leftSection={<IconCash size={14} />} onClick={() => setAbierto(true)}>
           Registrar la indemnización
         </Button>
       </Group>
-    </Stack>
+      <IndemnizacionModal
+        opened={abierto}
+        onClose={() => setAbierto(false)}
+        desvinculacionId={desvinculacionId}
+        conceptos={paso.indemnizacion!.conceptos}
+      />
+    </>
   )
 }
 
 function Devolucion({ desvinculacionId }: { desvinculacionId: number }) {
-  const { devolucion } = usePagosDeLaSalida(desvinculacionId)
   const [abierto, setAbierto] = useState(false)
-  const [fecha, setFecha] = useState(hoyIso())
-  const [documento, setDocumento] = useState('')
 
   return (
     <>
@@ -168,36 +144,7 @@ function Devolucion({ desvinculacionId }: { desvinculacionId: number }) {
           Registrar la devolución de la indemnización
         </Button>
       </Group>
-      <SgthModal opened={abierto} onClose={() => setAbierto(false)} title="Devolución de la indemnización" size="sm">
-        <Stack gap="sm">
-          <Text size="sm">Con la devolución registrada, puede reingresar al sector público.</Text>
-          <DatePickerInput
-            label="Fecha de la devolución"
-            withAsterisk
-            valueFormat="DD/MM/YYYY"
-            maxDate={hoyIso()}
-            value={toDateValue(fecha)}
-            onChange={(d) => setFecha(fromDateValueOrNull(d) ?? hoyIso())}
-          />
-          <TextInput
-            label="Documento"
-            description="El depósito o la resolución que la respalda."
-            withAsterisk
-            value={documento}
-            onChange={(e) => setDocumento(e.currentTarget.value)}
-          />
-          <Group justify="flex-end">
-            <Button variant="default" onClick={() => setAbierto(false)}>Cancelar</Button>
-            <Button
-              disabled={documento.trim().length < 3}
-              loading={devolucion.isPending}
-              onClick={() => devolucion.mutate({ fecha, documento: documento.trim() }, { onSuccess: () => setAbierto(false) })}
-            >
-              Registrar
-            </Button>
-          </Group>
-        </Stack>
-      </SgthModal>
+      <DevolucionIndemnizacionModal opened={abierto} onClose={() => setAbierto(false)} desvinculacionId={desvinculacionId} />
     </>
   )
 }
