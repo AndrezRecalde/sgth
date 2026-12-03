@@ -2,7 +2,7 @@
 
 import { Text } from '@mantine/core'
 import type { DataTableColumn } from 'mantine-datatable'
-import { DataState, SgthModal, SgthTable, StatusBadge } from '@/components/ui'
+import { DataState, ModalFooter, SgthModal, SgthTable, StatusBadge } from '@/components/ui'
 import { useLoteAccion } from '../hooks/useContratoColectivo'
 import type { ActoDelLote } from '../services/contratoColectivoService'
 import { ESTADO_LABELS, TONO_ACCION } from '../utils/estadoAccionPersonal'
@@ -46,10 +46,19 @@ export function ActosDelLoteModal({ loteId, onClose }: { loteId: number | null; 
   ]
 
   return (
-    <SgthModal opened={loteId != null} onClose={onClose} title="Actos del lote" size="xl">
+    // El título dice qué lote, y es una consulta: se cierra con «Cerrar» (regla 06).
+    <SgthModal opened={loteId != null} onClose={onClose} title={loteId != null ? `Actos del lote #${loteId}` : 'Actos del lote'} size="xl">
       <DataState loading={isLoading} error={error} errorTitle="No se pudo cargar el lote" onRetry={refetch}>
-        <SgthTable records={data?.actos ?? []} columns={columnas} idAccessor="movimiento_id" minHeight={120} maxHeight={480} />
+        <SgthTable
+          records={data?.actos ?? []}
+          columns={columnas}
+          idAccessor="movimiento_id"
+          minHeight={120}
+          maxHeight={480}
+          noRecordsText="El lote no tiene actos."
+        />
       </DataState>
+      <ModalFooter onCancel={onClose} cancelLabel="Cerrar" sinPrincipal />
     </SgthModal>
   )
 }

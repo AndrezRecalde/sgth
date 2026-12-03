@@ -145,9 +145,10 @@ export function SolicitudesDelPortalPanel() {
         emptyProps={{
           icon: IconInbox,
           title: 'Sin solicitudes',
+          // Las piden los servidores desde su portal: aquí solo cabe mirar las demás.
           description: estado === 'pendiente'
-            ? 'No hay solicitudes del portal esperando.'
-            : 'No hay solicitudes en ese estado.',
+            ? 'No hay solicitudes del portal esperando. Las ya atendidas están en el filtro «Estado».'
+            : 'No hay solicitudes en ese estado. Elija otro en el filtro «Estado».',
         }}
       >
         <SgthTable records={solicitudes} columns={columnas} minHeight={160} />

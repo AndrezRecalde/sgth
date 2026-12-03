@@ -1,8 +1,8 @@
 'use client'
 
 import React from 'react'
-import { Alert, Button, Center, Grid, Loader, Stack, Stepper } from '@mantine/core'
-import { ModalFooter, SgthModal } from '@/components/ui'
+import { Alert, Button, Grid, Stack, Stepper } from '@mantine/core'
+import { DataState, ModalFooter, SgthModal } from '@/components/ui'
 import { useForm, useWatch, type DefaultValues } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { enfocarPrimerError } from '@/lib/enfocarError'
@@ -21,7 +21,6 @@ import {
 import type {
   CatalogoAccionesPersonal, FamiliaAccionPersonal, MovimientoPersonal,
 } from '@/types/api'
-import { getApiErrorMessage } from '@/types/api'
 import { MovimientoPasoTipo } from './MovimientoPasoTipo'
 import { MovimientoSituacionPropuesta } from './MovimientoSituacionPropuesta'
 import { MovimientoDatosDelActo } from './MovimientoDatosDelActo'
@@ -86,12 +85,20 @@ export function MovimientoModal({
       {/* Se monta al abrir, así el formulario arranca limpio sin resetear
           estado desde un efecto. */}
       {opened && (
-        catalogo.isPending ? (
-          <Center py="xl"><Loader size="sm" /></Center>
-        ) : catalogo.isError ? (
-          <Alert icon={<IconInfoCircle size={16} />} color="red" variant="light">
-            {getApiErrorMessage(catalogo.error, 'No se pudo cargar el catálogo de acciones de personal.')}
-          </Alert>
+        // La carga en esqueleto y el error con «Reintentar», como toda lista
+        // (regla 05): era un cargador centrado, y el error dejaba el modal sin
+        // pie, solo con la X.
+        catalogo.isPending || catalogo.isError ? (
+          <>
+            <DataState
+              loading={catalogo.isPending}
+              error={catalogo.error}
+              errorTitle="No se pudo cargar el catálogo de acciones de personal"
+              onRetry={() => catalogo.refetch()}
+              skeletonRows={6}
+            />
+            {catalogo.isError && <ModalFooter onCancel={onClose} cancelLabel="Cerrar" sinPrincipal />}
+          </>
         ) : movimiento && !movimiento.editable_en_formulario ? (
           /* La subrogación y el encargo nacen en su propia pantalla, y la
              bitácora del expediente no se edita. Abrirlos aquí dejaba un
@@ -257,10 +264,14 @@ function FormularioAccion({
 
   if (!sinPasoDeTipo && clases.length === 0) {
     return (
-      <Alert icon={<IconInfoCircle size={16} />} color="amber" variant="light">
-        El servidor no tiene un contrato vigente elegible para ninguna acción de
-        personal formal, o no tiene contrato vigente registrado.
-      </Alert>
+      <>
+        <Alert icon={<IconInfoCircle size={16} />} color="amber" variant="light">
+          El servidor no tiene un contrato vigente elegible para ninguna acción de
+          personal formal, o no tiene contrato vigente registrado.
+        </Alert>
+        {/* Sin formulario que enviar, el modal se cierra con «Cerrar» (regla 06). */}
+        <ModalFooter onCancel={handleClose} cancelLabel="Cerrar" sinPrincipal />
+      </>
     )
   }
 
