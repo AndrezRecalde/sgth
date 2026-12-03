@@ -58,7 +58,9 @@ function Formulario({ contrato, onClose }: { contrato: ContratoColectivo | null;
       vigencia_hasta: soloFecha(contrato?.vigencia_hasta),
       dictamen_finanzas_numero: contrato?.dictamen_finanzas_numero ?? '',
       dictamen_finanzas_fecha: soloFecha(contrato?.dictamen_finanzas_fecha),
-      dias_adicionales_vacaciones: contrato?.dias_adicionales_vacaciones ?? 0,
+      // Vacío como sus hermanos («Sin cláusula»): arrancaba en 0 y en un alta
+      // solo este campo mostraba un valor. El backend guarda 0 si llega vacío.
+      dias_adicionales_vacaciones: contrato?.dias_adicionales_vacaciones || null,
       bonificacion_jubilacion_sbu: numero(contrato?.bonificacion_jubilacion_sbu),
       bonificacion_retiro_sbu: numero(contrato?.bonificacion_retiro_sbu),
       incremento_pactado_porcentaje: numero(contrato?.incremento_pactado_porcentaje),

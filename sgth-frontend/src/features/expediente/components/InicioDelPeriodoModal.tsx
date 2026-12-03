@@ -6,6 +6,7 @@ import { IconInfoCircle } from '@tabler/icons-react'
 import { useEffect } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { numeroDe } from '@/lib/numero'
 import { FormModal, notificar } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { useCamposObligatorios } from '@/hooks/useObligatorio'
@@ -275,6 +276,7 @@ function Formulario({ onClose, reeleccion }: Omit<Props, 'opened'>) {
             <Select
               label="Cómo llega al cargo"
               withAsterisk={obligatorio('causal')}
+              allowDeselect={!obligatorio('causal')}
               description="La designación es solo para la Viceprefectura vacante (COOTAD Art. 47 n)."
               data={CAUSALES}
               value={field.value}
@@ -285,16 +287,25 @@ function Formulario({ onClose, reeleccion }: Omit<Props, 'opened'>) {
           )}
         />
 
-        <Select
-          label="Dignidad"
-          withAsterisk={obligatorio('puesto_destino_id')}
-          placeholder={isLoading ? 'Cargando…' : 'Seleccionar'}
-          data={ofrecidas.map((d) => ({ value: String(d.puesto_id), label: d.dignidad ?? `Puesto ${d.puesto_id}` }))}
-          value={puestoId ? String(puestoId) : null}
-          onChange={(v) => elegirDignidad(dignidades.find((d) => d.puesto_id === Number(v)))}
-          error={errors.puesto_destino_id?.message}
-          disabled={Boolean(reeleccion)}
-          {...contained}
+        {/* Con `Controller`, como todo Select (regla 07). Elegirla arrastra la
+            unidad y la remuneración, así que el cambio pasa por `elegirDignidad`. */}
+        <Controller
+          name="puesto_destino_id"
+          control={control}
+          render={({ field }) => (
+            <Select
+              label="Dignidad"
+              withAsterisk={obligatorio('puesto_destino_id')}
+              allowDeselect={!obligatorio('puesto_destino_id')}
+              placeholder={isLoading ? 'Cargando…' : 'Seleccionar'}
+              data={ofrecidas.map((d) => ({ value: String(d.puesto_id), label: d.dignidad ?? `Puesto ${d.puesto_id}` }))}
+              value={field.value ? String(field.value) : null}
+              onChange={(v) => elegirDignidad(dignidades.find((d) => d.puesto_id === Number(v)))}
+              error={errors.puesto_destino_id?.message}
+              disabled={Boolean(reeleccion)}
+              {...contained}
+            />
+          )}
         />
 
         {elegida && (
@@ -389,7 +400,8 @@ function Formulario({ onClose, reeleccion }: Omit<Props, 'opened'>) {
               thousandSeparator=","
               prefix="$ "
               value={field.value ?? ''}
-              onChange={(v) => field.onChange(v === '' ? null : Number(v))}
+              // `numeroDe`: un «-» suelto daba NaN con `Number(v)` (regla 09).
+              onChange={(v) => field.onChange(numeroDe(v) ?? null)}
               error={errors.remuneracion_propuesta?.message}
               {...contained}
             />

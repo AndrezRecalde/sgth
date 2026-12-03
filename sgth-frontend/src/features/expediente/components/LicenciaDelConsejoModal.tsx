@@ -135,6 +135,7 @@ function Formulario({ autoridad, onClose }: { autoridad: AutoridadElecta; onClos
                 <Select
                   label="Remuneración"
                   withAsterisk={obligatorio('con_remuneracion')}
+                  allowDeselect={!obligatorio('con_remuneracion')}
                   description="Lo dice la resolución del Consejo."
                   placeholder="Seleccionar"
                   data={[
@@ -157,9 +158,10 @@ function Formulario({ autoridad, onClose }: { autoridad: AutoridadElecta; onClos
                 <Select
                   label="Prórroga del Consejo"
                   withAsterisk={obligatorio('prorroga_causa')}
+                  allowDeselect={!obligatorio('prorroga_causa')}
                   description="Solo si pasa de los 60 días del año."
                   placeholder="Sin prórroga"
-                  clearable
+                  clearable={!obligatorio('prorroga_causa')}
                   data={PRORROGAS}
                   value={field.value ?? null}
                   onChange={(v) => field.onChange(v as LicenciaDelConsejoFormData['prorroga_causa'])}

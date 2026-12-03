@@ -112,6 +112,7 @@ export function MovimientoDatosAdenda({ form, servidorId, clase }: Props) {
                 control={control}
                 render={({ field }) => (
                   <NumberInput
+                    hideControls
                     label="Honorarios mensuales"
                     placeholder="Los mismos"
                     min={0}

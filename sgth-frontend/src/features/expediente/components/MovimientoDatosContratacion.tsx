@@ -80,6 +80,7 @@ export function MovimientoDatosContratacion({
           <Select
             label="Tipo de nombramiento"
             withAsterisk={obligatorio('tipo_nombramiento_propuesto')}
+            allowDeselect={!obligatorio('tipo_nombramiento_propuesto')}
             // La autoridad electa no ingresa: empieza su período (fase 4.1).
             data={TIPO_NOMBRAMIENTO_OPTIONS.filter((o) => o.value !== 'eleccion_popular')}
             searchable
@@ -127,6 +128,7 @@ export function MovimientoDatosContratacion({
             <Select
               label="¿Cubre una ausencia temporal?"
               withAsterisk={obligatorio('cubre_movimiento_id')}
+              allowDeselect={!obligatorio('cubre_movimiento_id')}
               description="Enlaza este ingreso con la comisión o licencia cuyo hueco viene a cubrir. El titular conserva su plaza."
               placeholder={ausenciaOptions.length === 0
                 ? 'No hay ausencias sin cubrir'
@@ -134,7 +136,7 @@ export function MovimientoDatosContratacion({
               data={ausenciaOptions}
               disabled={ausenciaOptions.length === 0}
               searchable
-              clearable
+              clearable={!obligatorio('cubre_movimiento_id')}
               value={field.value ? String(field.value) : null}
               onChange={(v) => {
                 field.onChange(v ? Number(v) : null)

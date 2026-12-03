@@ -35,6 +35,7 @@ export function MovimientoSupuestoProvisional({ form }: { form: UseFormReturn<Mo
           <Select
             label="Supuesto del nombramiento provisional"
             withAsterisk={obligatorio('supuesto_provisional_propuesto')}
+            allowDeselect={!obligatorio('supuesto_provisional_propuesto')}
             description="De prueba es el de quien gana un concurso: a los tres meses recibe el nombramiento definitivo."
             placeholder="Seleccione el supuesto"
             data={opciones}

@@ -99,7 +99,16 @@ export function MovimientoDatosJudiciales({
               label="Qué ordena el reintegro"
               description="El juez lo ordena en la providencia que califica la demanda, sin esperar la sentencia (Código del Trabajo, Art. 195.2)."
             >
-              <SegmentedControl data={ORDENES} value={orden} onChange={elegirOrden} fullWidth mt={4} />
+              {/* Con `Controller`, como todo control que no es un input nativo
+                  (regla 07). El cambio pasa por `elegirOrden`, que borra las
+                  fechas del camino que se deja. */}
+              <Controller
+                name="orden_judicial"
+                control={control}
+                render={({ field }) => (
+                  <SegmentedControl data={ORDENES} value={field.value ?? 'providencia'} onChange={elegirOrden} fullWidth mt={4} />
+                )}
+              />
             </Input.Wrapper>
           </Grid.Col>
         )}
