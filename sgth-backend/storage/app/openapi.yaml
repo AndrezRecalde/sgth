@@ -4530,7 +4530,7 @@
                 },
                 "responses": {
                     "201": {
-                        "description": "",
+                        "description": "Las del Prefecto que pasan de tres d\u00edas traen la subrogaci\u00f3n por ley\ndel Viceprefecto en borrador; la pantalla dice si se prepar\u00f3.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4556,12 +4556,16 @@
                                                 },
                                                 "dias": {
                                                     "type": "number"
+                                                },
+                                                "subrogacion_preparada": {
+                                                    "type": "boolean"
                                                 }
                                             },
                                             "required": [
                                                 "vacacion_id",
                                                 "folio",
-                                                "dias"
+                                                "dias",
+                                                "subrogacion_preparada"
                                             ]
                                         },
                                         "meta": {
@@ -26402,6 +26406,196 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/{pasantia}/documentos/{documento}": {
+            "get": {
+                "operationId": "documentoPasantia.descargar",
+                "tags": [
+                    "DocumentoPasantia"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "documento",
+                        "in": "path",
+                        "required": true,
+                        "description": "The documento ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "documentoPasantia.destroy",
+                "tags": [
+                    "DocumentoPasantia"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "documento",
+                        "in": "path",
+                        "required": true,
+                        "description": "The documento ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Documento quitado."
+                                        },
+                                        "datos": {
+                                            "type": "null"
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/{pasantia}/documentos": {
+            "post": {
+                "operationId": "documentoPasantia.store",
+                "tags": [
+                    "DocumentoPasantia"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SubirDocumentoPasantiaRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Documento subido."
+                                        },
+                                        "datos": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "id"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -49752,6 +49946,825 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias": {
+            "get": {
+                "operationId": "pasantia.index",
+                "tags": [
+                    "Pasantia"
+                ],
+                "parameters": [
+                    {
+                        "name": "buscar",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 100
+                        }
+                    },
+                    {
+                        "name": "situacion",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/SituacionPasantia"
+                        }
+                    },
+                    {
+                        "name": "modalidad",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/ModalidadPasantia"
+                        }
+                    },
+                    {
+                        "name": "institucion_educativa_id",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "convenio_id",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "unidad_administrativa_id",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "desde",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "hasta",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Pasant\u00edas."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "pagina_actual": {
+                                                    "type": "integer"
+                                                },
+                                                "por_pagina": {
+                                                    "type": "integer"
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                },
+                                                "ultima_pagina": {
+                                                    "type": "integer"
+                                                },
+                                                "desde": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "hasta": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "pagina_actual",
+                                                "por_pagina",
+                                                "total",
+                                                "ultima_pagina",
+                                                "desde",
+                                                "hasta"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "pasantia.store",
+                "tags": [
+                    "Pasantia"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RegistrarPasantiaRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Pasant\u00eda registrada."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/pasantes/buscar": {
+            "get": {
+                "operationId": "pasantia.buscarPasante",
+                "summary": "Lo que se sabe de un documento antes de registrar: el estudiante, si ya\nvino, y sus pasant\u00edas. Si es de un servidor con v\u00ednculo vigente, lo dice",
+                "tags": [
+                    "Pasantia"
+                ],
+                "parameters": [
+                    {
+                        "name": "numero_documento",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 20
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Estudiante."
+                                        },
+                                        "datos": {
+                                            "type": "object",
+                                            "properties": {
+                                                "pasante": {
+                                                    "type": [
+                                                        "array",
+                                                        "null"
+                                                    ],
+                                                    "items": {}
+                                                },
+                                                "servidor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Solo el nombre: basta para que Talento Humano reconozca a qui\u00e9n es."
+                                                },
+                                                "pasantias": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "pasante",
+                                                "servidor",
+                                                "pasantias"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/{pasantia}": {
+            "get": {
+                "operationId": "pasantia.show",
+                "tags": [
+                    "Pasantia"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Pasant\u00eda."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "pasantia.update",
+                "tags": [
+                    "Pasantia"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CorregirPasantiaRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Pasant\u00eda corregida."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/pasantes/{pasante}": {
+            "put": {
+                "operationId": "pasantia.corregirPasante",
+                "tags": [
+                    "Pasantia"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasante",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasante ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CorregirPasanteRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Datos del estudiante corregidos."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/{pasantia}/tutores": {
+            "get": {
+                "operationId": "pasantia.tutores",
+                "summary": "Los servidores que pueden ser tutores: los de la unidad y sus dependencias",
+                "tags": [
+                    "Pasantia"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Servidores que pueden ser tutores."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "nombre": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "unidad": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "nombre",
+                                                    "unidad"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/{pasantia}/tutor": {
+            "patch": {
+                "operationId": "pasantia.designarTutor",
+                "tags": [
+                    "Pasantia"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "tutor_servidor_id": {
+                                        "type": "integer"
+                                    }
+                                },
+                                "required": [
+                                    "tutor_servidor_id"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Tutor designado."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/{pasantia}/ampliar": {
+            "post": {
+                "operationId": "pasantia.ampliar",
+                "tags": [
+                    "Pasantia"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AmpliarPasantiaRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Plazo ampliado."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/{pasantia}/anular": {
+            "post": {
+                "operationId": "pasantia.anular",
+                "tags": [
+                    "Pasantia"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AnularPasantiaRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Pasant\u00eda anulada."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -74168,6 +75181,25 @@
                 ],
                 "title": "AlergiaPaciente"
             },
+            "AmpliarPasantiaRequest": {
+                "type": "object",
+                "properties": {
+                    "fecha_fin_prevista": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "motivo": {
+                        "type": "string",
+                        "minLength": 5,
+                        "maxLength": 1000
+                    }
+                },
+                "required": [
+                    "fecha_fin_prevista",
+                    "motivo"
+                ],
+                "title": "AmpliarPasantiaRequest"
+            },
             "AnotacionAccionPersonalResource": {
                 "type": "object",
                 "properties": {
@@ -74316,6 +75348,20 @@
                     "motivo_anulacion"
                 ],
                 "title": "AnularOdontogramaProcedimientoRequest"
+            },
+            "AnularPasantiaRequest": {
+                "type": "object",
+                "properties": {
+                    "motivo": {
+                        "type": "string",
+                        "minLength": 5,
+                        "maxLength": 500
+                    }
+                },
+                "required": [
+                    "motivo"
+                ],
+                "title": "AnularPasantiaRequest"
             },
             "AnularVacacionRequest": {
                 "type": "object",
@@ -74766,6 +75812,19 @@
                     "segmentada"
                 ],
                 "title": "AudienciaComunicado"
+            },
+            "AutoidentificacionEtnica": {
+                "type": "string",
+                "description": "C\u00f3mo se autoidentifica el estudiante, para el reporte de equidad que pide la LOSEP (art. 59; docs/diseno-pasantias.md, 6.10). Son las mismas opciones del cuestionario psicosocial (`CuestionarioPsicosocialData`); el expediente del servidor no tiene el dato.\n",
+                "enum": [
+                    "indigena",
+                    "mestizo",
+                    "montubio",
+                    "afroecuatoriano",
+                    "blanco",
+                    "otro"
+                ],
+                "title": "AutoidentificacionEtnica"
             },
             "AutorizacionVueloResource": {
                 "type": "object",
@@ -78846,6 +79905,287 @@
                     "origen_id"
                 ],
                 "title": "CopiarPerfilPuestoRequest"
+            },
+            "CorregirPasanteRequest": {
+                "type": "object",
+                "description": "Los datos del estudiante, bajo `pasante` como en el registro: as\u00ed el\nformulario es el mismo y cada error cae en su campo. El documento no se\nrecibe: con otro documento es otra persona.",
+                "properties": {
+                    "pasante": {
+                        "type": "object",
+                        "properties": {
+                            "nombres": {
+                                "type": "string",
+                                "maxLength": 150
+                            },
+                            "apellidos": {
+                                "type": "string",
+                                "maxLength": 150
+                            },
+                            "genero": {
+                                "type": "string",
+                                "enum": [
+                                    "masculino",
+                                    "femenino",
+                                    "otro"
+                                ]
+                            },
+                            "fecha_nacimiento": {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            "correo": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "email",
+                                "maxLength": 150
+                            },
+                            "telefono": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 30
+                            },
+                            "contacto_emergencia_nombre": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 200
+                            },
+                            "contacto_emergencia_parentesco": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 60
+                            },
+                            "contacto_emergencia_telefono": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 30
+                            },
+                            "tiene_discapacidad": {
+                                "type": "boolean"
+                            },
+                            "tipo_discapacidad": {
+                                "$ref": "#/components/schemas/TipoDiscapacidad"
+                            },
+                            "porcentaje_discapacidad": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "minimum": 1,
+                                "maximum": 100
+                            },
+                            "autoidentificacion_etnica": {
+                                "$ref": "#/components/schemas/AutoidentificacionEtnica"
+                            },
+                            "representante_nombre": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 200
+                            },
+                            "representante_documento": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 20
+                            },
+                            "representante_parentesco": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 60
+                            },
+                            "representante_telefono": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 30
+                            }
+                        },
+                        "required": [
+                            "nombres",
+                            "apellidos",
+                            "genero",
+                            "fecha_nacimiento",
+                            "tiene_discapacidad"
+                        ]
+                    }
+                },
+                "required": [
+                    "pasante"
+                ],
+                "title": "CorregirPasanteRequest"
+            },
+            "CorregirPasantiaRequest": {
+                "type": "object",
+                "description": "Los datos de la pr\u00e1ctica, mientras est\u00e1 registrada.",
+                "properties": {
+                    "modalidad": {
+                        "$ref": "#/components/schemas/ModalidadPasantia"
+                    },
+                    "institucion_educativa_id": {
+                        "type": "integer"
+                    },
+                    "convenio_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "oficio_institucion_numero": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "oficio_institucion_fecha": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "oficio_institucion_firmante": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "oficio_institucion_cargo": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "carrera": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "nivel": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 80
+                    },
+                    "tutor_academico_nombre": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 200
+                    },
+                    "tutor_academico_correo": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "email",
+                        "maxLength": 150
+                    },
+                    "tutor_academico_telefono": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 30
+                    },
+                    "unidad_administrativa_id": {
+                        "type": "integer"
+                    },
+                    "oficio_aceptacion_quipux": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 80
+                    },
+                    "fecha_inicio": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "fecha_fin_prevista": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "hora_entrada": {
+                        "type": "string"
+                    },
+                    "hora_salida": {
+                        "type": "string"
+                    },
+                    "horas_requeridas": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 5000
+                    },
+                    "actividades_planificadas": {
+                        "type": "string",
+                        "maxLength": 4000
+                    },
+                    "reconocimiento_mensual": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 99999
+                    },
+                    "certificacion_presupuestaria": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 80
+                    },
+                    "iess_entrada": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "iess_salida": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "dias_jornada": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 7
+                        },
+                        "minItems": 1
+                    }
+                },
+                "required": [
+                    "modalidad",
+                    "institucion_educativa_id",
+                    "oficio_institucion_numero",
+                    "oficio_institucion_fecha",
+                    "oficio_institucion_firmante",
+                    "oficio_institucion_cargo",
+                    "carrera",
+                    "unidad_administrativa_id",
+                    "fecha_inicio",
+                    "fecha_fin_prevista",
+                    "hora_entrada",
+                    "hora_salida",
+                    "actividades_planificadas",
+                    "dias_jornada"
+                ],
+                "title": "CorregirPasantiaRequest"
             },
             "CrearTicketRequest": {
                 "type": "object",
@@ -89924,6 +91264,291 @@
                 ],
                 "title": "RegistrarIngresoConsumibleRequest"
             },
+            "RegistrarPasantiaRequest": {
+                "type": "object",
+                "description": "El estudiante y su pr\u00e1ctica, en una sola llamada (docs/diseno-pasantias.md, 6.4).",
+                "properties": {
+                    "modalidad": {
+                        "$ref": "#/components/schemas/ModalidadPasantia"
+                    },
+                    "institucion_educativa_id": {
+                        "type": "integer"
+                    },
+                    "convenio_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "oficio_institucion_numero": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "oficio_institucion_fecha": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "oficio_institucion_firmante": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "oficio_institucion_cargo": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "carrera": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "nivel": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 80
+                    },
+                    "tutor_academico_nombre": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 200
+                    },
+                    "tutor_academico_correo": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "email",
+                        "maxLength": 150
+                    },
+                    "tutor_academico_telefono": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 30
+                    },
+                    "unidad_administrativa_id": {
+                        "type": "integer"
+                    },
+                    "oficio_aceptacion_quipux": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 80
+                    },
+                    "fecha_inicio": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "fecha_fin_prevista": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "hora_entrada": {
+                        "type": "string"
+                    },
+                    "hora_salida": {
+                        "type": "string"
+                    },
+                    "horas_requeridas": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 5000
+                    },
+                    "actividades_planificadas": {
+                        "type": "string",
+                        "maxLength": 4000
+                    },
+                    "reconocimiento_mensual": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 99999
+                    },
+                    "certificacion_presupuestaria": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 80
+                    },
+                    "iess_entrada": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "iess_salida": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "pasante": {
+                        "type": "object",
+                        "properties": {
+                            "tipo_documento": {
+                                "type": "string",
+                                "enum": [
+                                    "cedula",
+                                    "pasaporte"
+                                ]
+                            },
+                            "numero_documento": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9]{5,20}$"
+                            },
+                            "nombres": {
+                                "type": "string",
+                                "maxLength": 150
+                            },
+                            "apellidos": {
+                                "type": "string",
+                                "maxLength": 150
+                            },
+                            "genero": {
+                                "type": "string",
+                                "enum": [
+                                    "masculino",
+                                    "femenino",
+                                    "otro"
+                                ]
+                            },
+                            "fecha_nacimiento": {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            "correo": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "email",
+                                "maxLength": 150
+                            },
+                            "telefono": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 30
+                            },
+                            "contacto_emergencia_nombre": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 200
+                            },
+                            "contacto_emergencia_parentesco": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 60
+                            },
+                            "contacto_emergencia_telefono": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 30
+                            },
+                            "tiene_discapacidad": {
+                                "type": "boolean"
+                            },
+                            "tipo_discapacidad": {
+                                "$ref": "#/components/schemas/TipoDiscapacidad"
+                            },
+                            "porcentaje_discapacidad": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "minimum": 1,
+                                "maximum": 100
+                            },
+                            "autoidentificacion_etnica": {
+                                "$ref": "#/components/schemas/AutoidentificacionEtnica"
+                            },
+                            "representante_nombre": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 200
+                            },
+                            "representante_documento": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 20
+                            },
+                            "representante_parentesco": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 60
+                            },
+                            "representante_telefono": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 30
+                            }
+                        },
+                        "required": [
+                            "tipo_documento",
+                            "numero_documento",
+                            "nombres",
+                            "apellidos",
+                            "genero",
+                            "fecha_nacimiento",
+                            "tiene_discapacidad"
+                        ]
+                    },
+                    "dias_jornada": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 7
+                        },
+                        "minItems": 1
+                    }
+                },
+                "required": [
+                    "modalidad",
+                    "institucion_educativa_id",
+                    "oficio_institucion_numero",
+                    "oficio_institucion_fecha",
+                    "oficio_institucion_firmante",
+                    "oficio_institucion_cargo",
+                    "carrera",
+                    "unidad_administrativa_id",
+                    "fecha_inicio",
+                    "fecha_fin_prevista",
+                    "hora_entrada",
+                    "hora_salida",
+                    "actividades_planificadas",
+                    "pasante",
+                    "dias_jornada"
+                ],
+                "title": "RegistrarPasantiaRequest"
+            },
             "RegistrarPosesionRequest": {
                 "type": "object",
                 "description": "La posesi\u00f3n del cargo, o el d\u00eda en que el ocasional se present\u00f3 a laborar\n(fase 6.4). Que no sea anterior al d\u00eda en que rige, y que el lugar haga falta\nsolo cuando el documento lo imprime, lo mira PosesionService.",
@@ -92011,6 +93636,19 @@
                     "terminado"
                 ],
                 "title": "SituacionConvenio"
+            },
+            "SituacionPasantia": {
+                "type": "string",
+                "description": "En qu\u00e9 punto est\u00e1 una pasant\u00eda (docs/diseno-pasantias.md, 6.3). No se guarda: la de una registrada sale de las fechas, y las dem\u00e1s son su estado.\n| |\n|---|\n| `por_iniciar` <br/>  |\n| `en_curso` <br/>  |\n| `por_cerrar` <br/> Pas\u00f3 la fecha de fin y falta la evaluaci\u00f3n o el cierre. |\n| `finalizada` <br/>  |\n| `terminada` <br/>  |\n| `anulada` <br/>  |",
+                "enum": [
+                    "por_iniciar",
+                    "en_curso",
+                    "por_cerrar",
+                    "finalizada",
+                    "terminada",
+                    "anulada"
+                ],
+                "title": "SituacionPasantia"
             },
             "Sla": {
                 "type": "object",
@@ -96804,6 +98442,32 @@
                 ],
                 "title": "SubirAdjuntoRequest"
             },
+            "SubirDocumentoPasantiaRequest": {
+                "type": "object",
+                "properties": {
+                    "tipo": {
+                        "$ref": "#/components/schemas/TipoDocumentoPasantia"
+                    },
+                    "archivo": {
+                        "type": "string",
+                        "format": "binary",
+                        "contentMediaType": "application/octet-stream",
+                        "maxLength": 10240
+                    },
+                    "observacion": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 500
+                    }
+                },
+                "required": [
+                    "tipo",
+                    "archivo"
+                ],
+                "title": "SubirDocumentoPasantiaRequest"
+            },
             "SubirFotografiaRequest": {
                 "type": "object",
                 "description": "La foto de un servidor, de una en una. Llega ya recortada en el navegador;\nel tama\u00f1o m\u00ednimo y que se pueda leer lo comprueba ProcesadorFotografia.",
@@ -97808,6 +99472,23 @@
                     "multiple"
                 ],
                 "title": "TipoDiscapacidad"
+            },
+            "TipoDocumentoPasantia": {
+                "type": "string",
+                "description": "Los documentos de una pasant\u00eda (docs/diseno-pasantias.md, 6.4 y 7.1). La lista la confirm\u00f3 Talento Humano (D8, 2026-12-03).\n",
+                "enum": [
+                    "oficio_institucion",
+                    "cedula",
+                    "matricula",
+                    "convenio_individual",
+                    "oficio_aceptacion",
+                    "aviso_entrada_iess",
+                    "aviso_salida_iess",
+                    "hoja_asistencia",
+                    "evaluacion_institucion",
+                    "otro"
+                ],
+                "title": "TipoDocumentoPasantia"
             },
             "TipoEstudio": {
                 "type": "string",

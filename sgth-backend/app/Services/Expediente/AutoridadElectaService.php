@@ -756,9 +756,14 @@ class AutoridadElectaService
      * conteo de días calendario y los mismos cruces que las de cualquiera.
      * Que las conceda el Consejo no multiplica el derecho.
      *
+     * Las del Prefecto que pasan de tres días preparan además la subrogación
+     * por ley del Viceprefecto, como su licencia del Consejo (ver
+     * `prepararSubrogacionPorVacaciones`).
+     *
      * @param  array{fecha_inicio: string, fecha_fin: string, resolucion_numero: string, observacion?: ?string}  $datos
+     * @return array{vacacion: Vacacion, subrogacion: ?Subrogacion}
      */
-    public function registrarVacaciones(Servidor $servidor, array $datos, User $registra): Vacacion
+    public function registrarVacaciones(Servidor $servidor, array $datos, User $registra): array
     {
         if (! $this->esAutoridadElecta($servidor)) {
             throw new ReglaNegocioException(
@@ -806,8 +811,45 @@ class AutoridadElectaService
 
             // La resolución es la autorización y el papel firmado a la vez: no
             // hay nada que esperar en ventanilla, así que los días salen ya.
-            return $vacaciones->registrar($vacacion->id, $registra);
+            $registrada = $vacaciones->registrar($vacacion->id, $registra);
+
+            return [
+                'vacacion'    => $registrada,
+                'subrogacion' => $this->prepararSubrogacionPorVacaciones($servidor, $registrada),
+            ];
         });
+    }
+
+    /**
+     * Registradas las vacaciones del Prefecto, si pasan de tres días se prepara
+     * la subrogación por ley del Viceprefecto en borrador (COOTAD Art. 52 núm.
+     * 1), como con su licencia del Consejo (`prepararSubrogacionPorLey`). Antes
+     * solo la licencia la preparaba, y las vacaciones dejaban la prefectura sin
+     * quien firmara mientras nadie se acordara de registrarla (revisión de
+     * diseño de Acciones de Personal, 2026-12-02).
+     *
+     * Si no se puede —no pasan de tres días, no hay Viceprefecto, ya hay una
+     * subrogación en esas fechas—, no detiene las vacaciones: Talento Humano la
+     * registra desde «Autoridades electas».
+     */
+    public function prepararSubrogacionPorVacaciones(Servidor $servidor, Vacacion $vacacion): ?Subrogacion
+    {
+        if ($this->prefecto()?->servidor_id !== $servidor->id || ! $vacacion->fecha_inicio || ! $vacacion->fecha_fin) {
+            return null;
+        }
+
+        try {
+            return $this->registrarSubrogacionPorLey([
+                'fecha_inicio'      => $vacacion->fecha_inicio->toDateString(),
+                'fecha_fin'         => $vacacion->fecha_fin->toDateString(),
+                'motivo'            => MotivoSubrogacion::VACACIONES->value,
+                'resolucion_numero' => $vacacion->resolucion_numero,
+                'observacion'       => 'Preparada al registrarse las vacaciones'
+                    .($vacacion->folio ? " {$vacacion->folio}" : '').'.',
+            ]);
+        } catch (ReglaNegocioException) {
+            return null;
+        }
     }
 
     /** ¿Tiene vínculo vigente de elección popular? */

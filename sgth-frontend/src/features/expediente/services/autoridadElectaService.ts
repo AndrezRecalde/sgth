@@ -93,6 +93,15 @@ export type SubrogacionPorLeyData = {
   observacion?: string | null
 }
 
+/** Lo que devuelve registrar las vacaciones de una autoridad. */
+export type VacacionesRegistradas = {
+  vacacion_id: number
+  folio: string | null
+  dias: number
+  /** Las del Prefecto de más de tres días preparan la subrogación por ley del Viceprefecto. */
+  subrogacion_preparada: boolean
+}
+
 export type VacacionesDeAutoridadData = {
   fecha_inicio: string
   fecha_fin: string
@@ -132,7 +141,7 @@ export const autoridadElectaService = {
    */
   registrarVacaciones: (servidorId: number, data: VacacionesDeAutoridadData) =>
     api
-      .post<ApiResponse<{ vacacion_id: number; folio: string | null; dias: number }>>(
+      .post<ApiResponse<VacacionesRegistradas>>(
         '/expediente/autoridades-electas/vacaciones',
         { servidor_id: servidorId, ...data },
       )

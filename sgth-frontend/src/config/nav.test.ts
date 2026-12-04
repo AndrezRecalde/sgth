@@ -142,11 +142,13 @@ describe('buildNav', () => {
     // docs/diseno-pasantias.md, 6.12: `ver-pasantias`. El tutor y el jefe no
     // las necesitan: lo suyo va en el Portal.
     for (const rol of ['admin-uath', 'asistente-uath', 'auditor'] as const) {
+      expect(pantallas('sgth', rol), rol).toContain(ROUTES.SGTH.PASANTIAS)
       expect(pantallas('sgth', rol), rol).toContain(ROUTES.SGTH.PASANTIAS_CONVENIOS)
       expect(pantallas('sgth', rol), rol).toContain(ROUTES.SGTH.PASANTIAS_INSTITUCIONES)
     }
 
     for (const rol of ROLES.filter((r) => !['admin-uath', 'asistente-uath', 'auditor'].includes(r))) {
+      expect(pantallas('sgth', rol), rol).not.toContain(ROUTES.SGTH.PASANTIAS)
       expect(pantallas('sgth', rol), rol).not.toContain(ROUTES.SGTH.PASANTIAS_CONVENIOS)
     }
   })

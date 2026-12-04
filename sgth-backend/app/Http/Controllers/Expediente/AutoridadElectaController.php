@@ -7,6 +7,7 @@ use App\Http\Requests\Expediente\FijarFinDelPeriodoRequest;
 use App\Http\Requests\Expediente\RegistrarSubrogacionPorLeyRequest;
 use App\Http\Requests\Expediente\RegistrarVacacionesDeAutoridadRequest;
 use App\Http\Responses\ApiResponse;
+use App\Models\Asistencia\Vacacion;
 use App\Models\Expediente\ContratoServidor;
 use App\Models\Expediente\Servidor;
 use App\Services\Expediente\AutoridadElectaService;
@@ -64,15 +65,27 @@ class AutoridadElectaController extends Controller
         $servidor = Servidor::findOrFail($request->integer('servidor_id'));
         $this->authorize('actualizar', $servidor);
 
-        $vacacion = $this->autoridades->registrarVacaciones(
+        $registradas = $this->autoridades->registrarVacaciones(
             $servidor,
             $request->validated(),
             $request->user(),
         );
+        // Sin desestructurar: así Scramble sigue sabiendo que es una `Vacacion`.
+        /** @var Vacacion $vacacion */
+        $vacacion = $registradas['vacacion'];
+        $subrogacion = $registradas['subrogacion'];
 
+        // Las del Prefecto que pasan de tres días traen la subrogación por ley
+        // del Viceprefecto en borrador; la pantalla dice si se preparó.
         return ApiResponse::created(
-            ['vacacion_id' => $vacacion->id, 'folio' => $vacacion->folio, 'dias' => (float) $vacacion->dias_solicitados],
+            [
+                'vacacion_id'           => $vacacion->id,
+                'folio'                 => $vacacion->folio,
+                'dias'                  => (float) $vacacion->dias_solicitados,
+                'subrogacion_preparada' => $subrogacion !== null,
+            ],
             "Vacaciones registradas: {$vacacion->dias_solicitados} días descontados de su saldo."
+                .($subrogacion ? ' Se preparó en borrador la subrogación por ley del Viceprefecto.' : '')
         );
     }
 

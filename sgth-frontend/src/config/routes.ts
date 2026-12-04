@@ -50,6 +50,9 @@ export const ROUTES = {
     ACCIONES_PERSONAL: '/sgth/expediente/acciones-personal',
     // Los estudiantes de pasantía y prácticas (docs/diseno-pasantias.md): no
     // son servidores, así que no cuelgan del Expediente.
+    PASANTIAS:               '/sgth/pasantias',
+    PASANTIA_NUEVA:          '/sgth/pasantias/nueva',
+    PASANTIA:                (id: number) => `/sgth/pasantias/${id}`,
     PASANTIAS_CONVENIOS:     '/sgth/pasantias/convenios',
     PASANTIAS_INSTITUCIONES: '/sgth/pasantias/instituciones',
     NOMINA:           '/sgth/nomina',
