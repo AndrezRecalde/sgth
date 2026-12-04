@@ -66,6 +66,12 @@ final class UsuarioAutenticadoResource extends JsonResource
                 // subrogación o por encargo. El Portal le muestra su equipo con
                 // esto, y reemplaza al rol `jefe-unidad`, que se retiró.
                 'jefaturas'                => $this->jefaturas($servidor->id),
+                // Cuántas pasantías registradas tiene a cargo como tutor. Con
+                // alguna, el Portal le ofrece «Mis pasantes» (docs/diseno-pasantias.md, 6.5).
+                'tutorias'                 => \App\Models\Pasantias\Pasantia::query()
+                    ->where('tutor_servidor_id', $servidor->id)
+                    ->where('estado', \App\Enums\EstadoPasantia::REGISTRADA->value)
+                    ->count(),
                 // La foto vigente, para el avatar del menú. La imagen se pide
                 // aparte por su id (Comunicación Social, fase 1.1).
                 'fotografia'               => $servidor->fotografiaVigente ? [

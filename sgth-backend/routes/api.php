@@ -22,6 +22,8 @@ use App\Http\Controllers\Autoservicio\MiPerfilController;
 use App\Http\Controllers\Autoservicio\MisBienesController;
 use App\Http\Controllers\Autoservicio\MisEquiposController;
 use App\Http\Controllers\Autoservicio\MisPrestamosController;
+use App\Http\Controllers\Autoservicio\MisPasantesController;
+use App\Http\Controllers\Autoservicio\EstudiantesDelEquipoController;
 use App\Http\Controllers\Autoservicio\MisRolesDePagoController;
 use App\Http\Controllers\Autoservicio\MisCargasFamiliaresController;
 use App\Http\Controllers\Autoservicio\MisCertificadosMedicosController;
@@ -167,6 +169,7 @@ use App\Http\Controllers\InventarioTi\ReglasPrestamoController;
 use App\Http\Controllers\InventarioTi\ReporteUsoPrestamoController;
 use App\Http\Controllers\InventarioTi\UbicacionesBienController;
 use App\Http\Controllers\Nomina\NovedadNominaController;
+use App\Http\Controllers\Pasantias\AsistenciaPasantiaController;
 use App\Http\Controllers\Pasantias\ConvenioController;
 use App\Http\Controllers\Pasantias\DocumentoPasantiaController;
 use App\Http\Controllers\Pasantias\InstitucionEducativaController;
@@ -1038,6 +1041,13 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
         Route::get('convenios/{convenio}/documento', [ConvenioController::class, 'descargar'])
             ->middleware('permission:ver-pasantias');
 
+        // PR 3: la asistencia, que se confirma por mes con la hoja de firmas.
+        // La comparten Talento Humano, el tutor y el jefe de la unidad:
+        // autoriza `PasantiaPolicy`. Por POST: lleva la hoja escaneada.
+        Route::get('{pasantia}/asistencia', [AsistenciaPasantiaController::class, 'show'])->whereNumber('pasantia');
+        Route::post('{pasantia}/asistencia/{mes}', [AsistenciaPasantiaController::class, 'confirmar'])
+            ->whereNumber('pasantia')->where('mes', '\d{4}-(0[1-9]|1[0-2])');
+
         // PR 2: el estudiante y su pasantía, con sus documentos.
         Route::middleware('permission:ver-pasantias')->group(function () {
             Route::get('/', [PasantiaController::class, 'index']);
@@ -1287,6 +1297,13 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
     // Módulo 06: Autoservicio
     Route::prefix('autoservicio')->group(function () {
         Route::get('mis-permisos', [AutoservicioController::class, 'misPermisos']);
+        // Pasantías (docs/diseno-pasantias.md, 6.5 y 6.12): el tutor ve las
+        // suyas y el jefe, las de su unidad. Sin rol: lo dice `PasantiaPolicy`.
+        Route::get('mis-pasantes', [MisPasantesController::class, 'index']);
+        Route::get('mis-pasantes/{pasantia}', [MisPasantesController::class, 'show'])->whereNumber('pasantia');
+        Route::get('mi-equipo/estudiantes', [EstudiantesDelEquipoController::class, 'index']);
+        Route::get('mi-equipo/estudiantes/{pasantia}/tutores', [EstudiantesDelEquipoController::class, 'tutores'])->whereNumber('pasantia');
+        Route::patch('mi-equipo/estudiantes/{pasantia}/tutor', [EstudiantesDelEquipoController::class, 'designarTutor'])->whereNumber('pasantia');
         // Los reposos del dispensario, que desde el 2026-10-08 no son permisos.
         Route::get('mis-certificados-medicos', MisCertificadosMedicosController::class);
         // De dónde elige el servidor a su jefe inmediato al registrar un permiso

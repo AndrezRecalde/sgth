@@ -213,6 +213,9 @@ export const ROUTES = {
     MIS_VACACIONES:  '/portal/mis-vacaciones',
     /** Los permisos y vacaciones de la unidad que dirige, para quien tiene una jefatura. */
     MI_EQUIPO:       '/portal/mi-equipo',
+    /** Los estudiantes que tiene a su cargo como tutor (docs/diseno-pasantias.md, 6.5). */
+    MIS_PASANTES:    '/portal/mis-pasantes',
+    MI_PASANTE:      (id: number) => `/portal/mis-pasantes/${id}`,
     /** Renuncia, licencia sin remuneración y jubilación (fase 6.3b). */
     SOLICITUDES_LABORALES: '/portal/solicitudes-laborales',
     MIS_MARCACIONES: '/portal/mis-marcaciones',

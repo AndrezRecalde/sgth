@@ -1,0 +1,56 @@
+'use client'
+
+import { useState } from 'react'
+import { IconSchool } from '@tabler/icons-react'
+import { DataState, SgthTable } from '@/components/ui'
+import { useDesignarTutorDelEquipo, useEstudiantesDelEquipo, useTutoresDelEquipo } from '../hooks/useSeguimiento'
+import type { PasantiaPortal } from '../services/tiposPasantia'
+import { ElegirTutorModal } from './ElegirTutorModal'
+import { getColumnasPasantiasPortal } from './portal.columns'
+
+/**
+ * «Mi equipo» › Estudiantes (docs/diseno-pasantias.md, 6.4 y 6.12): los
+ * estudiantes de pasantía de la unidad que dirige. Por omisión el tutor es el
+ * jefe; aquí designa a otro servidor de la unidad. Lo demás es de consulta.
+ */
+export function EquipoEstudiantesTab() {
+  const { data = [], isLoading, error, refetch } = useEstudiantesDelEquipo()
+  const [designando, setDesignando] = useState<PasantiaPortal | null>(null)
+
+  return (
+    <>
+      <DataState
+        loading={isLoading}
+        error={error}
+        onRetry={refetch}
+        empty={!data.length}
+        emptyProps={{
+          icon: IconSchool,
+          title: 'Su unidad no tiene estudiantes de pasantía',
+          description: 'Talento Humano los registra cuando llega el oficio de la institución educativa.',
+        }}
+      >
+        <SgthTable records={data} columns={getColumnasPasantiasPortal({ onDesignar: setDesignando })} idAccessor="id" />
+      </DataState>
+
+      {designando && <DesignarEnEquipo pasantia={designando} onClose={() => setDesignando(null)} />}
+    </>
+  )
+}
+
+function DesignarEnEquipo({ pasantia, onClose }: { pasantia: PasantiaPortal; onClose: () => void }) {
+  const { data: tutores = [], isLoading } = useTutoresDelEquipo(pasantia.id)
+  const designar = useDesignarTutorDelEquipo(pasantia.id)
+
+  return (
+    <ElegirTutorModal
+      unidad={pasantia.unidad}
+      actual={pasantia.tutor_servidor_id}
+      tutores={tutores}
+      cargando={isLoading}
+      guardando={designar.isPending}
+      onDesignar={designar.mutateAsync}
+      onClose={onClose}
+    />
+  )
+}

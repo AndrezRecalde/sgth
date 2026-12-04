@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Http\Resources\Pasantias;
+
+use App\Services\Pasantias\AsistenciaPasantia;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * Una pasantía como la ven el tutor en «Mis pasantes» y el jefe en «Mi
+ * equipo» (docs/diseno-pasantias.md, 6.5 y 6.12): lo de la práctica y el
+ * avance, sin los datos personales del estudiante —discapacidad, etnia,
+ * contacto—, que son de Talento Humano.
+ *
+ * @mixin \App\Models\Pasantias\Pasantia
+ */
+class PasantiaPortalResource extends JsonResource
+{
+    /** Con el detalle: las actividades planificadas y el tutor académico. */
+    public bool $conDetalle = false;
+
+    public function conDetalle(): static
+    {
+        $this->conDetalle = true;
+
+        return $this;
+    }
+
+    public function toArray(Request $request): array
+    {
+        $situacion = $this->situacionEn();
+
+        return [
+            'id'                 => $this->id,
+            'estudiante'         => $this->pasante->nombreCompleto(),
+            'modalidad_etiqueta' => $this->modalidad->etiqueta(),
+            'institucion'        => $this->institucion?->siglas ?? $this->institucion?->nombre,
+            'carrera'            => $this->carrera,
+            'unidad'             => $this->unidad?->nombre,
+            'tutor_servidor_id'  => $this->tutor_servidor_id,
+            'tutor'              => PasantiaResource::nombreDe($this->tutor),
+            'fecha_inicio'       => $this->fecha_inicio->toDateString(),
+            'fecha_fin_prevista' => $this->fecha_fin_prevista->toDateString(),
+            'dias_jornada'       => array_map('intval', $this->dias_jornada ?? []),
+            'hora_entrada'       => substr((string) $this->hora_entrada, 0, 5),
+            'hora_salida'        => substr((string) $this->hora_salida, 0, 5),
+            'situacion'          => $situacion->value,
+            'situacion_etiqueta' => $situacion->etiqueta(),
+            'avance'             => app(AsistenciaPasantia::class)->resumen($this->resource),
+            $this->mergeWhen($this->conDetalle, fn () => [
+                'actividades_planificadas' => $this->actividades_planificadas,
+                'nivel'                    => $this->nivel,
+                'tutor_academico_nombre'   => $this->tutor_academico_nombre,
+                'tutor_academico_correo'   => $this->tutor_academico_correo,
+                'tutor_academico_telefono' => $this->tutor_academico_telefono,
+            ]),
+        ];
+    }
+}

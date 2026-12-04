@@ -1,0 +1,74 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { notificar } from '@/components/ui'
+import { asistenciaService, estudiantesDelEquipoService, misPasantesService } from '../services/seguimientoService'
+import type { MesAConfirmar } from '../services/tiposPasantia'
+import { CLAVE_PASANTIAS } from './usePasantias'
+
+const CLAVE_PORTAL = ['pasantias', 'portal'] as const
+
+export function useAsistencia(pasantiaId: number) {
+  return useQuery({
+    queryKey: [...CLAVE_PASANTIAS, 'asistencia', pasantiaId],
+    queryFn: () => asistenciaService.ver(pasantiaId),
+    enabled: pasantiaId > 0,
+  })
+}
+
+/** Confirma un mes y deja la respuesta en la caché: trae el avance nuevo. */
+export function useConfirmarMes(pasantiaId: number) {
+  const qc = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ mes, datos }: { mes: string; datos: MesAConfirmar }) => asistenciaService.confirmar(pasantiaId, mes, datos),
+    onSuccess: (asistencia, { mes }) => {
+      qc.setQueryData([...CLAVE_PASANTIAS, 'asistencia', pasantiaId], asistencia)
+      qc.invalidateQueries({ queryKey: CLAVE_PORTAL })
+      // La hoja queda entre los documentos de la ficha.
+      qc.invalidateQueries({ queryKey: [...CLAVE_PASANTIAS, 'ficha', pasantiaId] })
+      const etiqueta = asistencia.meses.find((m) => m.mes === mes)?.etiqueta ?? mes
+      notificar.exito(
+        `Confirmado ${etiqueta}`,
+        asistencia.resumen.porcentaje !== null ? `Asistencia: ${asistencia.resumen.porcentaje} %` : undefined,
+      )
+    },
+    // Los errores de cada día y de la hoja los pinta el formulario.
+    onError: notificar.alFallarSalvoCampos('No se pudo confirmar el mes'),
+  })
+}
+
+export function useMisPasantes() {
+  return useQuery({ queryKey: [...CLAVE_PORTAL, 'mis-pasantes'], queryFn: misPasantesService.listar })
+}
+
+export function useMiPasante(id: number) {
+  return useQuery({
+    queryKey: [...CLAVE_PORTAL, 'mis-pasantes', id],
+    queryFn: () => misPasantesService.ver(id),
+    enabled: id > 0,
+  })
+}
+
+export function useEstudiantesDelEquipo() {
+  return useQuery({ queryKey: [...CLAVE_PORTAL, 'equipo'], queryFn: estudiantesDelEquipoService.listar })
+}
+
+export function useTutoresDelEquipo(pasantiaId: number) {
+  return useQuery({
+    queryKey: [...CLAVE_PORTAL, 'equipo', 'tutores', pasantiaId],
+    queryFn: () => estudiantesDelEquipoService.tutores(pasantiaId),
+    staleTime: 1000 * 60,
+  })
+}
+
+export function useDesignarTutorDelEquipo(pasantiaId: number) {
+  const qc = useQueryClient()
+
+  return useMutation({
+    mutationFn: (tutorServidorId: number) => estudiantesDelEquipoService.designarTutor(pasantiaId, tutorServidorId),
+    onSuccess: (pasantia) => {
+      notificar.exito('Tutor designado', `${pasantia.estudiante}: ${pasantia.tutor ?? ''}`)
+      qc.invalidateQueries({ queryKey: CLAVE_PORTAL })
+    },
+    onError: notificar.alFallarSalvoCampos('No se pudo designar al tutor'),
+  })
+}

@@ -3,10 +3,11 @@
 import { useState } from 'react'
 import { Alert, Button, Group, List, SimpleGrid, Stack } from '@mantine/core'
 import { IconAlertTriangle, IconBan, IconCalendarPlus } from '@tabler/icons-react'
-import { DataState, MotivoModal, PageHeader, PageShell, StatusBadge } from '@/components/ui'
+import { DataState, MotivoModal, PageHeader, PageShell, SectionCard, StatusBadge } from '@/components/ui'
 import { SEMANTIC_COLOR } from '@/config/design.tokens'
 import { ROUTES } from '@/config/routes'
 import { AmpliarPlazoModal } from '@/features/pasantias/components/AmpliarPlazoModal'
+import { AsistenciaMensual } from '@/features/pasantias/components/AsistenciaMensual'
 import { CorregirEstudianteModal } from '@/features/pasantias/components/CorregirEstudianteModal'
 import { CorregirPracticaModal } from '@/features/pasantias/components/CorregirPracticaModal'
 import { DesignarTutorModal } from '@/features/pasantias/components/DesignarTutorModal'
@@ -77,6 +78,10 @@ export function PasantiaView({ id }: { id: number }) {
                 <DocumentosPasantia pasantia={pasantia} puedeGestionar={puedeGestionar} />
               </Stack>
             </SimpleGrid>
+
+            <SectionCard title="Asistencia" description="Se confirma cada mes con la hoja de firmas de la institución educativa. Lo hace el tutor o Talento Humano.">
+              <AsistenciaMensual pasantiaId={pasantia.id} />
+            </SectionCard>
 
             {abierto === 'estudiante' && <CorregirEstudianteModal pasantia={pasantia} onClose={cerrar} />}
             {abierto === 'practica' && <CorregirPracticaModal pasantia={pasantia} onClose={cerrar} />}

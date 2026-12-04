@@ -13,3 +13,9 @@ export function usePuedeGestionarPasantias(): boolean {
   const permisos = useAuthStore((s) => s.usuario?.permisos ?? SIN_PERMISOS)
   return permisos.includes('gestionar-pasantias')
 }
+
+/** ¿Ve lo de Talento Humano, como los documentos? Talento Humano y el auditor; el tutor y el jefe, no. */
+export function usePuedeVerPasantias(): boolean {
+  const permisos = useAuthStore((s) => s.usuario?.permisos ?? SIN_PERMISOS)
+  return permisos.includes('ver-pasantias')
+}

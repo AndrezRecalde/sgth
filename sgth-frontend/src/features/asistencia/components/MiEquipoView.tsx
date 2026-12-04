@@ -2,8 +2,9 @@
 
 import { useState } from 'react'
 import { Tabs } from '@mantine/core'
-import { IconBeach, IconClipboardList, IconScale } from '@tabler/icons-react'
+import { IconBeach, IconClipboardList, IconScale, IconSchool } from '@tabler/icons-react'
 import { PageHeader, PageShell } from '@/components/ui'
+import { EquipoEstudiantesTab } from '@/features/pasantias/components/EquipoEstudiantesTab'
 import { useAuth } from '@/hooks/useAuth'
 import type { Jefatura } from '@/store/auth.store'
 import { EquipoPermisosTab } from './EquipoPermisosTab'
@@ -51,6 +52,9 @@ export function MiEquipoView() {
           <Tabs.Tab value="saldos" leftSection={<IconScale size={16} />}>
             Saldos de vacaciones
           </Tabs.Tab>
+          <Tabs.Tab value="estudiantes" leftSection={<IconSchool size={16} />}>
+            Estudiantes
+          </Tabs.Tab>
         </Tabs.List>
 
         <Tabs.Panel value="permisos">
@@ -61,6 +65,10 @@ export function MiEquipoView() {
         </Tabs.Panel>
         <Tabs.Panel value="saldos">
           <EquipoSaldosTab />
+        </Tabs.Panel>
+        {/* Los de pasantía: aquí el jefe designa al tutor (docs/diseno-pasantias.md, 6.4). */}
+        <Tabs.Panel value="estudiantes">
+          <EquipoEstudiantesTab />
         </Tabs.Panel>
       </Tabs>
     </PageShell>

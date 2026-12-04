@@ -131,3 +131,109 @@ export type FiltrosPasantias = {
   institucion_educativa_id?: number
   unidad_administrativa_id?: number
 }
+
+// ── El seguimiento (PR 3, docs/diseno-pasantias.md, 6.5) ──────────
+
+export type Falta = 'justificada' | 'injustificada'
+
+/** Lo anotado en un día: otras horas o la falta. */
+export type Excepcion = { horas: number | null; falta: Falta | null }
+
+/** Un día del mes dentro del período, con lo que vale. */
+export type DiaDelMes = {
+  fecha: string
+  /** ISO: 1 = lunes … 7 = domingo. */
+  dia: number
+  /** Del horario y no feriado: cuenta como asistido salvo que se anote otra cosa. */
+  programado: boolean
+  feriado: boolean
+  futuro: boolean
+  /** Lo que vale no es lo del horario: se anotó. */
+  excepcion: boolean
+  horas: number | null
+  falta: Falta | null
+}
+
+export type MesAsistencia = {
+  /** `YYYY-MM`. */
+  mes: string
+  etiqueta: string
+  /** Los días del mes dentro de la pasantía. */
+  desde: string
+  hasta: string
+  /** Ya terminó: se puede confirmar. */
+  confirmable: boolean
+  confirmado: boolean
+  /** Terminó y nadie lo confirmó. */
+  pendiente: boolean
+  confirmado_por: string | null
+  confirmado_en: string | null
+  actividades: string | null
+  /** La hoja de control escaneada que lo respalda. */
+  hoja: { id: number; nombre: string } | null
+  dias: DiaDelMes[]
+  horas_total: number
+  dias_programados: number
+  dias_asistidos: number
+  faltas_justificadas: number
+  faltas_injustificadas: number
+}
+
+/** El avance: la regla de `AsistenciaPasantia`, la misma del cierre. */
+export type ResumenAsistencia = {
+  horas: number
+  horas_requeridas: number | null
+  dias_programados: number
+  dias_asistidos: number
+  faltas_justificadas: number
+  faltas_injustificadas: number
+  /** Sobre los meses confirmados; vacío si todavía no hay ninguno. */
+  porcentaje: number | null
+  minimo: number
+  alcanza_minimo: boolean | null
+  meses_total: number
+  meses_confirmados: number
+  meses_pendientes: number
+}
+
+export type Asistencia = {
+  resumen: ResumenAsistencia
+  meses: MesAsistencia[]
+  /** Las horas de un día de la jornada: las que vale un día del horario. */
+  horas_diarias: number
+  /** Si quien mira puede confirmar: el tutor o Talento Humano, mientras esté registrada. */
+  editable: boolean
+}
+
+/** Lo que se envía al confirmar un mes. */
+export type MesAConfirmar = {
+  excepciones: Record<string, Excepcion>
+  actividades: string | null
+  archivo: File | null
+}
+
+/** Una pasantía como la ven el tutor y el jefe: sin los datos personales del estudiante. */
+export type PasantiaPortal = {
+  id: number
+  estudiante: string
+  modalidad_etiqueta: string
+  institucion: string | null
+  carrera: string
+  unidad: string | null
+  tutor_servidor_id: number | null
+  tutor: string | null
+  fecha_inicio: string
+  fecha_fin_prevista: string
+  dias_jornada: number[]
+  hora_entrada: string
+  hora_salida: string
+  situacion: SituacionPasantia
+  situacion_etiqueta: string
+  avance: ResumenAsistencia
+  /** Solo en el detalle. */
+  actividades_planificadas?: string
+  nivel?: string | null
+  tutor_academico_nombre?: string | null
+  tutor_academico_correo?: string | null
+  tutor_academico_telefono?: string | null
+}

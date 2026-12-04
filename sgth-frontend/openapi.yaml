@@ -2761,6 +2761,316 @@
                 }
             }
         },
+        "/v1/pasantias/{pasantia}/asistencia": {
+            "get": {
+                "operationId": "asistenciaPasantia.show",
+                "tags": [
+                    "AsistenciaPasantia"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Asistencia de la pasant\u00eda."
+                                        },
+                                        "datos": {
+                                            "type": "object",
+                                            "properties": {
+                                                "resumen": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "horas": {
+                                                            "type": "number"
+                                                        },
+                                                        "horas_requeridas": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "dias_programados": {
+                                                            "type": "integer"
+                                                        },
+                                                        "dias_asistidos": {
+                                                            "type": "integer"
+                                                        },
+                                                        "faltas_justificadas": {
+                                                            "type": "integer"
+                                                        },
+                                                        "faltas_injustificadas": {
+                                                            "type": "integer"
+                                                        },
+                                                        "porcentaje": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "minimo": {
+                                                            "type": "integer",
+                                                            "const": 80
+                                                        },
+                                                        "alcanza_minimo": {
+                                                            "type": [
+                                                                "boolean",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "meses_total": {
+                                                            "type": "integer"
+                                                        },
+                                                        "meses_confirmados": {
+                                                            "type": "integer"
+                                                        },
+                                                        "meses_pendientes": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "horas",
+                                                        "horas_requeridas",
+                                                        "dias_programados",
+                                                        "dias_asistidos",
+                                                        "faltas_justificadas",
+                                                        "faltas_injustificadas",
+                                                        "porcentaje",
+                                                        "minimo",
+                                                        "alcanza_minimo",
+                                                        "meses_total",
+                                                        "meses_confirmados",
+                                                        "meses_pendientes"
+                                                    ]
+                                                },
+                                                "meses": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "horas_diarias": {
+                                                    "type": "number"
+                                                },
+                                                "editable": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "resumen",
+                                                "meses",
+                                                "horas_diarias",
+                                                "editable"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/{pasantia}/asistencia/{mes}": {
+            "post": {
+                "operationId": "asistenciaPasantia.confirmar",
+                "summary": "Confirma un mes (`YYYY-MM`) con sus excepciones y la hoja escaneada. Por POST: lleva el archivo",
+                "tags": [
+                    "AsistenciaPasantia"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "mes",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ConfirmarMesRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Mes confirmado."
+                                        },
+                                        "datos": {
+                                            "type": "object",
+                                            "properties": {
+                                                "resumen": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "horas": {
+                                                            "type": "number"
+                                                        },
+                                                        "horas_requeridas": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "dias_programados": {
+                                                            "type": "integer"
+                                                        },
+                                                        "dias_asistidos": {
+                                                            "type": "integer"
+                                                        },
+                                                        "faltas_justificadas": {
+                                                            "type": "integer"
+                                                        },
+                                                        "faltas_injustificadas": {
+                                                            "type": "integer"
+                                                        },
+                                                        "porcentaje": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "minimo": {
+                                                            "type": "integer",
+                                                            "const": 80
+                                                        },
+                                                        "alcanza_minimo": {
+                                                            "type": [
+                                                                "boolean",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "meses_total": {
+                                                            "type": "integer"
+                                                        },
+                                                        "meses_confirmados": {
+                                                            "type": "integer"
+                                                        },
+                                                        "meses_pendientes": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "horas",
+                                                        "horas_requeridas",
+                                                        "dias_programados",
+                                                        "dias_asistidos",
+                                                        "faltas_justificadas",
+                                                        "faltas_injustificadas",
+                                                        "porcentaje",
+                                                        "minimo",
+                                                        "alcanza_minimo",
+                                                        "meses_total",
+                                                        "meses_confirmados",
+                                                        "meses_pendientes"
+                                                    ]
+                                                },
+                                                "meses": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "horas_diarias": {
+                                                    "type": "number"
+                                                },
+                                                "editable": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "resumen",
+                                                "meses",
+                                                "horas_diarias",
+                                                "editable"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/v1/dispensario/atenciones-enfermeria": {
             "get": {
                 "operationId": "dispensario.atenciones-enfermeria.index",
@@ -29774,6 +30084,217 @@
                 }
             }
         },
+        "/v1/autoservicio/mi-equipo/estudiantes": {
+            "get": {
+                "operationId": "estudiantesDelEquipo.index",
+                "tags": [
+                    "EstudiantesDelEquipo"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Estudiantes de la unidad."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/autoservicio/mi-equipo/estudiantes/{pasantia}/tutores": {
+            "get": {
+                "operationId": "estudiantesDelEquipo.tutores",
+                "tags": [
+                    "EstudiantesDelEquipo"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Servidores que pueden ser tutores."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "nombre": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "unidad": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "nombre",
+                                                    "unidad"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/autoservicio/mi-equipo/estudiantes/{pasantia}/tutor": {
+            "patch": {
+                "operationId": "estudiantesDelEquipo.designarTutor",
+                "tags": [
+                    "EstudiantesDelEquipo"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "tutor_servidor_id": {
+                                        "type": "integer"
+                                    }
+                                },
+                                "required": [
+                                    "tutor_servidor_id"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Tutor designado."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/inventario/bienes/{bien}/etiqueta": {
             "get": {
                 "operationId": "etiquetaBien.una",
@@ -45426,6 +45947,113 @@
                                 }
                             }
                         }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/autoservicio/mis-pasantes": {
+            "get": {
+                "operationId": "misPasantes.index",
+                "tags": [
+                    "MisPasantes"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Mis pasantes."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/autoservicio/mis-pasantes/{pasantia}": {
+            "get": {
+                "operationId": "misPasantes.show",
+                "tags": [
+                    "MisPasantes"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Pasant\u00eda."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
@@ -79085,6 +79713,56 @@
                 ],
                 "title": "ConfiguracionReporte"
             },
+            "ConfirmarMesRequest": {
+                "type": "object",
+                "description": "Confirmar un mes de asistencia (docs/diseno-pasantias.md, 6.5): las\nexcepciones por fecha, las actividades del mes y la hoja escaneada. Llega\npor multipart, as\u00ed que las excepciones vienen como JSON. Qu\u00e9 d\u00eda admite qu\u00e9\nlo decide `AsistenciaPasantia`, que sabe del horario y de los feriados.",
+                "properties": {
+                    "actividades": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 2000
+                    },
+                    "archivo": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "binary",
+                        "contentMediaType": "application/octet-stream",
+                        "maxLength": 10240
+                    },
+                    "excepciones": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "horas": {
+                                    "type": [
+                                        "number",
+                                        "null"
+                                    ]
+                                },
+                                "falta": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "enum": [
+                                        "justificada",
+                                        "injustificada"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "required": [
+                    "excepciones"
+                ],
+                "title": "ConfirmarMesRequest"
+            },
             "ConsultaMedica": {
                 "type": "object",
                 "properties": {
@@ -102711,6 +103389,11 @@
                                     ]
                                 }
                             },
+                            "tutorias": {
+                                "type": "integer",
+                                "description": "Cu\u00e1ntas pasant\u00edas registradas tiene a cargo como tutor. Con\nalguna, el Portal le ofrece \u00abMis pasantes\u00bb (docs/diseno-pasantias.md, 6.5).",
+                                "minimum": 0
+                            },
                             "fotografia": {
                                 "type": [
                                     "object",
@@ -102744,6 +103427,7 @@
                             "puesto",
                             "unidad_administrativa",
                             "jefaturas",
+                            "tutorias",
                             "fotografia"
                         ]
                     }

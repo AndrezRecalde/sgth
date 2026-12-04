@@ -117,6 +117,12 @@ class Pasantia extends Model
         return $this->hasMany(PasantiaDocumento::class)->orderBy('created_at')->orderBy('id');
     }
 
+    /** Los meses de asistencia confirmados con la hoja de firmas. */
+    public function meses(): HasMany
+    {
+        return $this->hasMany(AsistenciaMensualPasantia::class)->orderBy('mes');
+    }
+
     public function estaRegistrada(): bool
     {
         return $this->estado === EstadoPasantia::REGISTRADA;

@@ -12,16 +12,9 @@ import { DIAS_SEMANA } from '../constants/pasantias'
 import type { PracticaData } from '../schemas/pasantia.schema'
 import { CampoFecha } from './CampoFecha'
 import { CamposMinisterio } from './CamposMinisterio'
+import { horasEntre } from '../utils/horario'
 
 const TOPE_SEMANAL = 30
-
-/** Horas entre dos `HH:MM`; 0 si falta alguna o están al revés. */
-function horasEntre(entrada?: string, salida?: string): number {
-  if (!entrada || !salida) return 0
-  const minutos = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5))
-
-  return Math.max(0, (minutos(salida) - minutos(entrada)) / 60)
-}
 
 interface Props {
   /** Al corregir se registra también la salida del IESS. */
