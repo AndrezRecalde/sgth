@@ -2,17 +2,11 @@ import { useState } from 'react'
 import { notificar } from '@/components/ui'
 import { useQuery } from '@tanstack/react-query'
 import { guardarArchivo } from '@/lib/archivo'
+import type { ConsolidadoPermisoParams } from '@/types/api'
 import { asistenciaService } from '../services/asistenciaService'
 
-export interface ParamsConsolidado {
-  fecha_inicio: string
-  fecha_fin:    string
-  tipo:         string
-  /** Opcional: sin él, el informe es de toda la institución. */
-  servidor_id?: number
-  /** Opcional: la unidad y todo lo que cuelga de ella. */
-  unidad_administrativa_id?: number
-}
+/** Los filtros consultados, tal como viajan al backend. */
+export type ParamsConsolidado = ConsolidadoPermisoParams
 
 type Formato = 'excel' | 'pdf'
 

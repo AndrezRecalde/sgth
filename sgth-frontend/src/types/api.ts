@@ -2180,7 +2180,30 @@ export type ConsolidadoPermisoResponse = {
     fecha_inicio: string
     fecha_fin:    string
     tipo:         string
+    servidor_id:  number | null
+    unidad_administrativa_id: number | null
+    regimen_laboral: string | null
+    lugar_trabajo:   string | null
   }
+}
+
+/**
+ * Lo que se pide al consolidado. Los opcionales no viajan cuando no se filtra
+ * (`undefined`, no `null`). El servidor manda: con él, el backend ignora la
+ * unidad, el régimen y el lugar.
+ */
+export type ConsolidadoPermisoParams = {
+  fecha_inicio: string
+  fecha_fin:    string
+  tipo:         string
+  /** Sin él, el informe es de toda la institución. */
+  servidor_id?: number
+  /** La unidad y todo lo que cuelga de ella. */
+  unidad_administrativa_id?: number
+  /** El régimen de la ficha del servidor, hoy. */
+  regimen_laboral?: string
+  /** El lugar de trabajo del contrato vigente. */
+  lugar_trabajo?: string
 }
 
 // -- Error de Axios tipado -------------------------

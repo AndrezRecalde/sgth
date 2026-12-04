@@ -1,7 +1,6 @@
 'use client'
 
 import { Text } from '@mantine/core'
-import { SEMANTIC_COLOR } from '@/config/design.tokens'
 import type { DataTableColumn } from 'mantine-datatable'
 import type { ConsolidadoPermiso, ConsolidadoPermisoResponse } from '@/types/api'
 import { CountBadge } from '@/components/ui'
@@ -14,8 +13,16 @@ type Totales = ConsolidadoPermisoResponse['totales']
  * Los totales van en el pie de cada columna numérica: antes eran una fila
  * `<tfoot>` escrita a mano en una tabla HTML, con un fondo de color fijo que no
  * se veía en modo oscuro.
+ *
+ * Los títulos son los del PDF y el Excel (2026-12-04): la pantalla decía
+ * «Unidad», «Tiempo» y «TOTALES» donde el archivo dice «Unidad
+ * administrativa», «Horas» y «Total», y «Permisos» también en enfermedad,
+ * donde entran los reposos médicos y el archivo dice «Ausencias».
  */
-export function getConsolidadoColumns(totales?: Totales): DataTableColumn<ConsolidadoPermiso>[] {
+export function getConsolidadoColumns(
+  totales?: Totales,
+  esEnfermedad = false,
+): DataTableColumn<ConsolidadoPermiso>[] {
   const pie = (valor: string | number) => <Text size="sm" fw={700} ff="monospace">{valor}</Text>
 
   return [
@@ -24,7 +31,7 @@ export function getConsolidadoColumns(totales?: Totales): DataTableColumn<Consol
       title: 'Cédula',
       width: 120,
       render: ({ cedula }) => <Text size="sm" ff="monospace">{cedula}</Text>,
-      footer: totales && <Text size="sm" fw={700}>TOTALES</Text>,
+      footer: totales && <Text size="sm" fw={700}>Total</Text>,
     },
     {
       accessor: 'servidor_nombre',
@@ -33,12 +40,12 @@ export function getConsolidadoColumns(totales?: Totales): DataTableColumn<Consol
     },
     {
       accessor: 'unidad',
-      title: 'Unidad',
+      title: 'Unidad administrativa',
       render: ({ unidad }) => <Text size="sm" c="dimmed">{unidad}</Text>,
     },
     {
       accessor: 'total_permisos',
-      title: 'Permisos',
+      title: esEnfermedad ? 'Ausencias' : 'Permisos',
       textAlign: 'center',
       width: 100,
       render: ({ total_permisos }) => (
@@ -56,7 +63,7 @@ export function getConsolidadoColumns(totales?: Totales): DataTableColumn<Consol
     },
     {
       accessor: 'tiempo_total',
-      title: 'Tiempo',
+      title: 'Horas',
       textAlign: 'right',
       width: 110,
       render: ({ tiempo_total }) => <Text size="sm" ff="monospace" fw={500}>{tiempo_total}</Text>,
@@ -70,14 +77,11 @@ export function getConsolidadoColumns(totales?: Totales): DataTableColumn<Consol
       textAlign: 'right',
       width: 90,
       // Un día o más de permisos en el rango se resalta: es lo que Talento
-      // Humano mira primero al cerrar el mes.
+      // Humano mira primero al cerrar el mes. Con el peso y no con el ámbar:
+      // ese tono dice «espera algo de alguien» (catálogo, 06), y aquí no
+      // falta nada por hacer.
       render: ({ total_dias }) => (
-        <Text
-          size="sm"
-          ff="monospace"
-          fw={600}
-          c={total_dias >= 1 ? SEMANTIC_COLOR.warning : undefined}
-        >
+        <Text size="sm" ff="monospace" fw={total_dias >= 1 ? 700 : 400}>
           {total_dias.toFixed(2)}
         </Text>
       ),

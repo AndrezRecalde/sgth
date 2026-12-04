@@ -643,6 +643,158 @@ test('y la exportación respeta el filtro de marcación', function () {
         ->and($excel)->not->toContain('0808888881');
 });
 
+// ── Los filtros por régimen laboral y por lugar de trabajo ───────
+
+/*
+| El régimen es el de la ficha del servidor, hoy; el lugar de trabajo, el del
+| contrato vigente. Los dos se suman a la unidad, y el servidor manda sobre
+| todos: elegida una persona, ninguno puede recortar nada útil.
+*/
+
+/** Un contrato vigente con su lugar de trabajo. */
+function contratoConLugar(Servidor $servidor, ?string $lugar, string $estado = 'vigente'): \App\Models\Expediente\ContratoServidor
+{
+    return \App\Models\Expediente\ContratoServidor::create([
+        'servidor_id'              => $servidor->id,
+        'tipo_nombramiento'        => \App\Enums\TipoNombramiento::PERMANENTE->value,
+        'unidad_administrativa_id' => $servidor->unidad_administrativa_id,
+        'puesto_id'                => $servidor->puesto_id,
+        'fecha_inicio'             => '2020-01-01',
+        'estado'                   => $estado,
+        'lugar_trabajo'            => $lugar,
+    ]);
+}
+
+test('filtrar por régimen deja solo a los de ese régimen', function () {
+    $this->beto->update(['regimen_laboral' => RegimenLaboral::CODIGO_TRABAJO]);
+
+    permisoConcedido($this->ana,  'PER-2026-C0200', '08:00', '10:00'); // LOSEP
+    permisoConcedido($this->beto, 'PER-2026-C0201', '08:00', '09:00'); // CT
+
+    $respuesta = consultarConsolidado(['regimen_laboral' => 'codigo_trabajo'])->assertStatus(200);
+
+    expect(collect($respuesta->json('datos.consolidado'))->pluck('cedula')->all())->toBe(['0808888882'])
+        ->and($respuesta->json('datos.totales.total_minutos'))->toBe(60)
+        ->and($respuesta->json('datos.filtros.regimen_laboral'))->toBe('codigo_trabajo');
+});
+
+test('un régimen inventado se rechaza', function () {
+    consultarConsolidado(['regimen_laboral' => 'nombramiento_magico'])
+        ->assertStatus(422)
+        ->assertJsonStructure(['errores' => ['regimen_laboral']]);
+});
+
+test('filtrar por lugar de trabajo mira el contrato vigente', function () {
+    contratoConLugar($this->ana, 'San Mateo');
+    contratoConLugar($this->beto, 'Edificio Central');
+
+    permisoConcedido($this->ana,  'PER-2026-C0210', '08:00', '10:00');
+    permisoConcedido($this->beto, 'PER-2026-C0211', '08:00', '09:00');
+
+    $respuesta = consultarConsolidado(['lugar_trabajo' => 'San Mateo'])->assertStatus(200);
+
+    expect(collect($respuesta->json('datos.consolidado'))->pluck('cedula')->all())->toBe(['0808888881'])
+        ->and($respuesta->json('datos.filtros.lugar_trabajo'))->toBe('San Mateo');
+});
+
+test('el lugar de un contrato que ya terminó no cuenta, ni quien no tiene lugar', function () {
+    // Ana estuvo en San Mateo, pero ese contrato terminó; Beto no tiene lugar.
+    contratoConLugar($this->ana, 'San Mateo', 'terminado');
+    contratoConLugar($this->beto, null);
+
+    permisoConcedido($this->ana,  'PER-2026-C0212', '08:00', '10:00');
+    permisoConcedido($this->beto, 'PER-2026-C0213', '08:00', '09:00');
+
+    expect(consultarConsolidado(['lugar_trabajo' => 'San Mateo'])->assertStatus(200)->json('datos.consolidado'))
+        ->toBe([]);
+});
+
+test('dos contratos vigentes en el mismo lugar no duplican las horas', function () {
+    // El suyo y un encargo, los dos en el Edificio Central.
+    contratoConLugar($this->ana, 'Edificio Central');
+    contratoConLugar($this->ana, 'Edificio Central');
+
+    permisoConcedido($this->ana, 'PER-2026-C0214', '08:00', '10:00');
+
+    $respuesta = consultarConsolidado(['lugar_trabajo' => 'Edificio Central'])->assertStatus(200);
+
+    expect($respuesta->json('datos.consolidado'))->toHaveCount(1)
+        ->and($respuesta->json('datos.totales.total_permisos'))->toBe(1)
+        ->and($respuesta->json('datos.totales.total_minutos'))->toBe(120);
+});
+
+test('el régimen y el lugar se combinan con la unidad', function () {
+    $otra = unidadDePrueba(['nombre' => 'Dirección Ajena', 'nivel' => 1]);
+    $ajeno = Servidor::create([
+        'cedula' => '0808888886', 'nombre' => 'Fabio', 'apellido' => 'Ajeno',
+        'puesto_id' => puestoDePrueba($otra)->id,
+        'unidad_administrativa_id' => $otra->id,
+        'regimen_laboral' => RegimenLaboral::CODIGO_TRABAJO, 'estado' => true,
+    ]);
+    $this->beto->update(['regimen_laboral' => RegimenLaboral::CODIGO_TRABAJO]);
+
+    contratoConLugar($this->ana, 'San Mateo');
+    contratoConLugar($this->beto, 'San Mateo');
+    contratoConLugar($ajeno, 'San Mateo');
+
+    permisoConcedido($this->ana,  'PER-2026-C0220', '08:00', '10:00'); // LOSEP, la unidad
+    permisoConcedido($this->beto, 'PER-2026-C0221', '08:00', '09:00'); // CT, la unidad
+    permisoConcedido($ajeno,      'PER-2026-C0222', '08:00', '09:00'); // CT, otra unidad
+
+    $cedulas = collect(consultarConsolidado([
+        'unidad_administrativa_id' => $this->unidad->id,
+        'regimen_laboral'          => 'codigo_trabajo',
+        'lugar_trabajo'            => 'San Mateo',
+    ])->assertStatus(200)->json('datos.consolidado'))->pluck('cedula')->all();
+
+    expect($cedulas)->toBe(['0808888882']);
+});
+
+test('el servidor manda también sobre el régimen y el lugar', function () {
+    permisoConcedido($this->ana, 'PER-2026-C0230', '08:00', '10:00');
+
+    // Ana es LOSEP y no tiene lugar registrado: combinados, saldría vacío.
+    $respuesta = consultarConsolidado([
+        'servidor_id'     => $this->ana->id,
+        'regimen_laboral' => 'codigo_trabajo',
+        'lugar_trabajo'   => 'San Mateo',
+    ])->assertStatus(200);
+
+    expect($respuesta->json('datos.consolidado'))->toHaveCount(1)
+        ->and($respuesta->json('datos.filtros.regimen_laboral'))->toBeNull()
+        ->and($respuesta->json('datos.filtros.lugar_trabajo'))->toBeNull();
+});
+
+test('la exportación respeta el régimen y el lugar, y lo dice en el alcance', function () {
+    $this->beto->update(['regimen_laboral' => RegimenLaboral::CODIGO_TRABAJO]);
+    contratoConLugar($this->ana, 'San Mateo');
+    contratoConLugar($this->beto, 'San Mateo');
+
+    permisoConcedido($this->ana,  'PER-2026-C0240', '08:00', '10:00');
+    permisoConcedido($this->beto, 'PER-2026-C0241', '08:00', '09:00');
+
+    $params = [
+        'fecha_inicio'    => Carbon::today()->subDays(5)->toDateString(),
+        'fecha_fin'       => Carbon::today()->addDays(5)->toDateString(),
+        'regimen_laboral' => 'codigo_trabajo',
+        'lugar_trabajo'   => 'San Mateo',
+    ];
+
+    $excel = textoDelExcelDelConsolidado($this->actingAs($this->uath, 'sanctum')
+        ->get('/api/v1/asistencia/consolidado-permisos/exportar-excel?' . http_build_query($params))
+        ->assertStatus(200));
+
+    expect($excel)->toContain('0808888882')
+        ->and($excel)->not->toContain('0808888881')
+        ->and($excel)->toContain('Toda la institución · Régimen: Código del Trabajo · Lugar de trabajo: San Mateo');
+
+    $html = htmlDelPdfDelConsolidado($this->uath, '/api/v1/asistencia/consolidado-permisos/exportar-pdf', $params);
+
+    expect($html)->toContain('Régimen: Código del Trabajo · Lugar de trabajo: San Mateo')
+        ->and($html)->toContain('0808888882')
+        ->and($html)->not->toContain('0808888881');
+});
+
 /** La hoja del Excel descargado, abierta del archivo y no del arreglo. */
 function hojaDelExcelDelConsolidado(\Illuminate\Testing\TestResponse $respuesta): PhpOffice\PhpSpreadsheet\Worksheet\Worksheet
 {
