@@ -2,6 +2,7 @@
 
 namespace App\Services\Pasantias;
 
+use App\Enums\EstadoPasantia;
 use App\Enums\TipoDocumentoPasantia;
 use App\Exceptions\ReglaNegocioException;
 use App\Models\Pasantias\AsistenciaMensualPasantia;
@@ -34,7 +35,9 @@ class AsistenciaMensualService
     public function confirmar(
         Pasantia $pasantia, string $mes, array $excepciones, ?string $actividades, ?UploadedFile $hoja, int $userId,
     ): Pasantia {
-        if (! $pasantia->estaRegistrada()) {
+        // Una que terminó antes de tiempo todavía confirma sus meses hasta el día
+        // que se fue: la constancia de horas sale de ellos (PR 5).
+        if (! in_array($pasantia->estado, [EstadoPasantia::REGISTRADA, EstadoPasantia::TERMINADA], true)) {
             throw new ReglaNegocioException('Esta pasantía está '.mb_strtolower($pasantia->estado->etiqueta()).': su asistencia ya no se cambia.');
         }
 

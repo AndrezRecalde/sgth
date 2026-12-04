@@ -40,7 +40,12 @@ export function FichaJornada({ pasantia: p, onCambiarTutor }: Props) {
         items={[
           { label: 'Unidad', value: p.unidad },
           { label: 'Tutor', value: tutor },
-          { label: 'Período', value: `${formatFecha(p.fecha_inicio)} – ${formatFecha(p.fecha_fin_prevista)}` },
+          {
+            label: 'Período',
+            value: p.fecha_fin_real && p.fecha_fin_real !== p.fecha_fin_prevista
+              ? `${formatFecha(p.fecha_inicio)} – ${formatFecha(p.fecha_fin_real)} (prevista hasta el ${formatFecha(p.fecha_fin_prevista)})`
+              : `${formatFecha(p.fecha_inicio)} – ${formatFecha(p.fecha_fin_prevista)}`,
+          },
           { label: 'Horario', value: `${dias}, de ${p.hora_entrada} a ${p.hora_salida} (${p.horas_semanales} h a la semana)` },
           ...ministerio,
           { label: 'Actividades planificadas', value: <Text size="sm" style={{ whiteSpace: 'pre-line' }}>{p.actividades_planificadas}</Text>, ancho: true },

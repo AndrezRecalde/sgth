@@ -85,11 +85,18 @@ class ReglasPasantia
      */
     public function advertencias(Pasantia $pasantia): array
     {
+        if ($pasantia->estado === EstadoPasantia::TERMINADA) {
+            return $this->avisosDeTerminada($pasantia);
+        }
         if ($pasantia->estado !== EstadoPasantia::REGISTRADA) {
             return [];
         }
 
         $avisos = [];
+
+        if (now()->startOfDay()->gt($pasantia->fecha_fin_prevista) && ! $pasantia->evaluacion()->exists()) {
+            $avisos[] = 'Pasó su fin previsto y falta la evaluación final del tutor: sin ella no se cierra.';
+        }
 
         if (! $pasantia->tutor_servidor_id) {
             $avisos[] = 'No tiene tutor: la unidad no tiene jefe. Designe a un servidor de la unidad.';
@@ -120,6 +127,27 @@ class ReglasPasantia
         }
 
         return $avisos;
+    }
+
+    /**
+     * Terminó antes de tiempo: su asistencia se confirma hasta el día que se
+     * fue, porque de ella sale la constancia de horas (D7).
+     *
+     * @return list<string>
+     */
+    private function avisosDeTerminada(Pasantia $pasantia): array
+    {
+        $confirmados = $pasantia->meses()->pluck('mes')->map(fn ($m) => Carbon::parse($m)->format('Y-m'))->all();
+        $asistencia = app(AsistenciaPasantia::class);
+        $faltan = array_filter(
+            $asistencia->mesesDelPeriodo($pasantia),
+            fn (Carbon $mes) => ! in_array($mes->format('Y-m'), $confirmados, true),
+        );
+
+        return $faltan
+            ? ['Confirme la asistencia hasta el '.$pasantia->fechaFin()->format('d/m/Y').': la constancia de horas sale de ella. Faltan '
+                .implode(', ', array_map(fn (Carbon $m) => AsistenciaPasantia::etiqueta($m), $faltan)).'.']
+            : [];
     }
 
     /** El convenio, si lo hay, es de la institución, cubre la modalidad y rige en todo el período. */
@@ -195,7 +223,8 @@ class ReglasPasantia
             ->where('estado', '!=', EstadoPasantia::ANULADA->value)
             ->when($actual, fn ($q) => $q->whereKeyNot($actual->id))
             ->whereDate('fecha_inicio', '<=', $fin->toDateString())
-            ->whereDate('fecha_fin_prevista', '>=', $inicio->toDateString())
+            // Una que terminó antes de tiempo deja libres las fechas que no usó.
+            ->whereRaw('COALESCE(fecha_fin_real, fecha_fin_prevista) >= ?', [$inicio->toDateString()])
             ->exists();
     }
 

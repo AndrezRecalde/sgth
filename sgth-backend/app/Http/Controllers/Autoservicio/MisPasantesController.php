@@ -23,7 +23,7 @@ class MisPasantesController extends Controller
         $pasantias = Pasantia::query()
             ->where('tutor_servidor_id', $request->user()->servidor_id ?? 0)
             ->where('estado', EstadoPasantia::REGISTRADA->value)
-            ->with([...PasantiaService::RELACIONES, 'meses'])
+            ->with([...PasantiaService::RELACIONES, 'meses', 'evaluacion'])
             ->orderBy('fecha_inicio')
             ->orderBy('id')
             ->get();
@@ -34,7 +34,7 @@ class MisPasantesController extends Controller
     public function show(Request $request, Pasantia $pasantia): JsonResponse
     {
         $this->authorize('verComoTutor', $pasantia);
-        $pasantia->load([...PasantiaService::RELACIONES, 'meses']);
+        $pasantia->load([...PasantiaService::RELACIONES, 'meses', 'evaluacion']);
 
         return ApiResponse::ok((new PasantiaPortalResource($pasantia))->conDetalle()->resolve($request), 'Pasantía.');
     }

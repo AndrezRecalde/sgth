@@ -105,6 +105,13 @@ export type Pasantia = Omit<PasantiaFila, 'pasante'> & {
   certificacion_presupuestaria: string | null
   iess_entrada: string | null
   iess_salida: string | null
+  /** El día que se fue, si terminó antes; el previsto, si se cerró. */
+  fecha_fin_real: string | null
+  motivo_terminacion: MotivoTerminacion | null
+  motivo_terminacion_etiqueta: string | null
+  detalle_terminacion: string | null
+  cerrada_en: string | null
+  cerrada_por: string | null
   motivo_anulacion: string | null
   anulada_en: string | null
   documentos: DocumentoPasantia[]
@@ -230,10 +237,56 @@ export type PasantiaPortal = {
   situacion: SituacionPasantia
   situacion_etiqueta: string
   avance: ResumenAsistencia
+  /** Desde diez días antes del fin, hasta que el tutor la registre. */
+  evaluacion_pendiente: boolean
   /** Solo en el detalle. */
   actividades_planificadas?: string
   nivel?: string | null
   tutor_academico_nombre?: string | null
   tutor_academico_correo?: string | null
   tutor_academico_telefono?: string | null
+}
+
+// ── La evaluación, el cierre y la terminación (PR 4, docs/diseno-pasantias.md, 6.6 y 6.7) ──
+
+export type MotivoTerminacion = 'renuncia' | 'pedido_institucion' | 'abandono' | 'incumplimiento' | 'terminacion_convenio' | 'otro'
+export type ResultadoEvaluacion = 'favorable' | 'no_favorable'
+
+export type EvaluacionPasantia = {
+  criterios: { clave: string; etiqueta: string; valor: number }[]
+  /** Sobre 100. */
+  puntaje: number
+  resultado: ResultadoEvaluacion
+  resultado_etiqueta: string
+  fortalezas: string | null
+  por_mejorar: string | null
+  evaluador: string | null
+  evaluado_en: string | null
+}
+
+export type DatosEvaluacion = {
+  evaluacion: EvaluacionPasantia | null
+  criterios: { clave: string; etiqueta: string }[]
+  /** Se registra desde diez días antes del fin. */
+  abre_el: string
+  habilitada: boolean
+  /** Si quien mira la puede registrar: el tutor o Talento Humano. */
+  editable: boolean
+}
+
+export type EvaluacionAGuardar = {
+  criterios: Record<string, number>
+  resultado: ResultadoEvaluacion
+  fortalezas: string | null
+  por_mejorar: string | null
+}
+
+/** Lo que impide cerrar y lo que conviene saber antes. */
+export type RevisionCierre = {
+  puede_cerrar: boolean
+  bloqueos: string[]
+  avisos: string[]
+  /** Lo que se entregará: con menos del 80 %, la constancia de horas. */
+  documento: 'certificado' | 'constancia'
+  resumen: ResumenAsistencia
 }

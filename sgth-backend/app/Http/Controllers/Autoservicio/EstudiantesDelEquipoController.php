@@ -31,7 +31,7 @@ class EstudiantesDelEquipoController extends Controller
         $pasantias = $unidades === [] ? collect() : Pasantia::query()
             ->whereIn('unidad_administrativa_id', $unidades)
             ->where('estado', EstadoPasantia::REGISTRADA->value)
-            ->with([...PasantiaService::RELACIONES, 'meses'])
+            ->with([...PasantiaService::RELACIONES, 'meses', 'evaluacion'])
             ->orderBy('fecha_inicio')
             ->orderBy('id')
             ->get();
@@ -56,7 +56,7 @@ class EstudiantesDelEquipoController extends Controller
         $servidorId = $request->validate(['tutor_servidor_id' => ['required', 'integer']], [], ['tutor_servidor_id' => 'tutor'])['tutor_servidor_id'];
 
         $pasantia = $this->pasantias->designarTutor($pasantia, (int) $servidorId, $request->user()->id);
-        $pasantia->load('meses');
+        $pasantia->load(['meses', 'evaluacion']);
 
         return ApiResponse::ok((new PasantiaPortalResource($pasantia))->resolve($request), 'Tutor designado.');
     }

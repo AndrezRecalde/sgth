@@ -2869,7 +2869,8 @@
                                                     "type": "number"
                                                 },
                                                 "editable": {
-                                                    "type": "string"
+                                                    "type": "string",
+                                                    "description": "Una que termin\u00f3 antes de tiempo todav\u00eda confirma sus meses (PR 4)."
                                                 }
                                             },
                                             "required": [
@@ -3032,7 +3033,8 @@
                                                     "type": "number"
                                                 },
                                                 "editable": {
-                                                    "type": "string"
+                                                    "type": "string",
+                                                    "description": "Una que termin\u00f3 antes de tiempo todav\u00eda confirma sus meses (PR 4)."
                                                 }
                                             },
                                             "required": [
@@ -13820,6 +13822,313 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/{pasantia}/cierre": {
+            "get": {
+                "operationId": "cierrePasantia.revision",
+                "summary": "Lo que impide cerrar y lo que conviene saber antes",
+                "tags": [
+                    "CierrePasantia"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Revisi\u00f3n del cierre."
+                                        },
+                                        "datos": {
+                                            "type": "object",
+                                            "properties": {
+                                                "puede_cerrar": {
+                                                    "type": "boolean"
+                                                },
+                                                "bloqueos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "string"
+                                                            },
+                                                            {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "Falta la evaluaci\u00f3n final del tutor."
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                },
+                                                "avisos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "string"
+                                                            },
+                                                            {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "Falta el formato de evaluaci\u00f3n de la instituci\u00f3n educativa, escaneado.",
+                                                                    "Falta la fecha del aviso de salida del IESS."
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                },
+                                                "documento": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "certificado",
+                                                        "constancia"
+                                                    ]
+                                                },
+                                                "resumen": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "horas": {
+                                                            "type": "number"
+                                                        },
+                                                        "horas_requeridas": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "dias_programados": {
+                                                            "type": "integer"
+                                                        },
+                                                        "dias_asistidos": {
+                                                            "type": "integer"
+                                                        },
+                                                        "faltas_justificadas": {
+                                                            "type": "integer"
+                                                        },
+                                                        "faltas_injustificadas": {
+                                                            "type": "integer"
+                                                        },
+                                                        "porcentaje": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "minimo": {
+                                                            "type": "integer",
+                                                            "const": 80
+                                                        },
+                                                        "alcanza_minimo": {
+                                                            "type": [
+                                                                "boolean",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "meses_total": {
+                                                            "type": "integer"
+                                                        },
+                                                        "meses_confirmados": {
+                                                            "type": "integer"
+                                                        },
+                                                        "meses_pendientes": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "horas",
+                                                        "horas_requeridas",
+                                                        "dias_programados",
+                                                        "dias_asistidos",
+                                                        "faltas_justificadas",
+                                                        "faltas_injustificadas",
+                                                        "porcentaje",
+                                                        "minimo",
+                                                        "alcanza_minimo",
+                                                        "meses_total",
+                                                        "meses_confirmados",
+                                                        "meses_pendientes"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "puede_cerrar",
+                                                "bloqueos",
+                                                "avisos",
+                                                "documento",
+                                                "resumen"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/{pasantia}/cerrar": {
+            "post": {
+                "operationId": "cierrePasantia.cerrar",
+                "tags": [
+                    "CierrePasantia"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Pasant\u00eda cerrada."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/{pasantia}/terminar": {
+            "post": {
+                "operationId": "cierrePasantia.terminar",
+                "tags": [
+                    "CierrePasantia"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TerminarPasantiaRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Pasant\u00eda terminada antes de tiempo."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -30701,6 +31010,238 @@
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/{pasantia}/evaluacion": {
+            "get": {
+                "operationId": "evaluacionPasantia.show",
+                "tags": [
+                    "EvaluacionPasantia"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Evaluaci\u00f3n final."
+                                        },
+                                        "datos": {
+                                            "type": "object",
+                                            "properties": {
+                                                "evaluacion": {
+                                                    "type": [
+                                                        "array",
+                                                        "null"
+                                                    ],
+                                                    "items": {}
+                                                },
+                                                "criterios": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "abre_el": {
+                                                    "type": "string"
+                                                },
+                                                "habilitada": {
+                                                    "type": "boolean"
+                                                },
+                                                "editable": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "evaluacion",
+                                                "criterios",
+                                                "abre_el",
+                                                "habilitada",
+                                                "editable"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "evaluacionPasantia.guardar",
+                "tags": [
+                    "EvaluacionPasantia"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GuardarEvaluacionRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Evaluaci\u00f3n guardada."
+                                        },
+                                        "datos": {
+                                            "type": "object",
+                                            "properties": {
+                                                "evaluacion": {
+                                                    "type": [
+                                                        "array",
+                                                        "null"
+                                                    ],
+                                                    "items": {}
+                                                },
+                                                "criterios": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "abre_el": {
+                                                    "type": "string"
+                                                },
+                                                "habilitada": {
+                                                    "type": "boolean"
+                                                },
+                                                "editable": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "evaluacion",
+                                                "criterios",
+                                                "abre_el",
+                                                "habilitada",
+                                                "editable"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/{pasantia}/evaluacion/informe": {
+            "get": {
+                "operationId": "evaluacionPasantia.informe",
+                "summary": "El \u00abInforme final de la pr\u00e1ctica\u00bb, para la firma del tutor y del jefe",
+                "tags": [
+                    "EvaluacionPasantia"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -84405,6 +84946,83 @@
                 ],
                 "title": "GuardarEquivalenciaManualRequest"
             },
+            "GuardarEvaluacionRequest": {
+                "type": "object",
+                "description": "La evaluaci\u00f3n final del tutor: cada criterio de 1 a 5 y el resultado (docs/diseno-pasantias.md, 6.6).",
+                "properties": {
+                    "resultado": {
+                        "$ref": "#/components/schemas/ResultadoEvaluacionPasantia"
+                    },
+                    "fortalezas": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 2000
+                    },
+                    "por_mejorar": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 2000
+                    },
+                    "criterios": {
+                        "type": "object",
+                        "properties": {
+                            "puntualidad": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 5
+                            },
+                            "responsabilidad": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 5
+                            },
+                            "conocimientos": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 5
+                            },
+                            "calidad": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 5
+                            },
+                            "iniciativa": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 5
+                            },
+                            "equipo": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 5
+                            },
+                            "trato": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 5
+                            }
+                        },
+                        "required": [
+                            "puntualidad",
+                            "responsabilidad",
+                            "conocimientos",
+                            "calidad",
+                            "iniciativa",
+                            "equipo",
+                            "trato"
+                        ]
+                    }
+                },
+                "required": [
+                    "resultado",
+                    "criterios"
+                ],
+                "title": "GuardarEvaluacionRequest"
+            },
             "GuardarFaltaReglamentoRequest": {
                 "type": "object",
                 "description": "Una falta del cat\u00e1logo del reglamento interno (fase 4.4): su art\u00edculo, su\ndescripci\u00f3n, las sanciones que admite y el tope de la multa, que nunca pasa\ndel 10 % de la remuneraci\u00f3n.",
@@ -86647,6 +87265,19 @@
                     "otro"
                 ],
                 "title": "MotivoSubrogacion"
+            },
+            "MotivoTerminacionPasantia": {
+                "type": "string",
+                "description": "Por qu\u00e9 una pasant\u00eda termin\u00f3 antes de tiempo (docs/diseno-pasantias.md, 6.3; D7). Con incumplimiento no se emite la constancia de horas (D7, confirmado).\n",
+                "enum": [
+                    "renuncia",
+                    "pedido_institucion",
+                    "abandono",
+                    "incumplimiento",
+                    "terminacion_convenio",
+                    "otro"
+                ],
+                "title": "MotivoTerminacionPasantia"
             },
             "MotivoVacacion": {
                 "type": "string",
@@ -92877,6 +93508,15 @@
                     "deleted_at"
                 ],
                 "title": "ResultadoEvaluacion"
+            },
+            "ResultadoEvaluacionPasantia": {
+                "type": "string",
+                "description": "El resultado de la evaluaci\u00f3n final del tutor (docs/diseno-pasantias.md, 6.6).\n",
+                "enum": [
+                    "favorable",
+                    "no_favorable"
+                ],
+                "title": "ResultadoEvaluacionPasantia"
             },
             "ResultadoMedico": {
                 "type": "object",
@@ -99577,6 +100217,30 @@
                     "motivo"
                 ],
                 "title": "TerminarConvenioRequest"
+            },
+            "TerminarPasantiaRequest": {
+                "type": "object",
+                "description": "Terminar antes de tiempo: el d\u00eda que se fue y el motivo (D7).",
+                "properties": {
+                    "fecha_fin_real": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "motivo": {
+                        "$ref": "#/components/schemas/MotivoTerminacionPasantia"
+                    },
+                    "detalle": {
+                        "type": "string",
+                        "minLength": 5,
+                        "maxLength": 1000
+                    }
+                },
+                "required": [
+                    "fecha_fin_real",
+                    "motivo",
+                    "detalle"
+                ],
+                "title": "TerminarPasantiaRequest"
             },
             "TicketResource": {
                 "type": "object",

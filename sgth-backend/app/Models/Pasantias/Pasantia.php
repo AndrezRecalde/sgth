@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
@@ -44,6 +45,7 @@ class Pasantia extends Model
         'horas_requeridas', 'actividades_planificadas',
         'reconocimiento_mensual', 'certificacion_presupuestaria', 'iess_entrada', 'iess_salida',
         'estado', 'motivo_anulacion', 'anulada_por', 'anulada_en',
+        'fecha_fin_real', 'motivo_terminacion', 'detalle_terminacion', 'cerrada_por', 'cerrada_en',
         'created_by', 'updated_by',
     ];
 
@@ -62,6 +64,9 @@ class Pasantia extends Model
             'iess_entrada'             => 'date',
             'iess_salida'              => 'date',
             'anulada_en'               => 'datetime',
+            'fecha_fin_real'           => 'date',
+            'motivo_terminacion'       => \App\Enums\MotivoTerminacionPasantia::class,
+            'cerrada_en'               => 'datetime',
         ];
     }
 
@@ -72,6 +77,7 @@ class Pasantia extends Model
                 'modalidad', 'institucion_educativa_id', 'convenio_id', 'unidad_administrativa_id',
                 'tutor_servidor_id', 'fecha_inicio', 'fecha_fin_prevista', 'dias_jornada', 'hora_entrada',
                 'hora_salida', 'reconocimiento_mensual', 'estado', 'motivo_anulacion',
+                'fecha_fin_real', 'motivo_terminacion',
             ])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
@@ -115,6 +121,26 @@ class Pasantia extends Model
     public function documentos(): HasMany
     {
         return $this->hasMany(PasantiaDocumento::class)->orderBy('created_at')->orderBy('id');
+    }
+
+    /** La evaluación final del tutor (diseño, 6.6). */
+    public function evaluacion(): HasOne
+    {
+        return $this->hasOne(EvaluacionPasantia::class);
+    }
+
+    public function cerradaPor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cerrada_por');
+    }
+
+    /**
+     * Hasta cuándo va: el día que se fue, si terminó antes, o el previsto. Es
+     * el fin del período para la asistencia y para los cruces.
+     */
+    public function fechaFin(): Carbon
+    {
+        return ($this->fecha_fin_real ?? $this->fecha_fin_prevista)->copy();
     }
 
     /** Los meses de asistencia confirmados con la hoja de firmas. */

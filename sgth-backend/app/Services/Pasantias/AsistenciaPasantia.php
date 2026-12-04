@@ -214,7 +214,7 @@ class AsistenciaPasantia
     public function mesesDelPeriodo(Pasantia $pasantia): array
     {
         $mes = $pasantia->fecha_inicio->copy()->startOfMonth();
-        $ultimo = $pasantia->fecha_fin_prevista->copy()->startOfMonth();
+        $ultimo = $pasantia->fechaFin()->startOfMonth();
         $meses = [];
 
         while ($mes->lte($ultimo)) {
@@ -242,13 +242,13 @@ class AsistenciaPasantia
     {
         $fin = $mes->copy()->endOfMonth()->startOfDay();
 
-        return $fin->gt($pasantia->fecha_fin_prevista) ? $pasantia->fecha_fin_prevista->copy()->startOfDay() : $fin;
+        return $fin->gt($pasantia->fechaFin()) ? $pasantia->fechaFin()->startOfDay() : $fin;
     }
 
     /** Un día del horario, dentro del período y que no es feriado. */
     private function programado(Pasantia $pasantia, Carbon $fecha): bool
     {
-        return $fecha->betweenIncluded($pasantia->fecha_inicio, $pasantia->fecha_fin_prevista)
+        return $fecha->betweenIncluded($pasantia->fecha_inicio, $pasantia->fechaFin())
             && in_array($fecha->dayOfWeekIso, array_map('intval', $pasantia->dias_jornada ?? []), true)
             && ! $this->esFeriado($fecha, $this->feriados());
     }

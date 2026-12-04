@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Pasantias;
 
+use App\Enums\EstadoPasantia;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pasantias\ConfirmarMesRequest;
 use App\Http\Responses\ApiResponse;
@@ -53,7 +54,9 @@ class AsistenciaPasantiaController extends Controller
             'resumen'       => $this->asistencia->resumen($pasantia),
             'meses'         => $this->asistencia->calendario($pasantia),
             'horas_diarias' => $pasantia->horasDiarias(),
-            'editable'      => $pasantia->estaRegistrada() && $request->user()->can('registrarAsistencia', $pasantia),
+            // Una que terminó antes de tiempo todavía confirma sus meses (PR 4).
+            'editable'      => in_array($pasantia->estado, [EstadoPasantia::REGISTRADA, EstadoPasantia::TERMINADA], true)
+                && $request->user()->can('registrarAsistencia', $pasantia),
         ];
     }
 }

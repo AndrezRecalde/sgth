@@ -150,3 +150,22 @@ export const subirDocumentoSchema = z.object({
   observacion: opcional(500),
 })
 export type SubirDocumentoFormData = z.infer<typeof subirDocumentoSchema>
+
+/** La evaluación final del tutor: cada criterio de 1 a 5 (docs/diseno-pasantias.md, 6.6). */
+export const evaluacionSchema = z.object({
+  criterios: z.record(z.string(), z.number({ message: 'Califique de 1 a 5' }).int().min(1, 'Califique de 1 a 5').max(5)),
+  resultado: z.enum(['favorable', 'no_favorable'], { message: 'Elija el resultado' }),
+  fortalezas: opcional(2000),
+  por_mejorar: opcional(2000),
+})
+export type EvaluacionFormData = z.infer<typeof evaluacionSchema>
+
+/** Terminar antes de tiempo: el día que se fue y el motivo (D7). */
+export const terminarSchema = z.object({
+  fecha_fin_real: requerido('Elija el día que dejó de asistir', 10),
+  motivo: z.enum(['renuncia', 'pedido_institucion', 'abandono', 'incumplimiento', 'terminacion_convenio', 'otro'], {
+    message: 'Elija el motivo',
+  }),
+  detalle: z.string().trim().min(5, 'Explique en unas palabras qué pasó').max(1000),
+})
+export type TerminarFormData = z.infer<typeof terminarSchema>
