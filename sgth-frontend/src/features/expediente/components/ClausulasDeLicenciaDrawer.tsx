@@ -3,13 +3,13 @@
 import { useState } from 'react'
 import { Button, Stack, Text } from '@mantine/core'
 import { IconEdit, IconFileText, IconPlus, IconTrash } from '@tabler/icons-react'
-import type { DataTableColumn } from 'mantine-datatable'
-import { DataState, SgthDrawer, SgthTable, TableActions, confirmar, type TableAction } from '@/components/ui'
+import { DataState, SgthDrawer, SgthTable, confirmar, type TableAction } from '@/components/ui'
 import { useCausasLicencia } from '@/features/asistencia/hooks/useLicencias'
 import { plural } from '@/lib/plural'
 import { useEliminarClausulaDeLicencia } from '../hooks/useContratoColectivo'
 import type { ClausulaDeLicencia, ContratoColectivo } from '../services/contratoColectivoService'
 import { ClausulaDeLicenciaModal } from './ClausulaDeLicenciaModal'
+import { getClausulasDeLicenciaColumns } from './clausulasDeLicencia.columns'
 
 interface Props {
   contrato: ContratoColectivo | null
@@ -62,35 +62,7 @@ export function ClausulasDeLicenciaDrawer({ contrato, puedeCargar, onClose }: Pr
     ]
     : [])
 
-  const columnas: DataTableColumn<ClausulaDeLicencia>[] = [
-    { accessor: 'clausula', title: 'Cláusula', width: 120 },
-    {
-      accessor: 'causa',
-      title: 'Licencia',
-      render: (c) => {
-        const { titulo, detalle } = licenciaDe(c)
-
-        return (
-          <div>
-            <Text size="sm">{titulo}</Text>
-            <Text size="xs" c="dimmed">{detalle}</Text>
-          </div>
-        )
-      },
-    },
-    {
-      accessor: 'dias',
-      title: 'Días',
-      width: 130,
-      render: (c) => (
-        <div>
-          <Text size="sm">{c.dias} por licencia</Text>
-          {c.dias_por_anio != null && <Text size="xs" c="dimmed">{c.dias_por_anio} al año</Text>}
-        </div>
-      ),
-    },
-    { accessor: 'acciones', title: '', width: 50, render: (c) => <TableActions actions={accionesDe(c)} /> },
-  ]
+  const columnas = getClausulasDeLicenciaColumns({ licenciaDe, accionesDe })
 
   return (
     <SgthDrawer

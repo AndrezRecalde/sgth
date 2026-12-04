@@ -3,7 +3,6 @@
 import { Alert, Button, Grid, Group, Input, NumberInput, SegmentedControl, Select, Stack, Switch, Text, Textarea, TextInput } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { IconEye, IconInfoCircle } from '@tabler/icons-react'
-import type { DataTableColumn } from 'mantine-datatable'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal, SectionHeading, SgthTable } from '@/components/ui'
@@ -14,10 +13,9 @@ import { erroresDeCampo } from '@/lib/erroresDeCampo'
 import { fromDateValue, fromDateValueOrNull, toDateValue } from '@/lib/fecha'
 import { useContratoColectivo, usePrepararIncremento, usePrevisualizarIncremento } from '../hooks/useContratoColectivo'
 import { incrementoEnLoteSchema, type IncrementoEnLoteFormData } from '../schemas/contratoColectivo.schema'
-import type { FilaDelIncremento } from '../services/contratoColectivoService'
-import { dinero } from '@/lib/dinero'
 import { plural } from '@/lib/plural'
 import { numeroDe } from '@/lib/numero'
+import { columnasDelIncremento } from './incrementoEnLote.columns'
 
 const MODOS = [
   { value: 'porcentaje', label: 'Porcentaje' },
@@ -118,21 +116,6 @@ function Formulario({ onClose }: { onClose: () => void }) {
       }
     }
   }
-
-  const columnas: DataTableColumn<FilaDelIncremento>[] = [
-    {
-      accessor: 'nombre',
-      title: 'Obrero',
-      render: (f) => (
-        <div>
-          <Text size="sm">{f.nombre}</Text>
-          <Text size="xs" c="dimmed">{[f.puesto, f.unidad].filter(Boolean).join(' · ') || '—'}</Text>
-        </div>
-      ),
-    },
-    { accessor: 'remuneracion_actual', title: 'Actual', width: 110, render: (f) => dinero(f.remuneracion_actual) },
-    { accessor: 'remuneracion_nueva', title: 'Nueva', width: 110, render: (f) => dinero(f.remuneracion_nueva) },
-  ]
 
   return (
     <FormModal
@@ -270,7 +253,7 @@ function Formulario({ onClose }: { onClose: () => void }) {
               {vista.omitidos.length > 0 && <>; <b>{vista.omitidos.length}</b> {vista.omitidos.length === 1 ? 'se omite' : 'se omiten'}</>}.
             </Text>
             {vista.incluidos.length > 0 && (
-              <SgthTable records={vista.incluidos} columns={columnas} idAccessor="servidor_id" minHeight={80} maxHeight={260} />
+              <SgthTable records={vista.incluidos} columns={columnasDelIncremento} idAccessor="servidor_id" minHeight={80} maxHeight={260} />
             )}
             {vista.omitidos.length > 0 && (
               <Alert variant="light" color="amber" icon={<IconInfoCircle size={16} />} title="Se omiten">

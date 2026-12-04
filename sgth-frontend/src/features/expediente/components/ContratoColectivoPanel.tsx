@@ -3,9 +3,8 @@
 import { useState } from 'react'
 import { Alert, Button, Stack, Text } from '@mantine/core'
 import { IconCalendarPlus, IconDownload, IconEdit, IconFileText, IconInfoCircle, IconPlus } from '@tabler/icons-react'
-import type { DataTableColumn } from 'mantine-datatable'
 import {
-  DataState, DetailList, SectionHeading, SgthTable, StatusBadge, TableActions, notificar, type TableAction,
+  DataState, DetailList, SectionHeading, SgthTable, notificar, type TableAction,
 } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { guardarArchivo } from '@/lib/archivo'
@@ -16,14 +15,11 @@ import { useContratoColectivo } from '../hooks/useContratoColectivo'
 import {
   contratoColectivoService, type ContratoColectivo, type SalarioBasico,
 } from '../services/contratoColectivoService'
-import { dinero } from '@/lib/dinero'
 import { BloqueDetalle } from './BloqueDetalle'
 import { ClausulasDeLicenciaDrawer } from './ClausulasDeLicenciaDrawer'
 import { ContratoColectivoModal } from './ContratoColectivoModal'
 import { SalarioBasicoModal } from './SalarioBasicoModal'
-
-const vigencia = (c: ContratoColectivo) =>
-  `Desde el ${formatFecha(c.vigencia_desde)}${c.vigencia_hasta ? ` hasta el ${formatFecha(c.vigencia_hasta)}` : ', sin fecha de fin'}`
+import { getContratosColectivosColumns, getSalariosBasicosColumns, vigencia } from './contratoColectivo.columns'
 
 const clausula = (v: string | number | null, unidad: string) => (v === null || Number(v) === 0 ? 'Sin cláusula' : `${Number(v)} ${unidad}`)
 
@@ -62,55 +58,14 @@ export function ContratoColectivoPanel() {
       : []),
   ]
 
-  const columnasContratos: DataTableColumn<ContratoColectivo>[] = [
-    {
-      accessor: 'numero',
-      title: 'Contrato',
-      render: (c) => (
-        <div>
-          <Text size="sm" fw={500}>N.º {c.numero}</Text>
-          <Text size="xs" c="dimmed">{vigencia(c)}</Text>
-        </div>
-      ),
-    },
-    {
-      accessor: 'dictamen_finanzas_numero',
-      title: 'Dictamen de Finanzas',
-      width: 230,
-      render: (c) => (c.tiene_dictamen
-        ? (
-          <div>
-            <StatusBadge tone="success">N.º {c.dictamen_finanzas_numero}</StatusBadge>
-            <Text size="xs" c="dimmed" mt={2}>{formatFecha(c.dictamen_finanzas_fecha)}</Text>
-          </div>
-        )
-        : <StatusBadge tone="warning">Sin dictamen: no se aplica</StatusBadge>),
-    },
-    {
-      accessor: 'acciones',
-      title: '',
-      width: 50,
-      render: (c) => <TableActions actions={accionesDe(c)} />,
-    },
-  ]
+  const columnasContratos = getContratosColectivosColumns({ accionesDe })
 
-  const columnasSalarios: DataTableColumn<SalarioBasico>[] = [
-    { accessor: 'anio', title: 'Año', width: 90 },
-    { accessor: 'monto', title: 'Salario básico', width: 150, render: (s) => dinero(s.monto) },
-    { accessor: 'acuerdo', title: 'Acuerdo ministerial', render: (s) => s.acuerdo ?? '—' },
-    {
-      accessor: 'acciones',
-      title: '',
-      width: 50,
-      render: (s) => (
-        <TableActions
-          actions={puedeCargar
-            ? [{ label: 'Corregir', icon: <IconEdit size={14} />, onClick: () => setSalarioAbierto({ salario: s }) }]
-            : []}
-        />
-      ),
-    },
-  ]
+  // Corregir es de quien carga: sin el permiso, la fila no ofrece nada (regla 06).
+  const columnasSalarios = getSalariosBasicosColumns({
+    accionesDe: (s): TableAction[] => (puedeCargar
+      ? [{ label: 'Corregir', icon: <IconEdit size={14} />, onClick: () => setSalarioAbierto({ salario: s }) }]
+      : []),
+  })
 
   return (
     <Stack gap="lg">
