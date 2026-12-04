@@ -11,30 +11,35 @@ use App\Models\Expediente\Servidor;
 use App\Models\Pasantias\InstitucionEducativa;
 use App\Models\Pasantias\Pasante;
 use App\Models\Pasantias\Pasantia;
-use App\Models\Pasantias\RegistroSemanalPasantia;
+use App\Models\Pasantias\AsistenciaMensualPasantia;
+use App\Models\Pasantias\PasantiaDocumento;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
 
 /*
-| Pasantías, PR 3 (docs/diseno-pasantias.md, 6.5 y 6.12): el tutor pasa la
-| hoja de firmas por semanas, el porcentaje de asistencia, «Mis pasantes» y
-| los estudiantes de la unidad en «Mi equipo», donde el jefe designa al tutor.
+| Pasantías, PR 3 (docs/diseno-pasantias.md, 6.5 y 6.12): la asistencia se
+| confirma por mes con la hoja de firmas escaneada y se anotan solo las
+| excepciones (decisión del 2026-12-04); el porcentaje; «Mis pasantes»; y los
+| estudiantes de la unidad en «Mi equipo», donde el jefe designa al tutor.
 |
-| Hoy es el lunes 28 de diciembre de 2026. La práctica va del lunes 7 de
-| diciembre al viernes 26 de febrero, de lunes a viernes de 8:00 a 14:00; el
-| 25 de diciembre es feriado.
+| Hoy es el lunes 4 de enero de 2027. La práctica va del lunes 7 de diciembre
+| al viernes 26 de febrero, de lunes a viernes de 8:00 a 14:00; el 25 de
+| diciembre es feriado. Diciembre tiene 18 días del horario.
 */
 beforeEach(function () {
     foreach (['admin-uath', 'asistente-uath', 'auditor', 'servidor'] as $rol) {
         Role::firstOrCreate(['name' => $rol, 'guard_name' => 'sanctum']);
     }
     (require database_path('migrations/2027_01_08_000000_crear_permisos_de_pasantias.php'))->up();
-    $this->travelTo(Carbon::parse('2026-12-28 10:00'));
+    $this->travelTo(Carbon::parse('2027-01-04 10:00'));
+    Storage::fake('local');
     FeriadoInstitucional::create(['mes' => 12, 'dia' => 25, 'descripcion' => 'Navidad', 'es_nacional' => true, 'es_movil' => false]);
 
     $this->planificacion = unidadDePrueba(['nombre' => 'Dirección de Planificación']);
@@ -83,109 +88,130 @@ beforeEach(function () {
         'horas_requeridas' => 240, 'actividades_planificadas' => 'Levantamiento de procesos.', 'estado' => 'registrada',
     ]);
 
-    // Una semana: las horas o la falta de cada día, de lunes a domingo.
-    $this->semana = fn (string $lunes, array $dias, ?string $actividades = 'Levantamiento de procesos.') => [
-        'semana' => $lunes,
-        'dias' => collect($dias)->mapWithKeys(fn ($valor, $i) => [$i + 1 => is_string($valor) ? ['falta' => $valor] : ['horas' => $valor]])->all(),
-        'actividades' => $actividades,
-    ];
-    $this->guardar = fn (User $quien, array $semanas) => $this->actingAs($quien, 'sanctum')
-        ->putJson("/api/v1/pasantias/{$this->pasantia->id}/asistencia", ['semanas' => $semanas]);
+    // Confirmar un mes: las excepciones por fecha y, si va, la hoja escaneada.
+    $this->confirmar = fn (User $quien, string $mes, array $excepciones = [], bool $conHoja = true, ?string $actividades = null) => $this
+        ->actingAs($quien, 'sanctum')
+        ->post("/api/v1/pasantias/{$this->pasantia->id}/asistencia/{$mes}", array_filter([
+            'excepciones' => json_encode((object) $excepciones),
+            'actividades' => $actividades,
+            'archivo'     => $conHoja ? UploadedFile::fake()->create("hoja-{$mes}.pdf", 120, 'application/pdf') : null,
+        ]), ['Accept' => 'application/json']);
 });
 
-// ── La asistencia ──────────────────────────────────────────────
+// ── La asistencia del mes ──────────────────────────────────────
 
-it('el tutor pasa varias semanas de una vez y sale el porcentaje', function () {
-    $datos = ($this->guardar)($this->jefe, [
-        ($this->semana)('2026-12-07', [6, 6, 6, 6, 6, null, null]),
-        ($this->semana)('2026-12-14', [6, 'justificada', 'injustificada', 6, 6, null, null]),
-        // El viernes 25 es feriado: no se anota nada.
-        ($this->semana)('2026-12-21', [6, 6, 6, 6, null, null, null]),
-    ])->assertOk()->json('datos');
+it('se confirma el mes con la hoja: los días del horario cuentan como asistidos', function () {
+    $datos = ($this->confirmar)($this->jefe, '2026-12', [], true, 'Levantamiento de procesos.')->assertOk()->json('datos');
 
-    // 12 asistidos de 14 programados, menos la justificada: 12 ÷ 13.
     expect($datos['resumen'])->toMatchArray([
-        'horas' => 72, 'dias_programados' => 14, 'dias_asistidos' => 12,
-        'faltas_justificadas' => 1, 'faltas_injustificadas' => 1,
-        'porcentaje' => 92.3, 'alcanza_minimo' => true,
-        'semanas_total' => 12, 'semanas_registradas' => 3, 'semanas_pendientes' => 0,
-    ])->and($datos['editable'])->toBeTrue();
+        'horas' => 108, 'dias_programados' => 18, 'dias_asistidos' => 18, 'faltas_justificadas' => 0,
+        'porcentaje' => 100, 'alcanza_minimo' => true,
+        'meses_total' => 3, 'meses_confirmados' => 1, 'meses_pendientes' => 0,
+    ])->and($datos['editable'])->toBeTrue()
+        ->and($datos['horas_diarias'])->toEqual(6);
 
-    $navidad = collect($datos['semanas'][2]['dias'])->firstWhere('dia', 5);
-    expect($navidad)->toMatchArray(['fecha' => '2026-12-25', 'feriado' => true, 'programado' => false]);
-    expect(RegistroSemanalPasantia::count())->toBe(3)
-        ->and(RegistroSemanalPasantia::first()->registrado_por)->toBe($this->jefe->id);
+    $diciembre = $datos['meses'][0];
+    expect($diciembre)->toMatchArray(['mes' => '2026-12', 'etiqueta' => 'diciembre de 2026', 'confirmado' => true, 'desde' => '2026-12-07'])
+        ->and($diciembre['hoja']['nombre'])->toBe('hoja-2026-12.pdf')
+        ->and(collect($diciembre['dias'])->firstWhere('fecha', '2026-12-25'))->toMatchArray(['feriado' => true, 'programado' => false, 'horas' => null]);
+
+    // La hoja queda también entre los documentos de la pasantía.
+    $hoja = PasantiaDocumento::sole();
+    expect($hoja->tipo->value)->toBe('hoja_asistencia')
+        ->and($hoja->observacion)->toBe('Hoja de diciembre de 2026')
+        ->and(AsistenciaMensualPasantia::sole()->confirmado_por)->toBe($this->jefe->id);
 });
 
-it('las semanas que ya pasaron sin registrar quedan pendientes', function () {
-    $datos = $this->actingAs($this->jefe, 'sanctum')->getJson("/api/v1/pasantias/{$this->pasantia->id}/asistencia")->assertOk()->json('datos');
+it('se anotan solo las excepciones: faltas, otras horas y la jornada diferenciada', function () {
+    $resumen = ($this->confirmar)($this->jefe, '2026-12', [
+        '2026-12-09' => ['falta' => 'justificada'],
+        '2026-12-10' => ['falta' => 'injustificada'],
+        '2026-12-11' => ['horas' => 4],
+        // Un sábado: suma horas, no días.
+        '2026-12-12' => ['horas' => 3],
+    ])->assertOk()->json('datos.resumen');
 
-    expect($datos['resumen']['semanas_pendientes'])->toBe(3)
-        ->and($datos['resumen']['porcentaje'])->toBeNull()
-        ->and(array_column($datos['semanas'], 'pendiente'))->toBe([true, true, true, ...array_fill(0, 9, false)]);
+    // 16 asistidos de 18, menos la justificada: 16 ÷ 17.
+    expect($resumen)->toMatchArray([
+        'horas' => 97, 'dias_programados' => 18, 'dias_asistidos' => 16,
+        'faltas_justificadas' => 1, 'faltas_injustificadas' => 1, 'porcentaje' => 94.1,
+    ]);
 });
 
-it('un sábado con horas es jornada diferenciada: suma horas, no porcentaje', function () {
-    $resumen = ($this->guardar)($this->jefe, [($this->semana)('2026-12-07', [6, 6, 6, 6, 'injustificada', 4, null])])
-        ->assertOk()->json('datos.resumen');
+it('la primera confirmación pide la hoja; al corregir el mes se queda la que había', function () {
+    ($this->confirmar)($this->jefe, '2026-12', [], false)->assertStatus(422)
+        ->assertJsonPath('errores.archivo.0', 'Suba la hoja de control firmada del mes, escaneada: es el respaldo de la confirmación.');
 
-    expect($resumen)->toMatchArray(['horas' => 28, 'dias_asistidos' => 4, 'dias_programados' => 5, 'porcentaje' => 80]);
+    ($this->confirmar)($this->jefe, '2026-12')->assertOk();
+    $hoja = AsistenciaMensualPasantia::sole()->documento_id;
+
+    ($this->confirmar)($this->jefe, '2026-12', ['2026-12-09' => ['falta' => 'justificada']], false)->assertOk();
+    expect(AsistenciaMensualPasantia::sole())->documento_id->toBe($hoja)->faltas_justificadas->toBe(1);
 });
 
-it('se corrige una semana: no se duplica', function () {
-    ($this->guardar)($this->jefe, [($this->semana)('2026-12-07', [6, 6, 6, 6, 6, null, null])])->assertOk();
-    ($this->guardar)($this->jefe, [($this->semana)('2026-12-07', [6, 6, 6, 6, 'justificada', null, null])])->assertOk();
+it('el mes se confirma cuando termina, y solo los de la pasantía', function () {
+    ($this->confirmar)($this->jefe, '2027-01')->assertStatus(422)
+        ->assertJsonPath('errores.mes.0', 'El mes se confirma cuando termina: su último día es el 31/01/2027.');
+    ($this->confirmar)($this->jefe, '2026-11')->assertStatus(422)
+        ->assertJsonPath('errores.mes.0', 'Ese mes está fuera de la pasantía.');
 
-    expect(RegistroSemanalPasantia::count())->toBe(1)
-        ->and(RegistroSemanalPasantia::first()->faltas_justificadas)->toBe(1);
+    expect(AsistenciaMensualPasantia::count())->toBe(0)->and(PasantiaDocumento::count())->toBe(0);
 });
 
-it('cada error vuelve a su semana y su día, y no se guarda ninguna', function () {
-    ($this->guardar)($this->jefe, [
-        ($this->semana)('2026-12-07', [6, 6, null, 6, 6, 'justificada', null]),
-        ($this->semana)('2026-12-28', [20, null, null, null, null, null, null], null),
+it('cada excepción mal anotada vuelve a su día, y no se guarda nada', function () {
+    ($this->confirmar)($this->jefe, '2026-12', [
+        '2026-12-05' => ['horas' => 6],
+        '2026-12-08' => ['horas' => 6, 'falta' => 'justificada'],
+        '2026-12-13' => ['falta' => 'injustificada'],
+        '2026-12-14' => ['horas' => 20],
     ])->assertStatus(422)->assertJsonPath('errores', fn (array $e) => $e === [
-        'semanas.0.dias.3'        => ['Anote las horas o la falta del miércoles 09/12.'],
-        'semanas.0.dias.6'        => ['No le tocaba el sábado 12/12: no hay falta que anotar.'],
-        'semanas.1.dias.1'        => ['Más de 0 y hasta 16 horas.'],
-        'semanas.1.actividades'   => ['Escriba las actividades de la semana.'],
+        'excepciones.2026-12-05' => ['Ese día no es de este mes de la pasantía.'],
+        'excepciones.2026-12-08' => ['Anote otras horas o la falta.'],
+        'excepciones.2026-12-13' => ['No le tocaba ese día: no hay falta que anotar.'],
+        'excepciones.2026-12-14' => ['Más de 0 y hasta 16 horas.'],
     ]);
 
-    expect(RegistroSemanalPasantia::count())->toBe(0);
+    expect(AsistenciaMensualPasantia::count())->toBe(0);
 });
 
-it('no se anota lo que todavía no llega ni lo que está fuera de la pasantía', function () {
-    ($this->guardar)($this->jefe, [($this->semana)('2026-12-28', [6, 6, null, null, null, null, null])])
-        ->assertStatus(422)->assertJsonPath('errores', fn (array $e) => $e['semanas.0.dias.2'][0] === 'El martes 29/12 todavía no llega.');
+it('un mes que terminó sin confirmar queda pendiente', function () {
+    $datos = $this->actingAs($this->jefe, 'sanctum')->getJson("/api/v1/pasantias/{$this->pasantia->id}/asistencia")->assertOk()->json('datos');
 
-    ($this->guardar)($this->jefe, [($this->semana)('2026-11-30', [6, null, null, null, null, null, null])])
-        ->assertStatus(422)->assertJsonPath('errores', fn (array $e) => $e['semanas.0.semana'][0] === 'Esa semana está fuera de la pasantía.');
+    expect($datos['resumen'])->toMatchArray(['meses_pendientes' => 1, 'porcentaje' => null])
+        ->and(array_column($datos['meses'], 'pendiente'))->toBe([true, false, false])
+        // Sin confirmar, enseña cómo quedaría.
+        ->and($datos['meses'][0]['dias_asistidos'])->toBe(18);
+});
 
-    ($this->guardar)($this->jefe, [($this->semana)('2026-12-08', [6, null, null, null, null, null, null])])
-        ->assertStatus(422)->assertJsonPath('errores', fn (array $e) => $e['semanas.0.semana'][0] === 'La semana se identifica por su lunes.');
+it('la hoja que respalda un mes no se quita', function () {
+    ($this->confirmar)($this->jefe, '2026-12')->assertOk();
+    $hoja = PasantiaDocumento::sole();
+
+    $this->actingAs($this->th, 'sanctum')->deleteJson("/api/v1/pasantias/{$this->pasantia->id}/documentos/{$hoja->id}")
+        ->assertStatus(422)
+        ->assertJsonPath('mensaje', 'Esta hoja respalda la asistencia de diciembre de 2026: para cambiarla, vuelva a confirmar ese mes con la hoja correcta.');
 });
 
 it('una pasantía anulada ya no cambia su asistencia', function () {
     $this->pasantia->update(['estado' => 'anulada', 'motivo_anulacion' => 'Error.', 'anulada_en' => now()]);
 
-    ($this->guardar)($this->th, [($this->semana)('2026-12-07', [6, 6, 6, 6, 6, null, null])])
-        ->assertStatus(422)->assertJsonPath('mensaje', 'Esta pasantía está anulada: su asistencia ya no se cambia.');
+    ($this->confirmar)($this->th, '2026-12')->assertStatus(422)
+        ->assertJsonPath('mensaje', 'Esta pasantía está anulada: su asistencia ya no se cambia.');
 });
 
-// ── Quién ve y quién registra ──────────────────────────────────
+// ── Quién ve y quién confirma ──────────────────────────────────
 
-it('registran el tutor y Talento Humano; el jefe y el auditor solo ven; los demás, nada', function () {
-    $semana = [($this->semana)('2026-12-07', [6, 6, 6, 6, 6, null, null])];
+it('confirman el tutor y Talento Humano; el jefe y el auditor solo ven; los demás, nada', function () {
     $this->pasantia->update(['tutor_servidor_id' => $this->analista->servidor_id]);
     $auditor = User::factory()->create();
     $auditor->assignRole('auditor');
     $ver = fn (User $quien) => $this->actingAs($quien, 'sanctum')->getJson("/api/v1/pasantias/{$this->pasantia->id}/asistencia");
 
-    ($this->guardar)($this->analista, $semana)->assertOk();
-    ($this->guardar)($this->th, $semana)->assertOk();
-    ($this->guardar)($this->jefe, $semana)->assertForbidden();
-    ($this->guardar)($auditor, $semana)->assertForbidden();
-    ($this->guardar)($this->ajeno, $semana)->assertForbidden();
+    ($this->confirmar)($this->analista, '2026-12')->assertOk();
+    ($this->confirmar)($this->th, '2026-12')->assertOk();
+    ($this->confirmar)($this->jefe, '2026-12')->assertForbidden();
+    ($this->confirmar)($auditor, '2026-12')->assertForbidden();
+    ($this->confirmar)($this->ajeno, '2026-12')->assertForbidden();
 
     $ver($this->jefe)->assertOk()->assertJsonPath('datos.editable', false);
     $ver($auditor)->assertOk()->assertJsonPath('datos.editable', false);
@@ -201,7 +227,7 @@ it('el tutor ve en «Mis pasantes» las suyas, sin los datos personales del estu
     expect($lista)->toHaveCount(1)
         ->and($lista[0])->toMatchArray(['estudiante' => 'Quiñónez Cortez María José', 'institucion' => 'UTP', 'situacion' => 'en_curso'])
         ->and($lista[0])->not->toHaveKeys(['pasante', 'tipo_discapacidad'])
-        ->and($lista[0]['avance']['semanas_pendientes'])->toBe(3);
+        ->and($lista[0]['avance']['meses_pendientes'])->toBe(1);
 
     $this->getJson("/api/v1/autoservicio/mis-pasantes/{$this->pasantia->id}")->assertOk()
         ->assertJsonPath('datos.actividades_planificadas', 'Levantamiento de procesos.');

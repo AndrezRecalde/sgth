@@ -3,23 +3,26 @@
 namespace App\Services\Pasantias;
 
 use App\Helpers\DiasHabilesHelper;
+use App\Models\Pasantias\AsistenciaMensualPasantia;
 use App\Models\Pasantias\Pasantia;
-use App\Models\Pasantias\RegistroSemanalPasantia;
+use App\Http\Resources\Pasantias\PasantiaResource;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 
 /**
- * La asistencia de una pasantía (docs/diseno-pasantias.md, 6.5; D5 y D14). Una
- * sola regla para el avance, el cierre y el certificado:
+ * La asistencia de una pasantía (docs/diseno-pasantias.md, 6.5; D5 y D14). Se
+ * confirma por mes con la hoja de firmas y se anotan solo las excepciones
+ * (decisión del 2026-12-04). Una sola regla para el avance, el cierre y el
+ * certificado:
  *
  * - **Días programados:** los del horario dentro del período, sin los feriados
- *   institucionales y sin los que todavía no llegan.
- * - **Días asistidos:** los programados con horas. Un sábado o un feriado con
- *   horas es jornada diferenciada: suma horas, no porcentaje.
+ *   institucionales. Valen las horas de la jornada salvo que se anote otra cosa.
+ * - **Días asistidos:** los programados con horas.
  * - **Faltas justificadas:** salen de los programados; no suman ni restan.
- * - **Porcentaje** = asistidos ÷ (programados − justificadas), sobre las
- *   semanas registradas. Las que faltan se cuentan aparte: al cerrar no puede
- *   quedar ninguna.
+ * - **Un día fuera del horario o un feriado con horas** es jornada
+ *   diferenciada: suma horas, no días.
+ * - **Porcentaje** = asistidos ÷ (programados − justificadas), sobre los meses
+ *   confirmados. Los que ya terminaron sin confirmar se cuentan aparte.
  */
 class AsistenciaPasantia
 {
@@ -28,216 +31,232 @@ class AsistenciaPasantia
     /** El mínimo para el certificado de culminación (D5). */
     public const MINIMO = 80;
 
-    public const DIAS = [1 => 'lunes', 2 => 'martes', 3 => 'miércoles', 4 => 'jueves', 5 => 'viernes', 6 => 'sábado', 7 => 'domingo'];
+    private const MESES = [
+        1 => 'enero', 2 => 'febrero', 3 => 'marzo', 4 => 'abril', 5 => 'mayo', 6 => 'junio',
+        7 => 'julio', 8 => 'agosto', 9 => 'septiembre', 10 => 'octubre', 11 => 'noviembre', 12 => 'diciembre',
+    ];
 
     /**
-     * Las semanas del período, una por lunes, con lo registrado en cada una.
+     * Los meses del período, con lo confirmado en cada uno. Un mes sin
+     * confirmar enseña cómo quedaría: todos los días del horario asistidos.
      *
      * @return list<array<string, mixed>>
      */
     public function calendario(Pasantia $pasantia, ?CarbonInterface $hoy = null): array
     {
         $hoy = Carbon::parse($hoy ?? now())->startOfDay();
-        $registradas = $pasantia->semanas->keyBy(fn (RegistroSemanalPasantia $r) => $r->semana->toDateString());
+        $confirmados = $pasantia->meses->keyBy(fn (AsistenciaMensualPasantia $m) => $m->mes->format('Y-m'));
 
-        return array_map(function (Carbon $lunes) use ($pasantia, $hoy, $registradas) {
-            /** @var RegistroSemanalPasantia|null $registro */
-            $registro = $registradas->get($lunes->toDateString());
-            $dias = [];
-
-            foreach (array_keys(self::DIAS) as $dia) {
-                $fecha = $lunes->copy()->addDays($dia - 1);
-                $valor = $registro?->dia($dia) ?? ['horas' => null, 'falta' => null];
-                $dias[] = [
-                    'dia'        => $dia,
-                    'fecha'      => $fecha->toDateString(),
-                    'en_periodo' => $this->enPeriodo($pasantia, $fecha),
-                    'programado' => $this->programado($pasantia, $fecha),
-                    'feriado'    => $this->esFeriado($fecha, $this->feriados()),
-                    'futuro'     => $fecha->gt($hoy),
-                    'horas'      => $valor['horas'],
-                    'falta'      => $valor['falta'],
-                ];
-            }
+        return array_map(function (Carbon $mes) use ($pasantia, $hoy, $confirmados) {
+            /** @var AsistenciaMensualPasantia|null $registro */
+            $registro = $confirmados->get($mes->format('Y-m'));
+            $dias = $this->diasDelMes($pasantia, $mes, $registro?->excepciones ?? [], $hoy);
+            $confirmable = $this->confirmable($pasantia, $mes, $hoy);
 
             return [
-                'semana'        => $lunes->toDateString(),
-                'dias'          => $dias,
-                'registrada'    => $registro !== null,
-                'pendiente'     => $registro === null && $this->termino($pasantia, $lunes, $hoy),
-                'horas_total'   => $registro ? (float) $registro->horas_total : 0.0,
-                'actividades'   => $registro?->actividades,
-                'observaciones' => $registro?->observaciones,
+                'mes'            => $mes->format('Y-m'),
+                'etiqueta'       => self::etiqueta($mes),
+                'desde'          => $this->primerDia($pasantia, $mes)->toDateString(),
+                'hasta'          => $this->ultimoDia($pasantia, $mes)->toDateString(),
+                'confirmable'    => $confirmable,
+                'confirmado'     => $registro !== null,
+                'pendiente'      => $registro === null && $confirmable,
+                'confirmado_por' => $registro ? PasantiaResource::nombreDe($registro->confirmadoPor?->servidor) ?? $registro->confirmadoPor?->name : null,
+                'confirmado_en'  => $registro?->updated_at?->toIso8601String(),
+                'actividades'    => $registro?->actividades,
+                'hoja'           => $registro?->documento ? ['id' => $registro->documento->id, 'nombre' => $registro->documento->nombre] : null,
+                'dias'           => $dias,
+                ...$this->totales($dias),
             ];
-        }, $this->semanasDelPeriodo($pasantia));
+        }, $this->mesesDelPeriodo($pasantia));
     }
 
     /** @return array<string, mixed> */
     public function resumen(Pasantia $pasantia, ?CarbonInterface $hoy = null): array
     {
         $hoy = Carbon::parse($hoy ?? now())->startOfDay();
-        $programados = $asistidos = $justificadas = $injustificadas = 0;
-        $horas = 0.0;
-
-        foreach ($pasantia->semanas as $registro) {
-            foreach (array_keys(self::DIAS) as $dia) {
-                $fecha = $registro->semana->copy()->addDays($dia - 1);
-                if (! $this->enPeriodo($pasantia, $fecha)) {
-                    continue;
-                }
-
-                $valor = $registro->dia($dia);
-                $horas += (float) ($valor['horas'] ?? 0);
-
-                if (! $this->programado($pasantia, $fecha) || $fecha->gt($hoy)) {
-                    continue;
-                }
-
-                $programados++;
-                match (true) {
-                    ($valor['horas'] ?? 0) > 0           => $asistidos++,
-                    $valor['falta'] === 'justificada'    => $justificadas++,
-                    $valor['falta'] === 'injustificada'  => $injustificadas++,
-                    default                              => null,
-                };
-            }
-        }
-
+        $meses = $pasantia->meses;
+        $programados = (int) $meses->sum('dias_programados');
+        $asistidos = (int) $meses->sum('dias_asistidos');
+        $justificadas = (int) $meses->sum('faltas_justificadas');
         $base = $programados - $justificadas;
         $porcentaje = $base > 0 ? round($asistidos / $base * 100, 1) : null;
-        $semanas = $this->semanasDelPeriodo($pasantia);
-        $registradas = $pasantia->semanas->map(fn (RegistroSemanalPasantia $r) => $r->semana->toDateString())->all();
+        $todos = $this->mesesDelPeriodo($pasantia);
+        $confirmados = $meses->map(fn (AsistenciaMensualPasantia $m) => $m->mes->format('Y-m'))->all();
 
         return [
-            'horas'                 => round($horas, 2),
+            'horas'                 => round((float) $meses->sum('horas_total'), 2),
             'horas_requeridas'      => $pasantia->horas_requeridas,
             'dias_programados'      => $programados,
             'dias_asistidos'        => $asistidos,
             'faltas_justificadas'   => $justificadas,
-            'faltas_injustificadas' => $injustificadas,
+            'faltas_injustificadas' => (int) $meses->sum('faltas_injustificadas'),
             'porcentaje'            => $porcentaje,
             'minimo'                => self::MINIMO,
             'alcanza_minimo'        => $porcentaje === null ? null : $porcentaje >= self::MINIMO,
-            'semanas_total'         => count($semanas),
-            'semanas_registradas'   => count($registradas),
-            'semanas_pendientes'    => count(array_filter(
-                $semanas,
-                fn (Carbon $lunes) => ! in_array($lunes->toDateString(), $registradas, true) && $this->termino($pasantia, $lunes, $hoy),
+            'meses_total'           => count($todos),
+            'meses_confirmados'     => count($confirmados),
+            'meses_pendientes'      => count(array_filter(
+                $todos,
+                fn (Carbon $mes) => ! in_array($mes->format('Y-m'), $confirmados, true) && $this->confirmable($pasantia, $mes, $hoy),
             )),
         ];
     }
 
     /**
-     * Lo que está mal en una semana, por campo: `dias.{n}` o `actividades`.
-     * Cada día programado que ya pasó lleva sus horas o su falta; los que no
-     * tocan o todavía no llegan, nada; un día sin programar solo admite horas.
+     * Los días del mes dentro del período y lo que vale cada uno: la excepción
+     * anotada o, si es del horario, las horas de la jornada.
      *
-     * @param  array<int|string, array{horas?: mixed, falta?: ?string}>  $dias
+     * @param  array<string, array{horas?: mixed, falta?: ?string}>  $excepciones
+     * @return list<array<string, mixed>>
+     */
+    public function diasDelMes(Pasantia $pasantia, Carbon $mes, array $excepciones, ?CarbonInterface $hoy = null): array
+    {
+        $hoy = Carbon::parse($hoy ?? now())->startOfDay();
+        $jornada = $pasantia->horasDiarias();
+        $dias = [];
+
+        for ($fecha = $this->primerDia($pasantia, $mes); $fecha->lte($this->ultimoDia($pasantia, $mes)); $fecha->addDay()) {
+            $programado = $this->programado($pasantia, $fecha);
+            $excepcion = $excepciones[$fecha->toDateString()] ?? null;
+
+            $dias[] = [
+                'fecha'      => $fecha->toDateString(),
+                'dia'        => $fecha->dayOfWeekIso,
+                'programado' => $programado,
+                'feriado'    => $this->esFeriado($fecha, $this->feriados()),
+                'futuro'     => $fecha->gt($hoy),
+                'excepcion'  => $excepcion !== null,
+                'horas'      => $excepcion ? self::horas($excepcion) : ($programado ? $jornada : null),
+                'falta'      => $excepcion['falta'] ?? null,
+            ];
+        }
+
+        return $dias;
+    }
+
+    /**
+     * Los totales del mes, que se guardan al confirmarlo.
+     *
+     * @param  list<array<string, mixed>>  $dias
+     * @return array{horas_total: float, dias_programados: int, dias_asistidos: int, faltas_justificadas: int, faltas_injustificadas: int}
+     */
+    public function totales(array $dias): array
+    {
+        $totales = ['horas_total' => 0.0, 'dias_programados' => 0, 'dias_asistidos' => 0, 'faltas_justificadas' => 0, 'faltas_injustificadas' => 0];
+
+        foreach ($dias as $dia) {
+            $totales['horas_total'] += (float) ($dia['horas'] ?? 0);
+            if (! $dia['programado']) {
+                continue;
+            }
+            $totales['dias_programados']++;
+            match (true) {
+                ($dia['horas'] ?? 0) > 0              => $totales['dias_asistidos']++,
+                $dia['falta'] === 'justificada'       => $totales['faltas_justificadas']++,
+                $dia['falta'] === 'injustificada'     => $totales['faltas_injustificadas']++,
+                default                               => null,
+            };
+        }
+        $totales['horas_total'] = round($totales['horas_total'], 2);
+
+        return $totales;
+    }
+
+    /**
+     * Lo que está mal antes de confirmar un mes, por campo: `mes` o
+     * `excepciones.{fecha}`.
+     *
+     * @param  array<string, array{horas?: mixed, falta?: ?string}>  $excepciones
      * @return array<string, string>
      */
-    public function erroresDeLaSemana(Pasantia $pasantia, Carbon $lunes, array $dias, ?string $actividades, ?CarbonInterface $hoy = null): array
+    public function erroresDelMes(Pasantia $pasantia, Carbon $mes, array $excepciones, ?CarbonInterface $hoy = null): array
     {
         $hoy = Carbon::parse($hoy ?? now())->startOfDay();
 
-        if (! $lunes->isMonday()) {
-            return ['semana' => 'La semana se identifica por su lunes.'];
+        if (! in_array($mes->format('Y-m'), array_map(fn (Carbon $m) => $m->format('Y-m'), $this->mesesDelPeriodo($pasantia)), true)) {
+            return ['mes' => 'Ese mes está fuera de la pasantía.'];
         }
-        if (! in_array($lunes->toDateString(), array_map(fn (Carbon $l) => $l->toDateString(), $this->semanasDelPeriodo($pasantia)), true)) {
-            return ['semana' => 'Esa semana está fuera de la pasantía.'];
+        if (! $this->confirmable($pasantia, $mes, $hoy)) {
+            return ['mes' => 'El mes se confirma cuando termina: su último día es el '.$this->ultimoDia($pasantia, $mes)->format('d/m/Y').'.'];
         }
 
         $errores = [];
-        $conHoras = false;
-
-        foreach (self::DIAS as $dia => $nombre) {
-            $fecha = $lunes->copy()->addDays($dia - 1);
-            $valor = $dias[$dia] ?? $dias[(string) $dia] ?? [];
-            $horas = isset($valor['horas']) && $valor['horas'] !== '' ? (float) $valor['horas'] : null;
+        foreach ($excepciones as $fecha => $valor) {
+            $dia = Carbon::hasFormat((string) $fecha, 'Y-m-d') ? Carbon::parse($fecha)->startOfDay() : null;
+            $horas = self::horas($valor);
             $falta = $valor['falta'] ?? null;
-            $cuando = "el {$nombre} ".$fecha->format('d/m');
-            $vacio = $horas === null && $falta === null;
 
             $error = match (true) {
-                ! $vacio && ! $this->enPeriodo($pasantia, $fecha) => ucfirst($cuando).' está fuera de la pasantía.',
-                ! $vacio && $fecha->gt($hoy)                     => ucfirst($cuando).' todavía no llega.',
-                $horas !== null && $falta !== null               => 'Anote las horas o la falta, no las dos.',
-                $horas !== null && ($horas <= 0 || $horas > 16)  => 'Más de 0 y hasta 16 horas.',
-                $falta !== null && ! $this->programado($pasantia, $fecha) => 'No le tocaba '.$cuando.': no hay falta que anotar.',
-                $vacio && $this->programado($pasantia, $fecha) && $fecha->lte($hoy) => "Anote las horas o la falta del {$nombre} ".$fecha->format('d/m').'.',
-                default                                          => null,
+                ! $dia || $dia->lt($this->primerDia($pasantia, $mes)) || $dia->gt($this->ultimoDia($pasantia, $mes))
+                    => 'Ese día no es de este mes de la pasantía.',
+                ($horas === null) === ($falta === null) => 'Anote otras horas o la falta.',
+                $horas !== null && ($horas <= 0 || $horas > 16) => 'Más de 0 y hasta 16 horas.',
+                $falta !== null && ! $this->programado($pasantia, $dia) => 'No le tocaba ese día: no hay falta que anotar.',
+                default => null,
             };
 
             if ($error) {
-                $errores["dias.{$dia}"] = $error;
+                $errores["excepciones.{$fecha}"] = $error;
             }
-            $conHoras = $conHoras || ($horas ?? 0) > 0;
-        }
-
-        if ($conHoras && blank($actividades)) {
-            $errores['actividades'] = 'Escriba las actividades de la semana.';
         }
 
         return $errores;
     }
 
-    /** Los totales que se guardan con la semana, para los reportes. */
-    public function totales(Pasantia $pasantia, Carbon $lunes, array $dias): array
+    /** Se confirma cuando termina: su último día dentro del período ya llegó. */
+    public function confirmable(Pasantia $pasantia, Carbon $mes, Carbon $hoy): bool
     {
-        $horas = 0.0;
-        $asistidos = $faltas = $justificadas = 0;
-
-        foreach (array_keys(self::DIAS) as $dia) {
-            $valor = $dias[$dia] ?? [];
-            $horas += (float) ($valor['horas'] ?? 0);
-            $asistidos += ($valor['horas'] ?? 0) > 0 ? 1 : 0;
-            $faltas += ($valor['falta'] ?? null) ? 1 : 0;
-            $justificadas += ($valor['falta'] ?? null) === 'justificada' ? 1 : 0;
-        }
-
-        return [
-            'horas_total'         => round($horas, 2),
-            'dias_asistidos'      => $asistidos,
-            'faltas'              => $faltas,
-            'faltas_justificadas' => $justificadas,
-        ];
+        return $this->ultimoDia($pasantia, $mes)->lte($hoy);
     }
 
-    /** @return list<Carbon> los lunes desde la semana del inicio hasta la del fin */
-    public function semanasDelPeriodo(Pasantia $pasantia): array
+    /** @return list<Carbon> el primer día de cada mes del período */
+    public function mesesDelPeriodo(Pasantia $pasantia): array
     {
-        $lunes = $pasantia->fecha_inicio->copy()->startOfWeek(CarbonInterface::MONDAY);
-        $ultimo = $pasantia->fecha_fin_prevista->copy()->startOfWeek(CarbonInterface::MONDAY);
-        $semanas = [];
+        $mes = $pasantia->fecha_inicio->copy()->startOfMonth();
+        $ultimo = $pasantia->fecha_fin_prevista->copy()->startOfMonth();
+        $meses = [];
 
-        while ($lunes->lte($ultimo)) {
-            $semanas[] = $lunes->copy();
-            $lunes->addWeek();
+        while ($mes->lte($ultimo)) {
+            $meses[] = $mes->copy();
+            $mes->addMonthNoOverflow();
         }
 
-        return $semanas;
+        return $meses;
     }
 
-    private function enPeriodo(Pasantia $pasantia, Carbon $fecha): bool
+    public static function etiqueta(Carbon $mes): string
     {
-        return $fecha->betweenIncluded($pasantia->fecha_inicio, $pasantia->fecha_fin_prevista);
+        return self::MESES[$mes->month].' de '.$mes->year;
+    }
+
+    /** Siempre una copia: las fechas del modelo no se tocan. */
+    private function primerDia(Pasantia $pasantia, Carbon $mes): Carbon
+    {
+        $inicio = $mes->copy()->startOfMonth();
+
+        return $inicio->lt($pasantia->fecha_inicio) ? $pasantia->fecha_inicio->copy()->startOfDay() : $inicio;
+    }
+
+    private function ultimoDia(Pasantia $pasantia, Carbon $mes): Carbon
+    {
+        $fin = $mes->copy()->endOfMonth()->startOfDay();
+
+        return $fin->gt($pasantia->fecha_fin_prevista) ? $pasantia->fecha_fin_prevista->copy()->startOfDay() : $fin;
     }
 
     /** Un día del horario, dentro del período y que no es feriado. */
     private function programado(Pasantia $pasantia, Carbon $fecha): bool
     {
-        return $this->enPeriodo($pasantia, $fecha)
+        return $fecha->betweenIncluded($pasantia->fecha_inicio, $pasantia->fecha_fin_prevista)
             && in_array($fecha->dayOfWeekIso, array_map('intval', $pasantia->dias_jornada ?? []), true)
             && ! $this->esFeriado($fecha, $this->feriados());
     }
 
-    /** La semana ya pasó: su último día dentro del período es anterior a hoy. */
-    private function termino(Pasantia $pasantia, Carbon $lunes, Carbon $hoy): bool
+    private static function horas(mixed $valor): ?float
     {
-        $ultimo = $lunes->copy()->endOfWeek(CarbonInterface::SUNDAY)->startOfDay();
-        if ($ultimo->gt($pasantia->fecha_fin_prevista)) {
-            $ultimo = $pasantia->fecha_fin_prevista->copy();
-        }
+        $horas = is_array($valor) ? ($valor['horas'] ?? null) : null;
 
-        return $ultimo->lt($hoy);
+        return $horas === null || $horas === '' ? null : (float) $horas;
     }
 }

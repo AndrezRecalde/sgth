@@ -5,6 +5,7 @@ namespace App\Services\Pasantias;
 use App\Enums\EstadoPasantia;
 use App\Enums\TipoDocumentoPasantia;
 use App\Exceptions\ReglaNegocioException;
+use App\Models\Pasantias\AsistenciaMensualPasantia;
 use App\Models\Pasantias\Pasantia;
 use App\Models\Pasantias\PasantiaDocumento;
 use Illuminate\Http\UploadedFile;
@@ -48,6 +49,12 @@ class DocumentoPasantiaService
     {
         if (! $documento->pasantia->estaRegistrada()) {
             throw new ReglaNegocioException('La pasantía ya no está registrada: sus documentos no se quitan.');
+        }
+
+        $mes = AsistenciaMensualPasantia::where('documento_id', $documento->id)->first();
+        if ($mes) {
+            throw new ReglaNegocioException('Esta hoja respalda la asistencia de '.AsistenciaPasantia::etiqueta($mes->mes)
+                .': para cambiarla, vuelva a confirmar ese mes con la hoja correcta.');
         }
 
         $documento->delete();

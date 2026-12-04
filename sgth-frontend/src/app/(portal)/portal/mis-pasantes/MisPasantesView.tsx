@@ -21,7 +21,7 @@ export function MisPasantesView() {
     <PageShell>
       <PageHeader
         title="Mis pasantes"
-        description="Los estudiantes que tiene a su cargo como tutor. Pase cada semana lo que dice su hoja de firmas."
+        description="Los estudiantes que tiene a su cargo como tutor. Al terminar cada mes, confirme su asistencia con la hoja de firmas."
       />
 
       <DataState

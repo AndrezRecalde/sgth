@@ -45,9 +45,9 @@ export function getColumnasPasantiasPortal({ onDesignar }: Opciones = {}): DataT
       render: (p) => (
         <Stack gap={2}>
           <Text size="sm">{p.avance.porcentaje === null ? '—' : `${p.avance.porcentaje} %`}</Text>
-          {p.avance.semanas_pendientes > 0 && (
+          {p.avance.meses_pendientes > 0 && (
             <Text size="xs" c={SEMANTIC_COLOR.warning}>
-              {p.avance.semanas_pendientes === 1 ? '1 semana pendiente' : `${p.avance.semanas_pendientes} semanas pendientes`}
+              {p.avance.meses_pendientes === 1 ? '1 mes por confirmar' : `${p.avance.meses_pendientes} meses por confirmar`}
             </Text>
           )}
         </Stack>

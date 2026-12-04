@@ -3,10 +3,9 @@
 import { Stack, Text } from '@mantine/core'
 import { DataState, DetailList, PageHeader, PageShell, SectionCard, StatusBadge } from '@/components/ui'
 import { ROUTES } from '@/config/routes'
-import { TablaAsistencia } from '@/features/pasantias/components/TablaAsistencia'
+import { AsistenciaMensual } from '@/features/pasantias/components/AsistenciaMensual'
 import { DIAS_SEMANA, TONO_SITUACION_PASANTIA } from '@/features/pasantias/constants/pasantias'
 import { useMiPasante } from '@/features/pasantias/hooks/useSeguimiento'
-import { horasEntre } from '@/features/pasantias/utils/horario'
 import { formatFecha } from '@/lib/fecha'
 
 /**
@@ -48,8 +47,8 @@ export function MiPasanteView({ id }: { id: number }) {
               />
             </SectionCard>
 
-            <SectionCard title="Asistencia" description="Lo que dice la hoja de firmas de su institución, semana por semana. Puede pasar varias de una vez.">
-              <TablaAsistencia pasantiaId={p.id} horasDiarias={horasEntre(p.hora_entrada, p.hora_salida)} />
+            <SectionCard title="Asistencia" description="Cuando termine cada mes, confírmelo con la hoja de firmas del estudiante: anote solo las faltas u otras horas.">
+              <AsistenciaMensual pasantiaId={p.id} />
             </SectionCard>
           </Stack>
         )}

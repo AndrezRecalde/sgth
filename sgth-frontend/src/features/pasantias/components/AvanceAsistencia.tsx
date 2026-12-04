@@ -2,11 +2,12 @@ import { SimpleGrid } from '@mantine/core'
 import { IconCalendarStats, IconClock, IconPercentage } from '@tabler/icons-react'
 import { StatCard } from '@/components/ui'
 import type { ResumenAsistencia } from '../services/tiposPasantia'
+import { textoFaltas } from '../utils/asistenciaMes'
 
 /**
  * El avance (docs/diseno-pasantias.md, 6.5): las horas frente a las que pide
- * la institución, el porcentaje de asistencia frente al 80 % y las semanas
- * que faltan por pasar. El porcentaje se cuenta sobre las semanas registradas.
+ * la institución, el porcentaje de asistencia frente al 80 % y los meses que
+ * terminaron sin confirmar. El porcentaje se cuenta sobre los meses confirmados.
  */
 export function AvanceAsistencia({ resumen: r }: { resumen: ResumenAsistencia }) {
   const tonoPorcentaje = r.porcentaje === null ? 'neutral' : r.alcanza_minimo ? 'success' : 'danger'
@@ -25,14 +26,14 @@ export function AvanceAsistencia({ resumen: r }: { resumen: ResumenAsistencia })
         value={r.porcentaje === null ? '—' : `${r.porcentaje} %`}
         icon={IconPercentage}
         tone={tonoPorcentaje}
-        hint={`Mínimo ${r.minimo} % · ${r.dias_asistidos} de ${r.dias_programados} días${faltas ? ` · ${faltas} faltas (${r.faltas_justificadas} justificadas)` : ''}`}
+        hint={`Mínimo ${r.minimo} % · ${r.dias_asistidos} de ${r.dias_programados} días${faltas ? ` · ${textoFaltas(r.faltas_justificadas, r.faltas_injustificadas)}` : ''}`}
       />
       <StatCard
-        label="Semanas registradas"
-        value={`${r.semanas_registradas} de ${r.semanas_total}`}
+        label="Meses confirmados"
+        value={`${r.meses_confirmados} de ${r.meses_total}`}
         icon={IconCalendarStats}
-        tone={r.semanas_pendientes ? 'warning' : undefined}
-        hint={r.semanas_pendientes ? `${r.semanas_pendientes} ya pasaron sin registrar` : 'Ninguna atrasada'}
+        tone={r.meses_pendientes ? 'warning' : undefined}
+        hint={r.meses_pendientes ? `${r.meses_pendientes === 1 ? '1 terminó' : `${r.meses_pendientes} terminaron`} sin confirmar` : 'Ninguno atrasado'}
       />
     </SimpleGrid>
   )

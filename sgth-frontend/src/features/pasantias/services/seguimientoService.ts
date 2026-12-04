@@ -1,6 +1,6 @@
 import api from '@/lib/axios'
 import type { ApiResponse } from '@/types/api'
-import type { Asistencia, PasantiaPortal, SemanaAGuardar, TutorPosible } from './tiposPasantia'
+import type { Asistencia, MesAConfirmar, PasantiaPortal, TutorPosible } from './tiposPasantia'
 
 /**
  * El seguimiento de las pasantías (docs/diseno-pasantias.md, 6.5 y 6.12): la
@@ -11,9 +11,17 @@ export const asistenciaService = {
   ver: (pasantiaId: number) =>
     api.get<ApiResponse<Asistencia>>(`/pasantias/${pasantiaId}/asistencia`).then((r) => r.data.datos),
 
-  /** Una o varias semanas; todas o ninguna. */
-  guardar: (pasantiaId: number, semanas: SemanaAGuardar[]) =>
-    api.put<ApiResponse<Asistencia>>(`/pasantias/${pasantiaId}/asistencia`, { semanas }).then((r) => r.data.datos),
+  /** Confirma un mes (`YYYY-MM`) con sus excepciones y, si va, la hoja escaneada. */
+  confirmar: (pasantiaId: number, mes: string, datos: MesAConfirmar) => {
+    const form = new FormData()
+    form.append('excepciones', JSON.stringify(datos.excepciones))
+    if (datos.actividades) form.append('actividades', datos.actividades)
+    if (datos.archivo) form.append('archivo', datos.archivo)
+
+    return api.post<ApiResponse<Asistencia>>(`/pasantias/${pasantiaId}/asistencia/${mes}`, form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }).then((r) => r.data.datos)
+  },
 }
 
 /** «Mis pasantes»: las que el servidor tiene a su cargo como tutor. */

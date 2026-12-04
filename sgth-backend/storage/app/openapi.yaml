@@ -2836,13 +2836,13 @@
                                                                 "null"
                                                             ]
                                                         },
-                                                        "semanas_total": {
+                                                        "meses_total": {
                                                             "type": "integer"
                                                         },
-                                                        "semanas_registradas": {
+                                                        "meses_confirmados": {
                                                             "type": "integer"
                                                         },
-                                                        "semanas_pendientes": {
+                                                        "meses_pendientes": {
                                                             "type": "integer"
                                                         }
                                                     },
@@ -2856,14 +2856,17 @@
                                                         "porcentaje",
                                                         "minimo",
                                                         "alcanza_minimo",
-                                                        "semanas_total",
-                                                        "semanas_registradas",
-                                                        "semanas_pendientes"
+                                                        "meses_total",
+                                                        "meses_confirmados",
+                                                        "meses_pendientes"
                                                     ]
                                                 },
-                                                "semanas": {
+                                                "meses": {
                                                     "type": "array",
                                                     "items": {}
+                                                },
+                                                "horas_diarias": {
+                                                    "type": "number"
                                                 },
                                                 "editable": {
                                                     "type": "string"
@@ -2871,7 +2874,8 @@
                                             },
                                             "required": [
                                                 "resumen",
-                                                "semanas",
+                                                "meses",
+                                                "horas_diarias",
                                                 "editable"
                                             ]
                                         },
@@ -2899,10 +2903,12 @@
                         "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
-            },
-            "put": {
-                "operationId": "asistenciaPasantia.update",
-                "summary": "Una o varias semanas de una vez",
+            }
+        },
+        "/v1/pasantias/{pasantia}/asistencia/{mes}": {
+            "post": {
+                "operationId": "asistenciaPasantia.confirmar",
+                "summary": "Confirma un mes (`YYYY-MM`) con sus excepciones y la hoja escaneada. Por POST: lleva el archivo",
                 "tags": [
                     "AsistenciaPasantia"
                 ],
@@ -2915,14 +2921,22 @@
                         "schema": {
                             "type": "integer"
                         }
+                    },
+                    {
+                        "name": "mes",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
                     }
                 ],
                 "requestBody": {
                     "required": true,
                     "content": {
-                        "application/json": {
+                        "multipart/form-data": {
                             "schema": {
-                                "$ref": "#/components/schemas/GuardarAsistenciaRequest"
+                                "$ref": "#/components/schemas/ConfirmarMesRequest"
                             }
                         }
                     }
@@ -2940,7 +2954,7 @@
                                         },
                                         "mensaje": {
                                             "type": "string",
-                                            "const": "Asistencia guardada."
+                                            "const": "Mes confirmado."
                                         },
                                         "datos": {
                                             "type": "object",
@@ -2985,13 +2999,13 @@
                                                                 "null"
                                                             ]
                                                         },
-                                                        "semanas_total": {
+                                                        "meses_total": {
                                                             "type": "integer"
                                                         },
-                                                        "semanas_registradas": {
+                                                        "meses_confirmados": {
                                                             "type": "integer"
                                                         },
-                                                        "semanas_pendientes": {
+                                                        "meses_pendientes": {
                                                             "type": "integer"
                                                         }
                                                     },
@@ -3005,14 +3019,17 @@
                                                         "porcentaje",
                                                         "minimo",
                                                         "alcanza_minimo",
-                                                        "semanas_total",
-                                                        "semanas_registradas",
-                                                        "semanas_pendientes"
+                                                        "meses_total",
+                                                        "meses_confirmados",
+                                                        "meses_pendientes"
                                                     ]
                                                 },
-                                                "semanas": {
+                                                "meses": {
                                                     "type": "array",
                                                     "items": {}
+                                                },
+                                                "horas_diarias": {
+                                                    "type": "number"
                                                 },
                                                 "editable": {
                                                     "type": "string"
@@ -3020,7 +3037,8 @@
                                             },
                                             "required": [
                                                 "resumen",
-                                                "semanas",
+                                                "meses",
+                                                "horas_diarias",
                                                 "editable"
                                             ]
                                         },
@@ -79720,6 +79738,56 @@
                 ],
                 "title": "ConfiguracionReporte"
             },
+            "ConfirmarMesRequest": {
+                "type": "object",
+                "description": "Confirmar un mes de asistencia (docs/diseno-pasantias.md, 6.5): las\nexcepciones por fecha, las actividades del mes y la hoja escaneada. Llega\npor multipart, as\u00ed que las excepciones vienen como JSON. Qu\u00e9 d\u00eda admite qu\u00e9\nlo decide `AsistenciaPasantia`, que sabe del horario y de los feriados.",
+                "properties": {
+                    "actividades": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 2000
+                    },
+                    "archivo": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "binary",
+                        "contentMediaType": "application/octet-stream",
+                        "maxLength": 10240
+                    },
+                    "excepciones": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "horas": {
+                                    "type": [
+                                        "number",
+                                        "null"
+                                    ]
+                                },
+                                "falta": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "enum": [
+                                        "justificada",
+                                        "injustificada"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "required": [
+                    "excepciones"
+                ],
+                "title": "ConfirmarMesRequest"
+            },
             "ConsultaMedica": {
                 "type": "object",
                 "properties": {
@@ -84006,73 +84074,6 @@
                     "categoria"
                 ],
                 "title": "GuardarActividadRequest"
-            },
-            "GuardarAsistenciaRequest": {
-                "type": "object",
-                "description": "Una o varias semanas de la hoja de firmas (docs/diseno-pasantias.md, 6.5).\nAqu\u00ed va la forma; qu\u00e9 d\u00eda lleva horas o falta lo decide `AsistenciaPasantia`,\nque sabe del horario y de los feriados.",
-                "properties": {
-                    "semanas": {
-                        "type": "array",
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "semana": {
-                                    "type": "string",
-                                    "format": "date-time"
-                                },
-                                "dias": {
-                                    "type": "array",
-                                    "items": {
-                                        "type": "object",
-                                        "properties": {
-                                            "horas": {
-                                                "type": [
-                                                    "number",
-                                                    "null"
-                                                ]
-                                            },
-                                            "falta": {
-                                                "type": [
-                                                    "string",
-                                                    "null"
-                                                ],
-                                                "enum": [
-                                                    "justificada",
-                                                    "injustificada"
-                                                ]
-                                            }
-                                        }
-                                    },
-                                    "minItems": 1
-                                },
-                                "actividades": {
-                                    "type": [
-                                        "string",
-                                        "null"
-                                    ],
-                                    "maxLength": 2000
-                                },
-                                "observaciones": {
-                                    "type": [
-                                        "string",
-                                        "null"
-                                    ],
-                                    "maxLength": 1000
-                                }
-                            },
-                            "required": [
-                                "semana",
-                                "dias"
-                            ]
-                        },
-                        "minItems": 1,
-                        "maxItems": 30
-                    }
-                },
-                "required": [
-                    "semanas"
-                ],
-                "title": "GuardarAsistenciaRequest"
             },
             "GuardarClausulaDeLicenciaRequest": {
                 "type": "object",

@@ -117,10 +117,10 @@ class Pasantia extends Model
         return $this->hasMany(PasantiaDocumento::class)->orderBy('created_at')->orderBy('id');
     }
 
-    /** Lo que el tutor pasó de la hoja de firmas, semana por semana. */
-    public function semanas(): HasMany
+    /** Los meses de asistencia confirmados con la hoja de firmas. */
+    public function meses(): HasMany
     {
-        return $this->hasMany(RegistroSemanalPasantia::class)->orderBy('semana');
+        return $this->hasMany(AsistenciaMensualPasantia::class)->orderBy('mes');
     }
 
     public function estaRegistrada(): bool

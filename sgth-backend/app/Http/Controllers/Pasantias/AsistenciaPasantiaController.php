@@ -3,24 +3,24 @@
 namespace App\Http\Controllers\Pasantias;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Pasantias\GuardarAsistenciaRequest;
+use App\Http\Requests\Pasantias\ConfirmarMesRequest;
 use App\Http\Responses\ApiResponse;
 use App\Models\Pasantias\Pasantia;
+use App\Services\Pasantias\AsistenciaMensualService;
 use App\Services\Pasantias\AsistenciaPasantia;
-use App\Services\Pasantias\RegistroSemanalService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * La asistencia de una pasantía, semana por semana (docs/diseno-pasantias.md,
- * 6.5). La comparten Talento Humano, el tutor y el jefe de la unidad: quién
- * ve y quién registra lo dice `PasantiaPolicy`.
+ * La asistencia de una pasantía, mes por mes (docs/diseno-pasantias.md, 6.5).
+ * La comparten Talento Humano, el tutor y el jefe de la unidad: quién ve y
+ * quién confirma lo dice `PasantiaPolicy`.
  */
 class AsistenciaPasantiaController extends Controller
 {
     public function __construct(
         private AsistenciaPasantia $asistencia,
-        private RegistroSemanalService $semanas,
+        private AsistenciaMensualService $meses,
     ) {
     }
 
@@ -31,25 +31,29 @@ class AsistenciaPasantiaController extends Controller
         return ApiResponse::ok($this->datos($pasantia, $request), 'Asistencia de la pasantía.');
     }
 
-    /** Una o varias semanas de una vez. */
-    public function update(GuardarAsistenciaRequest $request, Pasantia $pasantia): JsonResponse
+    /** Confirma un mes (`YYYY-MM`) con sus excepciones y la hoja escaneada. Por POST: lleva el archivo. */
+    public function confirmar(ConfirmarMesRequest $request, Pasantia $pasantia, string $mes): JsonResponse
     {
         $this->authorize('registrarAsistencia', $pasantia);
 
-        $pasantia = $this->semanas->guardar($pasantia, $request->validated('semanas'), $request->user()->id);
+        $pasantia = $this->meses->confirmar(
+            $pasantia, $mes, $request->validated('excepciones') ?? [], $request->validated('actividades'),
+            $request->file('archivo'), $request->user()->id,
+        );
 
-        return ApiResponse::ok($this->datos($pasantia, $request), 'Asistencia guardada.');
+        return ApiResponse::ok($this->datos($pasantia, $request), 'Mes confirmado.');
     }
 
-    /** @return array{resumen: array<string, mixed>, semanas: list<array<string, mixed>>, editable: bool} */
+    /** @return array{resumen: array<string, mixed>, meses: list<array<string, mixed>>, horas_diarias: float, editable: bool} */
     private function datos(Pasantia $pasantia, Request $request): array
     {
-        $pasantia->loadMissing('semanas');
+        $pasantia->loadMissing(AsistenciaMensualService::RELACIONES);
 
         return [
-            'resumen'  => $this->asistencia->resumen($pasantia),
-            'semanas'  => $this->asistencia->calendario($pasantia),
-            'editable' => $pasantia->estaRegistrada() && $request->user()->can('registrarAsistencia', $pasantia),
+            'resumen'       => $this->asistencia->resumen($pasantia),
+            'meses'         => $this->asistencia->calendario($pasantia),
+            'horas_diarias' => $pasantia->horasDiarias(),
+            'editable'      => $pasantia->estaRegistrada() && $request->user()->can('registrarAsistencia', $pasantia),
         ];
     }
 }

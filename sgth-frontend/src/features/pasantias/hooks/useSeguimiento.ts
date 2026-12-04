@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { notificar } from '@/components/ui'
 import { asistenciaService, estudiantesDelEquipoService, misPasantesService } from '../services/seguimientoService'
-import type { SemanaAGuardar } from '../services/tiposPasantia'
+import type { MesAConfirmar } from '../services/tiposPasantia'
 import { CLAVE_PASANTIAS } from './usePasantias'
 
 const CLAVE_PORTAL = ['pasantias', 'portal'] as const
@@ -14,22 +14,25 @@ export function useAsistencia(pasantiaId: number) {
   })
 }
 
-/** Guarda las semanas y deja la respuesta en la caché: trae el avance nuevo. */
-export function useGuardarAsistencia(pasantiaId: number) {
+/** Confirma un mes y deja la respuesta en la caché: trae el avance nuevo. */
+export function useConfirmarMes(pasantiaId: number) {
   const qc = useQueryClient()
 
   return useMutation({
-    mutationFn: (semanas: SemanaAGuardar[]) => asistenciaService.guardar(pasantiaId, semanas),
-    onSuccess: (asistencia, semanas) => {
+    mutationFn: ({ mes, datos }: { mes: string; datos: MesAConfirmar }) => asistenciaService.confirmar(pasantiaId, mes, datos),
+    onSuccess: (asistencia, { mes }) => {
       qc.setQueryData([...CLAVE_PASANTIAS, 'asistencia', pasantiaId], asistencia)
       qc.invalidateQueries({ queryKey: CLAVE_PORTAL })
+      // La hoja queda entre los documentos de la ficha.
+      qc.invalidateQueries({ queryKey: [...CLAVE_PASANTIAS, 'ficha', pasantiaId] })
+      const etiqueta = asistencia.meses.find((m) => m.mes === mes)?.etiqueta ?? mes
       notificar.exito(
-        semanas.length === 1 ? 'Semana guardada' : `${semanas.length} semanas guardadas`,
+        `Confirmado ${etiqueta}`,
         asistencia.resumen.porcentaje !== null ? `Asistencia: ${asistencia.resumen.porcentaje} %` : undefined,
       )
     },
-    // Los errores de cada día los pinta la tabla.
-    onError: notificar.alFallarSalvoCampos('No se pudo guardar la asistencia'),
+    // Los errores de cada día y de la hoja los pinta el formulario.
+    onError: notificar.alFallarSalvoCampos('No se pudo confirmar el mes'),
   })
 }
 

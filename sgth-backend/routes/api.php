@@ -1041,10 +1041,12 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
         Route::get('convenios/{convenio}/documento', [ConvenioController::class, 'descargar'])
             ->middleware('permission:ver-pasantias');
 
-        // PR 3: la asistencia por semanas. La comparten Talento Humano, el
-        // tutor y el jefe de la unidad: autoriza `PasantiaPolicy`.
+        // PR 3: la asistencia, que se confirma por mes con la hoja de firmas.
+        // La comparten Talento Humano, el tutor y el jefe de la unidad:
+        // autoriza `PasantiaPolicy`. Por POST: lleva la hoja escaneada.
         Route::get('{pasantia}/asistencia', [AsistenciaPasantiaController::class, 'show'])->whereNumber('pasantia');
-        Route::put('{pasantia}/asistencia', [AsistenciaPasantiaController::class, 'update'])->whereNumber('pasantia');
+        Route::post('{pasantia}/asistencia/{mes}', [AsistenciaPasantiaController::class, 'confirmar'])
+            ->whereNumber('pasantia')->where('mes', '\d{4}-(0[1-9]|1[0-2])');
 
         // PR 2: el estudiante y su pasantía, con sus documentos.
         Route::middleware('permission:ver-pasantias')->group(function () {

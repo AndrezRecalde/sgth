@@ -474,9 +474,25 @@ export interface paths {
             cookie?: never;
         };
         get: operations["asistenciaPasantia.show"];
-        /** Una o varias semanas de una vez */
-        put: operations["asistenciaPasantia.update"];
+        put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pasantias/{pasantia}/asistencia/{mes}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirma un mes (`YYYY-MM`) con sus excepciones y la hoja escaneada. Por POST: lleva el archivo */
+        post: operations["asistenciaPasantia.confirmar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12917,6 +12933,23 @@ export interface components {
             /** Format: date-time */
             deleted_at: string | null;
         };
+        /**
+         * ConfirmarMesRequest
+         * @description Confirmar un mes de asistencia (docs/diseno-pasantias.md, 6.5): las
+         *     excepciones por fecha, las actividades del mes y la hoja escaneada. Llega
+         *     por multipart, así que las excepciones vienen como JSON. Qué día admite qué
+         *     lo decide `AsistenciaPasantia`, que sabe del horario y de los feriados.
+         */
+        ConfirmarMesRequest: {
+            actividades?: string | null;
+            /** Format: binary */
+            archivo?: string | null;
+            excepciones: {
+                horas?: number | null;
+                /** @enum {string|null} */
+                falta?: "justificada" | "injustificada" | null;
+            }[];
+        };
         /** ConsultaMedica */
         ConsultaMedica: {
             id: number;
@@ -14070,25 +14103,6 @@ export interface components {
             descripcion: string;
             categoria: components["schemas"]["CategoriaActividadEnum"];
             producto_entregable?: string | null;
-        };
-        /**
-         * GuardarAsistenciaRequest
-         * @description Una o varias semanas de la hoja de firmas (docs/diseno-pasantias.md, 6.5).
-         *     Aquí va la forma; qué día lleva horas o falta lo decide `AsistenciaPasantia`,
-         *     que sabe del horario y de los feriados.
-         */
-        GuardarAsistenciaRequest: {
-            semanas: {
-                /** Format: date-time */
-                semana: string;
-                dias: {
-                    horas?: number | null;
-                    /** @enum {string|null} */
-                    falta?: "justificada" | "injustificada" | null;
-                }[];
-                actividades?: string | null;
-                observaciones?: string | null;
-            }[];
         };
         /**
          * GuardarClausulaDeLicenciaRequest
@@ -21028,11 +21042,12 @@ export interface operations {
                                 /** @constant */
                                 minimo: 80;
                                 alcanza_minimo: boolean | null;
-                                semanas_total: number;
-                                semanas_registradas: number;
-                                semanas_pendientes: number;
+                                meses_total: number;
+                                meses_confirmados: number;
+                                meses_pendientes: number;
                             };
-                            semanas: unknown[];
+                            meses: unknown[];
+                            horas_diarias: number;
                             editable: string;
                         };
                         meta: null;
@@ -21044,19 +21059,20 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
-    "asistenciaPasantia.update": {
+    "asistenciaPasantia.confirmar": {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 /** @description The pasantia ID */
                 pasantia: number;
+                mes: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["GuardarAsistenciaRequest"];
+                "multipart/form-data": components["schemas"]["ConfirmarMesRequest"];
             };
         };
         responses: {
@@ -21068,7 +21084,7 @@ export interface operations {
                     "application/json": {
                         exito: boolean;
                         /** @constant */
-                        mensaje: "Asistencia guardada.";
+                        mensaje: "Mes confirmado.";
                         datos: {
                             resumen: {
                                 horas: number;
@@ -21081,11 +21097,12 @@ export interface operations {
                                 /** @constant */
                                 minimo: 80;
                                 alcanza_minimo: boolean | null;
-                                semanas_total: number;
-                                semanas_registradas: number;
-                                semanas_pendientes: number;
+                                meses_total: number;
+                                meses_confirmados: number;
+                                meses_pendientes: number;
                             };
-                            semanas: unknown[];
+                            meses: unknown[];
+                            horas_diarias: number;
                             editable: string;
                         };
                         meta: null;

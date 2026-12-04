@@ -7,6 +7,7 @@ import { DataState, MotivoModal, PageHeader, PageShell, SectionCard, StatusBadge
 import { SEMANTIC_COLOR } from '@/config/design.tokens'
 import { ROUTES } from '@/config/routes'
 import { AmpliarPlazoModal } from '@/features/pasantias/components/AmpliarPlazoModal'
+import { AsistenciaMensual } from '@/features/pasantias/components/AsistenciaMensual'
 import { CorregirEstudianteModal } from '@/features/pasantias/components/CorregirEstudianteModal'
 import { CorregirPracticaModal } from '@/features/pasantias/components/CorregirPracticaModal'
 import { DesignarTutorModal } from '@/features/pasantias/components/DesignarTutorModal'
@@ -14,7 +15,6 @@ import { DocumentosPasantia } from '@/features/pasantias/components/DocumentosPa
 import { FichaEstudiante } from '@/features/pasantias/components/FichaEstudiante'
 import { FichaJornada } from '@/features/pasantias/components/FichaJornada'
 import { FichaPractica } from '@/features/pasantias/components/FichaPractica'
-import { TablaAsistencia } from '@/features/pasantias/components/TablaAsistencia'
 import { TONO_SITUACION_PASANTIA } from '@/features/pasantias/constants/pasantias'
 import { useAnularPasantia } from '@/features/pasantias/hooks/useAccionesPasantia'
 import { usePasantia } from '@/features/pasantias/hooks/usePasantias'
@@ -79,8 +79,8 @@ export function PasantiaView({ id }: { id: number }) {
               </Stack>
             </SimpleGrid>
 
-            <SectionCard title="Asistencia" description="La hoja de firmas de la institución educativa, semana por semana. La pasa el tutor; Talento Humano también puede.">
-              <TablaAsistencia pasantiaId={pasantia.id} horasDiarias={pasantia.horas_diarias} />
+            <SectionCard title="Asistencia" description="Se confirma cada mes con la hoja de firmas de la institución educativa. Lo hace el tutor o Talento Humano.">
+              <AsistenciaMensual pasantiaId={pasantia.id} />
             </SectionCard>
 
             {abierto === 'estudiante' && <CorregirEstudianteModal pasantia={pasantia} onClose={cerrar} />}
