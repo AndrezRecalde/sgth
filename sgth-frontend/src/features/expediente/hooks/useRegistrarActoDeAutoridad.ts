@@ -6,6 +6,9 @@ import { erroresDeCampo } from '@/lib/erroresDeCampo'
 import { getApiErrorMessage } from '@/types/api'
 import { movimientoService, type ActoDeAutoridadData } from '../services/movimientoService'
 
+/** La notificación del éxito; `aviso` la pone en ámbar, porque algo quedó pendiente. */
+export type AvisoDelActo = { titulo: string; detalle: string; aviso?: boolean }
+
 /** Lo que deja desactualizado registrar un acto de autoridad. */
 const CLAVES_DEL_ACTO = [['autoridades-electas'], ['movimientos'], ['bandeja-movimientos']]
 
@@ -28,24 +31,27 @@ const CLAVES_DEL_ACTO = [['autoridades-electas'], ['movimientos'], ['bandeja-mov
  * [TH N11] y van por su propia ruta. Lo que se comparte —avisar, refrescar y
  * no fallar mudo— es lo mismo, así que se le pasa `enviar` y las `claves` que
  * refresca.
+ *
+ * `exito` puede depender de lo que respondió el servidor: las vacaciones del
+ * Prefecto dicen si prepararon la subrogación por ley del Viceprefecto.
  */
-export function useRegistrarActoDeAutoridad<T extends FieldValues, D = ActoDeAutoridadData>({
+export function useRegistrarActoDeAutoridad<T extends FieldValues, D = ActoDeAutoridadData, R = unknown>({
   servidorId,
   campos,
   tituloDelError,
   exito,
   onListo,
-  enviar = (id, datos) => movimientoService.crearActoDeAutoridad(id, datos as ActoDeAutoridadData),
+  enviar = (id, datos) => movimientoService.crearActoDeAutoridad(id, datos as ActoDeAutoridadData) as Promise<R>,
   claves = CLAVES_DEL_ACTO,
 }: {
   servidorId: () => number
   /** Los campos que este formulario pinta, para repartirles los errores. */
   campos: Array<Path<T>>
   tituloDelError: string
-  exito: { titulo: string; detalle: string }
+  exito: AvisoDelActo | ((resultado: R, datos: D) => AvisoDelActo)
   onListo: () => void
   /** A dónde se manda. Por defecto, al endpoint de acciones de personal. */
-  enviar?: (servidorId: number, datos: D) => Promise<unknown>
+  enviar?: (servidorId: number, datos: D) => Promise<R>
   /** Qué consultas quedan desactualizadas al registrarlo. */
   claves?: string[][]
 }) {
@@ -55,8 +61,10 @@ export function useRegistrarActoDeAutoridad<T extends FieldValues, D = ActoDeAut
   const registrar = async (datos: D, setError: UseFormSetError<T>) => {
     setEnviando(true)
     try {
-      await enviar(servidorId(), datos)
-      notificar.exito(exito.titulo, exito.detalle)
+      const resultado = await enviar(servidorId(), datos)
+      const { titulo, detalle, aviso } = typeof exito === 'function' ? exito(resultado, datos) : exito
+      if (aviso) notificar.aviso(titulo, detalle)
+      else notificar.exito(titulo, detalle)
 
       for (const key of claves) {
         qc.invalidateQueries({ queryKey: key })

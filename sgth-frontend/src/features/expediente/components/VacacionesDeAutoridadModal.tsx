@@ -9,13 +9,53 @@ import { FormModal } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { useCamposObligatorios } from '@/hooks/useObligatorio'
 import { fromDateValueOrNull, toDateValue } from '@/lib/fecha'
-import { useRegistrarActoDeAutoridad } from '../hooks/useRegistrarActoDeAutoridad'
+import { useRegistrarActoDeAutoridad, type AvisoDelActo } from '../hooks/useRegistrarActoDeAutoridad'
 import {
   vacacionesDeAutoridadSchema, type VacacionesDeAutoridadFormData,
 } from '../schemas/actosDeAutoridad.schema'
 import {
-  autoridadElectaService, type AutoridadElecta, type VacacionesDeAutoridadData,
+  autoridadElectaService, type AutoridadElecta, type VacacionesDeAutoridadData, type VacacionesRegistradas,
 } from '../services/autoridadElectaService'
+
+/** El Viceprefecto subroga por ley cuando la ausencia pasa de tres días (COOTAD Art. 52 núm. 1). */
+const DIAS_PARA_SUBROGAR = 3
+
+/** Días calendario de `desde` a `hasta`, los dos incluidos. */
+function diasCalendario(desde: string, hasta: string): number {
+  return Math.round((Date.parse(hasta) - Date.parse(desde)) / 86_400_000) + 1
+}
+
+/**
+ * Lo que dice la notificación. Las vacaciones del Prefecto de más de tres
+ * días preparan la subrogación por ley del Viceprefecto; si no se pudo —no
+ * hay Viceprefecto en funciones, o ya hay una en esas fechas—, se dice en
+ * ámbar, para que no quede la prefectura sin quien firme.
+ */
+export function avisoDeLasVacaciones(
+  resultado: Pick<VacacionesRegistradas, 'subrogacion_preparada'>,
+  { esPrefecto, desde, hasta }: { esPrefecto: boolean; desde: string; hasta: string },
+): AvisoDelActo {
+  const saldo = 'Los días ya salieron de su saldo: la resolución del Consejo es la autorización.'
+
+  if (resultado.subrogacion_preparada) {
+    return {
+      titulo: 'Vacaciones registradas',
+      detalle: `${saldo} La subrogación por ley del Viceprefecto quedó en borrador en la bandeja: `
+        + 'suscríbala con el dictamen presupuestario y regístrela.',
+    }
+  }
+
+  if (esPrefecto && diasCalendario(desde, hasta) > DIAS_PARA_SUBROGAR) {
+    return {
+      titulo: 'Vacaciones registradas sin subrogación por ley',
+      detalle: `${saldo} No se preparó la subrogación por ley del Viceprefecto: no hay uno en funciones, `
+        + 'o ya hay una en esas fechas. Revísela con «Registrar subrogación por ley».',
+      aviso: true,
+    }
+  }
+
+  return { titulo: 'Vacaciones registradas', detalle: saldo }
+}
 
 interface Props {
   opened: boolean
@@ -58,20 +98,22 @@ function Formulario({ autoridad, onClose }: { autoridad: AutoridadElecta; onClos
   const { obligatorio } = useCamposObligatorios(vacacionesDeAutoridadSchema, control)
 
   const { registrar, enviando } = useRegistrarActoDeAutoridad<
-    VacacionesDeAutoridadFormData, VacacionesDeAutoridadData
+    VacacionesDeAutoridadFormData, VacacionesDeAutoridadData, VacacionesRegistradas
   >({
     servidorId: () => Number(autoridad.servidor.id),
     campos: ['fecha_inicio', 'fecha_fin', 'resolucion_numero', 'observacion'],
     tituloDelError: 'No se pudieron registrar las vacaciones',
-    exito: {
-      titulo: 'Vacaciones registradas',
-      detalle: 'Los días ya salieron de su saldo: la resolución del Consejo es la autorización.',
-    },
+    exito: (resultado, datos) => avisoDeLasVacaciones(resultado, {
+      esPrefecto: autoridad.es_prefecto, desde: datos.fecha_inicio, hasta: datos.fecha_fin,
+    }),
     // No es una acción de personal: lo que queda desactualizado es la pestaña
     // y el módulo de Vacaciones, no la bandeja de acciones. Los períodos van
     // aparte de las solicitudes porque de ahí sale el saldo que se acaba de
-    // descontar.
-    claves: [['autoridades-electas'], ['vacaciones'], ['periodos-vacaciones']],
+    // descontar. Las del Prefecto pueden dejar además la subrogación por ley
+    // en borrador, y esa sí es de la bandeja.
+    claves: [
+      ['autoridades-electas'], ['vacaciones'], ['periodos-vacaciones'], ['movimientos'], ['bandeja-movimientos'],
+    ],
     enviar: (id, datos) => autoridadElectaService.registrarVacaciones(id, datos),
     onListo: onClose,
   })
@@ -119,6 +161,10 @@ function Formulario({ autoridad, onClose }: { autoridad: AutoridadElecta; onClos
           resolución</b>, dentro de los mismos 60 días al año de sus licencias (COOTAD Art. 47 s).
           Se descuentan de los días que tiene acumulados, como las de cualquier servidor, y
           quedan registradas al guardar: no esperan en ventanilla.
+          {autoridad.es_prefecto && (
+            <> Si pasan de tres días, al registrarlas se prepara sola la subrogación por ley
+            del Viceprefecto (Art. 52 núm. 1), como con una licencia.</>
+          )}
         </Alert>
 
         <Grid gap="sm">
