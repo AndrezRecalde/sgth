@@ -225,9 +225,31 @@ class AsistenciaPasantia
         return $meses;
     }
 
+    /**
+     * Los meses del período que nadie confirmó. Sin ellos no hay porcentaje:
+     * frenan el cierre y la emisión de la constancia.
+     *
+     * @return list<string> sus etiquetas, «enero de 2027»
+     */
+    public function mesesSinConfirmar(Pasantia $pasantia): array
+    {
+        $confirmados = $pasantia->meses->map(fn (AsistenciaMensualPasantia $m) => $m->mes->format('Y-m'))->all();
+
+        return array_values(array_map(
+            fn (Carbon $mes) => self::etiqueta($mes),
+            array_filter($this->mesesDelPeriodo($pasantia), fn (Carbon $mes) => ! in_array($mes->format('Y-m'), $confirmados, true)),
+        ));
+    }
+
     public static function etiqueta(Carbon $mes): string
     {
         return self::MESES[$mes->month].' de '.$mes->year;
+    }
+
+    /** «7 de diciembre de 2026», como va en el certificado. */
+    public static function fechaEnLetras(CarbonInterface $dia): string
+    {
+        return $dia->day.' de '.self::MESES[$dia->month].' de '.$dia->year;
     }
 
     /** Siempre una copia: las fechas del modelo no se tocan. */

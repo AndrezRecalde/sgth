@@ -2259,6 +2259,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/pasantias/{pasantia}/certificado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Qué corresponde emitir, quién firmaría hoy y lo que ya se emitió */
+        get: operations["certificadoPasantia.show"];
+        put?: never;
+        post: operations["certificadoPasantia.emitir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pasantias/{pasantia}/certificado/{emision}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El PDF de una emisión, siempre con lo que decía el día que se emitió */
+        get: operations["certificadoPasantia.descargar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/pasantias/{pasantia}/cierre": {
         parameters: {
             query?: never;
@@ -13591,6 +13625,15 @@ export interface components {
             emitido_por?: string;
             firmante_nombre: string | null;
         };
+        /**
+         * EmitirCertificadoPasantiaRequest
+         * @description Emitir el certificado o la constancia (docs/diseno-pasantias.md, 6.7). Lo
+         *     único que se escribe son las actividades ejecutadas: van impresas, así que
+         *     Talento Humano las revisa antes de emitir.
+         */
+        EmitirCertificadoPasantiaRequest: {
+            actividades: string;
+        };
         /** EmpresaTransporte */
         EmpresaTransporte: {
             id: number;
@@ -14861,7 +14904,17 @@ export interface components {
         };
         /**
          * ModalidadPasantia
-         * @description Cómo llega un estudiante a hacer su práctica en el GADPE (docs/diseno-pasantias.md, 6.2). Solo la pasantía del Ministerio del Trabajo se paga: lleva reconocimiento económico de al menos un tercio del salario básico y afiliación al IESS (Acuerdo MDT-2017-0109, arts. 11 y 12). Las prácticas son académicas: sus horas las fija la institución educativa (Reglamento de Régimen Académico, art. 42) y no generan pago (LOSEP, art. 59).  Talento Humano recibe las cuatro (D1, 2026-12-03) y enciende o apaga cada una en `modalidades_pasantia`.
+         * @description Cómo llega un estudiante a hacer su práctica en el GADPE
+         (docs/diseno-pasantias.md, 6.2).
+         
+         Solo la pasantía del Ministerio del Trabajo se paga: lleva reconocimiento
+         económico de al menos un tercio del salario básico y afiliación al IESS
+         (Acuerdo MDT-2017-0109, arts. 11 y 12). Las prácticas son académicas: sus
+         horas las fija la institución educativa (Reglamento de Régimen Académico,
+         art. 42) y no generan pago (LOSEP, art. 59).
+         
+         Talento Humano recibe las cuatro (D1, 2026-12-03) y enciende o apaga cada
+         una en `modalidades_pasantia`.
          * @enum {string}
          */
         ModalidadPasantia: "pasantia" | "practica_laboral" | "servicio_comunitario" | "practica_bachillerato";
@@ -21518,6 +21571,8 @@ export interface operations {
                                 tipo: string;
                                 servidor_id: string;
                                 unidad_administrativa_id: string;
+                                regimen_laboral: string;
+                                lugar_trabajo: string | null;
                             };
                         };
                         meta: null;
@@ -25891,6 +25946,109 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "certificadoPasantia.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The pasantia ID */
+                pasantia: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Certificado de la pasantía.";
+                        datos: {
+                            tipo: string;
+                            titulo: string;
+                            motivo: string;
+                            actividades_sugeridas: string;
+                            firmante: {
+                                nombre: string | null;
+                                cargo: string | ("PREFECTO/A PROVINCIAL" | "DIRECTOR/A DE TALENTO HUMANO");
+                            };
+                            emisiones: unknown[];
+                        };
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "certificadoPasantia.emitir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The pasantia ID */
+                pasantia: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmitirCertificadoPasantiaRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        mensaje: string;
+                        datos: {
+                            emision: unknown[];
+                        };
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "certificadoPasantia.descargar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The pasantia ID */
+                pasantia: number;
+                /** @description The emision ID */
+                emision: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "cierrePasantia.revision": {
         parameters: {
             query?: never;
@@ -26744,9 +26902,11 @@ export interface operations {
                             filtros: {
                                 fecha_inicio: string;
                                 fecha_fin: string;
-                                tipo: string;
+                                tipo: string | "personal";
                                 servidor_id: string;
                                 unidad_administrativa_id: string;
+                                regimen_laboral: string;
+                                lugar_trabajo: string | null;
                             };
                         };
                         meta: null;
@@ -50995,6 +51155,8 @@ export interface operations {
                         /** @constant */
                         mensaje: "Certificado verificado.";
                         datos: {
+                            /** @constant */
+                            tipo: "laboral";
                             codigo: string;
                             /** @enum {string} */
                             documento: "CERTIFICADO LABORAL" | "CERTIFICADO DE PRESTACIÓN DE SERVICIOS";
@@ -51008,6 +51170,27 @@ export interface operations {
                             vigente: boolean;
                             firmante: string | null;
                             firmante_cargo: string | null;
+                        };
+                        meta: null;
+                    } | {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Certificado verificado.";
+                        datos: {
+                            /** @constant */
+                            tipo: "pasantia";
+                            codigo: string;
+                            documento: string;
+                            nombre_completo: string | null;
+                            cedula: string | null;
+                            modalidad: string | null;
+                            unidad: string | null;
+                            desde: string | null;
+                            hasta: string | null;
+                            horas: number | null;
+                            emitido_en: string;
+                            firmante: string;
+                            firmante_cargo: string;
                         };
                         meta: null;
                     };

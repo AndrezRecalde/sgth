@@ -6,18 +6,53 @@ import { isAxiosError } from 'axios'
 import { DetailList, SectionHeading, StatusBadge } from '@/components/ui'
 import { formatFecha } from '@/lib/fecha'
 import { useVerificacionCertificado } from '../hooks/useVerificacionCertificado'
+import type { CertificadoVerificado } from '../services/verificacionCertificadoService'
 
 interface Props {
   codigo: string
 }
 
+/** Lo que se coteja: del laboral, el puesto y el tiempo; de la pasantía, el período y las horas. */
+function datosDe(certificado: CertificadoVerificado) {
+  const propios = certificado.tipo === 'laboral'
+    ? [
+        { label: 'Puesto', value: certificado.puesto, ancho: true },
+        { label: 'Unidad administrativa', value: certificado.unidad, ancho: true },
+        {
+          label: 'Tiempo de servicio',
+          value: certificado.anios_servicio != null
+            ? `${certificado.anios_servicio} ${certificado.anios_servicio === 1 ? 'año' : 'años'}`
+            : null,
+        },
+        { label: 'Fecha de emisión', value: formatFecha(certificado.emitido_en) },
+        { label: 'Válido hasta', value: formatFecha(certificado.vence_en) },
+      ]
+    : [
+        { label: 'Modalidad', value: certificado.modalidad, ancho: true },
+        { label: 'Unidad administrativa', value: certificado.unidad, ancho: true },
+        { label: 'Período', value: `Del ${formatFecha(certificado.desde)} al ${formatFecha(certificado.hasta)}`, ancho: true },
+        { label: 'Horas cumplidas', value: certificado.horas != null ? String(certificado.horas) : null },
+        { label: 'Fecha de emisión', value: formatFecha(certificado.emitido_en) },
+      ]
+
+  return [
+    { label: 'Nombre', value: certificado.nombre_completo, ancho: true },
+    { label: 'Cédula', value: certificado.cedula },
+    { label: 'Código de verificación', value: certificado.codigo },
+    ...propios,
+    { label: 'Firmado por', value: certificado.firmante, ancho: true },
+    { label: 'Cargo del firmante', value: certificado.firmante_cargo, ancho: true },
+  ]
+}
+
 /**
- * Comprobación pública de un certificado laboral. Aquí llega quien recibió el
- * papel —un banco, el IESS— siguiendo la dirección impresa en el pie.
+ * Comprobación pública de un certificado laboral o del certificado de una
+ * pasantía. Aquí llega quien recibió el papel —un banco, el IESS, la
+ * institución educativa— siguiendo la dirección impresa en el pie.
  *
  * Enseña lo justo para cotejar contra el documento que tiene delante. La
  * cédula viene enmascarada del backend y la remuneración no viaja nunca, ni
- * cuando el certificado se emitió con ella.
+ * cuando el certificado se emitió con ella. El de pasantía no vence.
  */
 export function VerificacionCertificadoView({ codigo }: Props) {
   const { data: certificado, isLoading, error } = useVerificacionCertificado(codigo)
@@ -27,6 +62,7 @@ export function VerificacionCertificadoView({ codigo }: Props) {
   // del documento, y presentarlos como «no encontrado» acusaría de falso a uno
   // auténtico.
   const estado = isAxiosError(error) ? error.response?.status : undefined
+  const vencido = certificado?.tipo === 'laboral' && !certificado.vigente
 
   return (
     <Container size="sm" py="xl">
@@ -70,10 +106,10 @@ export function VerificacionCertificadoView({ codigo }: Props) {
           <Paper withBorder radius="lg" p="lg">
             <Stack gap="md">
               <Center>
-                {certificado.vigente ? (
+                {!vencido ? (
                   <StatusBadge tone="success" size="lg">
                     <IconCircleCheck size={14} style={{ verticalAlign: 'middle' }} />
-                    {' '}Certificado auténtico y vigente
+                    {certificado.tipo === 'laboral' ? ' Certificado auténtico y vigente' : ' Documento auténtico'}
                   </StatusBadge>
                 ) : (
                   <StatusBadge tone="warning" size="lg">
@@ -83,7 +119,7 @@ export function VerificacionCertificadoView({ codigo }: Props) {
                 )}
               </Center>
 
-              {!certificado.vigente && (
+              {certificado.tipo === 'laboral' && !certificado.vigente && (
                 <Alert variant="light" color="amber">
                   Este certificado lo emitió esta institución, pero su vigencia
                   terminó el {formatFecha(certificado.vence_en)}. Solicite uno
@@ -93,28 +129,10 @@ export function VerificacionCertificadoView({ codigo }: Props) {
 
               <SectionHeading title={certificado.documento} />
 
-              <DetailList
-                items={[
-                  { label: 'Nombre', value: certificado.nombre_completo, ancho: true },
-                  { label: 'Cédula', value: certificado.cedula },
-                  { label: 'Código de verificación', value: certificado.codigo },
-                  { label: 'Puesto', value: certificado.puesto, ancho: true },
-                  { label: 'Unidad administrativa', value: certificado.unidad, ancho: true },
-                  {
-                    label: 'Tiempo de servicio',
-                    value: certificado.anios_servicio != null
-                      ? `${certificado.anios_servicio} ${certificado.anios_servicio === 1 ? 'año' : 'años'}`
-                      : null,
-                  },
-                  { label: 'Fecha de emisión', value: formatFecha(certificado.emitido_en) },
-                  { label: 'Válido hasta', value: formatFecha(certificado.vence_en) },
-                  { label: 'Firmado por', value: certificado.firmante, ancho: true },
-                  { label: 'Cargo del firmante', value: certificado.firmante_cargo, ancho: true },
-                ]}
-              />
+              <DetailList items={datosDe(certificado)} />
 
               <Text size="xs" c="dimmed">
-                Los datos corresponden al expediente en la fecha de emisión. La
+                Los datos corresponden {certificado.tipo === 'laboral' ? 'al expediente' : 'a la pasantía'} en la fecha de emisión. La
                 cédula se muestra parcialmente: coteje los cuatro últimos
                 dígitos con el documento en papel.
               </Text>

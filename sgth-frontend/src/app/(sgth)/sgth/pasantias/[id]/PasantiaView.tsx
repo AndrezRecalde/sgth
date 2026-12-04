@@ -8,6 +8,7 @@ import { AccionesPasantia } from '@/features/pasantias/components/AccionesPasant
 import { AmpliarPlazoModal } from '@/features/pasantias/components/AmpliarPlazoModal'
 import { AsistenciaMensual } from '@/features/pasantias/components/AsistenciaMensual'
 import { AvisosPasantia } from '@/features/pasantias/components/AvisosPasantia'
+import { CertificadoPasantia } from '@/features/pasantias/components/CertificadoPasantia'
 import { CerrarPasantiaModal } from '@/features/pasantias/components/CerrarPasantiaModal'
 import { CorregirEstudianteModal } from '@/features/pasantias/components/CorregirEstudianteModal'
 import { CorregirPracticaModal } from '@/features/pasantias/components/CorregirPracticaModal'
@@ -28,8 +29,9 @@ type Abierto = 'estudiante' | 'practica' | 'tutor' | 'ampliar' | 'anular' | 'cer
 /**
  * La ficha de una pasantía (docs/diseno-pasantias.md, 6.4 a 6.7): el
  * estudiante, de dónde viene, su práctica en el GADPE, los documentos, la
- * asistencia y la evaluación final. Talento Humano la corrige mientras está
- * registrada, y la cierra o la termina; el auditor la consulta.
+ * asistencia, la evaluación final y el certificado. Talento Humano la corrige
+ * mientras está registrada, la cierra o la termina y emite el certificado; el
+ * auditor la consulta.
  */
 export function PasantiaView({ id }: { id: number }) {
   const { data: pasantia, isLoading, error, refetch } = usePasantia(id)
@@ -75,6 +77,12 @@ export function PasantiaView({ id }: { id: number }) {
             <SectionCard title="Evaluación final" description="La del tutor, desde diez días antes del fin. Sin ella no se cierra; el formato de la institución educativa se sube aparte.">
               <EvaluacionFinal pasantiaId={pasantia.id} registrada={pasantia.estado === 'registrada'} />
             </SectionCard>
+
+            {pasantia.estado !== 'anulada' && (
+              <SectionCard title="Certificado" description="Con el 80 % de asistencia, el certificado de culminación; con menos, o si terminó antes de tiempo, la constancia de horas. Lo firma quien dirige Talento Humano.">
+                <CertificadoPasantia pasantiaId={pasantia.id} estado={pasantia.estado} puedeGestionar={puedeGestionar} />
+              </SectionCard>
+            )}
 
             {abierto === 'estudiante' && <CorregirEstudianteModal pasantia={pasantia} onClose={cerrar} />}
             {abierto === 'practica' && <CorregirPracticaModal pasantia={pasantia} onClose={cerrar} />}

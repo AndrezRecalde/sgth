@@ -58,7 +58,7 @@ class CierrePasantiaService
         if (! $pasantia->evaluacion) {
             $bloqueos[] = 'Falta la evaluación final del tutor.';
         }
-        $sinConfirmar = $this->mesesSinConfirmar($pasantia);
+        $sinConfirmar = $this->asistencia->mesesSinConfirmar($pasantia);
         if ($sinConfirmar) {
             $bloqueos[] = 'Falta confirmar la asistencia de '.self::lista($sinConfirmar).'.';
         }
@@ -168,19 +168,12 @@ class CierrePasantiaService
         $mes->update(['excepciones' => $excepciones, ...$this->asistencia->totales($dias)]);
     }
 
-    /** @return list<string> las etiquetas de los meses del período que nadie confirmó */
-    private function mesesSinConfirmar(Pasantia $pasantia): array
-    {
-        $confirmados = $pasantia->meses->map(fn (AsistenciaMensualPasantia $m) => $m->mes->format('Y-m'))->all();
-
-        return array_values(array_map(
-            fn (Carbon $mes) => AsistenciaPasantia::etiqueta($mes),
-            array_filter($this->asistencia->mesesDelPeriodo($pasantia), fn (Carbon $mes) => ! in_array($mes->format('Y-m'), $confirmados, true)),
-        ));
-    }
-
-    /** @param list<string> $items */
-    private static function lista(array $items): string
+    /**
+     * «enero de 2027, febrero de 2027 y marzo de 2027».
+     *
+     * @param list<string> $items
+     */
+    public static function lista(array $items): string
     {
         return count($items) > 1 ? implode(', ', array_slice($items, 0, -1)).' y '.end($items) : $items[0];
     }
