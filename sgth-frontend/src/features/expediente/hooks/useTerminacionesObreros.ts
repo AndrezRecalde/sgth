@@ -1,13 +1,16 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { notificar } from '@/components/ui'
-import { terminacionObreroService, type ActaFiniquitoData } from '../services/terminacionObreroService'
+import {
+  terminacionObreroService, type ActaFiniquitoData, type FiltrosTerminaciones,
+} from '../services/terminacionObreroService'
 
 /** Las terminaciones de obreros ya registradas, con su acta de finiquito (fase 4.5). */
-export function useTerminacionesObreros(sinActa = false) {
+export function useTerminacionesObreros(filtros: FiltrosTerminaciones) {
   return useQuery({
-    queryKey: ['terminaciones-obreros', sinActa],
-    queryFn: () => terminacionObreroService.listar(sinActa),
+    queryKey: ['terminaciones-obreros', filtros],
+    queryFn: () => terminacionObreroService.listar(filtros),
     staleTime: 1000 * 60,
+    placeholderData: keepPreviousData,
   })
 }
 

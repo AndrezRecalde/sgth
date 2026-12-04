@@ -4,7 +4,9 @@ import { useState } from 'react'
 import { Alert, Stack, Switch, Text } from '@mantine/core'
 import { IconDownload, IconFileCheck, IconInfoCircle, IconUserMinus } from '@tabler/icons-react'
 import type { DataTableColumn } from 'mantine-datatable'
-import { DataState, SgthTable, StatusBadge, TableActions, Toolbar, notificar, type TableAction } from '@/components/ui'
+import {
+  DataState, PAGINACION_ES, SgthTable, StatusBadge, TableActions, Toolbar, notificar, type TableAction,
+} from '@/components/ui'
 import { guardarArchivo } from '@/lib/archivo'
 import { formatFecha } from '@/lib/fecha'
 import { getApiErrorMessage } from '@/types/api'
@@ -17,6 +19,8 @@ import {
 } from '../services/terminacionObreroService'
 import { dinero } from '@/lib/dinero'
 import { ActaFiniquitoModal } from './ActaFiniquitoModal'
+
+const POR_PAGINA = 15
 
 /**
  * Las terminaciones de obreros ya registradas y su acta de finiquito (diseño,
@@ -33,7 +37,12 @@ function reintegrado(t: TerminacionObrero): boolean {
 
 export function TerminacionesObrerosPanel() {
   const [soloSinActa, setSoloSinActa] = useState(true)
-  const { data: terminaciones = [], isLoading, error, refetch } = useTerminacionesObreros(soloSinActa)
+  // Por páginas: con el interruptor apagado traía todas desde el principio.
+  const [pagina, setPagina] = useState(1)
+  const { data, isLoading, error, refetch } = useTerminacionesObreros({
+    sinActa: soloSinActa, page: pagina, per_page: POR_PAGINA,
+  })
+  const terminaciones = data?.data ?? []
   const puedePreparar = usePuedePrepararAcciones()
   const [aRegistrar, setARegistrar] = useState<TerminacionObrero | null>(null)
 
@@ -135,7 +144,7 @@ export function TerminacionesObrerosPanel() {
         <Switch
           label="Solo las que no tienen acta"
           checked={soloSinActa}
-          onChange={(e) => setSoloSinActa(e.currentTarget.checked)}
+          onChange={(e) => { setSoloSinActa(e.currentTarget.checked); setPagina(1) }}
         />
       </Toolbar>
 
@@ -145,6 +154,7 @@ export function TerminacionesObrerosPanel() {
         errorTitle="No se pudieron cargar las terminaciones"
         onRetry={refetch}
         empty={!terminaciones.length}
+        page={pagina}
         emptyProps={{
           icon: IconUserMinus,
           title: soloSinActa ? 'No hay actas de finiquito pendientes' : 'Sin terminaciones de obreros',
@@ -155,7 +165,17 @@ export function TerminacionesObrerosPanel() {
               + 'desde «Nueva acción de personal», con su causal del Código del Trabajo.',
         }}
       >
-        <SgthTable records={terminaciones} columns={columnas} idAccessor="movimiento_id" minHeight={200} />
+        <SgthTable
+          {...PAGINACION_ES}
+          records={terminaciones}
+          columns={columnas}
+          idAccessor="movimiento_id"
+          totalRecords={data?.total ?? 0}
+          recordsPerPage={POR_PAGINA}
+          page={pagina}
+          onPageChange={setPagina}
+          minHeight={200}
+        />
       </DataState>
 
       <ActaFiniquitoModal terminacion={aRegistrar} onClose={() => setARegistrar(null)} />

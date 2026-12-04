@@ -25,7 +25,7 @@ vi.mock('../hooks/useContratoColectivo', () => ({
   useLotesAccion: () => ({ data: { data: [] } }),
 }))
 vi.mock('../hooks/useTerminacionesObreros', () => ({
-  useTerminacionesObreros: () => ({ data: [], isLoading: false, error: null, refetch: () => {} }),
+  useTerminacionesObreros: () => ({ data: { data: [], total: 0 }, isLoading: false, error: null, refetch: () => {} }),
 }))
 vi.mock('../hooks/usePuedePrepararAccion', () => ({ usePuedePrepararAcciones: () => () => true }))
 vi.mock('../hooks/useMovimientoMutations', () => ({

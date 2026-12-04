@@ -1,14 +1,14 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { notificar } from '@/components/ui'
-import { solicitudesAccionService } from '../services/solicitudesAccionService'
-import type { EstadoSolicitudAccion } from '@/features/portal/services/misSolicitudesService'
+import { solicitudesAccionService, type FiltrosSolicitudesAccion } from '../services/solicitudesAccionService'
 
 /** Las solicitudes del portal que atiende Talento Humano (fase 6.3b). */
-export function useSolicitudesAccion(estado?: EstadoSolicitudAccion | null) {
+export function useSolicitudesAccion(filtros: FiltrosSolicitudesAccion) {
   return useQuery({
-    queryKey: ['solicitudes-accion', estado ?? null],
-    queryFn: () => solicitudesAccionService.listar(estado),
+    queryKey: ['solicitudes-accion', filtros],
+    queryFn: () => solicitudesAccionService.listar(filtros),
     staleTime: 1000 * 30,
+    placeholderData: keepPreviousData,
   })
 }
 

@@ -279,8 +279,8 @@ test('el acta de finiquito se registra sobre la terminación, con su PDF', funct
 
     $this->getJson('/api/v1/expediente/terminaciones-obreros?sin_acta=1')
         ->assertOk()
-        ->assertJsonPath('datos.0.movimiento_id', $terminacion->id)
-        ->assertJsonPath('datos.0.acta', null);
+        ->assertJsonPath('datos.data.0.movimiento_id', $terminacion->id)
+        ->assertJsonPath('datos.data.0.acta', null);
 
     // No antes de la terminación.
     $this->postJson($ruta, ['numero' => 'SUT-2026-0001', 'fecha' => '2026-06-01', 'valor_pagado' => 1200])
@@ -297,8 +297,24 @@ test('el acta de finiquito se registra sobre la terminación, con su PDF', funct
         ->assertJsonPath('datos.numero', 'SUT-2026-0001')
         ->assertJsonPath('datos.tiene_documento', true);
 
-    $this->getJson('/api/v1/expediente/terminaciones-obreros?sin_acta=1')->assertOk()->assertJsonCount(0, 'datos');
+    $this->getJson('/api/v1/expediente/terminaciones-obreros?sin_acta=1')->assertOk()->assertJsonCount(0, 'datos.data');
     $this->get("{$ruta}/documento")->assertOk();
+});
+
+test('las terminaciones se listan por páginas, de la más reciente a la más antigua', function () {
+    $primera = ($this->registrar)(($this->terminar)(($this->obrero)(), 'conclusion_de_obra')->json('datos.id'));
+    $segunda = ($this->registrar)(($this->terminar)(($this->obrero)(), 'conclusion_de_obra')->json('datos.id'));
+
+    $this->getJson('/api/v1/expediente/terminaciones-obreros?per_page=1')
+        ->assertOk()
+        ->assertJsonPath('datos.total', 2)
+        ->assertJsonCount(1, 'datos.data')
+        ->assertJsonPath('datos.data.0.movimiento_id', $segunda->id);
+
+    $this->getJson('/api/v1/expediente/terminaciones-obreros?per_page=1&page=2')
+        ->assertJsonPath('datos.data.0.movimiento_id', $primera->id);
+
+    $this->getJson('/api/v1/expediente/terminaciones-obreros?per_page=0')->assertStatus(422);
 });
 
 test('el acta es solo de la terminación de un obrero ya registrada', function () {

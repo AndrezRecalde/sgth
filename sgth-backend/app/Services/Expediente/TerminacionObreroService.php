@@ -13,6 +13,7 @@ use App\Models\Expediente\ContratoServidor;
 use App\Models\Expediente\MovimientoPersonal;
 use App\Models\Expediente\Servidor;
 use Carbon\Carbon;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -290,9 +291,13 @@ class TerminacionObreroService
      *
      * La que el juez dejó sin efecto con un reintegro ya registrado lo dice, y
      * no está pendiente de acta (fase 4.5b).
-     * @return list<array<string, mixed>>
+     *
+     * Por páginas: sin el filtro de las que esperan acta traía todas las
+     * terminaciones desde el principio (revisión de diseño, 2026-12-02).
+     *
+     * @return LengthAwarePaginator<int, array<string, mixed>>
      */
-    public function listar(bool $soloSinActa = false): array
+    public function listar(bool $soloSinActa = false, int $porPagina = 15): LengthAwarePaginator
     {
         return MovimientoPersonal::query()
             ->where('instrumento', InstrumentoActo::DOCUMENTO_CT->value)
@@ -305,8 +310,8 @@ class TerminacionObreroService
             ->with(['servidor:id,nombre,segundo_nombre,apellido,segundo_apellido,cedula', 'actaFiniquito', 'restitucion'])
             ->orderByDesc('fecha_efectiva')
             ->orderByDesc('id')
-            ->get()
-            ->map(fn (MovimientoPersonal $m) => [
+            ->paginate(min($porPagina, 100))
+            ->through(fn (MovimientoPersonal $m) => [
                 'movimiento_id'   => $m->id,
                 'codigo_registro' => $m->codigo_registro,
                 'servidor'        => $m->servidor?->only(['id', 'nombre', 'segundo_nombre', 'apellido', 'segundo_apellido', 'cedula']),
@@ -319,9 +324,7 @@ class TerminacionObreroService
                     'codigo_registro' => $m->restitucion->codigo_registro,
                     'estado'          => $m->restitucion->estado->value,
                 ] : null,
-            ])
-            ->values()
-            ->all();
+            ]);
     }
 
     /**

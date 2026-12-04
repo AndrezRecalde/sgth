@@ -11,6 +11,7 @@ use App\Models\Expediente\MovimientoPersonal;
 use App\Models\Expediente\Servidor;
 use App\Models\Expediente\SolicitudAccionPersonal;
 use App\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -127,16 +128,34 @@ class SolicitudAccionPersonalService
      * Las del portal, las pendientes primero y, entre ellas, las más antiguas:
      * una renuncia sin respuesta se tiene por aceptada a los 15 días.
      *
-     * @return Collection<int, SolicitudAccionPersonal>
+     * Por páginas: con «Atendidas» o «Todas» traía el historial entero, que
+     * solo crece (revisión de diseño de Acciones de Personal, 2026-12-02).
+     *
+     * @return LengthAwarePaginator<int, SolicitudAccionPersonal>
      */
-    public function paraTalentoHumano(?string $estado = null): Collection
+    public function paraTalentoHumano(?string $estado = null, int $porPagina = 15): LengthAwarePaginator
     {
         return SolicitudAccionPersonal::with(['servidor', 'movimientoPersonal', 'atendidaPor.servidor'])
             ->when($estado, fn ($q) => $q->where('estado', $estado))
             ->orderByRaw("CASE WHEN estado = 'pendiente' THEN 0 ELSE 1 END")
             ->orderBy('fecha_presentacion')
             ->orderBy('id')
-            ->get();
+            ->paginate(min($porPagina, 100));
+    }
+
+    /**
+     * Cuántas renuncias pendientes ya se tienen por aceptadas, en todas las
+     * páginas: es la misma condición que `aceptadaPorElPlazo()`, contada en la
+     * base. El aviso de la pantalla las contaba en la lista, que ahora es una
+     * página.
+     */
+    public function renunciasAceptadasPorElPlazo(): int
+    {
+        return SolicitudAccionPersonal::query()
+            ->where('tipo', TipoSolicitudAccion::RENUNCIA->value)
+            ->where('estado', EstadoSolicitudAccion::PENDIENTE->value)
+            ->where('fecha_presentacion', '<', now()->subDays(SolicitudAccionPersonal::DIAS_DE_LA_RENUNCIA)->toDateString())
+            ->count();
     }
 
     /**

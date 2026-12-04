@@ -1,5 +1,5 @@
 import api from '@/lib/axios'
-import type { ApiResponse, EstadoAccionPersonal } from '@/types/api'
+import type { ApiResponse, EstadoAccionPersonal, PaginatedResponse } from '@/types/api'
 
 /** El acta de finiquito de un obrero, registrada desde el sistema del Ministerio del Trabajo (fase 4.5). */
 export type ActaFiniquito = {
@@ -48,11 +48,18 @@ export type ActaFiniquitoData = {
   archivo?: File | null
 }
 
+export type FiltrosTerminaciones = {
+  /** Solo las que esperan su acta de finiquito. */
+  sinActa?: boolean
+  page?: number
+  per_page?: number
+}
+
 export const terminacionObreroService = {
-  listar: (sinActa = false) =>
+  listar: ({ sinActa = false, page, per_page }: FiltrosTerminaciones = {}) =>
     api
-      .get<ApiResponse<TerminacionObrero[]>>('/expediente/terminaciones-obreros', {
-        params: sinActa ? { sin_acta: 1 } : undefined,
+      .get<ApiResponse<PaginatedResponse<TerminacionObrero>>>('/expediente/terminaciones-obreros', {
+        params: { sin_acta: sinActa ? 1 : undefined, page, per_page },
       })
       .then((r) => r.data.datos),
 
