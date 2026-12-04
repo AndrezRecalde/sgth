@@ -2,7 +2,7 @@ import api from '@/lib/axios'
 import type {
   ApiResponse, MarcacionBiometrica,
   PermisoServidor, Vacacion,
-  PeriodoVacacion, ResumenPeriodos, PrevisualizacionRecalculo, ConsolidadoPermisoResponse,
+  PeriodoVacacion, ResumenPeriodos, PrevisualizacionRecalculo, ConsolidadoPermisoResponse, ConsolidadoPermisoParams,
   PaginatedResponse, ServidorSobreTope, VencimientoExcedente
 } from '@/types/api'
 
@@ -205,31 +205,19 @@ export const asistenciaService = {
   },
 
   consolidado: {
-    obtener: (params: {
-      fecha_inicio: string
-      fecha_fin:    string
-      tipo?:        string
-    }) =>
+    obtener: (params: ConsolidadoPermisoParams) =>
       api.get<ApiResponse<ConsolidadoPermisoResponse>>(
         '/asistencia/consolidado-permisos',
         { params }
       ).then(r => r.data.datos),
 
-    exportarExcel: (params: {
-      fecha_inicio: string
-      fecha_fin:    string
-      tipo?:        string
-    }) =>
+    exportarExcel: (params: ConsolidadoPermisoParams) =>
       api.get('/asistencia/consolidado-permisos/exportar-excel', {
         params,
         responseType: 'blob',
       }).then(r => r.data),
 
-    exportarPdf: (params: {
-      fecha_inicio: string
-      fecha_fin:    string
-      tipo?:        string
-    }) =>
+    exportarPdf: (params: ConsolidadoPermisoParams) =>
       api.get('/asistencia/consolidado-permisos/exportar-pdf', {
         params,
         responseType: 'blob',

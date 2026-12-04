@@ -184,7 +184,7 @@ export function AusentismoView() {
           <SgthTable
             idAccessor="servidor_id"
             records={consolidado}
-            columns={getConsolidadoColumns(totales)}
+            columns={getConsolidadoColumns(totales, true)}
           />
         </DataState>
       )}

@@ -56,21 +56,21 @@ export function ConsolidadoPermisosTab() {
       tipo: filtros.tipo,
       // `undefined` y no `null`: así el parámetro no viaja cuando no se filtra.
       servidor_id: filtros.servidorId ?? undefined,
-      // El servidor manda: con una persona elegida, la unidad no se envía.
-      unidad_administrativa_id: filtros.servidorId
-        ? undefined
-        : filtros.unidadId
-          ? Number(filtros.unidadId)
-          : undefined,
+      // El servidor manda: con una persona elegida, la unidad, el régimen y
+      // el lugar no se envían.
+      unidad_administrativa_id:
+        !filtros.servidorId && filtros.unidadId ? Number(filtros.unidadId) : undefined,
+      regimen_laboral: (!filtros.servidorId && filtros.regimen) || undefined,
+      lugar_trabajo: (!filtros.servidorId && filtros.lugar) || undefined,
     };
 
+    // Clave por clave: con seis filtros, una lista escrita a mano es la que
+    // se olvida del séptimo.
     const mismosFiltros =
       consultados !== null &&
-      consultados.fecha_inicio === pedidos.fecha_inicio &&
-      consultados.fecha_fin === pedidos.fecha_fin &&
-      consultados.tipo === pedidos.tipo &&
-      consultados.servidor_id === pedidos.servidor_id &&
-      consultados.unidad_administrativa_id === pedidos.unidad_administrativa_id;
+      (Object.keys(pedidos) as (keyof ParamsConsolidado)[]).every(
+        (clave) => consultados[clave] === pedidos[clave],
+      );
 
     setConsultados(pedidos);
 
@@ -131,27 +131,57 @@ export function ConsolidadoPermisosTab() {
           loading={isFetching}
           error={error}
           empty={!consolidado.length}
-          emptyProps={{
-            icon: IconClipboardList,
-            title: consultados.servidor_id
-              ? "Este servidor no tiene permisos en el período"
-              : consultados.unidad_administrativa_id
-                ? "Esta unidad no tiene permisos en el período"
-                : "Sin permisos en el período",
-            description: consultados.servidor_id
-              ? "No registró permisos de ese tipo entre las fechas elegidas. Pruebe con otro rango, otro tipo, o quite el servidor para ver a toda la institución."
-              : consultados.unidad_administrativa_id
-                ? "Nadie de esa unidad ni de las que cuelgan de ella registró permisos de ese tipo entre las fechas elegidas. Pruebe con otro rango, otro tipo, o quite la unidad."
-                : "No hay permisos de ese tipo entre las fechas elegidas. Pruebe con otro rango o tipo.",
-          }}
+          emptyProps={{ icon: IconClipboardList, ...textoSinResultados(consultados) }}
         >
           <SgthTable
             idAccessor="servidor_id"
             records={consolidado}
-            columns={getConsolidadoColumns(data?.totales)}
+            columns={getConsolidadoColumns(data?.totales, consultados.tipo === "enfermedad")}
           />
         </DataState>
       )}
     </Stack>
   );
+}
+
+/**
+ * El estado vacío dice qué filtro dejó el informe sin filas y qué hacer.
+ *
+ * El lugar de trabajo lleva su propia nota: solo lo tiene quien lo tiene
+ * registrado en su contrato vigente, y un informe vacío por eso no es lo mismo
+ * que nadie haya pedido permisos.
+ */
+function textoSinResultados(consultados: ParamsConsolidado): {
+  title: string;
+  description: string;
+} {
+  if (consultados.servidor_id) {
+    return {
+      title: "Este servidor no tiene permisos en el período",
+      description:
+        "No registró permisos de ese tipo entre las fechas elegidas. Pruebe con otro rango, otro tipo, o quite el servidor para ver a toda la institución.",
+    };
+  }
+
+  const recortado =
+    !!consultados.unidad_administrativa_id ||
+    !!consultados.regimen_laboral ||
+    !!consultados.lugar_trabajo;
+
+  if (!recortado) {
+    return {
+      title: "Sin permisos en el período",
+      description:
+        "No hay permisos de ese tipo entre las fechas elegidas. Pruebe con otro rango o tipo.",
+    };
+  }
+
+  const notaLugar = consultados.lugar_trabajo
+    ? " El lugar sale del contrato vigente: quien no lo tiene registrado no aparece."
+    : "";
+
+  return {
+    title: "Nadie con esos filtros tiene permisos en el período",
+    description: `Nadie que cumpla todos los filtros registró permisos de ese tipo entre esas fechas. Pruebe con otro rango o quite algún filtro.${notaLugar}`,
+  };
 }

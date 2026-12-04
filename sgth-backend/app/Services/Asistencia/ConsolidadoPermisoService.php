@@ -34,9 +34,11 @@ class ConsolidadoPermisoService
         string $fechaFin,
         string $tipo,
         ?int $servidorId = null,
-        ?int $unidadId = null
+        ?int $unidadId = null,
+        ?string $regimen = null,
+        ?string $lugar = null,
     ): array {
-        $consolidado = $this->filas($fechaInicio, $fechaFin, $tipo, $servidorId, $unidadId);
+        $consolidado = $this->filas($fechaInicio, $fechaFin, $tipo, $servidorId, $unidadId, $regimen, $lugar);
 
         $minutos = (int) $consolidado->sum('total_minutos');
 
@@ -57,7 +59,9 @@ class ConsolidadoPermisoService
 
     /**
      * Una fila por servidor, ya sumada por la base. Con `$servidorId`, una sola;
-     * con `$unidadId`, las de esa unidad y las de todo lo que cuelga de ella.
+     * con `$unidadId`, las de esa unidad y las de todo lo que cuelga de ella;
+     * con `$regimen`, las de ese régimen laboral, y con `$lugar`, las de quien
+     * trabaja hoy en ese lugar según su contrato vigente.
      *
      * `hora_fin - hora_inicio` entre dos columnas `time` da un intervalo en
      * PostgreSQL; `EXTRACT(EPOCH FROM ...)` lo pasa a segundos. Es la misma
@@ -85,7 +89,9 @@ class ConsolidadoPermisoService
         string $fechaFin,
         string $tipo,
         ?int $servidorId = null,
-        ?int $unidadId = null
+        ?int $unidadId = null,
+        ?string $regimen = null,
+        ?string $lugar = null,
     ): Collection {
         $ausencias = DB::table('permisos_servidor')
             ->whereNull('permisos_servidor.deleted_at')
@@ -138,6 +144,26 @@ class ConsolidadoPermisoService
             ->when($unidadId, fn ($q) => $q->whereIn(
                 'servidores.unidad_administrativa_id',
                 ArbolUnidades::conDescendientes($unidadId)
+            ))
+            // El régimen de hoy, como la unidad: es el de la ficha del
+            // servidor, no el que tenía cuando pidió el permiso.
+            ->when($regimen, fn ($q) => $q->where('servidores.regimen_laboral', $regimen))
+            /*
+            | El lugar de trabajo vive en el contrato vigente, no en la ficha
+            | (lo mueve el cambio de lugar del obrero). Con `whereExists` y no
+            | con un join: un servidor con dos contratos vigentes —el suyo y un
+            | encargo— saldría dos veces y duplicaría sus horas.
+            |
+            | Quien no tiene lugar registrado no sale al filtrar por uno: el
+            | informe no puede adivinar dónde trabaja.
+            */
+            ->when($lugar, fn ($q) => $q->whereExists(
+                fn ($sub) => $sub->selectRaw('1')
+                    ->from('contratos_servidor')
+                    ->whereColumn('contratos_servidor.servidor_id', 'servidores.id')
+                    ->where('contratos_servidor.estado', 'vigente')
+                    ->whereNull('contratos_servidor.deleted_at')
+                    ->where('contratos_servidor.lugar_trabajo', $lugar)
             ))
             ->groupBy(
                 'servidores.id',

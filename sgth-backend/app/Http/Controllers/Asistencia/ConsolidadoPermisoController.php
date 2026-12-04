@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers\Asistencia;
 
+use App\Enums\RegimenLaboral;
 use App\Enums\TipoPermiso;
 use App\Exports\ConsolidadoPermisosExport;
 use App\Http\Controllers\Controller;
@@ -33,17 +34,18 @@ class ConsolidadoPermisoController extends Controller
 
     public function consolidado(Request $request): JsonResponse
     {
-        ['inicio' => $inicio, 'fin' => $fin, 'tipo' => $tipo,
-         'servidor' => $servidor, 'unidad' => $unidad] = $this->filtros($request);
+        $filtros = $this->filtros($request);
 
         return ApiResponse::ok(
-            array_merge($this->servicio->generar($inicio, $fin, $tipo, $servidor?->id, $unidad?->id), [
+            array_merge($this->generar($filtros), [
                 'filtros' => [
-                    'fecha_inicio' => $inicio,
-                    'fecha_fin'    => $fin,
-                    'tipo'         => $tipo,
-                    'servidor_id'  => $servidor?->id,
-                    'unidad_administrativa_id' => $unidad?->id,
+                    'fecha_inicio' => $filtros['inicio'],
+                    'fecha_fin'    => $filtros['fin'],
+                    'tipo'         => $filtros['tipo'],
+                    'servidor_id'  => $filtros['servidor']?->id,
+                    'unidad_administrativa_id' => $filtros['unidad']?->id,
+                    'regimen_laboral' => $filtros['regimen']?->value,
+                    'lugar_trabajo'   => $filtros['lugar'],
                 ],
             ]),
             'Consolidado de permisos'
@@ -121,22 +123,31 @@ class ConsolidadoPermisoController extends Controller
      */
     private function documento(Request $request): array
     {
+        $filtros = $this->filtros($request);
         ['inicio' => $inicio, 'fin' => $fin, 'tipo' => $tipo,
-         'servidor' => $servidor, 'unidad' => $unidad] = $this->filtros($request);
+         'servidor' => $servidor, 'unidad' => $unidad,
+         'regimen' => $regimen, 'lugar' => $lugar] = $filtros;
 
-        $datos = $this->servicio->generar($inicio, $fin, $tipo, $servidor?->id, $unidad?->id);
+        $datos = $this->generar($filtros);
         $encabezado = $this->encabezado();
         $etiquetaTipo = TipoPermiso::from($tipo)->etiqueta();
         $esEnfermedad = $tipo === TipoPermiso::ENFERMEDAD->value;
 
         // Un informe de una sola persona tiene que decir de quién es: si no,
         // son tres filas sueltas sin dueño. La unidad incluye las que cuelgan
-        // de ella, así que también se dice.
+        // de ella, así que también se dice. El régimen y el lugar se suman a
+        // lo anterior: un informe recortado tiene que decir por qué es corto.
         $alcance = match (true) {
             $servidor !== null => 'Servidor: ' . mb_strtoupper(NombreDelServidor::de($servidor), 'UTF-8'),
             $unidad !== null   => "Unidad: {$unidad->nombre}, con las que dependen de ella",
             default            => 'Toda la institución',
         };
+        if ($regimen !== null) {
+            $alcance .= " · Régimen: {$regimen->etiqueta()}";
+        }
+        if ($lugar !== null) {
+            $alcance .= " · Lugar de trabajo: {$lugar}";
+        }
 
         return [
             'encabezado'   => $encabezado,
@@ -155,6 +166,25 @@ class ConsolidadoPermisoController extends Controller
     }
 
     /**
+     * El consolidado con los filtros ya validados.
+     *
+     * @param  array{inicio: string, fin: string, tipo: string, servidor: ?Servidor, unidad: ?UnidadAdministrativa, regimen: ?RegimenLaboral, lugar: ?string}  $filtros
+     * @return array{consolidado: \Illuminate\Support\Collection<int, array<string, mixed>>, totales: array<string, mixed>}
+     */
+    private function generar(array $filtros): array
+    {
+        return $this->servicio->generar(
+            $filtros['inicio'],
+            $filtros['fin'],
+            $filtros['tipo'],
+            servidorId: $filtros['servidor']?->id,
+            unidadId: $filtros['unidad']?->id,
+            regimen: $filtros['regimen']?->value,
+            lugar: $filtros['lugar'],
+        );
+    }
+
+    /**
      * Los tres puntos de entrada piden y validan lo mismo.
      *
      * Por clave y no por posición: con cuatro filtros, un `[$a, $b, $c, $d]`
@@ -164,7 +194,7 @@ class ConsolidadoPermisoController extends Controller
      * Protegido y no privado: el ausentismo de SSO es este mismo informe con
      * el tipo fijo (`AusentismoSsoController`).
      *
-     * @return array{inicio: string, fin: string, tipo: string, servidor: ?Servidor, unidad: ?UnidadAdministrativa}
+     * @return array{inicio: string, fin: string, tipo: string, servidor: ?Servidor, unidad: ?UnidadAdministrativa, regimen: ?RegimenLaboral, lugar: ?string}
      */
     protected function filtros(Request $request): array
     {
@@ -179,6 +209,12 @@ class ConsolidadoPermisoController extends Controller
             'servidor_id'  => ['nullable', 'integer', 'exists:servidores,id'],
             // Opcional: la unidad y todo lo que cuelga de ella.
             'unidad_administrativa_id' => ['nullable', 'integer', 'exists:unidades_administrativas,id'],
+            // Opcional: el régimen laboral de la ficha del servidor.
+            'regimen_laboral' => ['nullable', 'string', Rule::enum(RegimenLaboral::class)],
+            // Opcional: uno de los lugares de trabajo del contrato vigente.
+            // Texto y no una lista cerrada: el campo vivió como texto libre y
+            // hay contratos con lugares escritos a mano antes de la lista.
+            'lugar_trabajo' => ['nullable', 'string', 'max:255'],
         ]);
 
         $inicio = Carbon::parse($validado['fecha_inicio']);
@@ -197,11 +233,20 @@ class ConsolidadoPermisoController extends Controller
             ? Servidor::find($validado['servidor_id'])
             : null;
 
-        // El servidor manda: elegida una persona, la unidad ya no puede
-        // recortar nada util --solo dejar el informe en blanco si no es la
-        // suya--, asi que se ignora. El frontend ademas deshabilita el campo.
+        // El servidor manda: elegida una persona, la unidad, el régimen y el
+        // lugar ya no pueden recortar nada útil —solo dejar el informe en
+        // blanco si no son los suyos—, así que se ignoran. El frontend además
+        // deshabilita esos campos.
         $unidad = $servidor === null && isset($validado['unidad_administrativa_id'])
             ? UnidadAdministrativa::find($validado['unidad_administrativa_id'])
+            : null;
+
+        $regimen = $servidor === null && filled($validado['regimen_laboral'] ?? null)
+            ? RegimenLaboral::from($validado['regimen_laboral'])
+            : null;
+
+        $lugar = $servidor === null && filled($validado['lugar_trabajo'] ?? null)
+            ? trim($validado['lugar_trabajo'])
             : null;
 
         return [
@@ -210,6 +255,8 @@ class ConsolidadoPermisoController extends Controller
             'tipo'     => $validado['tipo'] ?? 'personal',
             'servidor' => $servidor,
             'unidad'   => $unidad,
+            'regimen'  => $regimen,
+            'lugar'    => $lugar,
         ];
     }
 }
