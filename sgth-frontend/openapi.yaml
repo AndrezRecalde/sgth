@@ -3709,6 +3709,15 @@
                                                         },
                                                         "unidad_administrativa_id": {
                                                             "type": "string"
+                                                        },
+                                                        "regimen_laboral": {
+                                                            "type": "string"
+                                                        },
+                                                        "lugar_trabajo": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
                                                         }
                                                     },
                                                     "required": [
@@ -3716,7 +3725,9 @@
                                                         "fecha_fin",
                                                         "tipo",
                                                         "servidor_id",
-                                                        "unidad_administrativa_id"
+                                                        "unidad_administrativa_id",
+                                                        "regimen_laboral",
+                                                        "lugar_trabajo"
                                                     ]
                                                 }
                                             },
@@ -13826,6 +13837,251 @@
                 }
             }
         },
+        "/v1/pasantias/{pasantia}/certificado": {
+            "get": {
+                "operationId": "certificadoPasantia.show",
+                "summary": "Qu\u00e9 corresponde emitir, qui\u00e9n firmar\u00eda hoy y lo que ya se emiti\u00f3",
+                "tags": [
+                    "CertificadoPasantia"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Certificado de la pasant\u00eda."
+                                        },
+                                        "datos": {
+                                            "type": "object",
+                                            "properties": {
+                                                "tipo": {
+                                                    "type": "string"
+                                                },
+                                                "titulo": {
+                                                    "type": "string"
+                                                },
+                                                "motivo": {
+                                                    "type": "string"
+                                                },
+                                                "actividades_sugeridas": {
+                                                    "type": "string"
+                                                },
+                                                "firmante": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "nombre": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "cargo": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "string"
+                                                                },
+                                                                {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "PREFECTO/A PROVINCIAL",
+                                                                        "DIRECTOR/A DE TALENTO HUMANO"
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "nombre",
+                                                        "cargo"
+                                                    ]
+                                                },
+                                                "emisiones": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "tipo",
+                                                "titulo",
+                                                "motivo",
+                                                "actividades_sugeridas",
+                                                "firmante",
+                                                "emisiones"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "certificadoPasantia.emitir",
+                "tags": [
+                    "CertificadoPasantia"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/EmitirCertificadoPasantiaRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string"
+                                        },
+                                        "datos": {
+                                            "type": "object",
+                                            "properties": {
+                                                "emision": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "emision"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/{pasantia}/certificado/{emision}": {
+            "get": {
+                "operationId": "certificadoPasantia.descargar",
+                "summary": "El PDF de una emisi\u00f3n, siempre con lo que dec\u00eda el d\u00eda que se emiti\u00f3",
+                "tags": [
+                    "CertificadoPasantia"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "emision",
+                        "in": "path",
+                        "required": true,
+                        "description": "The emision ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/pasantias/{pasantia}/cierre": {
             "get": {
                 "operationId": "cierrePasantia.revision",
@@ -15806,13 +16062,32 @@
                                                             "type": "string"
                                                         },
                                                         "tipo": {
-                                                            "type": "string"
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "string"
+                                                                },
+                                                                {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "personal"
+                                                                    ]
+                                                                }
+                                                            ]
                                                         },
                                                         "servidor_id": {
                                                             "type": "string"
                                                         },
                                                         "unidad_administrativa_id": {
                                                             "type": "string"
+                                                        },
+                                                        "regimen_laboral": {
+                                                            "type": "string"
+                                                        },
+                                                        "lugar_trabajo": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
                                                         }
                                                     },
                                                     "required": [
@@ -15820,7 +16095,9 @@
                                                         "fecha_fin",
                                                         "tipo",
                                                         "servidor_id",
-                                                        "unidad_administrativa_id"
+                                                        "unidad_administrativa_id",
+                                                        "regimen_laboral",
+                                                        "lugar_trabajo"
                                                     ]
                                                 }
                                             },
@@ -73756,84 +74033,195 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "exito": {
-                                            "type": "boolean"
-                                        },
-                                        "mensaje": {
-                                            "type": "string",
-                                            "const": "Certificado verificado."
-                                        },
-                                        "datos": {
+                                    "anyOf": [
+                                        {
                                             "type": "object",
                                             "properties": {
-                                                "codigo": {
-                                                    "type": "string"
-                                                },
-                                                "documento": {
-                                                    "type": "string",
-                                                    "enum": [
-                                                        "CERTIFICADO LABORAL",
-                                                        "CERTIFICADO DE PRESTACI\u00d3N DE SERVICIOS"
-                                                    ]
-                                                },
-                                                "nombre_completo": {},
-                                                "cedula": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "puesto": {},
-                                                "unidad": {},
-                                                "anios_servicio": {},
-                                                "emitido_en": {
-                                                    "type": "string"
-                                                },
-                                                "vence_en": {
-                                                    "type": "string"
-                                                },
-                                                "vigente": {
+                                                "exito": {
                                                     "type": "boolean"
                                                 },
-                                                "firmante": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
+                                                "mensaje": {
+                                                    "type": "string",
+                                                    "const": "Certificado verificado."
+                                                },
+                                                "datos": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "tipo": {
+                                                            "type": "string",
+                                                            "const": "laboral"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "documento": {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "CERTIFICADO LABORAL",
+                                                                "CERTIFICADO DE PRESTACI\u00d3N DE SERVICIOS"
+                                                            ]
+                                                        },
+                                                        "nombre_completo": {},
+                                                        "cedula": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "puesto": {},
+                                                        "unidad": {},
+                                                        "anios_servicio": {},
+                                                        "emitido_en": {
+                                                            "type": "string"
+                                                        },
+                                                        "vence_en": {
+                                                            "type": "string"
+                                                        },
+                                                        "vigente": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "firmante": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "firmante_cargo": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "tipo",
+                                                        "codigo",
+                                                        "documento",
+                                                        "nombre_completo",
+                                                        "cedula",
+                                                        "puesto",
+                                                        "unidad",
+                                                        "anios_servicio",
+                                                        "emitido_en",
+                                                        "vence_en",
+                                                        "vigente",
+                                                        "firmante",
+                                                        "firmante_cargo"
                                                     ]
                                                 },
-                                                "firmante_cargo": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
+                                                "meta": {
+                                                    "type": "null"
                                                 }
                                             },
                                             "required": [
-                                                "codigo",
-                                                "documento",
-                                                "nombre_completo",
-                                                "cedula",
-                                                "puesto",
-                                                "unidad",
-                                                "anios_servicio",
-                                                "emitido_en",
-                                                "vence_en",
-                                                "vigente",
-                                                "firmante",
-                                                "firmante_cargo"
+                                                "exito",
+                                                "mensaje",
+                                                "datos",
+                                                "meta"
                                             ]
                                         },
-                                        "meta": {
-                                            "type": "null"
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "exito": {
+                                                    "type": "boolean"
+                                                },
+                                                "mensaje": {
+                                                    "type": "string",
+                                                    "const": "Certificado verificado."
+                                                },
+                                                "datos": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "tipo": {
+                                                            "type": "string",
+                                                            "const": "pasantia"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "documento": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre_completo": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "cedula": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "modalidad": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "unidad": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "desde": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "hasta": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "horas": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "emitido_en": {
+                                                            "type": "string"
+                                                        },
+                                                        "firmante": {
+                                                            "type": "string"
+                                                        },
+                                                        "firmante_cargo": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "tipo",
+                                                        "codigo",
+                                                        "documento",
+                                                        "nombre_completo",
+                                                        "cedula",
+                                                        "modalidad",
+                                                        "unidad",
+                                                        "desde",
+                                                        "hasta",
+                                                        "horas",
+                                                        "emitido_en",
+                                                        "firmante",
+                                                        "firmante_cargo"
+                                                    ]
+                                                },
+                                                "meta": {
+                                                    "type": "null"
+                                                }
+                                            },
+                                            "required": [
+                                                "exito",
+                                                "mensaje",
+                                                "datos",
+                                                "meta"
+                                            ]
                                         }
-                                    },
-                                    "required": [
-                                        "exito",
-                                        "mensaje",
-                                        "datos",
-                                        "meta"
                                     ]
                                 }
                             }
@@ -82535,6 +82923,21 @@
                 ],
                 "title": "EmisionCertificadoResource"
             },
+            "EmitirCertificadoPasantiaRequest": {
+                "type": "object",
+                "description": "Emitir el certificado o la constancia (docs/diseno-pasantias.md, 6.7). Lo\n\u00fanico que se escribe son las actividades ejecutadas: van impresas, as\u00ed que\nTalento Humano las revisa antes de emitir.",
+                "properties": {
+                    "actividades": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 3000
+                    }
+                },
+                "required": [
+                    "actividades"
+                ],
+                "title": "EmitirCertificadoPasantiaRequest"
+            },
             "EmpresaTransporte": {
                 "type": "object",
                 "properties": {
@@ -87187,7 +87590,7 @@
             },
             "ModalidadPasantia": {
                 "type": "string",
-                "description": "C\u00f3mo llega un estudiante a hacer su pr\u00e1ctica en el GADPE (docs/diseno-pasantias.md, 6.2). Solo la pasant\u00eda del Ministerio del Trabajo se paga: lleva reconocimiento econ\u00f3mico de al menos un tercio del salario b\u00e1sico y afiliaci\u00f3n al IESS (Acuerdo MDT-2017-0109, arts. 11 y 12). Las pr\u00e1cticas son acad\u00e9micas: sus horas las fija la instituci\u00f3n educativa (Reglamento de R\u00e9gimen Acad\u00e9mico, art. 42) y no generan pago (LOSEP, art. 59).  Talento Humano recibe las cuatro (D1, 2026-12-03) y enciende o apaga cada una en `modalidades_pasantia`.\n",
+                "description": "C\u00f3mo llega un estudiante a hacer su pr\u00e1ctica en el GADPE\r (docs/diseno-pasantias.md, 6.2).\r \r Solo la pasant\u00eda del Ministerio del Trabajo se paga: lleva reconocimiento\r econ\u00f3mico de al menos un tercio del salario b\u00e1sico y afiliaci\u00f3n al IESS\r (Acuerdo MDT-2017-0109, arts. 11 y 12). Las pr\u00e1cticas son acad\u00e9micas: sus\r horas las fija la instituci\u00f3n educativa (Reglamento de R\u00e9gimen Acad\u00e9mico,\r art. 42) y no generan pago (LOSEP, art. 59).\r \r Talento Humano recibe las cuatro (D1, 2026-12-03) y enciende o apaga cada\r una en `modalidades_pasantia`.\n",
                 "enum": [
                     "pasantia",
                     "practica_laboral",

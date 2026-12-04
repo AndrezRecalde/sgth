@@ -170,6 +170,7 @@ use App\Http\Controllers\InventarioTi\ReporteUsoPrestamoController;
 use App\Http\Controllers\InventarioTi\UbicacionesBienController;
 use App\Http\Controllers\Nomina\NovedadNominaController;
 use App\Http\Controllers\Pasantias\AsistenciaPasantiaController;
+use App\Http\Controllers\Pasantias\CertificadoPasantiaController;
 use App\Http\Controllers\Pasantias\CierrePasantiaController;
 use App\Http\Controllers\Pasantias\ConvenioController;
 use App\Http\Controllers\Pasantias\EvaluacionPasantiaController;
@@ -1064,6 +1065,10 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
             Route::get('{pasantia}', [PasantiaController::class, 'show'])->whereNumber('pasantia');
             Route::get('{pasantia}/documentos/{documento}', [DocumentoPasantiaController::class, 'descargar'])
                 ->whereNumber('pasantia')->scopeBindings();
+            // PR 5: el certificado de culminación o la constancia de horas.
+            Route::get('{pasantia}/certificado', [CertificadoPasantiaController::class, 'show'])->whereNumber('pasantia');
+            Route::get('{pasantia}/certificado/{emision}', [CertificadoPasantiaController::class, 'descargar'])
+                ->whereNumber(['pasantia', 'emision']);
         });
         Route::middleware('permission:gestionar-pasantias')->group(function () {
             Route::post('/', [PasantiaController::class, 'store']);
@@ -1077,6 +1082,7 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
             Route::get('{pasantia}/cierre', [CierrePasantiaController::class, 'revision'])->whereNumber('pasantia');
             Route::post('{pasantia}/cerrar', [CierrePasantiaController::class, 'cerrar'])->whereNumber('pasantia');
             Route::post('{pasantia}/terminar', [CierrePasantiaController::class, 'terminar'])->whereNumber('pasantia');
+            Route::post('{pasantia}/certificado', [CertificadoPasantiaController::class, 'emitir'])->whereNumber('pasantia');
             Route::post('{pasantia}/documentos', [DocumentoPasantiaController::class, 'store'])->whereNumber('pasantia');
             Route::delete('{pasantia}/documentos/{documento}', [DocumentoPasantiaController::class, 'destroy'])
                 ->whereNumber('pasantia')->scopeBindings();

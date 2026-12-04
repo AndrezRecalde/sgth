@@ -129,6 +129,12 @@ class Pasantia extends Model
         return $this->hasOne(EvaluacionPasantia::class);
     }
 
+    /** Los certificados y constancias emitidos, el último primero (diseño, 6.7). */
+    public function emisiones(): HasMany
+    {
+        return $this->hasMany(EmisionCertificadoPasantia::class)->orderByDesc('emitido_en')->orderByDesc('id');
+    }
+
     public function cerradaPor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'cerrada_por');

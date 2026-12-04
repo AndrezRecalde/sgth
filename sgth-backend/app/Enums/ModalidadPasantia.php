@@ -43,6 +43,17 @@ enum ModalidadPasantia: string
         };
     }
 
+    /** Cómo se nombra dentro de una frase: «realizó su práctica de bachillerato». */
+    public function enTexto(): string
+    {
+        return match ($this) {
+            self::PASANTIA              => 'pasantía',
+            self::PRACTICA_LABORAL      => 'práctica preprofesional laboral',
+            self::SERVICIO_COMUNITARIO  => 'práctica de servicio comunitario',
+            self::PRACTICA_BACHILLERATO => 'práctica de bachillerato',
+        };
+    }
+
     /** Solo la del Ministerio del Trabajo lleva reconocimiento económico e IESS. */
     public function esPagada(): bool
     {

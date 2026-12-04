@@ -169,3 +169,9 @@ export const terminarSchema = z.object({
   detalle: z.string().trim().min(5, 'Explique en unas palabras qué pasó').max(1000),
 })
 export type TerminarFormData = z.infer<typeof terminarSchema>
+
+/** Emitir el certificado o la constancia: las actividades van impresas (6.7). */
+export const emitirCertificadoSchema = z.object({
+  actividades: z.string().trim().min(10, 'Escriba las actividades que realizó').max(3000, 'Hasta 3000 caracteres'),
+})
+export type EmitirCertificadoFormData = z.infer<typeof emitirCertificadoSchema>
