@@ -9,7 +9,7 @@ import {
 import { useAuth } from '@/hooks/useAuth'
 import { formatFecha, formatFechaHora } from '@/lib/fecha'
 import { useDesvinculacion, useMarcarPaso } from '../hooks/useDesvinculaciones'
-import { ETIQUETA_PASO, TONO_PASO } from '../utils/estadoDesvinculacion'
+import { EJEMPLO_NO_APLICA, ETIQUETA_PASO, TONO_PASO } from '../utils/estadoDesvinculacion'
 import type { PasoDeLaDesvinculacion } from '../services/desvinculacionService'
 import { DevolucionBienModal } from './DevolucionBienModal'
 import { PagoDeLaSalida } from './DesvinculacionPagos'
@@ -184,10 +184,11 @@ export function DesvinculacionDetalleDrawer({ desvinculacionId, onClose }: Props
           : 'Diga por qué este paso no corresponde a esta salida.'}
         etiqueta={accion?.estado === 'hecho' ? 'Cómo se hizo' : 'Por qué no aplica'}
         // Sin él salía el de omisión, «Por qué se realiza esta acción», que no
-        // es lo que pide ninguna de las dos etiquetas.
+        // es lo que pide ninguna de las dos etiquetas. El de «no aplica», el de
+        // su paso: uno solo hablaba de bienes en todos.
         placeholder={accion?.estado === 'hecho'
           ? 'Ej. Oficio GADPE-TH-2026-0145, del 12/12/2026'
-          : 'Ej. No tenía bienes a su cargo'}
+          : accion ? EJEMPLO_NO_APLICA[accion.paso.paso] : undefined}
         confirmLabel={accion?.estado === 'hecho' ? 'Marcar como hecho' : 'No aplica'}
         cargando={marcar.isPending}
         onConfirm={(nota) => accion && marcar.mutate(

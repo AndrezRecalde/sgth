@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MantineProvider } from '@mantine/core'
 import { theme } from '@/config/mantine.theme'
 import type { TableAction } from '@/components/ui/TableActions'
@@ -14,6 +14,10 @@ import { getBienesDeLaSalidaColumns } from './bienesDeLaSalida.columns'
 | y los bienes, filas de `Group` con un botón suelto en cada una (revisión de
 | diseño de Acciones de Personal, 2026-12-02).
 */
+
+const BIEN = {
+  asignacion_id: 3, bien: 'Laptop Dell Latitude', codigo: 'GADPE-TI-0456', numero_serie: 'SN123', fecha_asignacion: '2025-02-01',
+}
 
 const DETALLE = {
   id: 9,
@@ -32,7 +36,16 @@ const DETALLE = {
       detalle: 'Le queda un equipo a cargo.',
       se_marca: false,
       lo_marca_el_director: false,
-      bienes: [{ asignacion_id: 3, bien: 'Laptop Dell Latitude', codigo: 'GADPE-TI-0456', numero_serie: 'SN123', fecha_asignacion: '2025-02-01' }],
+      bienes: [BIEN],
+    },
+    {
+      paso: 'declaracion',
+      etiqueta: 'Declaración patrimonial de fin de gestión',
+      estado: 'pendiente',
+      responsable: 'El servidor, ante la Contraloría; Talento Humano la registra',
+      detalle: 'La presenta ante la Contraloría al terminar sus funciones.',
+      se_marca: false,
+      lo_marca_el_director: false,
     },
   ],
 }
@@ -71,11 +84,23 @@ describe('DesvinculacionDetalleDrawer', () => {
 
     expect(screen.getByRole('button', { name: 'Cerrar' })).toBeTruthy()
   })
+
+  // El ejemplo era uno solo, «No tenía bienes a su cargo», y salía también en
+  // la declaración patrimonial (prueba en el navegador, 2026-12-04).
+  it('al marcar que un paso no aplica, el ejemplo es el de ese paso', () => {
+    pintar()
+
+    // La declaración es el último paso del detalle.
+    fireEvent.click(screen.getAllByRole('button', { name: 'No aplica' }).at(-1)!)
+
+    const campo = screen.getByLabelText(/Por qué no aplica/)
+    expect(campo.getAttribute('placeholder')).toBe('Ej. Salió por fallecimiento')
+  })
 })
 
 // `mantine-datatable` no pinta filas en jsdom: las columnas se prueban por su fábrica.
 describe('getBienesDeLaSalidaColumns', () => {
-  const bien = DETALLE.pasos[0].bienes[0]
+  const bien = BIEN
 
   it('la devolución va en el menú de la fila, en la última columna de 50', () => {
     const columnas = getBienesDeLaSalidaColumns({ cancelada: false, onDevolver: () => {} })
