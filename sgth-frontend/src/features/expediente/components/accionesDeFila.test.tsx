@@ -4,7 +4,7 @@ import type { TableAction } from '@/components/ui/TableActions'
 import type { SolicitudAccion } from '@/features/portal/services/misSolicitudesService'
 import type { AusenciaTemporal } from '../services/ausenciaTemporalService'
 import type { PeriodoDePrueba } from '../services/periodoDePruebaService'
-import { accionesDeLaSolicitud } from './SolicitudesDelPortalPanel'
+import { accionesDeLaSolicitud } from './solicitudesDelPortal.columns'
 import { getAusenciaColumns } from './ausenciasTemporales.columns'
 import { getPeriodoDePruebaColumns } from './periodosDePrueba.columns'
 

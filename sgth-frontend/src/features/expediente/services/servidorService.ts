@@ -10,6 +10,18 @@ import type { ServidorBasicoFormData } from '../schemas/servidorBasico.schema'
 import type { ServidorLaboralFormData } from '../schemas/servidorLaboral.schema'
 
 export const servidorService = {
+  /** El buscador por nombre o cédula de `BuscarServidorSelect`: lo justo para elegir. */
+  buscar: (termino: string) =>
+    api
+      .get<ApiResponse<ServidorBusqueda[]>>('/expediente/servidores/buscar', { params: { search: termino, per_page: 10 } })
+      .then((r) => r.data.datos),
+
+  /** El que ya está elegido, por su id, con lo mismo que trae el buscador. */
+  buscarPorId: (id: number) =>
+    api
+      .get<ApiResponse<ServidorBusqueda>>(`/expediente/servidores/buscar/${id}`)
+      .then((r) => r.data.datos),
+
   // Lista lo justo para elegir a una persona, sin abrir su expediente: quien
   // registra permisos o vacaciones a nombre de otro no tiene por qué verlo.
   listarParaElegir: (params: {

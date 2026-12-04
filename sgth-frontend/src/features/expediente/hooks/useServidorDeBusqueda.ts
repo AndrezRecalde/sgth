@@ -1,8 +1,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import api from '@/lib/axios'
-import type { ApiResponse, ServidorBusqueda } from '@/types/api'
+import { servidorService } from '../services/servidorService'
 
 /**
  * El servidor elegido en `BuscarServidorSelect`, resuelto por su id.
@@ -24,11 +23,21 @@ import type { ApiResponse, ServidorBusqueda } from '@/types/api'
 export function useServidorDeBusqueda(id: number | null | undefined) {
   return useQuery({
     queryKey: ['expediente', 'servidor', 'buscar', id ?? null],
-    queryFn: () =>
-      api
-        .get<ApiResponse<ServidorBusqueda>>(`/expediente/servidores/buscar/${id}`)
-        .then((r) => r.data.datos),
+    queryFn: () => servidorService.buscarPorId(Number(id)),
     enabled: !!id,
     staleTime: Infinity,
+  })
+}
+
+/**
+ * Los servidores que coinciden con lo escrito, para `BuscarServidorSelect`. Con
+ * menos de dos caracteres no se pregunta: devolvería media institución. La
+ * consulta vivía dentro del componente (regla 08: la pantalla no llama al API).
+ */
+export function useBuscarServidores(termino: string) {
+  return useQuery({
+    queryKey: ['expediente', 'servidores', 'buscar', termino],
+    queryFn: () => servidorService.buscar(termino),
+    enabled: termino.length >= 2,
   })
 }

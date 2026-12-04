@@ -2,22 +2,17 @@
 
 import { useState } from 'react'
 import { Alert, Select, Stack, Text } from '@mantine/core'
-import { IconBan, IconFileText, IconInbox, IconInfoCircle, IconPlayerPlay } from '@tabler/icons-react'
-import type { DataTableColumn } from 'mantine-datatable'
-import {
-  DataState, MotivoModal, PAGINACION_ES, SgthTable, StatusBadge, TableActions, Toolbar, confirmar, notificar,
-  type TableAction,
-} from '@/components/ui'
+import { IconInbox, IconInfoCircle } from '@tabler/icons-react'
+import { DataState, MotivoModal, PAGINACION_ES, SgthTable, Toolbar, confirmar, notificar } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { abrirOGuardarArchivo } from '@/lib/archivo'
-import { formatFecha } from '@/lib/fecha'
 import { plural } from '@/lib/plural'
 import { getApiErrorMessage } from '@/types/api'
 import { usePrepararSolicitud, useRechazarSolicitud, useSolicitudesAccion } from '../hooks/useSolicitudesAccion'
 import { solicitudesAccionService } from '../services/solicitudesAccionService'
 import { usePuedePrepararAcciones } from '../hooks/usePuedePrepararAccion'
 import type { EstadoSolicitudAccion, SolicitudAccion } from '@/features/portal/services/misSolicitudesService'
-import { TONO_SOLICITUD_ACCION } from '@/features/portal/utils/estadoSolicitudAccion'
+import { accionesDeLaSolicitud, getSolicitudesDelPortalColumns } from './solicitudesDelPortal.columns'
 
 const POR_PAGINA = 15
 
@@ -73,53 +68,7 @@ export function SolicitudesDelPortalPanel() {
     onRechazar: setRechazando,
   })
 
-  const nombre = (s: SolicitudAccion) => [s.servidor?.apellido, s.servidor?.nombre].filter(Boolean).join(' ') || '—'
-
-  const columnas: DataTableColumn<SolicitudAccion>[] = [
-    {
-      accessor: 'servidor',
-      title: 'Servidor',
-      render: (s) => (
-        <div>
-          <Text size="sm" fw={500}>{nombre(s)}</Text>
-          <Text size="xs" c="dimmed">{s.servidor?.cedula}</Text>
-        </div>
-      ),
-    },
-    {
-      accessor: 'tipo',
-      title: 'Solicitud',
-      render: (s) => (
-        <div>
-          <Text size="sm">{s.tipo_etiqueta}{s.causal_etiqueta ? ` — ${s.causal_etiqueta}` : ''}</Text>
-          <Text size="xs" c="dimmed">{s.folio} · presentada el {formatFecha(s.fecha_presentacion)}</Text>
-        </div>
-      ),
-    },
-    {
-      accessor: 'fecha_desde',
-      // Muestra el rango «del … al …»: «Desde» nombraba solo la mitad.
-      title: 'Período',
-      width: 170,
-      render: (s) => (s.fecha_hasta ? `${formatFecha(s.fecha_desde)} al ${formatFecha(s.fecha_hasta)}` : formatFecha(s.fecha_desde)),
-    },
-    {
-      accessor: 'estado',
-      title: 'Estado',
-      width: 230,
-      render: (s) => (
-        <div>
-          <StatusBadge tone={TONO_SOLICITUD_ACCION[s.estado]}>{s.estado_etiqueta}</StatusBadge>
-          {s.aceptada_por_el_plazo && (
-            <Text size="xs" c="dimmed" mt={2}>Se tiene por aceptada (Reglamento a la LOSEP, Art. 102)</Text>
-          )}
-          {s.estado === 'rechazada' && s.motivo_rechazo && <Text size="xs" c="dimmed" mt={2}>{s.motivo_rechazo}</Text>}
-          {s.accion && <Text size="xs" c="dimmed" mt={2}>Acción {s.accion.codigo_registro ?? 'en borrador'}</Text>}
-        </div>
-      ),
-    },
-    { accessor: 'acciones', title: '', width: 50, render: (s) => <TableActions actions={accionesDe(s)} /> },
-  ]
+  const columnas = getSolicitudesDelPortalColumns({ accionesDe })
 
   return (
     <Stack gap="md">
@@ -187,44 +136,4 @@ export function SolicitudesDelPortalPanel() {
       />
     </Stack>
   )
-}
-
-/*
-| Las acciones de una fila. Por el estado de la solicitud se deshabilitan; se
-| esconden solo por permiso (regla 06). Antes «Preparar» y «Rechazar»
-| desaparecían fuera de «pendiente», y se ofrecían en la solicitud propia de
-| quien mira, que el backend rechaza: nadie tramita sus propios actos (TH 24),
-| como en las demás pestañas (revisión de diseño, 2026-12-02).
-*/
-export function accionesDeLaSolicitud(
-  s: SolicitudAccion,
-  { puedePreparar, onVerRespaldo, onPreparar, onRechazar }: {
-    puedePreparar: (servidorId?: number | null) => boolean
-    onVerRespaldo: (s: SolicitudAccion) => void
-    onPreparar: (s: SolicitudAccion) => void
-    onRechazar: (s: SolicitudAccion) => void
-  },
-): TableAction[] {
-  const atendible = s.estado === 'pendiente'
-  const sinPermiso = !puedePreparar(s.servidor?.id ?? null)
-
-  return [
-    { label: 'Ver el respaldo', icon: <IconFileText size={14} />, onClick: () => onVerRespaldo(s) },
-    {
-      label: 'Preparar la acción',
-      icon: <IconPlayerPlay size={14} />,
-      disabled: !atendible,
-      hidden: sinPermiso,
-      onClick: () => onPreparar(s),
-    },
-    {
-      label: 'Rechazar',
-      icon: <IconBan size={14} />,
-      color: 'red',
-      // La que venció el plazo se tiene por aceptada (Reglamento a la LOSEP, Art. 102).
-      disabled: !atendible || s.aceptada_por_el_plazo,
-      hidden: sinPermiso,
-      onClick: () => onRechazar(s),
-    },
-  ]
 }

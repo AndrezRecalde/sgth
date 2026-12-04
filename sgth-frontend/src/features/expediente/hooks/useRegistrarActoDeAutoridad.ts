@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { FieldValues, Path, UseFormSetError } from 'react-hook-form'
 import { notificar } from '@/components/ui'
 import { erroresDeCampo } from '@/lib/erroresDeCampo'
@@ -34,6 +33,9 @@ const CLAVES_DEL_ACTO = [['autoridades-electas'], ['movimientos'], ['bandeja-mov
  *
  * `exito` puede depender de lo que respondió el servidor: las vacaciones del
  * Prefecto dicen si prepararon la subrogación por ley del Viceprefecto.
+ *
+ * Va por `useMutation` (regla 08): llevaba su propio `enviando` con
+ * `useState` y un `try/finally`, que es lo que la mutación ya hace.
  */
 export function useRegistrarActoDeAutoridad<T extends FieldValues, D = ActoDeAutoridadData, R = unknown>({
   servidorId,
@@ -56,12 +58,10 @@ export function useRegistrarActoDeAutoridad<T extends FieldValues, D = ActoDeAut
   claves?: string[][]
 }) {
   const qc = useQueryClient()
-  const [enviando, setEnviando] = useState(false)
 
-  const registrar = async (datos: D, setError: UseFormSetError<T>) => {
-    setEnviando(true)
-    try {
-      const resultado = await enviar(servidorId(), datos)
+  const mutacion = useMutation({
+    mutationFn: (datos: D) => enviar(servidorId(), datos),
+    onSuccess: (resultado, datos) => {
       const { titulo, detalle, aviso } = typeof exito === 'function' ? exito(resultado, datos) : exito
       if (aviso) notificar.aviso(titulo, detalle)
       else notificar.exito(titulo, detalle)
@@ -70,7 +70,13 @@ export function useRegistrarActoDeAutoridad<T extends FieldValues, D = ActoDeAut
         qc.invalidateQueries({ queryKey: key })
       }
       onListo()
-    } catch (error) {
+    },
+  })
+
+  // El error se reparte aquí y no en la mutación: `setError` es del
+  // formulario que la llama.
+  const registrar = (datos: D, setError: UseFormSetError<T>) => mutacion.mutate(datos, {
+    onError: (error) => {
       const fallos = erroresDeCampo(error)
       let pintado = false
 
@@ -85,10 +91,8 @@ export function useRegistrarActoDeAutoridad<T extends FieldValues, D = ActoDeAut
       if (!pintado) {
         notificar.error(tituloDelError, getApiErrorMessage(error, 'Inténtelo de nuevo en unos segundos.'))
       }
-    } finally {
-      setEnviando(false)
-    }
-  }
+    },
+  })
 
-  return { registrar, enviando }
+  return { registrar, enviando: mutacion.isPending }
 }

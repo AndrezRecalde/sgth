@@ -4,23 +4,13 @@ import { Alert, Stack, TextInput } from '@mantine/core'
 import { IconInfoCircle } from '@tabler/icons-react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod/v4'
 import { FormModal } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { useCamposObligatorios } from '@/hooks/useObligatorio'
 import { erroresDeCampo } from '@/lib/erroresDeCampo'
 import { useMovimientoMutations } from '../hooks/useMovimientoMutations'
+import { documentoDeOrigenSchema, type DocumentoDeOrigenFormData } from '../schemas/documentoDeOrigen.schema'
 import type { MovimientoPersonal } from '@/types/api'
-
-const schema = z.object({
-  resolucion_numero: z
-    .string()
-    .trim()
-    .min(1, 'Indique el documento con el que se archiva este acto')
-    .max(100, 'El número no puede exceder los 100 caracteres'),
-})
-
-type FormData = z.infer<typeof schema>
 
 interface Props {
   opened: boolean
@@ -53,14 +43,14 @@ function Formulario({ movimiento, onClose }: Omit<Props, 'opened'>) {
   const contained = useContainedInput()
   const { transicionar } = useMovimientoMutations()
 
-  const { control, register, handleSubmit, setError, formState: { errors } } = useForm<FormData>({
-    resolver: zodResolver(schema),
+  const { control, register, handleSubmit, setError, formState: { errors } } = useForm<DocumentoDeOrigenFormData>({
+    resolver: zodResolver(documentoDeOrigenSchema),
     defaultValues: { resolucion_numero: movimiento.resolucion_numero ?? '' },
   })
   // El asterisco de cada campo, del esquema que lo valida (observación O1).
-  const { obligatorio } = useCamposObligatorios(schema, control)
+  const { obligatorio } = useCamposObligatorios(documentoDeOrigenSchema, control)
 
-  const enviar = async (v: FormData) => {
+  const enviar = async (v: DocumentoDeOrigenFormData) => {
     try {
       await transicionar.mutateAsync({
         id: Number(movimiento.id),

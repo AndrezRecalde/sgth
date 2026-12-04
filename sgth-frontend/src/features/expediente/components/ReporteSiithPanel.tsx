@@ -1,28 +1,25 @@
 'use client'
 
 import { useState } from 'react'
-import { Alert, Button, SegmentedControl, Select, Stack, Switch, Text } from '@mantine/core'
+import { Alert, Button, SegmentedControl, Select, Stack, Text } from '@mantine/core'
 import { MonthPickerInput } from '@mantine/dates'
 import {
   IconAlertTriangle, IconCheck, IconDownload, IconFileReport, IconInfoCircle, IconSettings,
 } from '@tabler/icons-react'
 import dayjs from 'dayjs'
-import type { DataTableColumn } from 'mantine-datatable'
-import { DataState, SgthModal, SgthTable, StatusBadge, Toolbar, confirmar, notificar } from '@/components/ui'
+import { DataState, SgthModal, SgthTable, Toolbar, confirmar, notificar } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { guardarArchivo } from '@/lib/archivo'
-import { formatFecha } from '@/lib/fecha'
 import { getApiErrorMessage } from '@/types/api'
-import { dinero } from '@/lib/dinero'
 import { plural } from '@/lib/plural'
 import {
   useActualizarConfiguracionSiith, useConfiguracionSiith, useReporteSiith, useTranscribir,
 } from '../hooks/useReporteSiith'
 import {
-  reporteSiithService, type ActoDelReporte, type ClaseDelReporte, type PortalReporte, type ReporteSiith,
-  type SituacionReporte,
+  reporteSiithService, type ActoDelReporte, type PortalReporte, type ReporteSiith, type SituacionReporte,
 } from '../services/reporteSiithService'
+import { columnasDelReporte, getConfiguracionSiithColumns } from './reporteSiith.columns'
 
 const SITUACIONES = [
   { value: 'pendientes', label: 'Pendientes de transcribir' },
@@ -60,61 +57,6 @@ export function ReporteSiithPanel() {
       setDescargando(false)
     }
   }
-
-  const columnas: DataTableColumn<ActoDelReporte>[] = [
-    {
-      accessor: 'numero',
-      title: 'Acto',
-      render: (a) => (
-        <Stack gap={0}>
-          <Text size="sm" fw={500}>{a.numero}</Text>
-          <Text size="xs" c="dimmed">Registro {formatFecha(a.fecha_registro)} · rige {formatFecha(a.fecha_efectiva)}</Text>
-        </Stack>
-      ),
-    },
-    {
-      accessor: 'servidor',
-      title: 'Servidor',
-      render: (a) => (
-        <Stack gap={0}>
-          <Text size="sm">{a.servidor}</Text>
-          <Text size="xs" c="dimmed">{a.cedula ?? '—'}{a.modalidad ? ` · ${a.modalidad}` : ''}</Text>
-        </Stack>
-      ),
-    },
-    {
-      accessor: 'clase',
-      title: 'Clase',
-      render: (a) => (
-        <Stack gap={0}>
-          <Text size="sm">{a.clase}</Text>
-          {a.causal && <Text size="xs" c="dimmed">{a.causal}</Text>}
-        </Stack>
-      ),
-    },
-    {
-      accessor: 'destino',
-      title: 'De → a',
-      render: (a) => (
-        <Text size="xs">
-          {[a.origen.puesto, a.origen.grado, a.origen.unidad].filter(Boolean).join(' · ') || '—'}
-          {a.origen.remuneracion != null ? ` (${dinero(a.origen.remuneracion)})` : ''}
-          {' → '}
-          {[a.destino.puesto, a.destino.grado, a.destino.unidad].filter(Boolean).join(' · ') || '—'}
-          {a.destino.remuneracion != null ? ` (${dinero(a.destino.remuneracion)})` : ''}
-        </Text>
-      ),
-    },
-    {
-      accessor: 'transcrito',
-      title: 'Situación',
-      render: (a) => a.anulacion_pendiente
-        ? <StatusBadge tone="danger">Anulada: anular en el portal</StatusBadge>
-        : a.transcrito
-          ? <StatusBadge tone="success">Transcrito</StatusBadge>
-          : <StatusBadge tone="warning">Pendiente</StatusBadge>,
-    },
-  ]
 
   return (
     <Stack gap="md">
@@ -202,7 +144,7 @@ export function ReporteSiithPanel() {
       >
         <SgthTable
           records={actos}
-          columns={columnas}
+          columns={columnasDelReporte}
           idAccessor="movimiento_id"
           selectedRecords={seleccion}
           onSelectedRecordsChange={setSeleccion}
@@ -262,44 +204,10 @@ function ConfiguracionModal({ opened, onClose, puedeCambiar }: { opened: boolean
   const { data = [], isLoading, error, refetch } = useConfiguracionSiith(opened)
   const actualizar = useActualizarConfiguracionSiith()
 
-  const columnas: DataTableColumn<ClaseDelReporte>[] = [
-    {
-      accessor: 'etiqueta',
-      title: 'Clase',
-      render: (c) => (
-        <Stack gap={0}>
-          <Text size="sm">{c.etiqueta}</Text>
-          <Text size="xs" c="dimmed">{c.familia}</Text>
-        </Stack>
-      ),
-    },
-    {
-      accessor: 'reportable_siith',
-      title: 'SIITH',
-      width: 80,
-      render: (c) => (
-        <Switch
-          aria-label={`Reportar ${c.etiqueta} al SIITH`}
-          checked={c.reportable_siith}
-          disabled={!puedeCambiar || actualizar.isPending}
-          onChange={(e) => actualizar.mutate({ clase: c.clase, marcas: { reportable_siith: e.currentTarget.checked } })}
-        />
-      ),
-    },
-    {
-      accessor: 'reportable_sut',
-      title: 'SUT',
-      width: 80,
-      render: (c) => (
-        <Switch
-          aria-label={`Reportar ${c.etiqueta} al SUT`}
-          checked={c.reportable_sut}
-          disabled={!puedeCambiar || actualizar.isPending}
-          onChange={(e) => actualizar.mutate({ clase: c.clase, marcas: { reportable_sut: e.currentTarget.checked } })}
-        />
-      ),
-    },
-  ]
+  const columnas = getConfiguracionSiithColumns({
+    bloqueado: !puedeCambiar || actualizar.isPending,
+    onCambiar: (clase, marcas) => actualizar.mutate({ clase, marcas }),
+  })
 
   return (
     <SgthModal opened={opened} onClose={onClose} title="Qué se reporta" size="lg">
