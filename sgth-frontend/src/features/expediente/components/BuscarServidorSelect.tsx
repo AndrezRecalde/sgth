@@ -1,16 +1,15 @@
 'use client'
 
 import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   Combobox, InputBase, useCombobox,
   Text, Stack, Loader,
 } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useContainedInput, type ContainedSize } from '@/hooks/useContainedInput'
-import { useServidorDeBusqueda } from '../hooks/useServidorDeBusqueda'
-import api from '@/lib/axios'
-import type { ApiResponse, ServidorBusqueda } from '@/types/api'
+import { useBuscarServidores, useServidorDeBusqueda } from '../hooks/useServidorDeBusqueda'
+import type { ServidorBusqueda } from '@/types/api'
 
 // Cada tecla pedía una lista: escribir un apellido disparaba una petición por
 // letra y solo importaba la última. Contra el servidor de desarrollo, que
@@ -68,16 +67,7 @@ export function BuscarServidorSelect({
   // las peticiones, no el vaciado de la lista.
   const termino = escrito.length < 2 ? '' : escritoConRetardo
 
-  const { data: servidores = [], isFetching } = useQuery({
-    queryKey: ['expediente', 'servidores', 'buscar', termino],
-    queryFn: () =>
-      api
-        .get<ApiResponse<ServidorBusqueda[]>>('/expediente/servidores/buscar', {
-          params: { search: termino, per_page: 10 },
-        })
-        .then((r) => r.data.datos),
-    enabled: termino.length >= 2,
-  })
+  const { data: servidores = [], isFetching } = useBuscarServidores(termino)
 
   // Mientras corre el retardo todavía no hay petición, pero lo que se ve es la
   // lista del término anterior: sin esto el desplegable diría «Sin resultados»
