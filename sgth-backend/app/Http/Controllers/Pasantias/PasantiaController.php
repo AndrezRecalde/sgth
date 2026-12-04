@@ -141,7 +141,7 @@ class PasantiaController extends Controller
     /** @return array<string, mixed> */
     private function ficha(Pasantia $pasantia, Request $request): array
     {
-        $pasantia->loadMissing([...PasantiaService::RELACIONES, 'documentos']);
+        $pasantia->loadMissing([...PasantiaService::RELACIONES, 'documentos', 'cerradaPor.servidor']);
 
         return (new PasantiaDetalleResource($pasantia))->resolve($request);
     }

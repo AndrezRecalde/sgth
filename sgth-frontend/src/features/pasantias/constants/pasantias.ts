@@ -2,7 +2,7 @@ import type { SemanticTone } from '@/config/design.tokens'
 import type { SituacionConvenio } from '../services/conveniosService'
 import type { TipoInstitucionEducativa } from '../services/institucionesService'
 import type {
-  AutoidentificacionEtnica, Genero, SituacionPasantia, TipoDiscapacidad, TipoDocumentoPasantia,
+  AutoidentificacionEtnica, Genero, MotivoTerminacion, SituacionPasantia, TipoDiscapacidad, TipoDocumentoPasantia,
 } from '../services/tiposPasantia'
 
 /** El tono de cada situación de un convenio (regla 06): vencer es esperar algo, vencido terminó mal. */
@@ -100,4 +100,13 @@ export const OPCIONES_TIPO_DOCUMENTO_PASANTIA: { value: TipoDocumentoPasantia; l
   { value: 'hoja_asistencia',        label: 'Hoja de control de asistencia' },
   { value: 'evaluacion_institucion', label: 'Evaluación de la institución educativa' },
   { value: 'otro',                   label: 'Otro' },
+]
+
+export const OPCIONES_MOTIVO_TERMINACION: { value: MotivoTerminacion; label: string }[] = [
+  { value: 'renuncia',             label: 'Renuncia del estudiante' },
+  { value: 'pedido_institucion',   label: 'Pedido de la institución educativa' },
+  { value: 'abandono',             label: 'Abandono' },
+  { value: 'incumplimiento',       label: 'Incumplimiento' },
+  { value: 'terminacion_convenio', label: 'Terminación del convenio' },
+  { value: 'otro',                 label: 'Otro' },
 ]

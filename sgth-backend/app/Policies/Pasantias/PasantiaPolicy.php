@@ -35,6 +35,12 @@ class PasantiaPolicy
         return $user->can(Permiso::GESTIONAR_PASANTIAS->value) || $this->esTutor($user, $pasantia);
     }
 
+    /** La evaluación final: el tutor, o Talento Humano si la pasa del papel (D6). */
+    public function evaluar(User $user, Pasantia $pasantia): bool
+    {
+        return $user->can(Permiso::GESTIONAR_PASANTIAS->value) || $this->esTutor($user, $pasantia);
+    }
+
     /** Solo el tutor: lo que ve en «Mis pasantes». */
     public function verComoTutor(User $user, Pasantia $pasantia): bool
     {

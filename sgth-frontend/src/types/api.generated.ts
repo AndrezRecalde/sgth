@@ -2259,6 +2259,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/pasantias/{pasantia}/cierre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que impide cerrar y lo que conviene saber antes */
+        get: operations["cierrePasantia.revision"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pasantias/{pasantia}/cerrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cierrePasantia.cerrar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pasantias/{pasantia}/terminar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cierrePasantia.terminar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/dispensario/certificaciones/cobertura": {
         parameters: {
             query?: never;
@@ -4614,6 +4663,39 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["evaluacionAssist.cerrar"];
+        trace?: never;
+    };
+    "/v1/pasantias/{pasantia}/evaluacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["evaluacionPasantia.show"];
+        put: operations["evaluacionPasantia.guardar"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pasantias/{pasantia}/evaluacion/informe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El «Informe final de la práctica», para la firma del tutor y del jefe */
+        get: operations["evaluacionPasantia.informe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/sso/psicosocial/campanias": {
@@ -14206,6 +14288,24 @@ export interface components {
             unidad_administrativa_id: number | null;
         };
         /**
+         * GuardarEvaluacionRequest
+         * @description La evaluación final del tutor: cada criterio de 1 a 5 y el resultado (docs/diseno-pasantias.md, 6.6).
+         */
+        GuardarEvaluacionRequest: {
+            resultado: components["schemas"]["ResultadoEvaluacionPasantia"];
+            fortalezas?: string | null;
+            por_mejorar?: string | null;
+            criterios: {
+                puntualidad: number;
+                responsabilidad: number;
+                conocimientos: number;
+                calidad: number;
+                iniciativa: number;
+                equipo: number;
+                trato: number;
+            };
+        };
+        /**
          * GuardarFaltaReglamentoRequest
          * @description Una falta del catálogo del reglamento interno (fase 4.4): su artículo, su
          *     descripción, las sanciones que admite y el tope de la multa, que nunca pasa
@@ -14809,6 +14909,12 @@ export interface components {
          * @enum {string}
          */
         MotivoSubrogacion: "vacaciones" | "comision_servicios" | "enfermedad" | "licencia" | "encargo_vacante" | "otro";
+        /**
+         * MotivoTerminacionPasantia
+         * @description Por qué una pasantía terminó antes de tiempo (docs/diseno-pasantias.md, 6.3; D7). Con incumplimiento no se emite la constancia de horas (D7, confirmado).
+         * @enum {string}
+         */
+        MotivoTerminacionPasantia: "renuncia" | "pedido_institucion" | "abandono" | "incumplimiento" | "terminacion_convenio" | "otro";
         /**
          * MotivoVacacion
          * @enum {string}
@@ -16476,6 +16582,12 @@ export interface components {
             /** Format: date-time */
             deleted_at: string | null;
         };
+        /**
+         * ResultadoEvaluacionPasantia
+         * @description El resultado de la evaluación final del tutor (docs/diseno-pasantias.md, 6.6).
+         * @enum {string}
+         */
+        ResultadoEvaluacionPasantia: "favorable" | "no_favorable";
         /** ResultadoMedico */
         ResultadoMedico: {
             id: number;
@@ -18402,6 +18514,16 @@ export interface components {
             /** Format: date-time */
             terminado_en: string;
             motivo: string;
+        };
+        /**
+         * TerminarPasantiaRequest
+         * @description Terminar antes de tiempo: el día que se fue y el motivo (D7).
+         */
+        TerminarPasantiaRequest: {
+            /** Format: date-time */
+            fecha_fin_real: string;
+            motivo: components["schemas"]["MotivoTerminacionPasantia"];
+            detalle: string;
         };
         /** TicketResource */
         TicketResource: {
@@ -21048,6 +21170,7 @@ export interface operations {
                             };
                             meses: unknown[];
                             horas_diarias: number;
+                            /** @description Una que terminó antes de tiempo todavía confirma sus meses (PR 4). */
                             editable: string;
                         };
                         meta: null;
@@ -21103,6 +21226,7 @@ export interface operations {
                             };
                             meses: unknown[];
                             horas_diarias: number;
+                            /** @description Una que terminó antes de tiempo todavía confirma sus meses (PR 4). */
                             editable: string;
                         };
                         meta: null;
@@ -25765,6 +25889,122 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "cierrePasantia.revision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The pasantia ID */
+                pasantia: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Revisión del cierre.";
+                        datos: {
+                            puede_cerrar: boolean;
+                            bloqueos: (string | "Falta la evaluación final del tutor.")[];
+                            avisos: (string | ("Falta el formato de evaluación de la institución educativa, escaneado." | "Falta la fecha del aviso de salida del IESS."))[];
+                            /** @enum {string} */
+                            documento: "certificado" | "constancia";
+                            resumen: {
+                                horas: number;
+                                horas_requeridas: number | null;
+                                dias_programados: number;
+                                dias_asistidos: number;
+                                faltas_justificadas: number;
+                                faltas_injustificadas: number;
+                                porcentaje: number | null;
+                                /** @constant */
+                                minimo: 80;
+                                alcanza_minimo: boolean | null;
+                                meses_total: number;
+                                meses_confirmados: number;
+                                meses_pendientes: number;
+                            };
+                        };
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "cierrePasantia.cerrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The pasantia ID */
+                pasantia: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Pasantía cerrada.";
+                        datos: unknown[];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "cierrePasantia.terminar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The pasantia ID */
+                pasantia: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TerminarPasantiaRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Pasantía terminada antes de tiempo.";
+                        datos: unknown[];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "coberturaCertificacion.index": {
@@ -32819,6 +33059,110 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "evaluacionPasantia.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The pasantia ID */
+                pasantia: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Evaluación final.";
+                        datos: {
+                            evaluacion: unknown[] | null;
+                            criterios: unknown[];
+                            abre_el: string;
+                            habilitada: boolean;
+                            editable: string;
+                        };
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "evaluacionPasantia.guardar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The pasantia ID */
+                pasantia: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuardarEvaluacionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Evaluación guardada.";
+                        datos: {
+                            evaluacion: unknown[] | null;
+                            criterios: unknown[];
+                            abre_el: string;
+                            habilitada: boolean;
+                            editable: string;
+                        };
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "evaluacionPasantia.informe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The pasantia ID */
+                pasantia: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "evaluacionPsicosocial.index": {

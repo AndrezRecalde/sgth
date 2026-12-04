@@ -170,7 +170,9 @@ use App\Http\Controllers\InventarioTi\ReporteUsoPrestamoController;
 use App\Http\Controllers\InventarioTi\UbicacionesBienController;
 use App\Http\Controllers\Nomina\NovedadNominaController;
 use App\Http\Controllers\Pasantias\AsistenciaPasantiaController;
+use App\Http\Controllers\Pasantias\CierrePasantiaController;
 use App\Http\Controllers\Pasantias\ConvenioController;
+use App\Http\Controllers\Pasantias\EvaluacionPasantiaController;
 use App\Http\Controllers\Pasantias\DocumentoPasantiaController;
 use App\Http\Controllers\Pasantias\InstitucionEducativaController;
 use App\Http\Controllers\Pasantias\ModalidadPasantiaController;
@@ -1048,6 +1050,13 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
         Route::post('{pasantia}/asistencia/{mes}', [AsistenciaPasantiaController::class, 'confirmar'])
             ->whereNumber('pasantia')->where('mes', '\d{4}-(0[1-9]|1[0-2])');
 
+        // PR 4: la evaluación final del tutor y su informe impreso. La ven
+        // Talento Humano, el tutor y el jefe; la registran el tutor o Talento
+        // Humano: autoriza `PasantiaPolicy`.
+        Route::get('{pasantia}/evaluacion', [EvaluacionPasantiaController::class, 'show'])->whereNumber('pasantia');
+        Route::put('{pasantia}/evaluacion', [EvaluacionPasantiaController::class, 'guardar'])->whereNumber('pasantia');
+        Route::get('{pasantia}/evaluacion/informe', [EvaluacionPasantiaController::class, 'informe'])->whereNumber('pasantia');
+
         // PR 2: el estudiante y su pasantía, con sus documentos.
         Route::middleware('permission:ver-pasantias')->group(function () {
             Route::get('/', [PasantiaController::class, 'index']);
@@ -1064,6 +1073,10 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
             Route::patch('{pasantia}/tutor', [PasantiaController::class, 'designarTutor'])->whereNumber('pasantia');
             Route::post('{pasantia}/ampliar', [PasantiaController::class, 'ampliar'])->whereNumber('pasantia');
             Route::post('{pasantia}/anular', [PasantiaController::class, 'anular'])->whereNumber('pasantia');
+            // PR 4: el cierre, con su revisión previa, y la terminación antes de tiempo.
+            Route::get('{pasantia}/cierre', [CierrePasantiaController::class, 'revision'])->whereNumber('pasantia');
+            Route::post('{pasantia}/cerrar', [CierrePasantiaController::class, 'cerrar'])->whereNumber('pasantia');
+            Route::post('{pasantia}/terminar', [CierrePasantiaController::class, 'terminar'])->whereNumber('pasantia');
             Route::post('{pasantia}/documentos', [DocumentoPasantiaController::class, 'store'])->whereNumber('pasantia');
             Route::delete('{pasantia}/documentos/{documento}', [DocumentoPasantiaController::class, 'destroy'])
                 ->whereNumber('pasantia')->scopeBindings();

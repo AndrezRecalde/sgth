@@ -80,7 +80,7 @@ class PasantiaService
             ->when(filled($filtros['unidad_administrativa_id'] ?? null), fn (Builder $q) => $q->whereIn(
                 'unidad_administrativa_id', ArbolUnidades::conDescendientes((int) $filtros['unidad_administrativa_id'])
             ))
-            ->when(filled($filtros['desde'] ?? null), fn (Builder $q) => $q->whereDate('fecha_fin_prevista', '>=', $filtros['desde']))
+            ->when(filled($filtros['desde'] ?? null), fn (Builder $q) => $q->whereRaw('COALESCE(fecha_fin_real, fecha_fin_prevista) >= ?', [$filtros['desde']]))
             ->when(filled($filtros['hasta'] ?? null), fn (Builder $q) => $q->whereDate('fecha_inicio', '<=', $filtros['hasta']))
             ->when(filled($filtros['buscar'] ?? null), function (Builder $q) use ($filtros) {
                 $texto = '%'.mb_strtolower(trim((string) $filtros['buscar'])).'%';

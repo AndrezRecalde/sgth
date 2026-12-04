@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Services\Pasantias;
+
+use App\Contracts\Comunicacion\IdentidadInstitucionalServiceInterface;
+use App\Http\Resources\Pasantias\PasantiaResource;
+use App\Models\Pasantias\EvaluacionPasantia;
+use App\Models\Pasantias\Pasantia;
+use App\Services\Estructura\FirmanteOrganigramaService;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * El «Informe final de la práctica» (docs/diseno-pasantias.md, 6.6): la
+ * evaluación del tutor impresa, para su firma y la del jefe de la unidad. Es
+ * el informe que la institución receptora debe emitir (Reglamento de Régimen
+ * Académico, art. 44; Instructivo del Ministerio del Trabajo, art. 17).
+ *
+ * Se arma al descargarlo: el jefe es el de ese día, porque el papel lo firma
+ * quien ocupe el cargo cuando se lo lleven.
+ */
+class InformeFinalPasantiaPdf
+{
+    public function __construct(
+        private AsistenciaPasantia $asistencia,
+        private FirmanteOrganigramaService $organigrama,
+        private IdentidadInstitucionalServiceInterface $identidad,
+    ) {
+    }
+
+    public function descargar(Pasantia $pasantia): Response
+    {
+        $pasantia->load([...PasantiaService::RELACIONES, 'meses', 'evaluacion.evaluador.puesto.cargo']);
+        $evaluacion = $pasantia->evaluacion;
+        $evaluador = $evaluacion->evaluador;
+        $jefe = $this->organigrama->jefeDeUnidadEn($pasantia->unidad_administrativa_id, now()->toDateString());
+
+        $pdf = app('dompdf.wrapper')
+            ->setPaper('a4', 'portrait')
+            ->loadView('pdf.pasantias.informe-final', [
+                'pasantia'   => $pasantia,
+                'evaluacion' => $evaluacion,
+                'criterios'  => EvaluacionPasantia::CRITERIOS,
+                'resumen'    => $this->asistencia->resumen($pasantia),
+                'tutor'      => [
+                    'id'     => $evaluador?->id,
+                    'nombre' => PasantiaResource::nombreDe($evaluador),
+                    'cargo'  => $evaluador?->puesto?->cargo?->nombre,
+                ],
+                'jefe'       => [
+                    'id'       => $jefe['servidor']?->id,
+                    'nombre'   => PasantiaResource::nombreDe($jefe['servidor']),
+                    'cargo'    => $jefe['cargo'],
+                    'subrogado' => $jefe['subrogado'],
+                    'encargo'  => $jefe['encargo'],
+                ],
+                ...$this->identidad->paraDocumento(now()),
+            ]);
+
+        // Sin el subconjunto, DejaVu pesa cerca de 1 MB por PDF (hallazgo del #665).
+        $pdf->getDomPDF()->getOptions()->setIsFontSubsettingEnabled(true);
+
+        return $pdf->download("informe-final-practica-{$pasantia->pasante->numero_documento}.pdf");
+    }
+}

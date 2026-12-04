@@ -4,6 +4,7 @@ import { Stack, Text } from '@mantine/core'
 import { DataState, DetailList, PageHeader, PageShell, SectionCard, StatusBadge } from '@/components/ui'
 import { ROUTES } from '@/config/routes'
 import { AsistenciaMensual } from '@/features/pasantias/components/AsistenciaMensual'
+import { EvaluacionFinal } from '@/features/pasantias/components/EvaluacionFinal'
 import { DIAS_SEMANA, TONO_SITUACION_PASANTIA } from '@/features/pasantias/constants/pasantias'
 import { useMiPasante } from '@/features/pasantias/hooks/useSeguimiento'
 import { formatFecha } from '@/lib/fecha'
@@ -49,6 +50,10 @@ export function MiPasanteView({ id }: { id: number }) {
 
             <SectionCard title="Asistencia" description="Cuando termine cada mes, confírmelo con la hoja de firmas del estudiante: anote solo las faltas u otras horas.">
               <AsistenciaMensual pasantiaId={p.id} />
+            </SectionCard>
+
+            <SectionCard title="Evaluación final" description="Desde diez días antes del fin. El formato de la institución educativa, si lo pide, se llena aparte.">
+              <EvaluacionFinal pasantiaId={p.id} />
             </SectionCard>
           </Stack>
         )}

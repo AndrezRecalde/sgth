@@ -56,8 +56,13 @@ export function getColumnasPasantiasPortal({ onDesignar }: Opciones = {}): DataT
     {
       accessor: 'situacion',
       title: 'Situación',
-      width: 120,
-      render: (p) => <StatusBadge tone={TONO_SITUACION_PASANTIA[p.situacion]}>{p.situacion_etiqueta}</StatusBadge>,
+      width: 160,
+      render: (p) => (
+        <Stack gap={2}>
+          <StatusBadge tone={TONO_SITUACION_PASANTIA[p.situacion]}>{p.situacion_etiqueta}</StatusBadge>
+          {p.evaluacion_pendiente && <StatusBadge tone="warning">Evaluación pendiente</StatusBadge>}
+        </Stack>
+      ),
     },
     ...(onDesignar ? [{
       accessor: 'acciones',

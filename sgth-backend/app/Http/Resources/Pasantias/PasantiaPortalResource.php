@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Pasantias;
 
 use App\Services\Pasantias\AsistenciaPasantia;
+use App\Services\Pasantias\EvaluacionPasantiaService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -47,6 +48,9 @@ class PasantiaPortalResource extends JsonResource
             'situacion'          => $situacion->value,
             'situacion_etiqueta' => $situacion->etiqueta(),
             'avance'             => app(AsistenciaPasantia::class)->resumen($this->resource),
+            // Desde 10 días antes del fin, hasta que el tutor la registre (diseño, 6.11).
+            'evaluacion_pendiente' => app(EvaluacionPasantiaService::class)->habilitada($this->resource)
+                && ! ($this->relationLoaded('evaluacion') ? $this->evaluacion : $this->evaluacion()->exists()),
             $this->mergeWhen($this->conDetalle, fn () => [
                 'actividades_planificadas' => $this->actividades_planificadas,
                 'nivel'                    => $this->nivel,

@@ -65,6 +65,14 @@ class PasantiaDetalleResource extends JsonResource
             'estado'                       => $this->estado->value,
             'situacion'                    => $situacion->value,
             'situacion_etiqueta'           => $situacion->etiqueta(),
+            'fecha_fin_real'               => $this->fecha_fin_real?->toDateString(),
+            'motivo_terminacion'           => $this->motivo_terminacion?->value,
+            'motivo_terminacion_etiqueta'  => $this->motivo_terminacion?->etiqueta(),
+            'detalle_terminacion'          => $this->detalle_terminacion,
+            'cerrada_en'                   => $this->cerrada_en?->toIso8601String(),
+            'cerrada_por'                  => $this->cerrada_por
+                ? (PasantiaResource::nombreDe($this->cerradaPor?->servidor) ?? $this->cerradaPor?->name)
+                : null,
             'motivo_anulacion'             => $this->motivo_anulacion,
             'anulada_en'                   => $this->anulada_en?->toIso8601String(),
             'documentos'                   => $documentos->map(fn (PasantiaDocumento $d) => [
