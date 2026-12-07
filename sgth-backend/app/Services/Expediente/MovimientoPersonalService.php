@@ -7,7 +7,6 @@ use App\Enums\ClaseAccionPersonal;
 use App\Enums\EstadoAccionPersonal;
 use App\Enums\EstadoContrato;
 use App\Enums\InstrumentoActo;
-use App\Enums\RolPuesto;
 use App\Enums\SubtipoMovimientoPersonal;
 use App\Enums\SupuestoProvisional;
 use App\Enums\TipoMovimientoPersonal;
@@ -803,13 +802,7 @@ class MovimientoPersonalService
             return;
         }
 
-        // El rol del puesto, y si no lo tiene, el de su grado: el seeder de la
-        // escala marca NJS-10 (Prefecto/a) y NJS-7 (Viceprefecto/a) como
-        // `dignatario`, y es ahí donde el dato existe seguro. Mirar solo la
-        // columna del puesto dejaba la regla a merced de que alguien la
-        // hubiera llenado al crearlo.
-        $esDignidad = $puesto->rol_puesto === RolPuesto::DIGNATARIO
-            || $puesto->grupoOcupacional?->rol_puesto === RolPuesto::DIGNATARIO;
+        $esDignidad = $puesto->esDignidadDeEleccionPopular();
         $cual = $puesto->cargo?->nombre ? "«{$puesto->cargo->nombre}»" : 'elegido';
 
         if ($esDignidad && ! $esDeAutoridad) {

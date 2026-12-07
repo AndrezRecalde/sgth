@@ -23,11 +23,35 @@ use App\Models\Expediente\Servidor;
 use App\Models\Expediente\Subrogacion;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 class SubrogacionService implements SubrogacionServiceInterface
 {
+    /**
+     * Lo que la pantalla de administración pinta de cada fila: el nombre de
+     * quien cubre y del titular, el puesto y su unidad, la acción que la
+     * respalda y quién la registró.
+     *
+     * Del subrogante y del titular, solo el nombre. Hasta el 2026-12-07 se
+     * cargaban sin columnas, y como `Servidor` no tiene `$hidden` la respuesta
+     * llevaba su ficha entera —tipo de sangre, fecha de nacimiento, correo y
+     * celular personales, dirección, contacto de emergencia, discapacidad y
+     * enfermedad catastrófica—, también a Auditoría. Es el mismo patrón que se
+     * cerró en Adquisiciones, el kárdex y Asistencia (#595, #597, #614).
+     */
+    private const RELACIONES_DEL_LISTADO = [
+        'subrogante:id,nombre,segundo_nombre,apellido,segundo_apellido',
+        'subrogado:id,nombre,segundo_nombre,apellido,segundo_apellido',
+        'unidadAdministrativa:id,nombre',
+        'puestoSubrogado:id,cargo_id',
+        'puestoSubrogado.cargo:id,nombre',
+        'movimientoPersonal:id,estado,codigo_registro',
+        // Quién la registró: se guardaba desde el principio y no salía en
+        // ningún listado, así que no había forma de saberlo sin abrir la BD.
+        'registradoPorUsuario:id,email,servidor_id',
+        'registradoPorUsuario.servidor:id,nombre,apellido',
+    ];
+
     public function registrar(array $datos): Subrogacion
     {
         // La subrogación nace con su acción de personal, y esa acción es del
@@ -46,7 +70,10 @@ class SubrogacionService implements SubrogacionServiceInterface
             $datos['servidor_subrogado_id'] = null;
             $datos['ausencia_tipo'] = null;
             $datos['ausencia_id'] = null;
-            $datos['motivo'] ??= MotivoSubrogacion::ENCARGO_VACANTE->value;
+            // El motivo del encargo es la vacante, siempre: el puesto no tiene
+            // titular que esté ausente. Con `??=` mandaba el que trajera la
+            // petición, y un encargo quedaba registrado «por vacaciones».
+            $datos['motivo'] = MotivoSubrogacion::ENCARGO_VACANTE->value;
         } elseif (empty($datos['servidor_subrogado_id'])) {
             throw new ReglaNegocioException("La subrogación requiere especificar el servidor titular a subrogar.");
         }
@@ -54,7 +81,7 @@ class SubrogacionService implements SubrogacionServiceInterface
         $this->validarTitularDelPuesto($datos);
 
         if (! $porLey) {
-            $this->impedirElPuestoDelPrefecto($datos);
+            $this->impedirLasDignidades($datos);
 
             if ($esEncargo) {
                 $this->exigirJefaturaLosep($datos);
@@ -356,19 +383,57 @@ class SubrogacionService implements SubrogacionServiceInterface
     }
 
     /**
-     * Al Prefecto lo subroga el Viceprefecto por ley (COOTAD Art. 52 núm. 1; fase
-     * 4.1b): se registra desde «Autoridades electas», no aquí. Es su puesto el
-     * que ocupa la autoridad electa en funciones, no cualquier jefatura de la
-     * cima del organigrama.
+     * Las dignidades de elección popular no se subrogan ni se encargan desde
+     * aquí. Al Prefecto lo subroga el Viceprefecto por ley (COOTAD Art. 52 núm.
+     * 1; fase 4.1b), desde «Autoridades electas»; si cesa, el Viceprefecto
+     * asume hasta terminar el período; y la Viceprefectura vacante la designa
+     * el Consejo Provincial (Art. 47 n).
+     *
+     * Hasta el 2026-12-07 solo se miraba el puesto del Prefecto en funciones.
+     * Con la Prefectura vacante —entre el cese de uno y la asunción del otro,
+     * justo cuando la pestaña de autoridades pinta su aviso rojo— no había
+     * Prefecto que mirar, y el puesto se encargaba a un director, que pasaba a
+     * firmar como autoridad nominadora (comprobado). El del Viceprefecto no lo
+     * protegía nunca: su grado es NJS y pasaba como cualquier dirección.
+     *
+     * Es la otra mitad de `MovimientoPersonalService::validarPuestoDeDignatario`
+     * (hallazgo H9): a esos puestos no se llega con una acción de personal, y
+     * tampoco con una subrogación o un encargo.
      *
      * @param  array<string, mixed>  $datos
      */
-    private function impedirElPuestoDelPrefecto(array $datos): void
+    private function impedirLasDignidades(array $datos): void
     {
-        if (app(AutoridadElectaService::class)->prefecto()?->puesto_id === (int) $datos['puesto_subrogado_id']) {
+        $puesto = Puesto::with(['cargo', 'grupoOcupacional', 'unidadAdministrativa'])
+            ->find($datos['puesto_subrogado_id']);
+
+        if (! $puesto) {
+            return; // la validación de existencia ya la hizo el controlador
+        }
+
+        // Lo que cierra el paso es la dignidad, que dice el grado aunque el
+        // puesto esté vacante; y el puesto que ocupa el Prefecto en funciones,
+        // por si a su grado le faltara el rol. La jefatura de la unidad de
+        // máxima autoridad solo decide cuál de los dos mensajes se da.
+        $dignidad = $puesto->esDignidadDeEleccionPopular();
+        $esDelPrefecto = ($dignidad && $puesto->es_jefe && $puesto->unidadAdministrativa?->es_maxima_autoridad)
+            || app(AutoridadElectaService::class)->prefecto()?->puesto_id === $puesto->id;
+
+        if ($esDelPrefecto) {
             throw new ReglaNegocioException(
                 'Al Prefecto lo subroga el Viceprefecto por ley (COOTAD, Art. 52 núm. 1): regístrelo desde '
-                    .'Acciones de Personal › Autoridades electas, «Subrogación por ley».'
+                    .'Acciones de Personal › Autoridades electas, «Subrogación por ley». Si el Prefecto cesó, el '
+                    .'Viceprefecto asume hasta terminar el período.'
+            );
+        }
+
+        if ($dignidad) {
+            $nombre = $puesto->cargo?->nombre ?? "#{$puesto->id}";
+
+            throw new ReglaNegocioException(
+                "El puesto de {$nombre} es una dignidad de elección popular: no se subroga ni se encarga. "
+                    .'Si queda vacante, lo designa el Consejo Provincial (COOTAD, Art. 47 n), y se registra con '
+                    .'«Registrar inicio del período» en Autoridades electas.'
             );
         }
     }
@@ -686,25 +751,48 @@ class SubrogacionService implements SubrogacionServiceInterface
 
     /**
      * Corte anticipado: el titular volvió antes, o Talento Humano dio por
-     * terminado el encargo. Deja constancia en el historial porque el acto
-     * terminó **antes** de su término — el fin en la fecha prevista ya está
-     * dicho en la acción original y no necesita un segundo registro.
+     * terminado el encargo. Termina hoy, que es lo que dice la pantalla al
+     * confirmarlo. Deja constancia en el historial porque el acto terminó
+     * **antes** de su término — el fin en la fecha prevista ya está dicho en la
+     * acción original y no necesita un segundo registro.
+     *
+     * Hasta el 2026-12-07 el fin previsto se conservaba: solo el encargo sin fin
+     * pasaba a hoy. Las novedades de nómina cuentan los días hasta `fecha_fin`,
+     * así que una subrogación del 11 al 20 finalizada el 16 seguía pagando diez
+     * días en vez de seis. Es el mismo defecto que la fase 7.3a ya había cerrado
+     * en `cerrarPorCesacion()`.
      */
     public function finalizar(int $subrogacionId): Subrogacion
     {
         return DB::transaction(function () use ($subrogacionId) {
             $subrogacion = Subrogacion::findOrFail($subrogacionId);
+            $figura = $subrogacion->tipo->etiqueta();
 
             if ($subrogacion->estado !== EstadoSubrogacion::ACTIVA) {
-                throw new ReglaNegocioException("Solo se pueden finalizar subrogaciones activas.");
+                throw new ReglaNegocioException('Solo se finalizan las subrogaciones y los encargos activos.');
+            }
+
+            $hoy = now()->startOfDay();
+
+            // Si todavía no empieza, no hay nada que terminar: lo que procede
+            // es cancelarla, que también cierra su acción.
+            if ($subrogacion->fecha_inicio->gt($hoy)) {
+                throw new ReglaNegocioException(
+                    ucfirst($subrogacion->tipo->conArticulo())
+                        ." empieza el {$subrogacion->fecha_inicio->format('d/m/Y')} y todavía no surte efecto: "
+                        .'cancele el registro en vez de finalizarlo.'
+                );
             }
 
             $previsto = $subrogacion->fecha_fin;
 
-            // El encargo sin fin termina hoy: queda dicho cuándo (fase 5.2).
+            // Termina hoy, salvo que su fin ya hubiera pasado y nadie la cerrara:
+            // entonces terminó ese día, y no se le alarga.
+            $fin = $previsto && $previsto->lt($hoy) ? $previsto : $hoy;
+
             $subrogacion->update([
                 'estado'    => EstadoSubrogacion::FINALIZADA,
-                'fecha_fin' => $previsto ?? now()->toDateString(),
+                'fecha_fin' => $fin->toDateString(),
             ]);
 
             // Bitácora del vínculo, no un acto administrativo nuevo: un hecho
@@ -714,9 +802,9 @@ class SubrogacionService implements SubrogacionServiceInterface
             $this->anotarEnLaBitacora(
                 $subrogacion,
                 TipoEventoVinculo::SUBROGACION_FINALIZADA,
-                $previsto
-                    ? "Finalización anticipada de {$subrogacion->tipo->etiqueta()}: terminó antes del {$previsto->format('d/m/Y')} previsto."
-                    : "Finalización de {$subrogacion->tipo->etiqueta()}: terminó el ".now()->format('d/m/Y').'.',
+                $previsto && $previsto->gt($fin)
+                    ? "Finalización anticipada de {$figura}: terminó el {$fin->format('d/m/Y')}, antes del {$previsto->format('d/m/Y')} previsto."
+                    : "Finalización de {$figura}: terminó el {$fin->format('d/m/Y')}.",
             );
 
             return $subrogacion;
@@ -976,14 +1064,7 @@ class SubrogacionService implements SubrogacionServiceInterface
     {
         $hoy = now()->toDateString();
 
-        $query = Subrogacion::with([
-            'subrogante', 'subrogado', 'unidadAdministrativa', 'puestoSubrogado.cargo',
-            'movimientoPersonal:id,estado,codigo_registro',
-            // Quién la registró: se guardaba desde el principio y no salía en
-            // ningún listado, así que no había forma de saberlo sin abrir la BD.
-            'registradoPorUsuario:id,email,servidor_id',
-            'registradoPorUsuario.servidor:id,nombre,apellido',
-        ])->whereIn('estado', [
+        $query = Subrogacion::with(self::RELACIONES_DEL_LISTADO)->whereIn('estado', [
             EstadoSubrogacion::PENDIENTE->value,
             EstadoSubrogacion::ACTIVA->value,
         ])->where(fn ($q) => $q->whereNull('fecha_fin')->orWhereDate('fecha_fin', '>=', $hoy));
@@ -1001,32 +1082,5 @@ class SubrogacionService implements SubrogacionServiceInterface
             ->orderByDesc('fecha_inicio')
             ->orderByDesc('id')
             ->paginate(min(max((int) ($filtros['per_page'] ?? 15), 1), 100));
-    }
-
-    /**
-     * Historial del servidor en ambos papeles: las que subrogó y aquellas en
-     * las que fue el titular subrogado.
-     *
-     * Antes solo miraba servidor_subrogante_id, así que en el expediente del
-     * titular no quedaba rastro de que otra persona ocupó su puesto — un dato
-     * que importa justamente cuando hay que reconstruir quién ejercía el cargo
-     * en una fecha dada.
-     */
-    public function listarPorServidor(int $servidorId): Collection
-    {
-        return Subrogacion::with([
-            'subrogante', 'subrogado', 'unidadAdministrativa', 'puestoSubrogado.cargo',
-            'movimientoPersonal:id,estado,codigo_registro',
-            // Quién la registró: se guardaba desde el principio y no salía en
-            // ningún listado, así que no había forma de saberlo sin abrir la BD.
-            'registradoPorUsuario:id,email,servidor_id',
-            'registradoPorUsuario.servidor:id,nombre,apellido',
-        ])->where(fn ($q) => $q
-            ->where('servidor_subrogante_id', $servidorId)
-            ->orWhere('servidor_subrogado_id', $servidorId)
-        )
-            ->orderByDesc('fecha_inicio')
-            ->orderByDesc('id')
-            ->get();
     }
 }

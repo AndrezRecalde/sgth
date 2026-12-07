@@ -68154,64 +68154,6 @@
                 }
             }
         },
-        "/v1/expediente/subrogaciones/servidor/{servidorId}": {
-            "get": {
-                "operationId": "subrogacion.listarPorServidor",
-                "summary": "Historial de un servidor en ambos papeles. Lo abre quien administra o\naudita, y el propio interesado: de eso se encarga el policy, porque\ndepende de qu\u00e9 servidor se pide y el middleware de la ruta no lo sabe",
-                "tags": [
-                    "Subrogacion"
-                ],
-                "parameters": [
-                    {
-                        "name": "servidorId",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "exito": {
-                                            "type": "boolean"
-                                        },
-                                        "mensaje": {
-                                            "type": "string",
-                                            "const": "Historial de subrogaciones"
-                                        },
-                                        "datos": {
-                                            "type": "object"
-                                        },
-                                        "meta": {
-                                            "type": "null"
-                                        }
-                                    },
-                                    "required": [
-                                        "exito",
-                                        "mensaje",
-                                        "datos",
-                                        "meta"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "$ref": "#/components/responses/AuthorizationException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
         "/v1/expediente/subrogaciones/ausencias-del-titular": {
             "get": {
                 "operationId": "subrogacion.ausenciasDelTitular",
@@ -93559,7 +93501,7 @@
             },
             "RegistrarSubrogacionRequest": {
                 "type": "object",
-                "description": "Datos de una subrogaci\u00f3n o encargo nuevos.\n\nSale del controlador, donde viv\u00eda como un `$request->validate()` con el\ncomentario \u00abAqu\u00ed validamos b\u00e1sico\u00bb \u2014 y lo b\u00e1sico dejaba pasar un `motivo`\ncualquiera: la columna se castea a `MotivoSubrogacion`, as\u00ed que un valor\nfuera de lista reventaba en el cast de Eloquent y el API respond\u00eda 500 en vez\nde 422. `tipo`, al lado, s\u00ed estaba acotado.\n\nLas reglas de negocio \u2014qui\u00e9n puede ser titular, traslapes, la figura que\ncorresponde seg\u00fan el puesto\u2014 siguen en SubrogacionService: dependen del\nestado de la base, no del formato de la petici\u00f3n.",
+                "description": "Datos de una subrogaci\u00f3n o encargo nuevos.\n\nSale del controlador, donde viv\u00eda como un `$request->validate()` con el\ncomentario \u00abAqu\u00ed validamos b\u00e1sico\u00bb.\n\nEl `motivo` no se pide: desde la fase 5.2 la subrogaci\u00f3n lo toma de la\nausencia del titular, y el encargo es siempre por vacante. Hasta el\n2026-12-07 se aceptaba igual, y el encargo guardaba el que trajera la\npetici\u00f3n \u2014\u00abvacaciones\u00bb, por ejemplo\u2014; ahora `validated()` lo descarta.\n\nLas reglas de negocio \u2014qui\u00e9n puede ser titular, traslapes, la figura que\ncorresponde seg\u00fan el puesto\u2014 siguen en SubrogacionService: dependen del\nestado de la base, no del formato de la petici\u00f3n.",
                 "properties": {
                     "tipo": {
                         "$ref": "#/components/schemas/TipoSubrogacion"
@@ -93600,9 +93542,6 @@
                             "integer",
                             "null"
                         ]
-                    },
-                    "motivo": {
-                        "$ref": "#/components/schemas/MotivoSubrogacion"
                     },
                     "resolucion_numero": {
                         "type": [

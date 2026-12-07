@@ -10534,27 +10534,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/expediente/subrogaciones/servidor/{servidorId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Historial de un servidor en ambos papeles. Lo abre quien administra o
-         *     audita, y el propio interesado: de eso se encarga el policy, porque
-         *     depende de qué servidor se pide y el middleware de la ruta no lo sabe
-         */
-        get: operations["subrogacion.listarPorServidor"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/expediente/subrogaciones/ausencias-del-titular": {
         parameters: {
             query?: never;
@@ -16452,10 +16431,12 @@ export interface components {
          * @description Datos de una subrogación o encargo nuevos.
          *
          *     Sale del controlador, donde vivía como un `$request->validate()` con el
-         *     comentario «Aquí validamos básico» — y lo básico dejaba pasar un `motivo`
-         *     cualquiera: la columna se castea a `MotivoSubrogacion`, así que un valor
-         *     fuera de lista reventaba en el cast de Eloquent y el API respondía 500 en vez
-         *     de 422. `tipo`, al lado, sí estaba acotado.
+         *     comentario «Aquí validamos básico».
+         *
+         *     El `motivo` no se pide: desde la fase 5.2 la subrogación lo toma de la
+         *     ausencia del titular, y el encargo es siempre por vacante. Hasta el
+         *     2026-12-07 se aceptaba igual, y el encargo guardaba el que trajera la
+         *     petición —«vacaciones», por ejemplo—; ahora `validated()` lo descarta.
          *
          *     Las reglas de negocio —quién puede ser titular, traslapes, la figura que
          *     corresponde según el puesto— siguen en SubrogacionService: dependen del
@@ -16481,7 +16462,6 @@ export interface components {
              */
             ausencia_tipo?: components["schemas"]["TipoAusenciaTitular"];
             ausencia_id?: number | null;
-            motivo?: components["schemas"]["MotivoSubrogacion"];
             resolucion_numero?: string | null;
             observacion?: string | null;
         };
@@ -48585,35 +48565,6 @@ export interface operations {
                             total: number;
                             ultima_pagina: number;
                         };
-                    };
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-            403: components["responses"]["AuthorizationException"];
-        };
-    };
-    "subrogacion.listarPorServidor": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                servidorId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        exito: boolean;
-                        /** @constant */
-                        mensaje: "Historial de subrogaciones";
-                        datos: Record<string, never>;
-                        meta: null;
                     };
                 };
             };

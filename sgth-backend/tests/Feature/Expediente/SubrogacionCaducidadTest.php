@@ -172,22 +172,6 @@ test('el listado de la pantalla excluye las vencidas aunque nadie las haya caduc
 
 // ── Visibilidad ─────────────────────────────────────────────────
 
-test('el titular subrogado también la ve en su expediente', function () {
-    $titular     = ($this->servidorCon)($this->puesto->id);
-    $subrogacion = ($this->subrogacionActiva)(
-        now()->subDay()->toDateString(), now()->addMonth()->toDateString(), $titular
-    );
-
-    $historial = $this->service->listarPorServidor($titular->id);
-
-    expect($historial)->toHaveCount(1)
-        ->and($historial->first()->id)->toBe($subrogacion->id);
-
-    // Y el subrogante sigue viéndola desde su lado.
-    expect($this->service->listarPorServidor($subrogacion->servidor_subrogante_id))
-        ->toHaveCount(1);
-});
-
 test('el organigrama muestra qué unidades tienen alguien subrogando', function () {
     $subrogacion = ($this->subrogacionActiva)(
         now()->subDay()->toDateString(), now()->addMonth()->toDateString()

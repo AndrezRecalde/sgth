@@ -987,10 +987,10 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
                     Route::get('vigentes', [SubrogacionController::class, 'listarVigentes']);
                 });
 
-            // Sin rol a propósito: el historial de un servidor también lo abre
-            // el propio interesado, y eso depende de qué servidor se pide.
-            // Lo decide SubrogacionPolicy::verDeServidor().
-            Route::get('servidor/{servidorId}', [SubrogacionController::class, 'listarPorServidor']);
+            // 'servidor/{servidorId}', el historial de una persona, se retiró
+            // el 2026-12-07: ninguna pantalla lo llamaba. El propio servidor
+            // ve las suyas en su hoja de vida (HojaDeVidaService), y el
+            // expediente, la acción que la respalda y su bitácora.
 
             Route::middleware('role:admin-uath|asistente-uath')->group(function () {
                 // De qué ausencia del titular sale la subrogación (fase 5.2).
