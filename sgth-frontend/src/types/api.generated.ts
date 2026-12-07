@@ -7979,6 +7979,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/pasantias/{pasantia}/iess-salida": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** La salida del IESS, también con la pasantía cerrada o terminada */
+        patch: operations["pasantia.salidaIess"];
+        trace?: never;
+    };
     "/v1/auth/contrasena": {
         parameters: {
             query?: never;
@@ -19633,8 +19650,9 @@ export interface components {
                     como: string;
                 }[];
                 /**
-                 * @description Cuántas pasantías registradas tiene a cargo como tutor. Con
-                 *     alguna, el Portal le ofrece «Mis pasantes» (docs/diseno-pasantias.md, 6.5).
+                 * @description Cuántas pasantías atiende como tutor: las registradas y las
+                 *     terminadas con algún mes por confirmar. Con alguna, el Portal
+                 *     le ofrece «Mis pasantes» (docs/diseno-pasantias.md, 6.5).
                  */
                 tutorias: number;
                 /**
@@ -41746,6 +41764,44 @@ export interface operations {
                         exito: boolean;
                         /** @constant */
                         mensaje: "Pasantía anulada.";
+                        datos: unknown[];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "pasantia.salidaIess": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The pasantia ID */
+                pasantia: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date-time */
+                    iess_salida: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Salida del IESS anotada.";
                         datos: unknown[];
                         meta: null;
                     };

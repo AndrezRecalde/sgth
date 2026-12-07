@@ -42,6 +42,8 @@ class PasantiaPortalResource extends JsonResource
             'tutor'              => PasantiaResource::nombreDe($this->tutor),
             'fecha_inicio'       => $this->fecha_inicio->toDateString(),
             'fecha_fin_prevista' => $this->fecha_fin_prevista->toDateString(),
+            // El día que se fue, si terminó antes: el tutor confirma hasta ahí.
+            'fecha_fin_real'     => $this->fecha_fin_real?->toDateString(),
             'dias_jornada'       => array_map('intval', $this->dias_jornada ?? []),
             'hora_entrada'       => substr((string) $this->hora_entrada, 0, 5),
             'hora_salida'        => substr((string) $this->hora_salida, 0, 5),

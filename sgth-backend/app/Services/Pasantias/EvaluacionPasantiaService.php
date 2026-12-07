@@ -49,11 +49,10 @@ class EvaluacionPasantiaService
             'resultado'   => $datos['resultado'],
             'fortalezas'  => filled($datos['fortalezas'] ?? null) ? trim($datos['fortalezas']) : null,
             'por_mejorar' => filled($datos['por_mejorar'] ?? null) ? trim($datos['por_mejorar']) : null,
-            // El tutor que evalúa; si lo pasa Talento Humano desde el papel, el tutor de la pasantía.
-            'evaluador_servidor_id' => $pasantia->tutor_servidor_id === $usuario->servidor_id
-                ? $usuario->servidor_id
-                : $pasantia->tutor_servidor_id,
-            'evaluado_por' => $usuario->id,
+            // El evaluador es siempre el tutor, que firma el informe, aunque lo
+            // pase Talento Humano desde el papel. Quién lo registró va en `evaluado_por`.
+            'evaluador_servidor_id' => $pasantia->tutor_servidor_id,
+            'evaluado_por'          => $usuario->id,
         ]);
     }
 }

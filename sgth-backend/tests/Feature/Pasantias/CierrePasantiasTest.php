@@ -15,6 +15,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\View;
+use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -257,4 +259,97 @@ it('«Mis pasantes» marca la evaluación pendiente desde diez días antes', fun
 
     ($this->evaluar)($this->tutor)->assertOk();
     $this->getJson('/api/v1/autoservicio/mis-pasantes')->assertJsonPath('datos.0.evaluacion_pendiente', false);
+});
+
+// ── Revisión del #768 (2026-12-07) ─────────────────────────────
+
+it('el informe final dice qué meses faltan por confirmar', function () {
+    // Se imprime desde que hay evaluación, y sus cifras son las de los meses confirmados.
+    $this->travelTo(Carbon::parse('2027-02-20 10:00'));
+    ($this->confirmar)('2026-12')->assertOk();
+    ($this->evaluar)($this->tutor)->assertOk();
+    $informe = "/api/v1/pasantias/{$this->pasantia->id}/evaluacion/informe";
+
+    $vista = null;
+    View::composer('pdf.pasantias.informe-final', function ($v) use (&$vista) {
+        $vista = $v->getData();
+    });
+
+    $this->actingAs($this->jefe, 'sanctum')->get($informe)->assertOk();
+    expect($vista['pendientes'])->toBe('enero de 2027 y febrero de 2027')
+        ->and(view('pdf.pasantias.informe-final', $vista)->render())
+        ->toContain('Falta confirmar la asistencia de enero de 2027 y febrero de 2027: estas cifras no la incluyen.');
+
+    // Con todo confirmado, el papel ya no dice nada.
+    $this->travelTo(Carbon::parse('2027-02-26 16:00'));
+    ($this->confirmar)('2027-01')->assertOk();
+    ($this->confirmar)('2027-02')->assertOk();
+    $this->actingAs($this->jefe, 'sanctum')->get($informe)->assertOk();
+    expect($vista['pendientes'])->toBeNull()
+        ->and(view('pdf.pasantias.informe-final', $vista)->render())->not->toContain('Falta confirmar');
+});
+
+it('la salida del IESS se anota también con la pasantía cerrada', function () {
+    $this->travelTo(Carbon::parse('2027-03-03 10:00'));
+    // Una pasantía del Ministerio, ya cerrada, sin el aviso de salida.
+    $this->pasantia->update([
+        'modalidad' => 'pasantia', 'iess_entrada' => '2026-12-07', 'estado' => 'finalizada',
+        'fecha_fin_real' => '2027-02-26', 'cerrada_por' => $this->th->id, 'cerrada_en' => now(),
+    ]);
+    $ficha = "/api/v1/pasantias/{$this->pasantia->id}";
+    $anotar = fn (User $quien, string $fecha) => $this->actingAs($quien, 'sanctum')
+        ->patchJson("{$ficha}/iess-salida", ['iess_salida' => $fecha]);
+
+    $this->actingAs($this->th, 'sanctum')->getJson($ficha)
+        ->assertJsonPath('datos.advertencias', ['Falta la fecha del aviso de salida del IESS: anótela en «En el GADPE».']);
+
+    $anotar($this->tutor, '2027-02-27')->assertForbidden();
+    $anotar($this->th, '2026-12-01')->assertStatus(422)
+        ->assertJsonPath('errores.iess_salida.0', 'No puede ser anterior al aviso de entrada, del 07/12/2026.');
+
+    $anotar($this->th, '2027-02-27')->assertOk()
+        ->assertJsonPath('datos.iess_salida', '2027-02-27')
+        ->assertJsonPath('datos.estado', 'finalizada')
+        ->assertJsonPath('datos.advertencias', []);
+    expect(Activity::where('description', 'Salida del IESS anotada')->sole()->properties->all())
+        ->toBe(['anterior' => null, 'nueva' => '2027-02-27']);
+});
+
+it('una práctica no pagada no tiene salida del IESS', function () {
+    $this->actingAs($this->th, 'sanctum')
+        ->patchJson("/api/v1/pasantias/{$this->pasantia->id}/iess-salida", ['iess_salida' => '2027-02-27'])
+        ->assertStatus(422)
+        ->assertJsonPath('mensaje', 'Solo la pasantía del Ministerio del Trabajo se afilia al IESS.');
+});
+
+it('«Mis pasantes» sigue mostrando la terminada mientras le falte algún mes', function () {
+    $this->travelTo(Carbon::parse('2027-01-20 10:00'));
+    ($this->confirmar)('2026-12')->assertOk();
+    $this->actingAs($this->th, 'sanctum')->postJson("/api/v1/pasantias/{$this->pasantia->id}/terminar", [
+        'fecha_fin_real' => '2027-01-15', 'motivo' => 'renuncia', 'detalle' => 'Consiguió trabajo.',
+    ])->assertOk()->assertJsonPath('datos.advertencias', [
+        'Confirme la asistencia hasta el 15/01/2027: la constancia de horas sale de ella. Falta confirmar enero de 2027.',
+    ]);
+
+    $this->actingAs($this->tutor, 'sanctum')->getJson('/api/v1/autoservicio/mis-pasantes')
+        ->assertJsonCount(1, 'datos')->assertJsonPath('datos.0.situacion', 'terminada');
+    $this->getJson('/api/v1/auth/perfil')->assertJsonPath('datos.servidor.tutorias', 1);
+
+    // Confirmado el último mes, ya no tiene nada que hacer con ella.
+    ($this->confirmar)('2027-01')->assertOk();
+    $this->getJson('/api/v1/autoservicio/mis-pasantes')->assertJsonCount(0, 'datos');
+    $this->getJson('/api/v1/auth/perfil')->assertJsonPath('datos.servidor.tutorias', 0);
+    $this->actingAs($this->th, 'sanctum')->getJson("/api/v1/pasantias/{$this->pasantia->id}")
+        ->assertJsonPath('datos.advertencias', []);
+});
+
+it('terminada por incumplimiento, no se pide su asistencia ni la ve el tutor', function () {
+    // Con incumplimiento no hay constancia (D7): nada sale de esos meses.
+    $this->travelTo(Carbon::parse('2027-01-20 10:00'));
+    $this->actingAs($this->th, 'sanctum')->postJson("/api/v1/pasantias/{$this->pasantia->id}/terminar", [
+        'fecha_fin_real' => '2027-01-15', 'motivo' => 'incumplimiento', 'detalle' => 'Faltas reiteradas sin justificar.',
+    ])->assertOk()->assertJsonPath('datos.advertencias', []);
+
+    $this->actingAs($this->tutor, 'sanctum')->getJson('/api/v1/autoservicio/mis-pasantes')->assertJsonCount(0, 'datos');
+    $this->getJson('/api/v1/auth/perfil')->assertJsonPath('datos.servidor.tutorias', 0);
 });

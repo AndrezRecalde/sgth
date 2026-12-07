@@ -1,4 +1,5 @@
 import api from '@/lib/axios'
+import { nombreDelArchivo } from '@/lib/archivo'
 import type { ApiResponse } from '@/types/api'
 import type { DatosEvaluacion, EvaluacionAGuardar, MotivoTerminacion, Pasantia, RevisionCierre } from './tiposPasantia'
 
@@ -13,9 +14,11 @@ export const evaluacionService = {
   guardar: (pasantiaId: number, datos: EvaluacionAGuardar) =>
     api.put<ApiResponse<DatosEvaluacion>>(`/pasantias/${pasantiaId}/evaluacion`, datos).then((r) => r.data.datos),
 
-  /** El «Informe final de la práctica», para la firma del tutor y del jefe. */
+  /** El «Informe final de la práctica», para la firma del tutor y del jefe, con el nombre que le pone el backend. */
   informe: (pasantiaId: number) =>
-    api.get<Blob>(`/pasantias/${pasantiaId}/evaluacion/informe`, { responseType: 'blob' }).then((r) => r.data),
+    api
+      .get<Blob>(`/pasantias/${pasantiaId}/evaluacion/informe`, { responseType: 'blob' })
+      .then((r) => ({ blob: r.data, nombre: nombreDelArchivo(r.headers?.['content-disposition']) ?? 'informe-final-practica.pdf' })),
 }
 
 /** Solo Talento Humano. */

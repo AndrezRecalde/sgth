@@ -78,15 +78,19 @@ class ReglasPasantia
     }
 
     /**
-     * Lo que conviene revisar pero no impide guardar. Solo de una registrada:
-     * de las demás ya no se cambia nada.
+     * Lo que conviene revisar pero no impide guardar. De una registrada, todo;
+     * de una cerrada o terminada, solo lo que todavía se completa: la
+     * asistencia de la terminada y la salida del IESS.
      *
      * @return list<string>
      */
     public function advertencias(Pasantia $pasantia): array
     {
         if ($pasantia->estado === EstadoPasantia::TERMINADA) {
-            return $this->avisosDeTerminada($pasantia);
+            return [...$this->avisosDeTerminada($pasantia), ...$this->avisoDeSalidaDelIess($pasantia)];
+        }
+        if ($pasantia->estado === EstadoPasantia::FINALIZADA) {
+            return $this->avisoDeSalidaDelIess($pasantia);
         }
         if ($pasantia->estado !== EstadoPasantia::REGISTRADA) {
             return [];
@@ -131,22 +135,32 @@ class ReglasPasantia
 
     /**
      * Terminó antes de tiempo: su asistencia se confirma hasta el día que se
-     * fue, porque de ella sale la constancia de horas (D7).
+     * fue, porque de ella sale la constancia de horas (D7). Con
+     * incumplimiento no hay constancia, y no se pide.
      *
      * @return list<string>
      */
     private function avisosDeTerminada(Pasantia $pasantia): array
     {
-        $confirmados = $pasantia->meses()->pluck('mes')->map(fn ($m) => Carbon::parse($m)->format('Y-m'))->all();
         $asistencia = app(AsistenciaPasantia::class);
-        $faltan = array_filter(
-            $asistencia->mesesDelPeriodo($pasantia),
-            fn (Carbon $mes) => ! in_array($mes->format('Y-m'), $confirmados, true),
-        );
+        $pasantia->loadMissing('meses');
 
-        return $faltan
-            ? ['Confirme la asistencia hasta el '.$pasantia->fechaFin()->format('d/m/Y').': la constancia de horas sale de ella. Faltan '
-                .implode(', ', array_map(fn (Carbon $m) => AsistenciaPasantia::etiqueta($m), $faltan)).'.']
+        return $asistencia->esperaAsistencia($pasantia)
+            ? ['Confirme la asistencia hasta el '.$pasantia->fechaFin()->format('d/m/Y').': la constancia de horas sale de ella. Falta confirmar '
+                .CierrePasantiaService::lista($asistencia->mesesSinConfirmar($pasantia)).'.']
+            : [];
+    }
+
+    /**
+     * El aviso de salida del IESS se da después del último día, así que se
+     * anota también con la pasantía cerrada o terminada (revisión del #768).
+     *
+     * @return list<string>
+     */
+    private function avisoDeSalidaDelIess(Pasantia $pasantia): array
+    {
+        return $pasantia->modalidad->esPagada() && ! $pasantia->iess_salida
+            ? ['Falta la fecha del aviso de salida del IESS: anótela en «En el GADPE».']
             : [];
     }
 

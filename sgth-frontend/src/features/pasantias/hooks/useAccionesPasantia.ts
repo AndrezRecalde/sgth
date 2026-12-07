@@ -40,6 +40,20 @@ export function useAmpliarPasantia(pasantiaId: number) {
   })
 }
 
+/** También con la pasantía cerrada o terminada: el aviso de salida se da después del último día. */
+export function useAnotarSalidaIess(pasantiaId: number) {
+  const actualizar = useActualizarFicha()
+
+  return useMutation({
+    mutationFn: (iessSalida: string) => pasantiasService.salidaIess(pasantiaId, iessSalida),
+    onSuccess: (pasantia) => {
+      notificar.exito('Salida del IESS anotada', `Aviso del ${formatFecha(pasantia.iess_salida)}`)
+      actualizar(pasantia)
+    },
+    onError: notificar.alFallarSalvoCampos('No se pudo anotar la salida del IESS'),
+  })
+}
+
 export function useAnularPasantia(pasantiaId: number) {
   const actualizar = useActualizarFicha()
 

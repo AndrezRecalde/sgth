@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Auth;
 
 use App\Services\Estructura\JefaturaService;
+use App\Services\Pasantias\PasantiaService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -66,12 +67,10 @@ final class UsuarioAutenticadoResource extends JsonResource
                 // subrogación o por encargo. El Portal le muestra su equipo con
                 // esto, y reemplaza al rol `jefe-unidad`, que se retiró.
                 'jefaturas'                => $this->jefaturas($servidor->id),
-                // Cuántas pasantías registradas tiene a cargo como tutor. Con
-                // alguna, el Portal le ofrece «Mis pasantes» (docs/diseno-pasantias.md, 6.5).
-                'tutorias'                 => \App\Models\Pasantias\Pasantia::query()
-                    ->where('tutor_servidor_id', $servidor->id)
-                    ->where('estado', \App\Enums\EstadoPasantia::REGISTRADA->value)
-                    ->count(),
+                // Cuántas pasantías atiende como tutor: las registradas y las
+                // terminadas con algún mes por confirmar. Con alguna, el Portal
+                // le ofrece «Mis pasantes» (docs/diseno-pasantias.md, 6.5).
+                'tutorias'                 => $this->tutorias($servidor->id),
                 // La foto vigente, para el avatar del menú. La imagen se pide
                 // aparte por su id (Comunicación Social, fase 1.1).
                 'fotografia'               => $servidor->fotografiaVigente ? [
@@ -91,5 +90,11 @@ final class UsuarioAutenticadoResource extends JsonResource
     private function jefaturas(int $servidorId): array
     {
         return app(JefaturaService::class)->jefaturasDe($servidorId)->all();
+    }
+
+    /** En un método con su tipo, por lo mismo: del servicio, Scramble deducía `string`. */
+    private function tutorias(int $servidorId): int
+    {
+        return app(PasantiaService::class)->delTutor($servidorId)->count();
     }
 }

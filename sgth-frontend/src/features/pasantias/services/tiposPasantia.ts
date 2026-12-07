@@ -231,6 +231,8 @@ export type PasantiaPortal = {
   tutor: string | null
   fecha_inicio: string
   fecha_fin_prevista: string
+  /** El día que se fue, si terminó antes de tiempo. */
+  fecha_fin_real: string | null
   dias_jornada: number[]
   hora_entrada: string
   hora_salida: string

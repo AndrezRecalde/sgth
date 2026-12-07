@@ -1078,6 +1078,8 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
             Route::patch('{pasantia}/tutor', [PasantiaController::class, 'designarTutor'])->whereNumber('pasantia');
             Route::post('{pasantia}/ampliar', [PasantiaController::class, 'ampliar'])->whereNumber('pasantia');
             Route::post('{pasantia}/anular', [PasantiaController::class, 'anular'])->whereNumber('pasantia');
+            // La salida del IESS se avisa después del último día: también cerrada o terminada.
+            Route::patch('{pasantia}/iess-salida', [PasantiaController::class, 'salidaIess'])->whereNumber('pasantia');
             // PR 4: el cierre, con su revisión previa, y la terminación antes de tiempo.
             Route::get('{pasantia}/cierre', [CierrePasantiaController::class, 'revision'])->whereNumber('pasantia');
             Route::post('{pasantia}/cerrar', [CierrePasantiaController::class, 'cerrar'])->whereNumber('pasantia');

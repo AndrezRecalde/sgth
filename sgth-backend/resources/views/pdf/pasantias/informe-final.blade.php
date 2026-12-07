@@ -28,6 +28,7 @@
         .firmas td { width: 50%; }
         .firmas .firma-rotulo { margin-bottom: 40px; }
         .nota { margin-top: 6px; }
+        .pendientes { font-style: italic; }
     </style>
 </head>
 <body>
@@ -79,6 +80,9 @@
     <tr><td>Faltas (justificadas)</td><td class="val">{{ $faltas }} ({{ $resumen['faltas_justificadas'] }})</td></tr>
     <tr class="total"><td>Asistencia</td><td class="val">{{ $resumen['porcentaje'] !== null ? $resumen['porcentaje'].' %' : '—' }}</td></tr>
 </table>
+@if($pendientes)
+    <p class="parrafo pendientes">Falta confirmar la asistencia de {{ $pendientes }}: estas cifras no la incluyen.</p>
+@endif
 
 <div class="bloque-titulo">Evaluación del tutor</div>
 <table class="listado">

@@ -131,6 +131,20 @@ class PasantiaController extends Controller
         return ApiResponse::ok($this->ficha($pasantia, $request), 'Plazo ampliado.');
     }
 
+    /** La salida del IESS, también con la pasantía cerrada o terminada. */
+    public function salidaIess(Request $request, Pasantia $pasantia): JsonResponse
+    {
+        $fecha = $request->validate(
+            ['iess_salida' => ['required', 'date']],
+            [],
+            ['iess_salida' => 'aviso de salida del IESS'],
+        )['iess_salida'];
+
+        $pasantia = $this->pasantias->anotarSalidaIess($pasantia, $fecha, $request->user()->id);
+
+        return ApiResponse::ok($this->ficha($pasantia, $request), 'Salida del IESS anotada.');
+    }
+
     public function anular(AnularPasantiaRequest $request, Pasantia $pasantia): JsonResponse
     {
         $pasantia = $this->pasantias->anular($pasantia, $request->validated('motivo'), $request->user()->id);

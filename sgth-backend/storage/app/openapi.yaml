@@ -52331,6 +52331,88 @@
                 }
             }
         },
+        "/v1/pasantias/{pasantia}/iess-salida": {
+            "patch": {
+                "operationId": "pasantia.salidaIess",
+                "summary": "La salida del IESS, tambi\u00e9n con la pasant\u00eda cerrada o terminada",
+                "tags": [
+                    "Pasantia"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "iess_salida": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                    }
+                                },
+                                "required": [
+                                    "iess_salida"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Salida del IESS anotada."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/auth/contrasena": {
             "put": {
                 "operationId": "password.actualizar",
@@ -104573,8 +104655,7 @@
                             },
                             "tutorias": {
                                 "type": "integer",
-                                "description": "Cu\u00e1ntas pasant\u00edas registradas tiene a cargo como tutor. Con\nalguna, el Portal le ofrece \u00abMis pasantes\u00bb (docs/diseno-pasantias.md, 6.5).",
-                                "minimum": 0
+                                "description": "Cu\u00e1ntas pasant\u00edas atiende como tutor: las registradas y las\nterminadas con alg\u00fan mes por confirmar. Con alguna, el Portal\nle ofrece \u00abMis pasantes\u00bb (docs/diseno-pasantias.md, 6.5)."
                             },
                             "fotografia": {
                                 "type": [

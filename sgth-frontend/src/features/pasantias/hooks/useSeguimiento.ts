@@ -7,9 +7,12 @@ import { CLAVE_PASANTIAS } from './usePasantias'
 
 const CLAVE_PORTAL = ['pasantias', 'portal'] as const
 
+/** La asistencia de una pasantía. La invalidan también cerrar y terminar, que cambian si se puede confirmar. */
+export const claveAsistencia = (pasantiaId: number) => [...CLAVE_PASANTIAS, 'asistencia', pasantiaId]
+
 export function useAsistencia(pasantiaId: number) {
   return useQuery({
-    queryKey: [...CLAVE_PASANTIAS, 'asistencia', pasantiaId],
+    queryKey: claveAsistencia(pasantiaId),
     queryFn: () => asistenciaService.ver(pasantiaId),
     enabled: pasantiaId > 0,
   })
@@ -22,7 +25,7 @@ export function useConfirmarMes(pasantiaId: number) {
   return useMutation({
     mutationFn: ({ mes, datos }: { mes: string; datos: MesAConfirmar }) => asistenciaService.confirmar(pasantiaId, mes, datos),
     onSuccess: (asistencia, { mes }) => {
-      qc.setQueryData([...CLAVE_PASANTIAS, 'asistencia', pasantiaId], asistencia)
+      qc.setQueryData(claveAsistencia(pasantiaId), asistencia)
       qc.invalidateQueries({ queryKey: CLAVE_PORTAL })
       // La hoja queda entre los documentos de la ficha.
       qc.invalidateQueries({ queryKey: [...CLAVE_PASANTIAS, 'ficha', pasantiaId] })

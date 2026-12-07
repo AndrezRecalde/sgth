@@ -1,5 +1,5 @@
 import { Button, Text } from '@mantine/core'
-import { IconUserCheck } from '@tabler/icons-react'
+import { IconCalendarCheck, IconUserCheck } from '@tabler/icons-react'
 import { DetailList, SectionCard, type DetailItem } from '@/components/ui'
 import { SEMANTIC_COLOR } from '@/config/design.tokens'
 import { dinero } from '@/lib/dinero'
@@ -11,10 +11,16 @@ interface Props {
   pasantia: Pasantia
   /** Designar a otro tutor. Sin ella, de consulta. */
   onCambiarTutor?: () => void
+  /**
+   * Anotar la salida del IESS de una pasantía ya cerrada o terminada, que no
+   * se corrige: ese aviso se da después del último día. Mientras está
+   * registrada, la fecha va en «Corregir la práctica».
+   */
+  onAnotarSalidaIess?: () => void
 }
 
 /** Dónde y cuándo hace la práctica, y quién es su tutor (D13). */
-export function FichaJornada({ pasantia: p, onCambiarTutor }: Props) {
+export function FichaJornada({ pasantia: p, onCambiarTutor, onAnotarSalidaIess }: Props) {
   const dias = DIAS_SEMANA.filter((d) => p.dias_jornada.includes(d.value)).map((d) => d.corto).join(', ')
   const tutor = p.tutor
     ? `${p.tutor}${p.tutor_designado_en ? ` · designado el ${formatFecha(p.tutor_designado_en.slice(0, 10))}` : ' · jefe de la unidad'}`
@@ -32,8 +38,12 @@ export function FichaJornada({ pasantia: p, onCambiarTutor }: Props) {
   return (
     <SectionCard
       title="En el GADPE"
-      actions={onCambiarTutor && (
+      actions={onCambiarTutor ? (
         <Button variant="subtle" size="xs" leftSection={<IconUserCheck size={14} />} onClick={onCambiarTutor}>Designar tutor</Button>
+      ) : onAnotarSalidaIess && (
+        <Button variant="subtle" size="xs" leftSection={<IconCalendarCheck size={14} />} onClick={onAnotarSalidaIess}>
+          {p.iess_salida ? 'Corregir la salida del IESS' : 'Anotar la salida del IESS'}
+        </Button>
       )}
     >
       <DetailList

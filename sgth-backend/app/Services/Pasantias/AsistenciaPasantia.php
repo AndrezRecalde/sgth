@@ -2,6 +2,7 @@
 
 namespace App\Services\Pasantias;
 
+use App\Enums\EstadoPasantia;
 use App\Helpers\DiasHabilesHelper;
 use App\Models\Pasantias\AsistenciaMensualPasantia;
 use App\Models\Pasantias\Pasantia;
@@ -239,6 +240,19 @@ class AsistenciaPasantia
             fn (Carbon $mes) => self::etiqueta($mes),
             array_filter($this->mesesDelPeriodo($pasantia), fn (Carbon $mes) => ! in_array($mes->format('Y-m'), $confirmados, true)),
         ));
+    }
+
+    /**
+     * Una terminada a la que todavía le falta confirmar algún mes. De esos
+     * meses sale la constancia de horas: la ficha lo pide y el tutor la sigue
+     * viendo en «Mis pasantes». Con incumplimiento no hay constancia, así que
+     * no se pide, aunque se pueda seguir confirmando (decisión del 2026-12-07).
+     */
+    public function esperaAsistencia(Pasantia $pasantia): bool
+    {
+        return $pasantia->estado === EstadoPasantia::TERMINADA
+            && $pasantia->motivo_terminacion?->daConstancia() === true
+            && $this->mesesSinConfirmar($pasantia) !== [];
     }
 
     public static function etiqueta(Carbon $mes): string
