@@ -5,7 +5,7 @@ import { useWatch, type UseFormReturn } from 'react-hook-form'
 import { useTodasUnidades } from '@/features/estructura/hooks/useUnidades'
 import { usePuestos } from '@/features/estructura/hooks/usePuestos'
 import { useAusenciasDelTitular } from './useSubrogaciones'
-import { esNivelJerarquicoSuperior, porQueNoCubre, porQueNoSeEncarga } from '../utils/subrogaciones'
+import { esDignidad, esNivelJerarquicoSuperior, porQueNoCubre, porQueNoSeEncarga } from '../utils/subrogaciones'
 import type { SubrogacionFormData } from '../schemas/subrogacion.schema'
 import type {
   AusenciaDelTitular, PuestoConRelaciones, ServidorBusqueda, TipoSubrogacion,
@@ -38,7 +38,14 @@ export function useFormularioSubrogacion(form: UseFormReturn<SubrogacionFormData
    */
   const [subroganteSel, setSubroganteSel] = useState<ServidorBusqueda | null>(null)
 
-  const { data: unidades = [] } = useTodasUnidades({ nivel: 2 })
+  /*
+  | Todas las unidades, no solo las de nivel 2. Con ese filtro, que el backend
+  | aplica exacto, las jefaturas de las 36 unidades de nivel 3 —Coactiva,
+  | Asesoría Legal…— no se podían encargar desde aquí (revisión del
+  | 2026-12-07). Qué puesto se subroga o se encarga lo dicen las reglas de
+  | abajo y el backend, no la lista de unidades.
+  */
+  const { data: unidades = [] } = useTodasUnidades()
 
   // Sin unidad no se piden puestos: antes se pedía la primera página de TODOS
   // los puestos para alimentar un Select que está deshabilitado.
@@ -160,19 +167,28 @@ export function useFormularioSubrogacion(form: UseFormReturn<SubrogacionFormData
     setSubroganteSel(servidor)
   }
 
+  /**
+   * La Prefectura y la Viceprefectura no se subrogan ni se encargan desde aquí:
+   * al Prefecto lo subroga el Viceprefecto por ley, y la Viceprefectura vacante
+   * la designa el Consejo. Desde el 2026-12-07 el backend lo rechaza aunque el
+   * puesto esté vacante; se dice aquí, y tapa a los demás avisos, que sobre una
+   * dignidad no tienen sentido.
+   */
+  const puestoEsDignidad = esDignidad(puestoSel)
+
   // La figura la determina el puesto, no quien llena el formulario: un puesto
   // vacante se encarga y uno con titular se subroga. Se avisa en vez de dejar
   // que el backend lo rechace al guardar.
-  const figuraEquivocada =
-    puestoSel != null && (tipo === 'subrogacion' ? puestoVacante : !puestoVacante)
+  const figuraEquivocada = !puestoEsDignidad
+    && puestoSel != null && (tipo === 'subrogacion' ? puestoVacante : !puestoVacante)
 
   /**
    * Solo se subroga un puesto del nivel jerárquico superior (LOSEP, Art. 126).
    * Si el puesto tiene titular y no lo es, no hay figura que corresponda: se
    * dice aquí en vez de dejar que el backend lo rechace al guardar.
    */
-  const puestoNoSubrogable =
-    tipo === 'subrogacion' && puestoSel != null && !puestoVacante && !esNivelJerarquicoSuperior(puestoSel)
+  const puestoNoSubrogable = !puestoEsDignidad
+    && tipo === 'subrogacion' && puestoSel != null && !puestoVacante && !esNivelJerarquicoSuperior(puestoSel)
 
   /**
    * El encargo es de una jefatura vacante del régimen LOSEP (Art. 127). Se
@@ -180,8 +196,8 @@ export function useFormularioSubrogacion(form: UseFormReturn<SubrogacionFormData
    * subrogación y pulsa «Cambiar a encargo» lo vería desaparecer sin saber por
    * qué.
    */
-  const puestoNoEncargable =
-    tipo === 'encargo' && puestoSel != null && puestoVacante ? porQueNoSeEncarga(puestoSel) : null
+  const puestoNoEncargable = !puestoEsDignidad
+    && tipo === 'encargo' && puestoSel != null && puestoVacante ? porQueNoSeEncarga(puestoSel) : null
 
   /** Quien cubre es un servidor LOSEP en funciones (Arts. 126 y 127). */
   const quienCubreNoPuede = subroganteId ? porQueNoCubre(subroganteSel) : null
@@ -199,6 +215,7 @@ export function useFormularioSubrogacion(form: UseFormReturn<SubrogacionFormData
     ocupantes,
     puestoVacante,
     hayQueElegirTitular,
+    puestoEsDignidad,
     figuraEquivocada,
     puestoNoSubrogable,
     puestoNoEncargable,

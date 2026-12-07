@@ -3,6 +3,7 @@ import type {
   EstadoSubrogacion, MotivoSubrogacion, PuestoConRelaciones, ServidorBusqueda, TipoAusenciaTitular,
   TipoSubrogacion,
 } from '@/types/api'
+import { hoyIso } from '@/lib/fecha'
 import { esLosep } from './nombramiento'
 
 /*
@@ -62,6 +63,46 @@ export const TONO_SUBROGACION: Record<EstadoSubrogacion, SemanticTone> = {
 /** Para un `Select`: el mismo orden en el que los declara el backend. */
 export const TIPO_OPTIONS = Object.entries(TIPO_LABELS)
   .map(([value, label]) => ({ value, label }))
+
+/**
+ * «la subrogación» o «el encargo»: los avisos, títulos y confirmaciones nombran
+ * la figura de la fila. Decían «subrogación» también de un encargo. Con
+ * `alEmpezar`, para abrir una frase: «La subrogación…», «El encargo…».
+ */
+export function laFigura(tipo: TipoSubrogacion, { alEmpezar = false } = {}): string {
+  if (tipo === 'encargo') return alEmpezar ? 'El encargo' : 'el encargo'
+
+  return alEmpezar ? 'La subrogación' : 'la subrogación'
+}
+
+/**
+ * «Apellido Nombre», o `null` si no hay persona —el titular de un encargo—.
+ * Estaba escrito dos veces, en las columnas y en el cajón de detalle.
+ */
+export function nombreDe(s?: { nombre?: string | null; apellido?: string | null } | null): string | null {
+  if (!s) return null
+
+  return [s.apellido, s.nombre].filter(Boolean).join(' ') || null
+}
+
+/**
+ * Si el puesto es una dignidad de elección popular —la Prefectura o la
+ * Viceprefectura—, que no se subroga ni se encarga desde este módulo. La misma
+ * regla que `Puesto::esDignidadDeEleccionPopular` en el backend: el rol del
+ * puesto, y si no lo tiene, el de su grado.
+ */
+export function esDignidad(puesto?: PuestoConRelaciones | null): boolean {
+  return puesto?.rol_puesto === 'dignatario' || puesto?.grupo_ocupacional?.rol_puesto === 'dignatario'
+}
+
+/**
+ * ¿Empieza después de hoy? Entonces no se finaliza: se cancela, como dice el
+ * backend. La fecha llega como `2026-11-15T05:00:00Z` —medianoche de Ecuador—,
+ * y su día es el de los diez primeros caracteres; hoy, el de la hora local.
+ */
+export function todaviaNoEmpieza(fechaInicio: string, hoy: string = hoyIso()): boolean {
+  return fechaInicio.slice(0, 10) > hoy
+}
 
 /**
  * Si el puesto es del nivel jerárquico superior, el único que se subroga

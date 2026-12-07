@@ -5,19 +5,19 @@ import { StatusBadge, TableActions, confirmar } from '@/components/ui'
 import { formatFecha } from '@/lib/fecha'
 import type { Subrogacion } from '@/types/api'
 import {
-  ESTADO_LABELS, MOTIVO_LABELS, TIPO_LABELS, TONO_SUBROGACION,
+  ESTADO_LABELS, MOTIVO_LABELS, TIPO_LABELS, TONO_SUBROGACION, laFigura, nombreDe, todaviaNoEmpieza,
 } from '../utils/subrogaciones'
 
-function nombreServidor(s?: { nombre?: string; apellido?: string } | null): string {
-  if (!s) return '—'
-  return [s.apellido, s.nombre].filter(Boolean).join(' ') || '—'
-}
-
+/*
+| Los manejadores reciben la fila, no su id: la vista ya no la busca en la
+| lista, y los avisos nombran la figura —«el encargo», «la subrogación»— que
+| solo la fila sabe.
+*/
 type Handlers = {
-  onVerDetalle: (id: number) => void
-  onFinalizar: (id: number) => void
-  onCancelar: (id: number) => void
-  /** Falso para quien solo consulta: auditoría y máxima autoridad. */
+  onVerDetalle: (s: Subrogacion) => void
+  onFinalizar: (s: Subrogacion) => void
+  onCancelar: (s: Subrogacion) => void
+  /** Falso para quien solo consulta: Auditoría. */
   puedeAdministrar: boolean
 }
 
@@ -38,14 +38,14 @@ export const getSubrogacionColumns = ({
     accessor: 'subrogante',
     title: 'Subrogante / Encargado',
     render: ({ subrogante }) => (
-      <Text size="sm" fw={500}>{nombreServidor(subrogante)}</Text>
+      <Text size="sm" fw={500}>{nombreDe(subrogante) ?? '—'}</Text>
     ),
   },
   {
     accessor: 'subrogado',
     title: 'Titular subrogado',
     render: ({ subrogado }) => (
-      <Text size="sm" c="dimmed">{subrogado ? nombreServidor(subrogado) : '— (encargo)'}</Text>
+      <Text size="sm" c="dimmed">{subrogado ? nombreDe(subrogado) ?? '—' : '— (encargo)'}</Text>
     ),
   },
   {
@@ -112,7 +112,7 @@ export const getSubrogacionColumns = ({
             // hacer nada con la fila, pero sí necesita leerla entera.
             label: 'Ver detalle',
             icon: <IconEye size={14} />,
-            onClick: () => onVerDetalle(Number(s.id)),
+            onClick: () => onVerDetalle(s),
           },
           {
             label: 'Finalizar',
@@ -120,14 +120,16 @@ export const getSubrogacionColumns = ({
             // `disabled` y no `hidden`: lo que impide la acción es el estado
             // del registro, no un permiso (regla 06). Escondiéndola, quien
             // miraba una pendiente no tenía forma de saber que finalizar
-            // existe; el servicio la rechaza igual.
-            disabled: s.estado !== 'activa',
+            // existe; el servicio la rechaza igual. La activa que todavía no
+            // empieza tampoco se finaliza: se cancela.
+            disabled: s.estado !== 'activa' || todaviaNoEmpieza(s.fecha_inicio),
             hidden: !puedeAdministrar,
             onClick: () => confirmar({
-              title:   'Finalizar subrogación',
-              message: 'Se dará por terminada esta subrogación o encargo con fecha de hoy.',
+              title:   `Finalizar ${laFigura(s.tipo)}`,
+              message: `${laFigura(s.tipo, { alEmpezar: true })} termina con fecha de hoy`
+                + (s.fecha_fin ? `, antes del ${formatFecha(s.fecha_fin)} previsto.` : '.'),
               confirmLabel: 'Finalizar',
-              onConfirm: () => onFinalizar(Number(s.id)),
+              onConfirm: () => onFinalizar(s),
             }),
           },
           {
@@ -135,7 +137,7 @@ export const getSubrogacionColumns = ({
             icon: <IconBan size={14} />,
             color: 'red',
             hidden: !puedeAdministrar,
-            onClick: () => onCancelar(Number(s.id)),
+            onClick: () => onCancelar(s),
           },
         ]}
       />

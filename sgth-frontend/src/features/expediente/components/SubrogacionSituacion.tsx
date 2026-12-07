@@ -1,6 +1,7 @@
 'use client'
 
 import { Grid, Text } from '@mantine/core'
+import { SectionHeading } from '@/components/ui'
 import { SituacionActualPanel } from './SituacionActualPanel'
 import { SituacionSubrogadaPanel } from './SituacionSubrogadaPanel'
 import { BloqueDetalle } from './BloqueDetalle'
@@ -10,7 +11,9 @@ type Datos = ReturnType<typeof useFormularioSubrogacion>
 
 /**
  * Las tres situaciones del acto: de dónde viene quien subroga, a quién
- * reemplaza y qué puesto asume.
+ * reemplaza y qué puesto asume. Los tres bloques se titulan con
+ * `SectionHeading`, como `SituacionActualPanel`; hasta el 2026-12-07 los otros
+ * dos escribían «TITULAR» y «PUESTO A SUBROGAR» a mano, en otro estilo.
  *
  * Sin esto, Talento Humano autorizaba a ciegas — en particular la diferencia de
  * remuneraciones, que es lo que realmente se paga.
@@ -33,7 +36,7 @@ export function SubrogacionSituacion({ datos }: { datos: Datos }) {
       <Grid.Col span={{ base: 12, md: 4 }}>
         {datos.tipo === 'encargo' ? (
           <BloqueDetalle hundido altoCompleto>
-            <Text size="sm" fw={700} mb="xs">TITULAR</Text>
+            <SectionHeading title="Titular" mb="xs" />
             <Text size="sm" c="dimmed">
               Encargo: el puesto no tiene titular que reemplazar.
             </Text>
@@ -46,7 +49,7 @@ export function SubrogacionSituacion({ datos }: { datos: Datos }) {
           />
         ) : (
           <BloqueDetalle hundido altoCompleto>
-            <Text size="sm" fw={700} mb="xs">TITULAR SUBROGADO</Text>
+            <SectionHeading title="Titular subrogado" mb="xs" />
             <Text size="sm" c="dimmed">
               {!datos.puestoSel
                 ? 'Seleccione el puesto: el titular es quien lo ocupa.'

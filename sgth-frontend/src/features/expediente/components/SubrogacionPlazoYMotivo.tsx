@@ -1,6 +1,6 @@
 'use client'
 
-import { Group, Select, Stack, TextInput, Textarea } from '@mantine/core'
+import { Grid, Select, Stack, TextInput, Textarea } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { Controller, type UseFormReturn } from 'react-hook-form'
 import { useContainedInput } from '@/hooks/useContainedInput'
@@ -83,45 +83,52 @@ export function SubrogacionPlazoYMotivo({
         />
       )}
 
-      <Group grow>
-        <Controller
-          name="fecha_inicio"
-          control={control}
-          render={({ field }) => (
-            <DatePickerInput
-              label="Fecha de inicio"
-              withAsterisk={obligatorio('fecha_inicio')}
-              placeholder="Seleccionar fecha"
-              valueFormat="DD/MM/YYYY"
-              minDate={minDate}
-              maxDate={maxDate}
-              {...contained}
-              value={toDateValue(field.value)}
-              onChange={(d) => field.onChange(fromDateValue(d))}
-              error={errors.fecha_inicio?.message}
-            />
-          )}
-        />
-        <Controller
-          name="fecha_fin"
-          control={control}
-          render={({ field }) => (
-            <DatePickerInput
-              label={esEncargo ? 'Fecha de fin (opcional)' : 'Fecha de fin'}
-              withAsterisk={obligatorio('fecha_fin')}
-              placeholder={esEncargo ? 'Hasta la designación del titular' : 'Seleccionar fecha'}
-              valueFormat="DD/MM/YYYY"
-              clearable={esEncargo}
-              minDate={minDate}
-              maxDate={maxDate}
-              {...contained}
-              value={toDateValue(field.value)}
-              onChange={(d) => field.onChange(fromDateValue(d))}
-              error={errors.fecha_fin?.message}
-            />
-          )}
-        />
-      </Group>
+      {/* Una rejilla y no un `Group grow`, que no baja de línea: en un teléfono
+          las dos fechas quedaban de 164 px, y el marcador del encargo —«Hasta
+          la designación del titular»— salía cortado (regla 07, rejilla). */}
+      <Grid>
+        <Grid.Col span={{ base: 12, sm: 6 }}>
+          <Controller
+            name="fecha_inicio"
+            control={control}
+            render={({ field }) => (
+              <DatePickerInput
+                label="Fecha de inicio"
+                withAsterisk={obligatorio('fecha_inicio')}
+                placeholder="Seleccionar fecha"
+                valueFormat="DD/MM/YYYY"
+                minDate={minDate}
+                maxDate={maxDate}
+                {...contained}
+                value={toDateValue(field.value)}
+                onChange={(d) => field.onChange(fromDateValue(d))}
+                error={errors.fecha_inicio?.message}
+              />
+            )}
+          />
+        </Grid.Col>
+        <Grid.Col span={{ base: 12, sm: 6 }}>
+          <Controller
+            name="fecha_fin"
+            control={control}
+            render={({ field }) => (
+              <DatePickerInput
+                label={esEncargo ? 'Fecha de fin (opcional)' : 'Fecha de fin'}
+                withAsterisk={obligatorio('fecha_fin')}
+                placeholder={esEncargo ? 'Hasta la designación del titular' : 'Seleccionar fecha'}
+                valueFormat="DD/MM/YYYY"
+                clearable={esEncargo}
+                minDate={minDate}
+                maxDate={maxDate}
+                {...contained}
+                value={toDateValue(field.value)}
+                onChange={(d) => field.onChange(fromDateValue(d))}
+                error={errors.fecha_fin?.message}
+              />
+            )}
+          />
+        </Grid.Col>
+      </Grid>
 
       <TextInput
         label="Número de resolución"

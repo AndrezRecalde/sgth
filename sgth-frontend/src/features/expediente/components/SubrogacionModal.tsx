@@ -7,7 +7,8 @@ import { CamposObligatorios, useCamposObligatorios } from '@/hooks/useObligatori
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal, notificar } from '@/components/ui'
 import { erroresDeCampo } from '@/lib/erroresDeCampo'
-import { laFigura, useSubrogacionMutations } from '../hooks/useSubrogacionMutations'
+import { useSubrogacionMutations } from '../hooks/useSubrogacionMutations'
+import { laFigura } from '../utils/subrogaciones'
 import { useFormularioSubrogacion } from '../hooks/useFormularioSubrogacion'
 import { SubrogacionFiguraYPuesto } from './SubrogacionFiguraYPuesto'
 import { SubrogacionSituacion } from './SubrogacionSituacion'
@@ -99,7 +100,7 @@ export function SubrogacionModal({ opened, onClose }: Props) {
       submitLabel="Registrar"
       submitting={registrar.isPending}
       submitDisabled={
-        datos.figuraEquivocada || datos.puestoNoSubrogable
+        datos.puestoEsDignidad || datos.figuraEquivocada || datos.puestoNoSubrogable
         || datos.puestoNoEncargable != null || datos.quienCubreNoPuede != null
       }
     >
