@@ -45,14 +45,9 @@ final class FirmanteAccionPersonalController extends Controller
                 'cargo'     => $firma['cargo'],
                 'subrogado' => $firma['subrogado'],
                 'resuelto'  => $servidor !== null,
-                // Diagnóstico para el formulario: distingue "falta anclar la
-                // unidad" de "la unidad está anclada pero el puesto de jefatura
-                // está vacante".
-                'motivo_sin_resolver' => match (true) {
-                    $servidor !== null => null,
-                    $unidad === null   => 'No hay ninguna unidad marcada para este rol de firma.',
-                    default            => 'La unidad no tiene un puesto de jefatura ocupado.',
-                },
+                // Diagnóstico para el formulario. El texto vive en el servicio:
+                // el certificado de pasantía lo usa también.
+                'motivo_sin_resolver' => $this->firmanteService->motivoSinResolver($rol, $servidor),
             ];
         }
 

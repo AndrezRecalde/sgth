@@ -13959,11 +13959,23 @@
                                                                     ]
                                                                 }
                                                             ]
+                                                        },
+                                                        "motivo": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ],
+                                                            "enum": [
+                                                                "No hay ninguna unidad marcada para este rol de firma.",
+                                                                "La unidad no tiene un puesto de jefatura ocupado.",
+                                                                null
+                                                            ]
                                                         }
                                                     },
                                                     "required": [
                                                         "nombre",
-                                                        "cargo"
+                                                        "cargo",
+                                                        "motivo"
                                                     ]
                                                 },
                                                 "emisiones": {
@@ -34194,7 +34206,7 @@
                                                             "string",
                                                             "null"
                                                         ],
-                                                        "description": "Diagn\u00f3stico para el formulario: distingue \"falta anclar la\n unidad\" de \"la unidad est\u00e1 anclada pero el puesto de jefatura\n est\u00e1 vacante\".",
+                                                        "description": "Diagn\u00f3stico para el formulario. El texto vive en el servicio:\nel certificado de pasant\u00eda lo usa tambi\u00e9n.",
                                                         "enum": [
                                                             "No hay ninguna unidad marcada para este rol de firma.",
                                                             "La unidad no tiene un puesto de jefatura ocupado.",
@@ -74245,12 +74257,19 @@
                                                             "type": "string"
                                                         },
                                                         "documento": {
-                                                            "type": "string"
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "Certificado de culminaci\u00f3n",
+                                                                "Constancia de horas cumplidas"
+                                                            ]
                                                         },
-                                                        "nombre_completo": {
-                                                            "type": [
-                                                                "string",
-                                                                "null"
+                                                        "nombre_completo": {},
+                                                        "tipo_documento": {
+                                                            "type": "string",
+                                                            "description": "El estudiante puede ser extranjero: la p\u00e1gina rotula \u00abPasaporte\u00bb\nen vez de \u00abC\u00e9dula\u00bb, como el papel.",
+                                                            "enum": [
+                                                                "pasaporte",
+                                                                "cedula"
                                                             ]
                                                         },
                                                         "cedula": {
@@ -74265,24 +74284,9 @@
                                                                 "null"
                                                             ]
                                                         },
-                                                        "unidad": {
-                                                            "type": [
-                                                                "string",
-                                                                "null"
-                                                            ]
-                                                        },
-                                                        "desde": {
-                                                            "type": [
-                                                                "string",
-                                                                "null"
-                                                            ]
-                                                        },
-                                                        "hasta": {
-                                                            "type": [
-                                                                "string",
-                                                                "null"
-                                                            ]
-                                                        },
+                                                        "unidad": {},
+                                                        "desde": {},
+                                                        "hasta": {},
                                                         "horas": {
                                                             "type": [
                                                                 "number",
@@ -74293,10 +74297,16 @@
                                                             "type": "string"
                                                         },
                                                         "firmante": {
-                                                            "type": "string"
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
                                                         },
                                                         "firmante_cargo": {
-                                                            "type": "string"
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
                                                         }
                                                     },
                                                     "required": [
@@ -74304,6 +74314,7 @@
                                                         "codigo",
                                                         "documento",
                                                         "nombre_completo",
+                                                        "tipo_documento",
                                                         "cedula",
                                                         "modalidad",
                                                         "unidad",
@@ -87694,7 +87705,7 @@
             },
             "ModalidadPasantia": {
                 "type": "string",
-                "description": "C\u00f3mo llega un estudiante a hacer su pr\u00e1ctica en el GADPE\r (docs/diseno-pasantias.md, 6.2).\r \r Solo la pasant\u00eda del Ministerio del Trabajo se paga: lleva reconocimiento\r econ\u00f3mico de al menos un tercio del salario b\u00e1sico y afiliaci\u00f3n al IESS\r (Acuerdo MDT-2017-0109, arts. 11 y 12). Las pr\u00e1cticas son acad\u00e9micas: sus\r horas las fija la instituci\u00f3n educativa (Reglamento de R\u00e9gimen Acad\u00e9mico,\r art. 42) y no generan pago (LOSEP, art. 59).\r \r Talento Humano recibe las cuatro (D1, 2026-12-03) y enciende o apaga cada\r una en `modalidades_pasantia`.\n",
+                "description": "C\u00f3mo llega un estudiante a hacer su pr\u00e1ctica en el GADPE (docs/diseno-pasantias.md, 6.2). Solo la pasant\u00eda del Ministerio del Trabajo se paga: lleva reconocimiento econ\u00f3mico de al menos un tercio del salario b\u00e1sico y afiliaci\u00f3n al IESS (Acuerdo MDT-2017-0109, arts. 11 y 12). Las pr\u00e1cticas son acad\u00e9micas: sus horas las fija la instituci\u00f3n educativa (Reglamento de R\u00e9gimen Acad\u00e9mico, art. 42) y no generan pago (LOSEP, art. 59).  Talento Humano recibe las cuatro (D1, 2026-12-03) y enciende o apaga cada una en `modalidades_pasantia`.\n",
                 "enum": [
                     "pasantia",
                     "practica_laboral",

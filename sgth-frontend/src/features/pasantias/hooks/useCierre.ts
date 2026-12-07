@@ -4,6 +4,7 @@ import { guardarArchivo } from '@/lib/archivo'
 import { formatFecha } from '@/lib/fecha'
 import { cierreService, evaluacionService } from '../services/cierreService'
 import type { EvaluacionAGuardar, MotivoTerminacion } from '../services/tiposPasantia'
+import { claveCertificado } from './useCertificado'
 import { CLAVE_PASANTIAS, useActualizarFicha } from './usePasantias'
 
 export function useEvaluacion(pasantiaId: number) {
@@ -49,12 +50,15 @@ export function useRevisionCierre(pasantiaId: number, habilitada: boolean) {
 
 export function useCerrarPasantia(pasantiaId: number) {
   const actualizar = useActualizarFicha()
+  const qc = useQueryClient()
 
   return useMutation({
     mutationFn: () => cierreService.cerrar(pasantiaId),
     onSuccess: (pasantia) => {
       notificar.exito('Pasantía cerrada', pasantia.pasante.nombre_completo)
       actualizar(pasantia)
+      // Cerrada, ya corresponde el certificado o la constancia.
+      qc.invalidateQueries({ queryKey: claveCertificado(pasantiaId) })
     },
     onError: notificar.alFallar('No se pudo cerrar la pasantía'),
   })
@@ -69,8 +73,10 @@ export function useTerminarPasantia(pasantiaId: number) {
     onSuccess: (pasantia) => {
       notificar.exito('Pasantía terminada', `Hasta el ${formatFecha(pasantia.fecha_fin_real)}`)
       actualizar(pasantia)
-      // El período cambió: la asistencia va hasta el día que se fue.
+      // El período cambió: la asistencia va hasta el día que se fue, y lo
+      // que se puede emitir es la constancia de esas horas.
       qc.invalidateQueries({ queryKey: [...CLAVE_PASANTIAS, 'asistencia', pasantiaId] })
+      qc.invalidateQueries({ queryKey: claveCertificado(pasantiaId) })
     },
     onError: notificar.alFallarSalvoCampos('No se pudo terminar la pasantía'),
   })

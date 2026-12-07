@@ -112,19 +112,21 @@ class CertificadoPasantiaService
 
     /**
      * Quién firmaría si se emitiera hoy: quien dirige Talento Humano según el
-     * organigrama, o quien lo subrogue.
+     * organigrama, o quien lo subrogue. Sin nadie, `motivo` dice por qué.
      *
-     * @return array{nombre: ?string, cargo: string, cedula: ?string}
+     * @return array{nombre: ?string, cargo: string, cedula: ?string, motivo: ?string}
      */
     public function firmanteDeHoy(): array
     {
-        $firma = $this->firmantes->resolver(RolFirmaAccionPersonal::RESPONSABLE_TALENTO_HUMANO, now()->toDateString());
+        $rol = RolFirmaAccionPersonal::RESPONSABLE_TALENTO_HUMANO;
+        $firma = $this->firmantes->resolver($rol, now()->toDateString());
         $servidor = $firma['servidor'];
 
         return [
             'nombre' => $servidor ? $this->organigrama->nombreCompleto($servidor) : null,
             'cargo'  => $firma['subrogado'] ? $firma['cargo'].' (S)' : $firma['cargo'],
             'cedula' => $servidor?->cedula,
+            'motivo' => $this->firmantes->motivoSinResolver($rol, $servidor),
         ];
     }
 
@@ -132,6 +134,11 @@ class CertificadoPasantiaService
      * Emite el documento que corresponda y lo deja registrado. Se puede volver
      * a emitir —por ejemplo, tras corregir un nombre—: cada emisión lleva su
      * código, y las anteriores siguen verificando con lo que decían.
+     *
+     * Sin nadie al frente de Talento Humano no se emite (decidido con el
+     * usuario, 2026-12-07): es un documento oficial que se entrega fuera, y
+     * saldría con la línea de firma sin nombre y un código que verifica como
+     * auténtico. Como un acto de personal, que no se suscribe sin autoridad.
      */
     public function emitir(Pasantia $pasantia, string $actividades, int $userId): EmisionCertificadoPasantia
     {
@@ -141,6 +148,9 @@ class CertificadoPasantiaService
         }
 
         $firmante = $this->firmanteDeHoy();
+        if ($firmante['nombre'] === null) {
+            throw new ReglaNegocioException(self::sinFirmante($firmante['motivo']));
+        }
 
         return EmisionCertificadoPasantia::create([
             'codigo'          => $this->generarCodigo(),
@@ -174,6 +184,14 @@ class CertificadoPasantiaService
         $pdf->getDomPDF()->getOptions()->setIsFontSubsettingEnabled(true);
 
         return $pdf->output();
+    }
+
+    /** Lo que se responde al intentar emitir sin nadie al frente de Talento Humano. */
+    public static function sinFirmante(?string $motivo): string
+    {
+        return 'Hoy no hay quien firme por Talento Humano: '
+            .($motivo ? "{$motivo} " : '')
+            .'Registre en el organigrama a quien dirige la unidad o a quien la subroga.';
     }
 
     public function nombreArchivo(EmisionCertificadoPasantia $emision): string
