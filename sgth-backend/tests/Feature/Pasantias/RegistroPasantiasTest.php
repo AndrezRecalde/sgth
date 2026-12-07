@@ -8,6 +8,7 @@ use App\Models\Estructura\UnidadAdministrativa;
 use App\Models\Expediente\ContratoServidor;
 use App\Models\Expediente\SalarioBasico;
 use App\Models\Expediente\Servidor;
+use App\Models\Expediente\Subrogacion;
 use App\Models\Pasantias\ConvenioInstitucionEducativa;
 use App\Models\Pasantias\InstitucionEducativa;
 use App\Models\Pasantias\Modalidad;
@@ -200,6 +201,51 @@ it('un menor de edad al empezar necesita a su representante', function () {
         'representante_parentesco' => 'Madre', 'representante_telefono' => '0990000000'])->assertCreated();
 });
 
+// Revisión del #761: registrar otra pasantía borraba el representante que
+// corregir al estudiante sí protegía.
+it('a quien fue menor en una pasantía anterior no se le borra el representante al registrar otra', function () {
+    // Cumple 18 el 20 de diciembre: empieza la primera con 17.
+    $estudiante = ['numero_documento' => '0809876543', 'fecha_nacimiento' => '2008-12-20'];
+    $representante = ['representante_nombre' => 'Rosa Cortez', 'representante_documento' => '0801111111',
+        'representante_parentesco' => 'Madre', 'representante_telefono' => '0990000000'];
+    ($this->registrar)([], [...$estudiante, ...$representante])->assertCreated();
+
+    $segunda = ['fecha_inicio' => '2027-03-01', 'fecha_fin_prevista' => '2027-05-28'];
+    ($this->registrar)($segunda, $estudiante)
+        ->assertStatus(422)
+        ->assertJsonPath('errores', fn (array $e) => $e['pasante.representante_nombre'][0]
+            === 'Era menor de edad al empezar su pasantía del 07/12/2026: registre a su representante.');
+    expect(Pasante::sole()->representante_nombre)->toBe('Rosa Cortez');
+
+    ($this->registrar)($segunda, [...$estudiante, ...$representante])->assertCreated();
+
+    // Corregir sus datos aplica la misma regla, con el mismo mensaje.
+    $this->putJson('/api/v1/pasantias/pasantes/'.Pasante::sole()->id, ['pasante' => ($this->estudiante)($estudiante)])
+        ->assertStatus(422)
+        ->assertJsonPath('errores', fn (array $e) => $e['pasante.representante_nombre'][0]
+            === 'Era menor de edad al empezar su pasantía del 07/12/2026: registre a su representante.');
+});
+
+it('sin el nombre del representante, sus otros datos no se guardan sueltos', function () {
+    ($this->registrar)([], ['representante_documento' => '0801111111', 'representante_telefono' => '0990000000'])->assertCreated();
+
+    expect(Pasante::sole()->only(['representante_nombre', 'representante_documento', 'representante_parentesco', 'representante_telefono']))
+        ->toBe(['representante_nombre' => null, 'representante_documento' => null, 'representante_parentesco' => null, 'representante_telefono' => null]);
+});
+
+it('con la jefatura vacante, el tutor es quien la tiene encargada', function () {
+    ContratoServidor::where('servidor_id', $this->jefe->id)->update(['estado' => 'terminado']);
+    $jefatura = Puesto::where('unidad_administrativa_id', $this->planificacion->id)->where('es_jefe', true)->sole();
+    Subrogacion::create([
+        'tipo' => 'encargo', 'servidor_subrogante_id' => $this->analista->id,
+        'unidad_administrativa_id' => $this->planificacion->id, 'puesto_subrogado_id' => $jefatura->id,
+        'fecha_inicio' => '2026-11-01', 'fecha_fin' => null, 'motivo' => 'encargo_vacante',
+        'estado' => 'activa', 'registrado_por' => $this->th->id,
+    ]);
+
+    expect(($this->registrar)()->assertCreated()->json('datos.tutor_servidor_id'))->toBe($this->analista->id);
+});
+
 it('la misma persona no tiene dos pasantías que se crucen; una anulada no cuenta', function () {
     $id = ($this->registrar)()->assertCreated()->json('datos.id');
 
@@ -265,6 +311,14 @@ it('en una práctica no se guarda lo del Ministerio', function () {
     expect($ficha['reconocimiento_mensual'])->toBeNull()->and($ficha['iess_entrada'])->toBeNull();
 });
 
+it('en la del Ministerio no se guardan las horas que pide la institución: manda la duración', function () {
+    // El formulario esconde el campo, pero conservaba lo escrito antes de cambiar la modalidad.
+    $ficha = $this->postJson('/api/v1/pasantias', ['pasante' => ($this->estudiante)(), ...($this->pasantiaMdt)(['horas_requeridas' => 400])])
+        ->assertCreated()->json('datos');
+
+    expect($ficha['horas_requeridas'])->toBeNull();
+});
+
 // ── El listado y la búsqueda ────────────────────────────────────
 
 it('lista con filtros por situación, unidad (con sus dependencias) y texto', function () {
@@ -282,7 +336,10 @@ it('lista con filtros por situación, unidad (con sus dependencias) y texto', fu
         ->and($lista(['situacion' => 'por_cerrar'])->json('datos.0.pasante.nombre_completo'))->toBe('Arroyo Pedro')
         ->and($lista(['unidad_administrativa_id' => $this->planificacion->id])->json('meta.total'))->toBe(2)
         ->and($lista(['buscar' => 'luis bo'])->json('datos.0.pasante.numero_documento'))->toBe('0802222222')
-        ->and($lista(['desde' => '2027-02-01'])->json('meta.total'))->toBe(1);
+        ->and($lista(['desde' => '2027-02-01'])->json('meta.total'))->toBe(1)
+        // Un «_» o un «%» se buscan tal cual, no como comodines.
+        ->and($lista(['buscar' => '_'])->json('meta.total'))->toBe(0)
+        ->and($lista(['buscar' => '%'])->json('meta.total'))->toBe(0);
 });
 
 it('busca por documento: el estudiante, sus pasantías, o el servidor con vínculo', function () {
@@ -290,6 +347,7 @@ it('busca por documento: el estudiante, sus pasantías, o el servidor con víncu
 
     $this->getJson('/api/v1/pasantias/pasantes/buscar?numero_documento=0801234567')->assertOk()
         ->assertJsonPath('datos.pasante.nombres', 'María José')
+        ->assertJsonPath('datos.pasante.primer_inicio', '2026-12-07')
         ->assertJsonPath('datos.servidor', null)
         ->assertJsonCount(1, 'datos.pasantias');
 
@@ -339,6 +397,25 @@ it('amplía el plazo con motivo, sin pasar los 6 meses de la del Ministerio', fu
 
     $bitacora = Activity::where('subject_id', $id)->where('description', 'Plazo ampliado')->sole();
     expect($bitacora->properties->all())->toBe(['anterior' => '2027-03-06', 'nueva' => '2027-06-06', 'motivo' => 'Pedido de la universidad.']);
+});
+
+// Revisión del #761: el cruce caía en `fecha_inicio` y el convenio en
+// `convenio_id`, que el modal de ampliar no tiene; no se veía nada.
+it('ampliar responde en la fecha: otra pasantía que se cruza y el convenio que no llega', function () {
+    $id = ($this->registrar)()->assertCreated()->json('datos.id');
+    ($this->registrar)(['fecha_inicio' => '2027-03-15', 'fecha_fin_prevista' => '2027-05-28'])->assertCreated();
+    $ampliar = fn (string $fecha) => $this->postJson("/api/v1/pasantias/{$id}/ampliar", ['fecha_fin_prevista' => $fecha, 'motivo' => 'Pedido de la universidad.']);
+
+    $ampliar('2027-03-20')->assertStatus(422)
+        ->assertJsonPath('errores.fecha_fin_prevista.0', 'El estudiante ya tiene otra pasantía en esas fechas.')
+        ->assertJsonMissingPath('errores.fecha_inicio');
+
+    $this->convenio->update(['vigente_hasta' => '2027-03-10']);
+    $ampliar('2027-03-12')->assertStatus(422)
+        ->assertJsonPath('errores.fecha_fin_prevista.0', 'El convenio N.º GADPE-UTP-001 no rige en todas las fechas de la pasantía.')
+        ->assertJsonMissingPath('errores.convenio_id');
+
+    expect(Pasantia::find($id)->fecha_fin_prevista->toDateString())->toBe('2027-02-26');
 });
 
 it('anula con motivo; una anulada ya no se corrige ni se anula otra vez', function () {

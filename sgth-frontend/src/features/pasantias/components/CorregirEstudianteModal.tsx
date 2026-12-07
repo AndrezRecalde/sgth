@@ -49,7 +49,7 @@ export function CorregirEstudianteModal({ pasantia, onClose }: { pasantia: Pasan
         <CamposObligatorios value={contexto}>
           <Stack gap="md">
             <CamposEstudiante />
-            <CamposEquidad fechaReferencia={pasantia.fecha_inicio} />
+            <CamposEquidad fechaInicio={pasantia.fecha_inicio} primerInicio={pasantia.pasante.primer_inicio} />
           </Stack>
         </CamposObligatorios>
       </FormProvider>

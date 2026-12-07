@@ -64,8 +64,9 @@ class ReglasPasantia
             $errores += $this->erroresDelMinisterio($datos, $inicio, $fin);
         }
 
-        if ($pasante->esMenorEn($inicio) && blank($pasante->representante_nombre)) {
-            $errores['pasante.representante_nombre'] = 'Es menor de edad al empezar: registre a su representante.';
+        $errorRepresentante = $this->errorDelRepresentante($pasante, $inicio, $actual);
+        if ($errorRepresentante) {
+            $errores['pasante.representante_nombre'] = $errorRepresentante;
         }
 
         if ($this->seCruza($pasante, $inicio, $fin, $actual)) {
@@ -75,6 +76,32 @@ class ReglasPasantia
         if ($errores) {
             throw ValidationException::withMessages($errores);
         }
+    }
+
+    /**
+     * Si fue menor de edad al empezar cualquiera de sus pasantías, lleva a su
+     * representante. Se mide en la más temprana entre `$inicio` (la que se
+     * registra o corrige) y las demás no anuladas: los datos del estudiante
+     * sirven para todas, así que registrar otra no puede borrarlo (revisión
+     * del #761). `$actual` es la que se corrige, que cuenta con su `$inicio`.
+     */
+    public function errorDelRepresentante(Pasante $pasante, ?Carbon $inicio = null, ?Pasantia $actual = null): ?string
+    {
+        if (filled($pasante->representante_nombre)) {
+            return null;
+        }
+
+        $anterior = $pasante->primerInicio($actual);
+        $esLaAnterior = $anterior !== null && ($inicio === null || Carbon::parse($anterior)->lt($inicio));
+        $desde = $esLaAnterior ? Carbon::parse($anterior) : $inicio;
+
+        if (! $desde || ! $pasante->esMenorEn($desde)) {
+            return null;
+        }
+
+        return $esLaAnterior
+            ? 'Era menor de edad al empezar su pasantía del '.$desde->format('d/m/Y').': registre a su representante.'
+            : 'Es menor de edad al empezar: registre a su representante.';
     }
 
     /**

@@ -5,6 +5,7 @@ import { Controller, useFormContext, useWatch } from 'react-hook-form'
 import { SectionHeading } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { useObligatorio } from '@/hooks/useObligatorio'
+import { formatFecha } from '@/lib/fecha'
 import { numeroDe } from '@/lib/numero'
 import { OPCIONES_ETNIA, OPCIONES_TIPO_DISCAPACIDAD } from '../constants/pasantias'
 import { esMenorEn, type EstudianteData } from '../schemas/pasantia.schema'
@@ -12,15 +13,23 @@ import { esMenorEn, type EstudianteData } from '../schemas/pasantia.schema'
 type ConEstudiante = { pasante: EstudianteData }
 
 interface Props {
-  /** El día desde el que se mide si es menor de edad: el inicio de la práctica, o hoy. */
-  fechaReferencia: string
+  /** El inicio de esta práctica, o hoy mientras no se elige. */
+  fechaInicio: string
+  /** El de su primera pasantía, si ya vino: si entonces era menor, el representante se conserva. */
+  primerInicio?: string | null
 }
 
 /**
  * Lo que pide el reporte de equidad (LOSEP, art. 59) y, si es menor de edad,
  * su representante (docs/diseno-pasantias.md, 3.3). Nada de salud (DU4).
+ *
+ * Los datos del estudiante sirven para todas sus pasantías: si fue menor en la
+ * primera, su representante se conserva aunque ahora sea mayor, como lo exige
+ * el backend. Antes la sección se medía solo con esta práctica, se escondía al
+ * vaciar el nombre, y el error del backend caía en un campo que no estaba en
+ * pantalla (revisión del #761).
  */
-export function CamposEquidad({ fechaReferencia }: Props) {
+export function CamposEquidad({ fechaInicio, primerInicio }: Props) {
   const contained = useContainedInput()
   const obligatorio = useObligatorio<ConEstudiante>()
   const { register, control, formState: { errors } } = useFormContext<ConEstudiante>()
@@ -29,7 +38,14 @@ export function CamposEquidad({ fechaReferencia }: Props) {
     control,
     name: ['pasante.tiene_discapacidad', 'pasante.fecha_nacimiento', 'pasante.representante_nombre'],
   })
-  const conRepresentante = esMenorEn(nacimiento, fechaReferencia) || Boolean(representante)
+  const menorAhora = esMenorEn(nacimiento, fechaInicio)
+  const menorAntes = !menorAhora && esMenorEn(nacimiento, primerInicio)
+  const conRepresentante = menorAhora || menorAntes || Boolean(representante) || Boolean(e?.representante_nombre)
+  const porQue = menorAhora
+    ? 'Es menor de edad al empezar la práctica.'
+    : menorAntes
+      ? `Era menor de edad en su pasantía del ${formatFecha(primerInicio)}: el representante se conserva.`
+      : 'Es mayor de edad: el representante es opcional.'
 
   return (
     <Grid>
@@ -100,10 +116,11 @@ export function CamposEquidad({ fechaReferencia }: Props) {
         <>
           <Grid.Col span={12}>
             <SectionHeading title="Representante" mb={4} />
-            <Text size="xs" c="dimmed">Es menor de edad al empezar la práctica.</Text>
+            <Text size="xs" c="dimmed">{porQue}</Text>
           </Grid.Col>
           <Grid.Col span={{ base: 12, sm: 6 }}>
-            <TextInput label="Nombre del representante" withAsterisk={obligatorio('pasante.representante_nombre')} error={e?.representante_nombre?.message} {...contained} {...register('pasante.representante_nombre')} />
+            {/* El esquema solo conoce esta práctica: lo de la primera lo sabe el backend. */}
+            <TextInput label="Nombre del representante" withAsterisk={obligatorio('pasante.representante_nombre') || menorAntes} error={e?.representante_nombre?.message} {...contained} {...register('pasante.representante_nombre')} />
           </Grid.Col>
           <Grid.Col span={{ base: 12, sm: 6 }}>
             <TextInput label="Su cédula" withAsterisk={obligatorio('pasante.representante_documento')} error={e?.representante_documento?.message} {...contained} {...register('pasante.representante_documento')} />

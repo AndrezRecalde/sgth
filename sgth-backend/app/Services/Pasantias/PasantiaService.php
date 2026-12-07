@@ -106,7 +106,8 @@ class PasantiaService
             ->when(filled($filtros['desde'] ?? null), fn (Builder $q) => $q->whereRaw('COALESCE(fecha_fin_real, fecha_fin_prevista) >= ?', [$filtros['desde']]))
             ->when(filled($filtros['hasta'] ?? null), fn (Builder $q) => $q->whereDate('fecha_inicio', '<=', $filtros['hasta']))
             ->when(filled($filtros['buscar'] ?? null), function (Builder $q) use ($filtros) {
-                $texto = '%'.mb_strtolower(trim((string) $filtros['buscar'])).'%';
+                // Un «%» o un «_» se buscan tal cual, no como comodines.
+                $texto = '%'.addcslashes(mb_strtolower(trim((string) $filtros['buscar'])), '%_\\').'%';
                 $q->whereHas('pasante', fn (Builder $p) => $p->where(fn (Builder $w) => $w
                     ->whereRaw('LOWER(numero_documento) LIKE ?', [$texto])
                     ->orWhereRaw("LOWER(apellidos || ' ' || nombres) LIKE ?", [$texto])
@@ -136,16 +137,20 @@ class PasantiaService
             ]);
         }
 
-        $pasante = Pasante::firstOrNew(['numero_documento' => $numero], ['created_by' => $userId]);
-        $pasante->fill([
-            ...self::datosDelPasante($datosPasante),
-            'tipo_documento' => $datosPasante['tipo_documento'],
-            'updated_by'     => $userId,
-        ]);
+        return DB::transaction(function () use ($numero, $datosPasante, $datos, $userId) {
+            // Dos registros del mismo documento a la vez: el segundo espera y ve
+            // al estudiante y la pasantía que guardó el primero.
+            $this->bloquearEstudiante($numero);
 
-        $this->reglas->validar($datos, $pasante);
+            $pasante = Pasante::firstOrNew(['numero_documento' => $numero], ['created_by' => $userId]);
+            $pasante->fill([
+                ...self::datosDelPasante($datosPasante),
+                'tipo_documento' => $datosPasante['tipo_documento'],
+                'updated_by'     => $userId,
+            ]);
 
-        return DB::transaction(function () use ($pasante, $datos, $userId) {
+            $this->reglas->validar($datos, $pasante);
+
             $pasante->save();
 
             $pasantia = new Pasantia([
@@ -171,21 +176,25 @@ class PasantiaService
     public function corregir(Pasantia $pasantia, array $datos, int $userId): Pasantia
     {
         $this->exigirRegistrada($pasantia);
-        $this->reglas->validar($datos, $pasantia->pasante, $pasantia);
 
-        $pasantia->fill([...self::datosDeLaPasantia($datos), 'updated_by' => $userId]);
+        return DB::transaction(function () use ($pasantia, $datos, $userId) {
+            $this->bloquearEstudiante($pasantia->pasante->numero_documento);
+            $this->reglas->validar($datos, $pasantia->pasante, $pasantia);
 
-        if ($pasantia->isDirty('unidad_administrativa_id')) {
-            $pasantia->fill([
-                'tutor_servidor_id'   => $this->jefeDe((int) $pasantia->unidad_administrativa_id)?->id,
-                'tutor_designado_por' => null,
-                'tutor_designado_en'  => null,
-            ]);
-        }
+            $pasantia->fill([...self::datosDeLaPasantia($datos), 'updated_by' => $userId]);
 
-        $pasantia->save();
+            if ($pasantia->isDirty('unidad_administrativa_id')) {
+                $pasantia->fill([
+                    'tutor_servidor_id'   => $this->jefeDe((int) $pasantia->unidad_administrativa_id)?->id,
+                    'tutor_designado_por' => null,
+                    'tutor_designado_en'  => null,
+                ]);
+            }
 
-        return $pasantia->fresh(self::RELACIONES);
+            $pasantia->save();
+
+            return $pasantia->fresh(self::RELACIONES);
+        });
     }
 
     /**
@@ -198,11 +207,9 @@ class PasantiaService
     {
         $pasante->fill([...self::datosDelPasante($datos), 'updated_by' => $userId]);
 
-        $primerInicio = $pasante->pasantias()->where('estado', '!=', EstadoPasantia::ANULADA->value)->min('fecha_inicio');
-        if ($primerInicio && $pasante->esMenorEn($primerInicio) && blank($pasante->representante_nombre)) {
-            throw ValidationException::withMessages([
-                'pasante.representante_nombre' => 'Era menor de edad al empezar su pasantía: registre a su representante.',
-            ]);
+        $errorRepresentante = $this->reglas->errorDelRepresentante($pasante);
+        if ($errorRepresentante) {
+            throw ValidationException::withMessages(['pasante.representante_nombre' => $errorRepresentante]);
         }
 
         $pasante->save();
@@ -260,17 +267,29 @@ class PasantiaService
             ]);
         }
 
-        $datos = [...$this->datosActuales($pasantia), 'fecha_fin_prevista' => $fecha];
-        $this->reglas->validar($datos, $pasantia->pasante, $pasantia);
+        return DB::transaction(function () use ($pasantia, $fecha, $motivo, $userId) {
+            $this->bloquearEstudiante($pasantia->pasante->numero_documento);
 
-        $anterior = $pasantia->fecha_fin_prevista->toDateString();
-        $pasantia->update(['fecha_fin_prevista' => $fecha, 'updated_by' => $userId]);
+            try {
+                $this->reglas->validar([...$this->datosActuales($pasantia), 'fecha_fin_prevista' => $fecha], $pasantia->pasante, $pasantia);
+            } catch (ValidationException $e) {
+                // El pedido solo trae la fecha: lo que la impide (el convenio que
+                // no llega, otra pasantía que se cruza) va bajo ella. Con otra
+                // clave, el modal no tenía dónde mostrarlo (revisión del #761).
+                throw ValidationException::withMessages([
+                    'fecha_fin_prevista' => collect($e->errors())->flatten()->unique()->implode(' '),
+                ]);
+            }
 
-        activity()->performedOn($pasantia)
-            ->withProperties(['anterior' => $anterior, 'nueva' => $fecha, 'motivo' => trim($motivo)])
-            ->log('Plazo ampliado');
+            $anterior = $pasantia->fecha_fin_prevista->toDateString();
+            $pasantia->update(['fecha_fin_prevista' => $fecha, 'updated_by' => $userId]);
 
-        return $pasantia->fresh(self::RELACIONES);
+            activity()->performedOn($pasantia)
+                ->withProperties(['anterior' => $anterior, 'nueva' => $fecha, 'motivo' => trim($motivo)])
+                ->log('Plazo ampliado');
+
+            return $pasantia->fresh(self::RELACIONES);
+        });
     }
 
     /**
@@ -341,6 +360,18 @@ class PasantiaService
         return $this->organigrama->titularDe($jefe['puesto_id']) ?? $jefe['servidor'];
     }
 
+    /**
+     * Ordena lo que toca las fechas de un mismo estudiante: el registro, la
+     * corrección y la ampliación. Sin esto, dos registros a la vez de un
+     * documento nuevo chocaban con la clave única (500), y dos de uno que ya
+     * vino podían dejar pasantías cruzadas (revisión del #761). Se suelta al
+     * terminar la transacción.
+     */
+    private function bloquearEstudiante(string $numero): void
+    {
+        DB::statement('SELECT pg_advisory_xact_lock(hashtext(?))', ["pasante_{$numero}"]);
+    }
+
     private function servidorVigente(string $numero): ?Servidor
     {
         return Servidor::where('cedula', $numero)
@@ -375,6 +406,7 @@ class PasantiaService
     private static function datosDelPasante(array $datos): array
     {
         $discapacidad = (bool) ($datos['tiene_discapacidad'] ?? false);
+        $representante = self::texto($datos['representante_nombre'] ?? null);
 
         // Sin el documento: con otro documento es otra persona.
         return [
@@ -391,16 +423,20 @@ class PasantiaService
             'tipo_discapacidad'              => $discapacidad ? ($datos['tipo_discapacidad'] ?? null) : null,
             'porcentaje_discapacidad'        => $discapacidad ? ($datos['porcentaje_discapacidad'] ?? null) : null,
             'autoidentificacion_etnica'      => $datos['autoidentificacion_etnica'] ?? null,
-            'representante_nombre'           => self::texto($datos['representante_nombre'] ?? null),
-            'representante_documento'        => self::texto($datos['representante_documento'] ?? null),
-            'representante_parentesco'       => self::texto($datos['representante_parentesco'] ?? null),
-            'representante_telefono'         => self::texto($datos['representante_telefono'] ?? null),
+            // Sin su nombre no hay representante: lo demás no se guarda suelto.
+            'representante_nombre'           => $representante,
+            'representante_documento'        => $representante ? self::texto($datos['representante_documento'] ?? null) : null,
+            'representante_parentesco'       => $representante ? self::texto($datos['representante_parentesco'] ?? null) : null,
+            'representante_telefono'         => $representante ? self::texto($datos['representante_telefono'] ?? null) : null,
         ];
     }
 
     /**
      * Lo de la pasantía del Ministerio del Trabajo se borra en las prácticas:
-     * no se pagan ni se afilian (diseño, 5.2).
+     * no se pagan ni se afilian (diseño, 5.2). Y en la del Ministerio no se
+     * guardan las horas que pide la institución, porque ahí manda la duración:
+     * el formulario esconde el campo, pero conservaba lo escrito antes de
+     * cambiar la modalidad (revisión del #761).
      *
      * @return array<string, mixed>
      */
@@ -430,7 +466,7 @@ class PasantiaService
             'dias_jornada'                => array_values(array_unique($dias)),
             'hora_entrada'                => $datos['hora_entrada'],
             'hora_salida'                 => $datos['hora_salida'],
-            'horas_requeridas'            => $datos['horas_requeridas'] ?? null,
+            'horas_requeridas'            => $pagada ? null : ($datos['horas_requeridas'] ?? null),
             'actividades_planificadas'    => trim((string) $datos['actividades_planificadas']),
             'reconocimiento_mensual'      => $pagada ? ($datos['reconocimiento_mensual'] ?? null) : null,
             'certificacion_presupuestaria' => $pagada ? self::texto($datos['certificacion_presupuestaria'] ?? null) : null,

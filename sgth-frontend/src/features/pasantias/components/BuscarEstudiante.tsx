@@ -18,24 +18,42 @@ interface Props {
   encontrado: PasanteEncontrado | null
   /** `null` cuando cambia el documento: hay que volver a buscar. */
   onEncontrado: (encontrado: PasanteEncontrado | null) => void
+  /** De qué estudiante son los datos del formulario, si se cargaron de uno que ya vino. */
+  cargadoDe: number | null
+  onCargado: (pasanteId: number | null) => void
 }
 
 /**
  * El primer paso del registro: el documento. Si el estudiante ya vino, se
  * cargan sus datos; si es un servidor con vínculo vigente, no se registra
  * (docs/diseno-pasantias.md, 5.1).
+ *
+ * Si después se busca un documento que no está registrado, los datos cargados
+ * eran de otra persona y se vacían; los que se escribieron para un documento
+ * nuevo se conservan si se vuelve a buscar el mismo (revisión del #761).
  */
-export function BuscarEstudiante({ encontrado, onEncontrado }: Props) {
+export function BuscarEstudiante({ encontrado, onEncontrado, cargadoDe, onCargado }: Props) {
   const contained = useContainedInput()
-  const { control, register, trigger, getValues, setValue, formState: { errors } } = useFormContext<ConEstudiante>()
+  const { control, register, trigger, getValues, setValue, resetField, formState: { errors } } = useFormContext<ConEstudiante>()
   const buscar = useBuscarPasante()
 
   const alBuscar = async () => {
     if (!(await trigger(['pasante.tipo_documento', 'pasante.numero_documento']))) return
 
-    const resultado = await buscar.mutateAsync(getValues('pasante.numero_documento').trim())
+    const tipo = getValues('pasante.tipo_documento')
+    const numero = getValues('pasante.numero_documento').trim()
+    // El hook ya notifica el fallo: aquí solo se evita el rechazo sin atrapar.
+    const resultado = await buscar.mutateAsync(numero).catch(() => null)
+    if (!resultado) return
+
     if (resultado.pasante) {
       setValue('pasante', datosDelEstudiante(resultado.pasante), { shouldDirty: true })
+      onCargado(resultado.pasante.id)
+    } else if (cargadoDe !== null) {
+      resetField('pasante')
+      setValue('pasante.tipo_documento', tipo)
+      setValue('pasante.numero_documento', numero)
+      onCargado(null)
     }
     onEncontrado(resultado)
   }

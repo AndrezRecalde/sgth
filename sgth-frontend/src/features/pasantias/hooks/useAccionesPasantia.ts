@@ -4,10 +4,14 @@ import { formatFecha } from '@/lib/fecha'
 import { pasantiasService } from '../services/pasantiasService'
 import { CLAVE_PASANTIAS, useActualizarFicha } from './usePasantias'
 
-/** Los servidores que pueden ser tutores: los de la unidad y sus dependencias. */
-export function useTutoresPosibles(pasantiaId: number, habilitado: boolean) {
+/**
+ * Los servidores que pueden ser tutores: los de la unidad y sus dependencias.
+ * La unidad va en la clave: si se corrige, la lista de la anterior no sirve
+ * (revisión del #761).
+ */
+export function useTutoresPosibles(pasantiaId: number, unidadId: number, habilitado: boolean) {
   return useQuery({
-    queryKey: [...CLAVE_PASANTIAS, 'tutores', pasantiaId],
+    queryKey: [...CLAVE_PASANTIAS, 'tutores', pasantiaId, unidadId],
     queryFn: () => pasantiasService.tutores(pasantiaId),
     enabled: habilitado,
     staleTime: 1000 * 60,

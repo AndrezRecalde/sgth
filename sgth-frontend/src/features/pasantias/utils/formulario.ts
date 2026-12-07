@@ -1,14 +1,33 @@
 import type { EstudianteData, PracticaData } from '../schemas/pasantia.schema'
 import type { Pasante, Pasantia } from '../services/tiposPasantia'
 
-/** Un estudiante vacío: el registro arranca con cédula y sin discapacidad; el género, sin elegir. */
+/**
+ * Un estudiante vacío: el registro arranca con cédula y sin discapacidad; el
+ * género, sin elegir. Lleva todas las claves: al buscar otro documento el
+ * bloque vuelve a esto, y React Hook Form solo repinta las casillas de las
+ * claves que recibe. Sin ellas, el correo o el representante del estudiante
+ * anterior seguían en pantalla (revisión del #761).
+ */
 export const ESTUDIANTE_VACIO: Partial<EstudianteData> = {
   tipo_documento: 'cedula',
   numero_documento: '',
   nombres: '',
   apellidos: '',
+  genero: undefined,
   fecha_nacimiento: '',
+  correo: null,
+  telefono: null,
+  contacto_emergencia_nombre: null,
+  contacto_emergencia_parentesco: null,
+  contacto_emergencia_telefono: null,
   tiene_discapacidad: false,
+  tipo_discapacidad: null,
+  porcentaje_discapacidad: null,
+  autoidentificacion_etnica: null,
+  representante_nombre: null,
+  representante_documento: null,
+  representante_parentesco: null,
+  representante_telefono: null,
 }
 
 /** Los datos de un estudiante que ya vino, para llenar o corregir el formulario. */
