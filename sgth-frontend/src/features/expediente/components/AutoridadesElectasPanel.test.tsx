@@ -148,6 +148,33 @@ describe('AutoridadesElectasPanel', () => {
     expect(screen.queryByText(/Nueva acción de personal/)).toBeNull()
   })
 
+  /*
+  | Es el Viceprefecto quien subroga al Prefecto: sin uno de los dos, el botón
+  | abría un formulario que el backend rechazaba al guardar (revisión del
+  | 2026-12-07). Deshabilitado y no escondido, porque lo impide el estado.
+  */
+  describe('el botón de la subrogación por ley', () => {
+    const boton = () => screen.getByRole('button', { name: 'Registrar subrogación por ley' })
+
+    it('con Prefecto y Viceprefecto, se puede pulsar', () => {
+      pintar({ autoridades: [prefecto, viceprefecto] })
+
+      expect(boton().hasAttribute('disabled')).toBe(false)
+    })
+
+    it('sin Viceprefecto, no', () => {
+      pintar({ autoridades: [prefecto] })
+
+      expect(boton().hasAttribute('disabled')).toBe(true)
+    })
+
+    it('sin Prefecto, tampoco', () => {
+      pintar({ autoridades: [viceprefecto] })
+
+      expect(boton().hasAttribute('disabled')).toBe(true)
+    })
+  })
+
   it('sin Prefecto ni asunción en curso, no pide registrar la asunción a mano', () => {
     pintar({ autoridades: [viceprefecto] })
 

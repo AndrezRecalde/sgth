@@ -30,7 +30,7 @@ import { VacacionesDeAutoridadModal } from './VacacionesDeAutoridadModal'
  * Aquí se ve cuándo termina cada período, la ausencia en curso, quién subroga
  * y lo que sigue. Se corrige el fin del período que el sistema le fijó a quien
  * ya estaba, y se registra la subrogación por ley de una ausencia que no nació
- * de una licencia.
+ * de una licencia ni de unas vacaciones del Consejo, que la preparan solas.
  *
  * Debajo, las que entran (2026-10-21): su período todavía no rige, y si el de
  * la autoridad que sale no termina a tiempo, el aviso va arriba de todo.
@@ -97,8 +97,8 @@ export function AutoridadesElectasPanel() {
         designa al Viceprefecto— y se cierra solo en su fecha. Se registran desde
         aquí el inicio del período, el de la reelegida, que empieza cuando termina
         el actual sin cortar su antigüedad, y la subrogación por ley del
-        Viceprefecto, que la licencia del Prefecto de más de tres días prepara
-        sola (COOTAD Art. 52 núm. 1).
+        Viceprefecto, que la licencia y las vacaciones del Prefecto de más de
+        tres días preparan solas (COOTAD Art. 52 núm. 1).
       </Alert>
 
       {relevosSinCuadrar.map((e) => (
@@ -160,7 +160,16 @@ export function AutoridadesElectasPanel() {
           <Button variant="light" leftSection={<IconUserCheck size={16} />} onClick={() => setIniciar(true)}>
             Registrar inicio del período
           </Button>
-          <Button variant="light" leftSection={<IconUserShare size={16} />} onClick={() => setSubrogar(true)}>
+          {/* Deshabilitado, no escondido: lo impide el estado, no un permiso
+              (regla 06). Es el Viceprefecto quien subroga al Prefecto, y sin
+              uno de los dos el backend lo rechazaba al guardar; el aviso de
+              arriba dice cuál falta. */}
+          <Button
+            variant="light"
+            leftSection={<IconUserShare size={16} />}
+            disabled={sinPrefecto || sinViceprefecto}
+            onClick={() => setSubrogar(true)}
+          >
             Registrar subrogación por ley
           </Button>
         </Group>
