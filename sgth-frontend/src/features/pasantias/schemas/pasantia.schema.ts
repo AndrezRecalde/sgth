@@ -170,6 +170,12 @@ export const terminarSchema = z.object({
 })
 export type TerminarFormData = z.infer<typeof terminarSchema>
 
+/** La salida del IESS, también con la pasantía cerrada o terminada. */
+export const salidaIessSchema = z.object({
+  iess_salida: requerido('Elija la fecha del aviso de salida', 10),
+})
+export type SalidaIessFormData = z.infer<typeof salidaIessSchema>
+
 /** Emitir el certificado o la constancia: las actividades van impresas (6.7). */
 export const emitirCertificadoSchema = z.object({
   actividades: z.string().trim().min(10, 'Escriba las actividades que realizó').max(3000, 'Hasta 3000 caracteres'),

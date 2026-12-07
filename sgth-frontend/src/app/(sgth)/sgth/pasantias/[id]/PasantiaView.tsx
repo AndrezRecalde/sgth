@@ -18,13 +18,14 @@ import { EvaluacionFinal } from '@/features/pasantias/components/EvaluacionFinal
 import { FichaEstudiante } from '@/features/pasantias/components/FichaEstudiante'
 import { FichaJornada } from '@/features/pasantias/components/FichaJornada'
 import { FichaPractica } from '@/features/pasantias/components/FichaPractica'
+import { SalidaIessModal } from '@/features/pasantias/components/SalidaIessModal'
 import { TerminarPasantiaModal } from '@/features/pasantias/components/TerminarPasantiaModal'
 import { TONO_SITUACION_PASANTIA } from '@/features/pasantias/constants/pasantias'
 import { useAnularPasantia } from '@/features/pasantias/hooks/useAccionesPasantia'
 import { usePasantia } from '@/features/pasantias/hooks/usePasantias'
 import { usePuedeGestionarPasantias } from '@/features/pasantias/hooks/usePuedeGestionarPasantias'
 
-type Abierto = 'estudiante' | 'practica' | 'tutor' | 'ampliar' | 'anular' | 'cerrar' | 'terminar' | null
+type Abierto = 'estudiante' | 'practica' | 'tutor' | 'ampliar' | 'anular' | 'cerrar' | 'terminar' | 'iess' | null
 
 /**
  * La ficha de una pasantía (docs/diseno-pasantias.md, 6.4 a 6.7): el
@@ -42,6 +43,10 @@ export function PasantiaView({ id }: { id: number }) {
 
   const editable = puedeGestionar && pasantia?.estado === 'registrada'
   const abrir = (cual: Exclude<Abierto, null>) => (editable ? () => setAbierto(cual) : undefined)
+  // Cerrada o terminada ya no se corrige, pero la salida del IESS se avisa
+  // después del último día y se anota aparte.
+  const anotaSalidaIess = puedeGestionar && !!pasantia?.es_pagada
+    && (pasantia.estado === 'finalizada' || pasantia.estado === 'terminada')
 
   return (
     <PageShell>
@@ -65,7 +70,11 @@ export function PasantiaView({ id }: { id: number }) {
                 <FichaPractica pasantia={pasantia} onCorregir={abrir('practica')} />
               </Stack>
               <Stack gap="md">
-                <FichaJornada pasantia={pasantia} onCambiarTutor={abrir('tutor')} />
+                <FichaJornada
+                  pasantia={pasantia}
+                  onCambiarTutor={abrir('tutor')}
+                  onAnotarSalidaIess={anotaSalidaIess ? () => setAbierto('iess') : undefined}
+                />
                 <DocumentosPasantia pasantia={pasantia} puedeGestionar={puedeGestionar} />
               </Stack>
             </SimpleGrid>
@@ -90,6 +99,7 @@ export function PasantiaView({ id }: { id: number }) {
             {abierto === 'ampliar' && <AmpliarPlazoModal pasantia={pasantia} onClose={cerrar} />}
             {abierto === 'cerrar' && <CerrarPasantiaModal pasantia={pasantia} onClose={cerrar} />}
             {abierto === 'terminar' && <TerminarPasantiaModal pasantia={pasantia} onClose={cerrar} />}
+            {abierto === 'iess' && <SalidaIessModal pasantia={pasantia} onClose={cerrar} />}
             <MotivoModal
               opened={abierto === 'anular'}
               onClose={cerrar}

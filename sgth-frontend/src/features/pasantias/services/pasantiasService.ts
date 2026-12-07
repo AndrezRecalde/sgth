@@ -42,6 +42,10 @@ export const pasantiasService = {
 
   anular: (id: number, motivo: string) =>
     api.post<ApiResponse<Pasantia>>(`${URL}/${id}/anular`, { motivo }).then((r) => r.data.datos),
+
+  /** La salida del IESS se avisa después del último día: también cerrada o terminada. */
+  salidaIess: (id: number, iess_salida: string) =>
+    api.patch<ApiResponse<Pasantia>>(`${URL}/${id}/iess-salida`, { iess_salida }).then((r) => r.data.datos),
 }
 
 /** Los archivos de la pasantía, en el disco privado del backend. */

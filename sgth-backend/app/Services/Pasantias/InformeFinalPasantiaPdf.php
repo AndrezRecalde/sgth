@@ -33,6 +33,10 @@ class InformeFinalPasantiaPdf
         $evaluacion = $pasantia->evaluacion;
         $evaluador = $evaluacion->evaluador;
         $jefe = $this->organigrama->jefeDeUnidadEn($pasantia->unidad_administrativa_id, now()->toDateString());
+        // Se imprime desde que hay evaluación, diez días antes del fin, y las
+        // cifras salen solo de los meses confirmados: el papel dice cuáles
+        // faltan (revisión del #768).
+        $sinConfirmar = $this->asistencia->mesesSinConfirmar($pasantia);
 
         $pdf = app('dompdf.wrapper')
             ->setPaper('a4', 'portrait')
@@ -41,6 +45,7 @@ class InformeFinalPasantiaPdf
                 'evaluacion' => $evaluacion,
                 'criterios'  => EvaluacionPasantia::CRITERIOS,
                 'resumen'    => $this->asistencia->resumen($pasantia),
+                'pendientes' => $sinConfirmar ? CierrePasantiaService::lista($sinConfirmar) : null,
                 'tutor'      => [
                     'id'     => $evaluador?->id,
                     'nombre' => PasantiaResource::nombreDe($evaluador),

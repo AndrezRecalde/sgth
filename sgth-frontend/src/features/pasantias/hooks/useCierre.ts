@@ -6,10 +6,14 @@ import { cierreService, evaluacionService } from '../services/cierreService'
 import type { EvaluacionAGuardar, MotivoTerminacion } from '../services/tiposPasantia'
 import { claveCertificado } from './useCertificado'
 import { CLAVE_PASANTIAS, useActualizarFicha } from './usePasantias'
+import { claveAsistencia } from './useSeguimiento'
+
+/** La evaluación final. La invalidan también cerrar y terminar, que la dejan de consulta. */
+export const claveEvaluacion = (pasantiaId: number) => [...CLAVE_PASANTIAS, 'evaluacion', pasantiaId]
 
 export function useEvaluacion(pasantiaId: number) {
   return useQuery({
-    queryKey: [...CLAVE_PASANTIAS, 'evaluacion', pasantiaId],
+    queryKey: claveEvaluacion(pasantiaId),
     queryFn: () => evaluacionService.ver(pasantiaId),
     enabled: pasantiaId > 0,
   })
@@ -21,7 +25,7 @@ export function useGuardarEvaluacion(pasantiaId: number) {
   return useMutation({
     mutationFn: (datos: EvaluacionAGuardar) => evaluacionService.guardar(pasantiaId, datos),
     onSuccess: (datos) => {
-      qc.setQueryData([...CLAVE_PASANTIAS, 'evaluacion', pasantiaId], datos)
+      qc.setQueryData(claveEvaluacion(pasantiaId), datos)
       // La evaluación pendiente de «Mis pasantes» y los avisos de la ficha.
       qc.invalidateQueries({ queryKey: ['pasantias', 'portal'] })
       qc.invalidateQueries({ queryKey: [...CLAVE_PASANTIAS, 'ficha', pasantiaId] })
@@ -34,7 +38,8 @@ export function useGuardarEvaluacion(pasantiaId: number) {
 export function useDescargarInforme(pasantiaId: number) {
   return useMutation({
     mutationFn: () => evaluacionService.informe(pasantiaId),
-    onSuccess: (blob) => guardarArchivo(blob, `informe-final-practica-${pasantiaId}.pdf`),
+    // El nombre lo pone el backend, con el documento del estudiante.
+    onSuccess: ({ blob, nombre }) => guardarArchivo(blob, nombre),
     onError: notificar.alFallar('No se pudo descargar el informe'),
   })
 }
@@ -57,8 +62,11 @@ export function useCerrarPasantia(pasantiaId: number) {
     onSuccess: (pasantia) => {
       notificar.exito('Pasantía cerrada', pasantia.pasante.nombre_completo)
       actualizar(pasantia)
-      // Cerrada, ya corresponde el certificado o la constancia.
+      // Cerrada, ya corresponde el certificado o la constancia, y la
+      // asistencia y la evaluación quedan de consulta.
       qc.invalidateQueries({ queryKey: claveCertificado(pasantiaId) })
+      qc.invalidateQueries({ queryKey: claveAsistencia(pasantiaId) })
+      qc.invalidateQueries({ queryKey: claveEvaluacion(pasantiaId) })
     },
     onError: notificar.alFallar('No se pudo cerrar la pasantía'),
   })
@@ -73,10 +81,12 @@ export function useTerminarPasantia(pasantiaId: number) {
     onSuccess: (pasantia) => {
       notificar.exito('Pasantía terminada', `Hasta el ${formatFecha(pasantia.fecha_fin_real)}`)
       actualizar(pasantia)
-      // El período cambió: la asistencia va hasta el día que se fue, y lo
-      // que se puede emitir es la constancia de esas horas.
-      qc.invalidateQueries({ queryKey: [...CLAVE_PASANTIAS, 'asistencia', pasantiaId] })
+      // El período cambió: la asistencia va hasta el día que se fue, lo que
+      // se puede emitir es la constancia de esas horas, y la evaluación ya
+      // no se registra.
+      qc.invalidateQueries({ queryKey: claveAsistencia(pasantiaId) })
       qc.invalidateQueries({ queryKey: claveCertificado(pasantiaId) })
+      qc.invalidateQueries({ queryKey: claveEvaluacion(pasantiaId) })
     },
     onError: notificar.alFallarSalvoCampos('No se pudo terminar la pasantía'),
   })

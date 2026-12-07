@@ -36,7 +36,30 @@ class PasantiaService
     public function __construct(
         private ReglasPasantia $reglas,
         private FirmanteOrganigramaService $organigrama,
+        private AsistenciaPasantia $asistencia,
     ) {
+    }
+
+    /**
+     * Lo que el tutor atiende en «Mis pasantes» (docs/diseno-pasantias.md,
+     * 6.5): sus pasantías registradas y las terminadas a las que todavía les
+     * falta confirmar algún mes (revisión del #768). Lo usan la lista y el
+     * contador que muestra el menú.
+     *
+     * @param  list<string>  $relaciones
+     * @return Collection<int, Pasantia>
+     */
+    public function delTutor(int $servidorId, array $relaciones = []): Collection
+    {
+        return Pasantia::query()
+            ->where('tutor_servidor_id', $servidorId)
+            ->whereIn('estado', [EstadoPasantia::REGISTRADA->value, EstadoPasantia::TERMINADA->value])
+            ->with([...$relaciones, 'meses'])
+            ->orderBy('fecha_inicio')
+            ->orderBy('id')
+            ->get()
+            ->filter(fn (Pasantia $p) => $p->estaRegistrada() || $this->asistencia->esperaAsistencia($p))
+            ->values();
     }
 
     /**
@@ -246,6 +269,37 @@ class PasantiaService
         activity()->performedOn($pasantia)
             ->withProperties(['anterior' => $anterior, 'nueva' => $fecha, 'motivo' => trim($motivo)])
             ->log('Plazo ampliado');
+
+        return $pasantia->fresh(self::RELACIONES);
+    }
+
+    /**
+     * La fecha del aviso de salida del IESS de una pasantía pagada. Ese aviso
+     * se da después del último día, así que se anota también con la pasantía
+     * cerrada o terminada, que ya no se corrigen (revisión del #768).
+     */
+    public function anotarSalidaIess(Pasantia $pasantia, string $fecha, int $userId): Pasantia
+    {
+        if ($pasantia->estado === EstadoPasantia::ANULADA) {
+            throw new ReglaNegocioException('Esta pasantía está anulada: ya no se cambia.');
+        }
+        if (! $pasantia->modalidad->esPagada()) {
+            throw new ReglaNegocioException('Solo la pasantía del Ministerio del Trabajo se afilia al IESS.');
+        }
+
+        $dia = Carbon::parse($fecha)->startOfDay();
+        if ($pasantia->iess_entrada && $dia->lt($pasantia->iess_entrada)) {
+            throw ValidationException::withMessages([
+                'iess_salida' => 'No puede ser anterior al aviso de entrada, del '.$pasantia->iess_entrada->format('d/m/Y').'.',
+            ]);
+        }
+
+        $anterior = $pasantia->iess_salida?->toDateString();
+        $pasantia->update(['iess_salida' => $dia->toDateString(), 'updated_by' => $userId]);
+
+        activity()->performedOn($pasantia)
+            ->withProperties(['anterior' => $anterior, 'nueva' => $dia->toDateString()])
+            ->log('Salida del IESS anotada');
 
         return $pasantia->fresh(self::RELACIONES);
     }
