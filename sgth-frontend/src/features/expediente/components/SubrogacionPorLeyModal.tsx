@@ -3,7 +3,7 @@
 import { Alert, Grid, Select, Stack, Textarea, TextInput } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { IconInfoCircle } from '@tabler/icons-react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, type DefaultValues } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
@@ -11,15 +11,25 @@ import { useCamposObligatorios } from '@/hooks/useObligatorio'
 import { erroresDeCampo } from '@/lib/erroresDeCampo'
 import { fromDateValue, toDateValue } from '@/lib/fecha'
 import { useRegistrarSubrogacionPorLey } from '../hooks/useAutoridadesElectas'
-import { subrogacionPorLeySchema, type SubrogacionPorLeyFormData } from '../schemas/subrogacionPorLey.schema'
+import { MOTIVO_LABELS } from '../utils/subrogaciones'
+import {
+  MOTIVOS_DE_LA_AUSENCIA_DEL_PREFECTO, subrogacionPorLeySchema, type SubrogacionPorLeyFormData,
+} from '../schemas/subrogacionPorLey.schema'
 
-const MOTIVOS = [
-  { value: 'vacaciones', label: 'Vacaciones' },
-  { value: 'licencia', label: 'Licencia' },
-  { value: 'enfermedad', label: 'Enfermedad' },
-  { value: 'comision_servicios', label: 'Comisión de servicios' },
-  { value: 'otro', label: 'Otro' },
-]
+/*
+| Las de una autoridad electa, con las etiquetas del módulo. Era una lista
+| propia que incluía «Comisión de servicios», figura de los servidores (LOSEP,
+| Art. 30) que al Prefecto no se le concede (revisión del 2026-12-07).
+*/
+const MOTIVOS = MOTIVOS_DE_LA_AUSENCIA_DEL_PREFECTO.map((value) => ({ value, label: MOTIVO_LABELS[value] }))
+
+/**
+ * El motivo arranca sin elegir. Venía en «Vacaciones», que desde el 2026-12-02
+ * preparan solas la subrogación: lo que llega aquí a mano suele ser otra cosa.
+ */
+const VALORES_INICIALES: DefaultValues<SubrogacionPorLeyFormData> = {
+  fecha_inicio: '', fecha_fin: '', resolucion_numero: '', observacion: '',
+}
 
 interface Props {
   opened: boolean
@@ -29,8 +39,9 @@ interface Props {
 /**
  * La subrogación por ley del Viceprefecto (COOTAD Art. 52 núm. 1; fase 4.1b): si la
  * ausencia del Prefecto pasa de tres días, lo subroga y recibe su remuneración.
- * La de una licencia del Consejo se prepara sola; esta es para las vacaciones u
- * otras ausencias. Quién subroga a quién lo decide el sistema.
+ * La de una licencia o unas vacaciones del Consejo se prepara sola; esta es para
+ * las demás ausencias, o para cuando no se pudo preparar. Quién subroga a quién
+ * lo decide el sistema.
  */
 export function SubrogacionPorLeyModal({ opened, onClose }: Props) {
   // Se monta al abrir: el formulario arranca limpio sin resetear desde un efecto.
@@ -49,7 +60,7 @@ function FormularioSubrogacionPorLey({ onClose }: { onClose: () => void }) {
     formState: { errors },
   } = useForm<SubrogacionPorLeyFormData>({
     resolver: zodResolver(subrogacionPorLeySchema),
-    defaultValues: { fecha_inicio: '', fecha_fin: '', motivo: 'vacaciones', resolucion_numero: '', observacion: '' },
+    defaultValues: VALORES_INICIALES,
   })
   // El asterisco de cada campo, del esquema que lo valida (observación O1).
   const { obligatorio } = useCamposObligatorios(subrogacionPorLeySchema, control)
@@ -117,9 +128,10 @@ function FormularioSubrogacionPorLey({ onClose }: { onClose: () => void }) {
               label="Motivo de la ausencia"
               withAsterisk={obligatorio('motivo')}
               allowDeselect={!obligatorio('motivo')}
+              placeholder="Seleccione el motivo"
               data={MOTIVOS}
-              value={field.value}
-              onChange={(v) => field.onChange(v ?? '')}
+              value={field.value ?? null}
+              onChange={(v) => field.onChange(v ?? undefined)}
               error={errors.motivo?.message}
               {...contained}
             />

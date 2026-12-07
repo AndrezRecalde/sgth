@@ -16433,8 +16433,15 @@ export interface components {
         /**
          * RegistrarSubrogacionPorLeyRequest
          * @description La subrogación por ley del Viceprefecto que Talento Humano registra a mano
-         *     (fase 4.1b): las vacaciones u otra ausencia del Prefecto que no nació de una
-         *     licencia del Consejo. Que pase de tres días lo valida AutoridadElectaService.
+         *     (fase 4.1b). La licencia y las vacaciones que concede el Consejo la preparan
+         *     solas (desde el 2026-12-02 también las vacaciones); esta es para las demás
+         *     ausencias del Prefecto, o para cuando no se pudo preparar. Que pase de tres
+         *     días lo valida AutoridadElectaService.
+         *
+         *     Los motivos son los de una autoridad electa. La comisión de servicios no
+         *     está: es una figura de los servidores (LOSEP, Art. 30), y al Prefecto no se
+         *     le concede. Se ofrecía hasta el 2026-12-07. Un viaje o una gestión
+         *     institucional que lo aleja más de tres días va como «otro», con su oficio.
          */
         RegistrarSubrogacionPorLeyRequest: {
             /** Format: date-time */
@@ -16442,7 +16449,7 @@ export interface components {
             /** Format: date-time */
             fecha_fin: string;
             /** @enum {string} */
-            motivo: "vacaciones" | "licencia" | "enfermedad" | "comision_servicios" | "otro";
+            motivo: "vacaciones" | "licencia" | "enfermedad" | "otro";
             /** @description El oficio que comunica la ausencia o la resolución del Consejo [TH 6]. */
             resolucion_numero: string;
             observacion?: string | null;

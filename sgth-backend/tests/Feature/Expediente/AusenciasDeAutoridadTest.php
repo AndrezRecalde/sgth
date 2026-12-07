@@ -238,6 +238,24 @@ test('la subrogación por ley se registra también a mano, si la ausencia pasa d
     expect(MovimientoPersonal::findOrFail($id)->servidor_id)->toBe($this->vice->id);
 });
 
+/**
+ * La comisión de servicios es de los servidores (LOSEP, Art. 30): al Prefecto no
+ * se le concede. Hasta el 2026-12-07 la pantalla la ofrecía como motivo de su
+ * ausencia y el API la aceptaba.
+ */
+test('el Prefecto no se ausenta en comisión de servicios', function () {
+    $this->postJson('/api/v1/expediente/autoridades-electas/subrogacion-por-ley', [
+        'motivo'            => 'comision_servicios',
+        'resolucion_numero' => 'OF-PREF-2026-223',
+        'fecha_inicio'      => '2026-12-01',
+        'fecha_fin'         => '2026-12-12',
+    ])->assertStatus(422)
+        ->assertJsonValidationErrors('motivo', 'errores')
+        ->assertJsonPath('errores.motivo.0', fn (string $m) => str_contains($m, 'no de una autoridad electa'));
+
+    expect(Subrogacion::where('servidor_subrogante_id', $this->vice->id)->exists())->toBeFalse();
+});
+
 // ── La asunción definitiva ──────────────────────────────────────
 
 test('el cese anticipado del Prefecto prepara la asunción definitiva del Viceprefecto', function () {
