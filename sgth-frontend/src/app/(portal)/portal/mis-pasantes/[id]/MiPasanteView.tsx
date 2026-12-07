@@ -17,7 +17,7 @@ const SITUACIONES_DE_REGISTRADA: SituacionPasantia[] = ['por_iniciar', 'en_curso
 
 /**
  * Un estudiante en «Mis pasantes» (docs/diseno-pasantias.md, 6.5): su
- * práctica y la hoja de firmas por semanas, que el tutor pasa al sistema.
+ * práctica y su asistencia, que el tutor confirma mes por mes con la hoja de firmas.
  */
 export function MiPasanteView({ id }: { id: number }) {
   const { data: p, isLoading, error, refetch } = useMiPasante(id)

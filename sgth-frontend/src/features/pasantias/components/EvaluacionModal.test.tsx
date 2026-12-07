@@ -62,7 +62,11 @@ const pintar = (conEvaluacion: boolean) =>
 const calificar = (criterio: string, nota: string) =>
   fireEvent.click(within(screen.getByRole('radiogroup', { name: criterio })).getByLabelText(nota))
 
-beforeEach(() => guardar.mockClear())
+// Entre llaves: lo que devuelve `beforeEach`, Vitest lo llama al terminar la
+// prueba, y `mockClear()` devuelve el propio simulado (revisión del #764).
+beforeEach(() => {
+  guardar.mockClear()
+})
 
 describe('EvaluacionModal', () => {
   it('el puntaje sobre 100 se ve y cambia mientras se califica', () => {

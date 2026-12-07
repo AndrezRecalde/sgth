@@ -14,6 +14,7 @@ use App\Models\Pasantias\Pasantia;
 use App\Models\Pasantias\AsistenciaMensualPasantia;
 use App\Models\Pasantias\PasantiaDocumento;
 use App\Models\User;
+use App\Services\Pasantias\AsistenciaPasantia;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -151,7 +152,7 @@ it('la primera confirmación pide la hoja; al corregir el mes se queda la que ha
 
 it('el mes se confirma cuando termina, y solo los de la pasantía', function () {
     ($this->confirmar)($this->jefe, '2027-01')->assertStatus(422)
-        ->assertJsonPath('errores.mes.0', 'El mes se confirma cuando termina: su último día es el 31/01/2027.');
+        ->assertJsonPath('errores.mes.0', 'El mes se confirma cuando termina: el 31/01/2027 desde las 14:00.');
     ($this->confirmar)($this->jefe, '2026-11')->assertStatus(422)
         ->assertJsonPath('errores.mes.0', 'Ese mes está fuera de la pasantía.');
 
@@ -266,4 +267,76 @@ it('quien no dirige la unidad no ve sus estudiantes ni designa', function () {
     $this->getJson("/api/v1/autoservicio/mi-equipo/estudiantes/{$this->pasantia->id}/tutores")->assertForbidden();
     $this->patchJson("/api/v1/autoservicio/mi-equipo/estudiantes/{$this->pasantia->id}/tutor", ['tutor_servidor_id' => $this->ajeno->servidor_id])
         ->assertForbidden();
+});
+
+// ── Revisión del #764 (2026-12-07): el avance en vivo ──────────
+
+it('el último día, el mes se confirma desde la hora de salida', function () {
+    $this->travelTo(Carbon::parse('2026-12-31 10:00'));
+    ($this->confirmar)($this->jefe, '2026-12')->assertStatus(422)
+        ->assertJsonPath('errores.mes.0', 'El mes se confirma cuando termina: el 31/12/2026 desde las 14:00.');
+
+    $this->travelTo(Carbon::parse('2026-12-31 14:30'));
+    ($this->confirmar)($this->jefe, '2026-12')->assertOk();
+});
+
+it('ampliar el plazo deja por completar el mes que ya estaba confirmado', function () {
+    // La práctica iba a terminar el viernes 12 de febrero, y febrero se confirmó ese día.
+    $this->pasantia->update(['fecha_fin_prevista' => '2027-02-12']);
+    $this->travelTo(Carbon::parse('2027-02-12 15:00'));
+    ($this->confirmar)($this->jefe, '2027-02')->assertOk();
+
+    // Se amplía hasta el 26: febrero gana diez días del horario que nadie confirmó.
+    $this->pasantia->update(['fecha_fin_prevista' => '2027-02-26']);
+    $this->travelTo(Carbon::parse('2027-02-26 15:00'));
+    $datos = $this->actingAs($this->jefe, 'sanctum')->getJson("/api/v1/pasantias/{$this->pasantia->id}/asistencia")->json('datos');
+
+    expect(collect($datos['meses'])->firstWhere('mes', '2027-02'))->toMatchArray([
+        'confirmado' => false, 'incompleto' => true, 'pendiente' => true, 'confirmado_hasta' => '2027-02-12',
+        'dias_programados' => 10, 'horas_total' => 60,
+    ])->and($datos['resumen'])->toMatchArray(['horas' => 60, 'dias_programados' => 10, 'meses_confirmados' => 0]);
+
+    // Completarlo pide la hoja del mes entero.
+    ($this->confirmar)($this->jefe, '2027-02', [], false)->assertStatus(422)
+        ->assertJsonPath('errores.archivo.0', 'Suba la hoja de control del mes completo: la que hay cubre hasta el 12/02/2027.');
+    expect(($this->confirmar)($this->jefe, '2027-02')->assertOk()->json('datos.resumen'))
+        ->toMatchArray(['horas' => 120, 'dias_programados' => 20, 'meses_confirmados' => 1]);
+});
+
+it('ampliar hasta un fin de semana no deja el mes por completar', function () {
+    $this->travelTo(Carbon::parse('2027-02-26 15:00'));
+    ($this->confirmar)($this->jefe, '2027-02')->assertOk();
+
+    // El 27 y el 28 son sábado y domingo: no hay día del horario sin confirmar.
+    $this->pasantia->update(['fecha_fin_prevista' => '2027-02-28']);
+    $febrero = collect($this->actingAs($this->jefe, 'sanctum')->getJson("/api/v1/pasantias/{$this->pasantia->id}/asistencia")->json('datos.meses'))
+        ->firstWhere('mes', '2027-02');
+
+    expect($febrero)->toMatchArray(['confirmado' => true, 'incompleto' => false]);
+});
+
+it('corregir el horario o registrar un feriado después de confirmar cambia el avance', function () {
+    ($this->confirmar)($this->jefe, '2026-12')->assertOk();
+    $avance = fn () => $this->actingAs($this->jefe, 'sanctum')->getJson("/api/v1/pasantias/{$this->pasantia->id}/asistencia")->json('datos.resumen');
+
+    // De 8:00 a 13:00: cinco horas por día en vez de seis.
+    $this->pasantia->update(['hora_salida' => '13:00']);
+    expect($avance())->toMatchArray(['horas' => 90, 'dias_programados' => 18]);
+
+    // El 24 de diciembre pasa a ser feriado: deja de ser un día del horario.
+    // Se mira con un servicio nuevo: dentro de una prueba, el controlador de
+    // las peticiones anteriores ya tiene los feriados en memoria.
+    FeriadoInstitucional::create(['mes' => 12, 'dia' => 24, 'descripcion' => 'Nochebuena', 'es_nacional' => false, 'es_movil' => false]);
+    expect(app(AsistenciaPasantia::class)->resumen($this->pasantia->fresh('meses')))
+        ->toMatchArray(['horas' => 85, 'dias_programados' => 17, 'dias_asistidos' => 17]);
+});
+
+it('un mes confirmado que queda fuera del período ya no cuenta', function () {
+    ($this->confirmar)($this->jefe, '2026-12')->assertOk();
+
+    // Se corrige el inicio al 4 de enero: diciembre ya no es de la pasantía.
+    $this->pasantia->update(['fecha_inicio' => '2027-01-04']);
+    $resumen = $this->actingAs($this->jefe, 'sanctum')->getJson("/api/v1/pasantias/{$this->pasantia->id}/asistencia")->json('datos.resumen');
+
+    expect($resumen)->toMatchArray(['horas' => 0, 'dias_programados' => 0, 'meses_total' => 2, 'meses_confirmados' => 0]);
 });

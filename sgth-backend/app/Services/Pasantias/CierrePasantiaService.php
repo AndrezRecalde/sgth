@@ -42,9 +42,11 @@ class CierrePasantiaService
      */
     public function revision(Pasantia $pasantia, ?Carbon $hoy = null): array
     {
-        $hoy = ($hoy ?? now())->copy()->startOfDay();
+        // El momento, no solo el día: el último mes se confirma desde la hora de salida.
+        $ahora = ($hoy ?? now())->copy();
+        $hoy = $ahora->copy()->startOfDay();
         $pasantia->loadMissing(['meses', 'evaluacion', 'documentos']);
-        $resumen = $this->asistencia->resumen($pasantia, $hoy);
+        $resumen = $this->asistencia->resumen($pasantia, $ahora);
         $bloqueos = [];
         $avisos = [];
 
@@ -153,7 +155,8 @@ class CierrePasantiaService
 
     /**
      * Si el mes del día que se fue ya estaba confirmado, sus totales se
-     * recalculan sin los días posteriores: ya no son de la pasantía.
+     * recalculan sin los días posteriores: ya no son de la pasantía. Su
+     * cobertura llega, a lo sumo, hasta ese día.
      */
     private function recortarElUltimoMes(Pasantia $pasantia, Carbon $dia): void
     {
@@ -165,7 +168,11 @@ class CierrePasantiaService
         $excepciones = array_filter($mes->excepciones ?? [], fn ($v, string $fecha) => $fecha <= $dia->toDateString(), ARRAY_FILTER_USE_BOTH);
         $dias = $this->asistencia->diasDelMes($pasantia, $mes->mes->copy(), $excepciones);
 
-        $mes->update(['excepciones' => $excepciones, ...$this->asistencia->totales($dias)]);
+        $mes->update([
+            'excepciones' => $excepciones,
+            'hasta'       => $mes->hasta->min($dia)->toDateString(),
+            ...$this->asistencia->totales($dias),
+        ]);
     }
 
     /**

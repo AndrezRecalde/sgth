@@ -228,7 +228,9 @@ it('al terminar, el mes ya confirmado pierde los días posteriores', function ()
     // Del 7 al 18 de diciembre: 10 días, y la falta del 28 ya no es de la pasantía.
     expect(AsistenciaMensualPasantia::sole())
         ->dias_programados->toBe(10)->dias_asistidos->toBe(10)->faltas_injustificadas->toBe(0)
-        ->excepciones->toBe([]);
+        ->excepciones->toBe([])
+        // Su cobertura llega hasta el día que se fue (revisión del #764).
+        ->hasta->toDateString()->toBe('2026-12-18');
 });
 
 it('no se termina antes de un mes que ya está confirmado', function () {

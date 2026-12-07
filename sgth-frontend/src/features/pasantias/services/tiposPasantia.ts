@@ -170,8 +170,13 @@ export type MesAsistencia = {
   hasta: string
   /** Ya terminó: se puede confirmar. */
   confirmable: boolean
+  /** Confirmado en todos sus días del horario. */
   confirmado: boolean
-  /** Terminó y nadie lo confirmó. */
+  /** Se confirmó, pero una ampliación del plazo le agregó días del horario que nadie confirmó. */
+  incompleto: boolean
+  /** El último día que cubrió la confirmación, si la hubo. */
+  confirmado_hasta: string | null
+  /** Terminó y nadie lo confirmó, o quedó incompleto. */
   pendiente: boolean
   confirmado_por: string | null
   confirmado_en: string | null
