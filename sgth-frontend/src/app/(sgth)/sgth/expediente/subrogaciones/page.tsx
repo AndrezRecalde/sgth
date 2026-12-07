@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { SubrogacionesView } from './SubrogacionesView'
 
 export const metadata: Metadata = {
-  title: 'Subrogaciones y Encargos',
+  title: 'Subrogaciones y encargos',
   description: 'Administración de subrogaciones y encargos de puestos del GAD Provincial de Esmeraldas',
 }
 

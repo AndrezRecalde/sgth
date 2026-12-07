@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PuestoConRelaciones, ServidorBusqueda } from '@/types/api'
-import { porQueNoCubre, porQueNoSeEncarga } from './subrogaciones'
+import { esDignidad, laFigura, nombreDe, porQueNoCubre, porQueNoSeEncarga, todaviaNoEmpieza } from './subrogaciones'
 
 /*
 | El encargo aceptaba cualquier puesto vacante, y quien cubría no se miraba: en
@@ -52,5 +52,55 @@ describe('porQueNoCubre', () => {
 
   it('si el buscador no mandó el vínculo, decide el backend', () => {
     expect(porQueNoCubre({ id: 1, nombre: 'Ana', apellido: 'Pérez' } as ServidorBusqueda)).toBeNull()
+  })
+})
+
+/*
+| Revisión del 2026-12-07. La Prefectura y la Viceprefectura no se subrogan ni
+| se encargan desde este módulo, aunque estén vacantes: el backend las reconoce
+| por el rol de dignatario, del puesto o de su grado, y el formulario avisa con
+| la misma regla.
+*/
+describe('esDignidad', () => {
+  it('lo dice el rol del puesto', () => {
+    expect(esDignidad(puesto({ rol_puesto: 'dignatario' }))).toBe(true)
+  })
+
+  it('o, si el puesto no lo tiene, el de su grado', () => {
+    expect(esDignidad(puesto({
+      rol_puesto: null,
+      grupo_ocupacional: { id: 10, grado_codigo: 'NJS-10', rol_puesto: 'dignatario' },
+    }))).toBe(true)
+  })
+
+  it('una dirección NJS no lo es', () => {
+    expect(esDignidad(puesto({ grupo_ocupacional: { id: 5, grado_codigo: 'NJS-3', rol_puesto: null } }))).toBe(false)
+  })
+
+  it('sin puesto, tampoco', () => {
+    expect(esDignidad(null)).toBe(false)
+  })
+})
+
+describe('laFigura y nombreDe', () => {
+  it('nombran la figura con su artículo, también al empezar la frase', () => {
+    expect(laFigura('encargo')).toBe('el encargo')
+    expect(laFigura('subrogacion', { alEmpezar: true })).toBe('La subrogación')
+  })
+
+  it('el nombre va con el apellido delante, y sin persona no hay nombre', () => {
+    expect(nombreDe({ nombre: 'Ana', apellido: 'Pérez' })).toBe('Pérez Ana')
+    expect(nombreDe(null)).toBeNull()
+  })
+})
+
+describe('todaviaNoEmpieza', () => {
+  // Llega como medianoche de Ecuador en UTC; su día son los diez primeros caracteres.
+  it('la que empieza mañana todavía no empieza', () => {
+    expect(todaviaNoEmpieza('2026-12-08T05:00:00.000000Z', '2026-12-07')).toBe(true)
+  })
+
+  it('la que empieza hoy, sí', () => {
+    expect(todaviaNoEmpieza('2026-12-07T05:00:00.000000Z', '2026-12-07')).toBe(false)
   })
 })

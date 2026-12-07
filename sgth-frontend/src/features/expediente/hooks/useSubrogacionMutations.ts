@@ -1,11 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { subrogacionService } from '../services/subrogacionService'
 import type { SubrogacionFormData } from '../schemas/subrogacion.schema'
+import { laFigura } from '../utils/subrogaciones'
 import { notificar } from '@/components/ui'
+import type { TipoSubrogacion } from '@/types/api'
 
-/** «la subrogación» o «el encargo»: el aviso nombra la figura que se registró. */
-export const laFigura = (tipo: SubrogacionFormData['tipo']): string =>
-  tipo === 'encargo' ? 'el encargo' : 'la subrogación'
+/** «Subrogación finalizada» o «Encargo finalizado»: el aviso concuerda con la figura. */
+const hecho = (tipo: TipoSubrogacion, femenino: string, masculino: string) =>
+  tipo === 'encargo' ? `Encargo ${masculino}` : `Subrogación ${femenino}`
 
 export function useSubrogacionMutations() {
   const qc = useQueryClient()
@@ -31,7 +33,7 @@ export function useSubrogacionMutations() {
   const registrar = useMutation({
     mutationFn: (data: SubrogacionFormData) => subrogacionService.registrar(data),
     onSuccess: (_respuesta, data) => {
-      notificar.exito(data.tipo === 'encargo' ? 'Encargo registrado' : 'Subrogación registrada')
+      notificar.exito(hecho(data.tipo, 'registrada', 'registrado'))
       invalidar()
     },
     // Los errores por campo los pinta el formulario debajo de cada casilla
@@ -40,23 +42,28 @@ export function useSubrogacionMutations() {
       notificar.alFallarSalvoCampos(`No se pudo registrar ${laFigura(data.tipo)}`)(error),
   })
 
+  /*
+  | Las dos reciben la figura de la fila: los avisos decían «Subrogación
+  | finalizada» y «La subrogación/encargo fue finalizado» también de un encargo
+  | (revisión del 2026-12-07).
+  */
   const finalizar = useMutation({
-    mutationFn: (id: number) => subrogacionService.finalizar(id),
-    onSuccess: () => {
-      notificar.exito('Subrogación finalizada', 'La subrogación/encargo fue finalizado correctamente.')
+    mutationFn: ({ id }: { id: number; tipo: TipoSubrogacion }) => subrogacionService.finalizar(id),
+    onSuccess: (_respuesta, { tipo }) => {
+      notificar.exito(hecho(tipo, 'finalizada', 'finalizado'), 'Termina con fecha de hoy.')
       invalidar()
     },
-    onError: notificar.alFallar('No se pudo finalizar la subrogación'),
+    onError: (error, { tipo }) => notificar.alFallar(`No se pudo finalizar ${laFigura(tipo)}`)(error),
   })
 
   const cancelar = useMutation({
-    mutationFn: ({ id, motivo }: { id: number; motivo: string }) =>
+    mutationFn: ({ id, motivo }: { id: number; tipo: TipoSubrogacion; motivo: string }) =>
       subrogacionService.cancelar(id, motivo),
-    onSuccess: () => {
-      notificar.exito('Subrogación cancelada', 'La subrogación/encargo fue cancelado.')
+    onSuccess: (_respuesta, { tipo }) => {
+      notificar.exito(hecho(tipo, 'cancelada', 'cancelado'))
       invalidar()
     },
-    onError: notificar.alFallar('No se pudo cancelar la subrogación'),
+    onError: (error, { tipo }) => notificar.alFallar(`No se pudo cancelar ${laFigura(tipo)}`)(error),
   })
 
   return { registrar, finalizar, cancelar }

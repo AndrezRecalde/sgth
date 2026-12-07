@@ -26,19 +26,21 @@ describe('SituacionSubrogadaPanel', () => {
   it('en el encargo, el puesto se encarga', () => {
     pintar('encargo')
 
-    expect(screen.getByText('PUESTO A ENCARGAR')).toBeTruthy()
-    expect(screen.queryByText('PUESTO A SUBROGAR')).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Puesto a encargar' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Puesto a subrogar' })).toBeNull()
   })
 
   it('en la subrogación, el puesto se subroga', () => {
     pintar('subrogacion')
 
-    expect(screen.getByText('PUESTO A SUBROGAR')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Puesto a subrogar' })).toBeTruthy()
   })
 
+  // Un título de sección, como el del panel de al lado: hasta el 2026-12-07
+  // eran mayúsculas escritas a mano en un `Text`, sin rol de encabezado.
   it('sin figura elegida, dice subrogar, que es con lo que abre el formulario', () => {
     pintar(null)
 
-    expect(screen.getByText('PUESTO A SUBROGAR')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Puesto a subrogar' })).toBeTruthy()
   })
 })

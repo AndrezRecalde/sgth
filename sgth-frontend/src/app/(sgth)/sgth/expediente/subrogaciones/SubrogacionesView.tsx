@@ -13,7 +13,7 @@ import { getSubrogacionColumns } from '@/features/expediente/components/subrogac
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { useAuth } from '@/hooks/useAuth'
 import { formatFecha } from '@/lib/fecha'
-import { TIPO_LABELS, TIPO_OPTIONS } from '@/features/expediente/utils/subrogaciones'
+import { TIPO_OPTIONS, laFigura } from '@/features/expediente/utils/subrogaciones'
 import type { Subrogacion, TipoSubrogacion } from '@/types/api'
 import {
   DataState, MotivoModal, PAGINACION_ES, PageHeader, PageShell, SgthTable, Toolbar,
@@ -28,9 +28,8 @@ export function SubrogacionesView() {
   const contained = useContainedInput('sm')
   const { hasRole } = useAuth()
 
-  // Quien solo consulta —auditoría y máxima autoridad— ve el listado sin las
-  // acciones: el backend las reserva a UATH, así que ofrecerlas era prometer
-  // un 403.
+  // Quien solo consulta —Auditoría— ve el listado sin las acciones: el backend
+  // las reserva a UATH, así que ofrecerlas era prometer un 403.
   const puedeAdministrar = hasRole('admin-uath') || hasRole('asistente-uath')
 
   const [modalOpened, { open: openModal, close: closeModal }] = useDisclosure(false)
@@ -44,7 +43,9 @@ export function SubrogacionesView() {
   const [unidadId, setUnidadId] = useState<string | null>(null)
   const [tipo, setTipo] = useState<string | null>(null)
 
-  const { data: unidades = [] } = useTodasUnidades({ nivel: 2 })
+  // Todas, no solo las de nivel 2: una subrogación o un encargo puede estar en
+  // una unidad de nivel 3, y la del Viceprefecto está en la Prefectura.
+  const { data: unidades = [] } = useTodasUnidades()
   const unidadOptions = unidades.map((u) => ({ value: String(u.id), label: u.nombre ?? `Unidad ${u.id}` }))
 
   const hayFiltros = Boolean(unidadId || tipo)
@@ -71,13 +72,13 @@ export function SubrogacionesView() {
   const cerrarCancelar = () => { setCancelando(null); closeCancelar() }
 
   const columns = getSubrogacionColumns({
-    onVerDetalle: (id) => {
-      setDetalle(lista.find((s) => s.id === id) ?? null)
+    onVerDetalle: (s) => {
+      setDetalle(s)
       openDetalle()
     },
-    onFinalizar: (id) => finalizar.mutate(id),
-    onCancelar: (id) => {
-      setCancelando(lista.find((s) => s.id === id) ?? null)
+    onFinalizar: (s) => finalizar.mutate({ id: s.id, tipo: s.tipo }),
+    onCancelar: (s) => {
+      setCancelando(s)
       openCancelar()
     },
     puedeAdministrar,
@@ -92,7 +93,7 @@ export function SubrogacionesView() {
   return (
     <PageShell>
       <PageHeader
-        title="Subrogaciones y Encargos"
+        title="Subrogaciones y encargos"
         description="Subrogaciones de titulares ausentes y encargos de jefaturas vacantes del GAD Provincial de Esmeraldas"
         // La acción principal de la pantalla va aquí, no en la Toolbar, cuyas
         // acciones son las ligadas al conjunto —exportar, limpiar— (regla 06).
@@ -178,16 +179,16 @@ export function SubrogacionesView() {
       <MotivoModal
         opened={cancelarOpened}
         onClose={cerrarCancelar}
-        title="Cancelar subrogación / encargo"
+        title={cancelando?.tipo === 'encargo' ? 'Cancelar el encargo' : 'Cancelar la subrogación'}
         descripcion={
           cancelando
             ? (
                 <>
-                  Se cancelará {TIPO_LABELS[cancelando.tipo].toLowerCase()} de{' '}
+                  Se cancelará {laFigura(cancelando.tipo)} de{' '}
                   <b>{cancelando.puesto_subrogado?.cargo?.nombre ?? 'el puesto asignado'}</b>{' '}
                   ({formatFecha(cancelando.fecha_inicio)} — {cancelando.fecha_fin ? formatFecha(cancelando.fecha_fin) : 'sin fecha de fin'}).
-                  Si su Acción de Personal ya estaba registrada, el subrogante deja de
-                  poder firmar.
+                  Si su Acción de Personal ya estaba registrada,{' '}
+                  {cancelando.tipo === 'encargo' ? 'el encargado' : 'el subrogante'} deja de poder firmar.
                 </>
               )
             : 'Se cancelará el registro seleccionado.'
@@ -197,7 +198,7 @@ export function SubrogacionesView() {
         cargando={cancelar.isPending}
         onConfirm={(motivo) => {
           if (!cancelando) return
-          cancelar.mutate({ id: cancelando.id, motivo }, { onSuccess: cerrarCancelar })
+          cancelar.mutate({ id: cancelando.id, tipo: cancelando.tipo, motivo }, { onSuccess: cerrarCancelar })
         }}
       />
     </PageShell>

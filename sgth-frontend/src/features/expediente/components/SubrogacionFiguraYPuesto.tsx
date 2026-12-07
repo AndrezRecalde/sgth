@@ -156,6 +156,15 @@ export function SubrogacionFiguraYPuesto({
         />
       )}
 
+      {datos.puestoEsDignidad && (
+        <Alert variant="light" color="amber" icon={<IconAlertTriangle size={16} />}>
+          <strong>{datos.nombrePuesto}</strong> es una dignidad de elección popular: no se subroga ni
+          se encarga. Al Prefecto lo subroga el Viceprefecto por ley, y se registra en Acciones de
+          Personal › Autoridades electas, con «Registrar subrogación por ley»; la Viceprefectura
+          vacante la designa el Consejo Provincial (COOTAD, Arts. 47 n y 52 núm. 1).
+        </Alert>
+      )}
+
       {datos.figuraEquivocada && (
         <Alert variant="light" color="amber" icon={<IconAlertTriangle size={16} />}>
           {datos.puestoVacante ? (

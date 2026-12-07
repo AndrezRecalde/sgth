@@ -5,7 +5,7 @@ import { DetailList, SectionHeading, SgthDrawer, StatusBadge } from '@/component
 import { formatFecha } from '@/lib/fecha'
 import type { Subrogacion } from '@/types/api'
 import {
-  AUSENCIA_LABELS, ESTADO_LABELS, MOTIVO_LABELS, TIPO_LABELS, TONO_SUBROGACION,
+  AUSENCIA_LABELS, ESTADO_LABELS, MOTIVO_LABELS, TIPO_LABELS, TONO_SUBROGACION, nombreDe,
 } from '../utils/subrogaciones'
 import { ESTADO_LABELS as ESTADO_ACCION_LABELS } from '../utils/estadoAccionPersonal'
 import type { EstadoAccionPersonal } from '@/types/api'
@@ -31,9 +31,6 @@ export function SubrogacionDetalleDrawer({
   opened: boolean
   onClose: () => void
 }) {
-  const nombre = (s?: { nombre?: string; apellido?: string } | null) =>
-    s ? [s.apellido, s.nombre].filter(Boolean).join(' ') : null
-
   const etiquetaAccion = (estado?: string | null) =>
     (estado && ESTADO_ACCION_LABELS[estado as EstadoAccionPersonal])?.toLowerCase()
       ?? 'trámite'
@@ -42,7 +39,8 @@ export function SubrogacionDetalleDrawer({
     <SgthDrawer
       opened={opened}
       onClose={onClose}
-      title="Detalle de la subrogación"
+      // «del encargo» o «de la subrogación»: decía subrogación de los dos.
+      title={subrogacion?.tipo === 'encargo' ? 'Detalle del encargo' : 'Detalle de la subrogación'}
       description={subrogacion?.puesto_subrogado?.cargo?.nombre ?? undefined}
     >
       {subrogacion && (
@@ -64,11 +62,11 @@ export function SubrogacionDetalleDrawer({
               },
               {
                 label: subrogacion.tipo === 'encargo' ? 'Encargado' : 'Subrogante',
-                value: nombre(subrogacion.subrogante),
+                value: nombreDe(subrogacion.subrogante),
               },
               {
                 label: 'Titular subrogado',
-                value: nombre(subrogacion.subrogado),
+                value: nombreDe(subrogacion.subrogado),
               },
               { label: 'Unidad administrativa', value: subrogacion.unidad_administrativa?.nombre },
               { label: 'Puesto', value: subrogacion.puesto_subrogado?.cargo?.nombre },

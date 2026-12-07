@@ -1,6 +1,8 @@
 'use client'
 
-import { Box, Grid, Text } from '@mantine/core'
+import { Text } from '@mantine/core'
+import { DetailList, SectionHeading } from '@/components/ui'
+import { dinero } from '@/lib/dinero'
 import type { PuestoConRelaciones, TipoSubrogacion } from '@/types/api'
 import { BloqueDetalle } from './BloqueDetalle'
 
@@ -24,19 +26,13 @@ interface Props {
   figura?: TipoSubrogacion | null
 }
 
-function Campo({ etiqueta, valor }: { etiqueta: string; valor?: string | null }) {
-  return (
-    <Box>
-      <Text size="xs" fw={600} c="dimmed" tt="uppercase">{etiqueta}</Text>
-      <Text size="sm">{valor?.toString().trim() || '—'}</Text>
-    </Box>
-  )
-}
-
-const dinero = (v?: number | null) => (v != null ? `$ ${v.toFixed(2)}` : null)
-
 /**
  * El puesto que se va a subrogar o encargar.
+ *
+ * Con `SectionHeading` y `DetailList`, como `SituacionActualPanel`, que va a su
+ * lado. Hasta el 2026-12-07 tenía su título en mayúsculas escritas a mano, un
+ * `Campo` propio, dos columnas también en el teléfono y una tercera copia de
+ * `dinero`, que vive en `@/lib/dinero`.
  *
  * Muestra la diferencia de remuneraciones porque es lo que realmente se
  * autoriza: la subrogación no paga el sueldo del puesto, paga la diferencia
@@ -52,44 +48,30 @@ export function SituacionSubrogadaPanel({ unidad, puesto, rmuSubrogante, figura 
 
   return (
     <BloqueDetalle altoCompleto>
-      <Text size="sm" fw={700} mb="xs">
-        {figura === 'encargo' ? 'PUESTO A ENCARGAR' : 'PUESTO A SUBROGAR'}
-      </Text>
-      <Grid>
-        <Grid.Col span={12}>
-          <Campo etiqueta="Unidad administrativa" valor={unidad?.nombre} />
-        </Grid.Col>
-        <Grid.Col span={12}>
-          <Campo etiqueta="Puesto" valor={puesto?.cargo?.nombre} />
-        </Grid.Col>
-        <Grid.Col span={6}>
-          <Campo
-            etiqueta="Grupo ocupacional"
-            valor={puesto?.grupo_ocupacional?.denominacion_generica
-              ?? puesto?.grupo_ocupacional?.grupo}
-          />
-        </Grid.Col>
-        <Grid.Col span={6}>
-          <Campo etiqueta="Partida" valor={puesto?.partida_presupuestaria?.codigo} />
-        </Grid.Col>
-        <Grid.Col span={6}>
-          <Campo etiqueta="R.M.U. del puesto" valor={dinero(rmuPuesto)} />
-        </Grid.Col>
-        <Grid.Col span={6}>
-          <Box>
-            <Text size="xs" fw={600} c="dimmed" tt="uppercase">Diferencia a pagar</Text>
-            {diferencia === null ? (
-              <Text size="sm">—</Text>
-            ) : diferencia > 0 ? (
+      <SectionHeading title={figura === 'encargo' ? 'Puesto a encargar' : 'Puesto a subrogar'} mb="xs" />
+      <DetailList
+        columnas={2}
+        items={[
+          { label: 'Unidad administrativa', value: unidad?.nombre, ancho: true },
+          { label: 'Puesto', value: puesto?.cargo?.nombre, ancho: true },
+          {
+            label: 'Grupo ocupacional',
+            value: puesto?.grupo_ocupacional?.denominacion_generica ?? puesto?.grupo_ocupacional?.grupo,
+          },
+          { label: 'Partida', value: puesto?.partida_presupuestaria?.codigo },
+          { label: 'R.M.U. del puesto', value: dinero(rmuPuesto) },
+          {
+            label: 'Diferencia a pagar',
+            value: diferencia === null ? null : diferencia > 0 ? (
               <Text size="sm" fw={700} c="emerald">{dinero(diferencia)}</Text>
             ) : (
               <Text size="xs" c="amber">
                 El puesto no supera la remuneración actual: no genera diferencia.
               </Text>
-            )}
-          </Box>
-        </Grid.Col>
-      </Grid>
+            ),
+          },
+        ]}
+      />
     </BloqueDetalle>
   )
 }
