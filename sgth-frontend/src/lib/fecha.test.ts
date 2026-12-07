@@ -22,7 +22,9 @@ describe('avisoDeEspera', () => {
   })
 
   it('da el día en el formato de la aplicación', () => {
-    expect(avisoDeEspera('2026-12-05')).toContain('05/12/2026')
+    // Una fecha lejana: con «2026-12-05» la prueba caducó ese mismo día,
+    // porque un mínimo que ya pasó no da aviso.
+    expect(avisoDeEspera('2099-12-05')).toContain('05/12/2099')
   })
 
   it('calla cuando hoy ya sirve', () => {

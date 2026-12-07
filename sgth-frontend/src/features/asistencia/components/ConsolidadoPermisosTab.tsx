@@ -1,14 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Stack } from "@mantine/core";
+import { Alert, Button, Stack } from "@mantine/core";
 import {
+  IconAlertTriangle,
   IconCalendarSearch,
   IconClipboardList,
   IconFileDownload,
   IconFileSpreadsheet,
 } from "@tabler/icons-react";
 import { DataState, EmptyState, SgthTable } from "@/components/ui";
+import { SEMANTIC_COLOR } from "@/config/design.tokens";
+import { plural } from "@/lib/plural";
 import {
   ConsolidadoFiltros,
   FILTROS_INICIALES_CONSOLIDADO,
@@ -45,6 +48,8 @@ export function ConsolidadoPermisosTab() {
   const { exportar, exportando } = useExportarConsolidado();
 
   const consolidado = data?.consolidado ?? [];
+  // Cuántos deja fuera el filtro por lugar; null si no se filtró por lugar.
+  const sinLugar = data?.sin_lugar ?? null;
   const puedeConsultar = !!filtros.fechaInicio && !!filtros.fechaFin;
 
   const consultar = () => {
@@ -131,13 +136,28 @@ export function ConsolidadoPermisosTab() {
           loading={isFetching}
           error={error}
           empty={!consolidado.length}
-          emptyProps={{ icon: IconClipboardList, ...textoSinResultados(consultados) }}
+          emptyProps={{ icon: IconClipboardList, ...textoSinResultados(consultados, sinLugar) }}
         >
-          <SgthTable
-            idAccessor="servidor_id"
-            records={consolidado}
-            columns={getConsolidadoColumns(data?.totales, consultados.tipo === "enfermedad")}
-          />
+          <Stack gap="sm">
+            {/* Ámbar: la lista está incompleta hasta que alguien registre
+                el lugar de esas personas. Sin el aviso, «San Mateo» se leería
+                como todo San Mateo. */}
+            {!!sinLugar && (
+              <Alert
+                color={SEMANTIC_COLOR.warning}
+                variant="light"
+                icon={<IconAlertTriangle size={16} />}
+                title={`${plural(sinLugar, "servidor", "servidores")} sin lugar de trabajo`}
+              >
+                {avisoSinLugar(sinLugar, consultados.tipo)}
+              </Alert>
+            )}
+            <SgthTable
+              idAccessor="servidor_id"
+              records={consolidado}
+              columns={getConsolidadoColumns(data?.totales, consultados.tipo === "enfermedad")}
+            />
+          </Stack>
         </DataState>
       )}
     </Stack>
@@ -145,21 +165,49 @@ export function ConsolidadoPermisosTab() {
 }
 
 /**
+ * Cómo se llama lo que se cuenta. En enfermedad entran también los reposos
+ * médicos, que no son permisos: por eso la columna dice «Ausencias», y los
+ * textos tienen que decir lo mismo.
+ */
+function queSeCuenta(tipo: string): { cuenta: string; detalle: string } {
+  return tipo === "enfermedad"
+    ? { cuenta: "ausencias", detalle: "permisos por enfermedad ni reposos médicos" }
+    : { cuenta: "permisos", detalle: "permisos de ese tipo" };
+}
+
+/**
+ * El aviso sobre la tabla cuando el filtro por lugar deja gente fuera: el
+ * lugar sale del contrato vigente, y quien no tiene uno de los tres ahí no
+ * aparece. Sin el aviso, la lista se leería como completa.
+ */
+export function avisoSinLugar(sinLugar: number, tipo: string): string {
+  const { cuenta } = queSeCuenta(tipo);
+
+  return sinLugar === 1
+    ? `Tiene ${cuenta} en el período, pero su contrato vigente no dice uno de los tres lugares de trabajo, así que no está en esta lista.`
+    : `Tienen ${cuenta} en el período, pero su contrato vigente no dice uno de los tres lugares de trabajo, así que no están en esta lista.`;
+}
+
+/**
  * El estado vacío dice qué filtro dejó el informe sin filas y qué hacer.
  *
- * El lugar de trabajo lleva su propia nota: solo lo tiene quien lo tiene
- * registrado en su contrato vigente, y un informe vacío por eso no es lo mismo
- * que nadie haya pedido permisos.
+ * Con lugar de trabajo dice además a cuántos dejó fuera el filtro
+ * (`sinLugar`): un informe vacío por eso no es lo mismo que nadie haya pedido
+ * permisos.
  */
-function textoSinResultados(consultados: ParamsConsolidado): {
+export function textoSinResultados(
+  consultados: ParamsConsolidado,
+  sinLugar: number | null,
+): {
   title: string;
   description: string;
 } {
+  const { cuenta, detalle } = queSeCuenta(consultados.tipo);
+
   if (consultados.servidor_id) {
     return {
-      title: "Este servidor no tiene permisos en el período",
-      description:
-        "No registró permisos de ese tipo entre las fechas elegidas. Pruebe con otro rango, otro tipo, o quite el servidor para ver a toda la institución.",
+      title: `Este servidor no tiene ${cuenta} en el período`,
+      description: `No registró ${detalle} entre las fechas elegidas. Pruebe con otro rango, otro tipo, o quite el servidor para ver a toda la institución.`,
     };
   }
 
@@ -170,18 +218,18 @@ function textoSinResultados(consultados: ParamsConsolidado): {
 
   if (!recortado) {
     return {
-      title: "Sin permisos en el período",
-      description:
-        "No hay permisos de ese tipo entre las fechas elegidas. Pruebe con otro rango o tipo.",
+      title: `Sin ${cuenta} en el período`,
+      description: `No hay ${detalle} entre las fechas elegidas. Pruebe con otro rango o tipo.`,
     };
   }
 
-  const notaLugar = consultados.lugar_trabajo
-    ? " El lugar sale del contrato vigente: quien no lo tiene registrado no aparece."
-    : "";
+  const notaLugar =
+    consultados.lugar_trabajo && sinLugar
+      ? ` ${plural(sinLugar, "servidor", "servidores")} con ${cuenta} no ${sinLugar === 1 ? "sale" : "salen"} porque su contrato vigente no dice uno de los tres lugares de trabajo.`
+      : "";
 
   return {
-    title: "Nadie con esos filtros tiene permisos en el período",
-    description: `Nadie que cumpla todos los filtros registró permisos de ese tipo entre esas fechas. Pruebe con otro rango o quite algún filtro.${notaLugar}`,
+    title: `Nadie con esos filtros tiene ${cuenta} en el período`,
+    description: `Nadie que cumpla todos los filtros registró ${detalle} entre esas fechas. Pruebe con otro rango o quite algún filtro.${notaLugar}`,
   };
 }

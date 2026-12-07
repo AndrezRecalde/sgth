@@ -21551,8 +21551,16 @@ export interface operations {
                         mensaje: "Consolidado de permisos";
                         datos: {
                             consolidado: {
-                                [key: string]: unknown;
+                                servidor_id: number;
+                                servidor_nombre: string;
+                                cedula: string;
+                                unidad: string | "—";
+                                total_permisos: number;
+                                total_minutos: number;
+                                tiempo_total: string;
+                                total_dias: number;
                             }[];
+                            sin_lugar: number | null;
                             totales: {
                                 total_permisos: string;
                                 total_minutos: number;
@@ -26885,8 +26893,16 @@ export interface operations {
                         mensaje: "Consolidado de permisos";
                         datos: {
                             consolidado: {
-                                [key: string]: unknown;
+                                servidor_id: number;
+                                servidor_nombre: string;
+                                cedula: string;
+                                unidad: string | "—";
+                                total_permisos: number;
+                                total_minutos: number;
+                                tiempo_total: string;
+                                total_dias: number;
                             }[];
+                            sin_lugar: number | null;
                             totales: {
                                 total_permisos: string;
                                 total_minutos: number;

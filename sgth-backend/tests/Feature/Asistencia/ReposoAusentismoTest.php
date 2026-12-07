@@ -142,6 +142,27 @@ test('los reposos no entran en el consolidado de otros tipos', function () {
     expect($personal)->toBe([]);
 });
 
+test('en enfermedad, el reposo de un servidor de Servicios Profesionales sale al filtrar por su régimen', function () {
+    // Por eso el consolidado ofrece ese régimen solo en enfermedad: no pide
+    // permisos, pero el dispensario sí le emite reposos.
+    $profesional = Servidor::create([
+        'cedula' => '0802704189', 'nombre' => 'Paula', 'apellido' => 'Profesional',
+        'puesto_id' => puestoDePrueba($this->unidad)->id, 'unidad_administrativa_id' => $this->unidad->id,
+        'regimen_laboral' => RegimenLaboral::SERVICIOS_PROFESIONALES, 'estado' => true, 'puede_marcar' => false,
+    ]);
+    reposoAusentismo($profesional, '2026-11-19', '2026-11-20');
+    reposoAusentismo($this->servidor, '2026-11-19', '2026-11-21'); // LOSEP
+
+    $datos = $this->actingAs($this->uath, 'sanctum')
+        ->getJson('/api/v1/asistencia/consolidado-permisos?' . http_build_query([
+            'fecha_inicio' => '2026-11-01', 'fecha_fin' => '2026-11-30',
+            'tipo' => 'enfermedad', 'regimen_laboral' => 'servicios_profesionales',
+        ]))->assertOk()->json('datos');
+
+    expect(collect($datos['consolidado'])->pluck('cedula')->all())->toBe(['0802704189'])
+        ->and($datos['totales']['total_minutos'])->toBe(2 * 480);
+});
+
 // ── Tablero de SSO y panel del Expediente ────────────────────────────
 
 test('el tablero de SSO cuenta el reposo como el consolidado', function () {

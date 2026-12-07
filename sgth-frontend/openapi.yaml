@@ -3665,8 +3665,59 @@
                                                     "type": "array",
                                                     "items": {
                                                         "type": "object",
-                                                        "additionalProperties": {}
+                                                        "properties": {
+                                                            "servidor_id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "servidor_nombre": {
+                                                                "type": "string"
+                                                            },
+                                                            "cedula": {
+                                                                "type": "string"
+                                                            },
+                                                            "unidad": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "string"
+                                                                    },
+                                                                    {
+                                                                        "type": "string",
+                                                                        "enum": [
+                                                                            "\u2014"
+                                                                        ]
+                                                                    }
+                                                                ]
+                                                            },
+                                                            "total_permisos": {
+                                                                "type": "integer"
+                                                            },
+                                                            "total_minutos": {
+                                                                "type": "integer"
+                                                            },
+                                                            "tiempo_total": {
+                                                                "type": "string"
+                                                            },
+                                                            "total_dias": {
+                                                                "type": "number"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "servidor_id",
+                                                            "servidor_nombre",
+                                                            "cedula",
+                                                            "unidad",
+                                                            "total_permisos",
+                                                            "total_minutos",
+                                                            "tiempo_total",
+                                                            "total_dias"
+                                                        ]
                                                     }
+                                                },
+                                                "sin_lugar": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
                                                 },
                                                 "totales": {
                                                     "type": "object",
@@ -3733,6 +3784,7 @@
                                             },
                                             "required": [
                                                 "consolidado",
+                                                "sin_lugar",
                                                 "totales",
                                                 "filtros"
                                             ]
@@ -16025,8 +16077,59 @@
                                                     "type": "array",
                                                     "items": {
                                                         "type": "object",
-                                                        "additionalProperties": {}
+                                                        "properties": {
+                                                            "servidor_id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "servidor_nombre": {
+                                                                "type": "string"
+                                                            },
+                                                            "cedula": {
+                                                                "type": "string"
+                                                            },
+                                                            "unidad": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "string"
+                                                                    },
+                                                                    {
+                                                                        "type": "string",
+                                                                        "enum": [
+                                                                            "\u2014"
+                                                                        ]
+                                                                    }
+                                                                ]
+                                                            },
+                                                            "total_permisos": {
+                                                                "type": "integer"
+                                                            },
+                                                            "total_minutos": {
+                                                                "type": "integer"
+                                                            },
+                                                            "tiempo_total": {
+                                                                "type": "string"
+                                                            },
+                                                            "total_dias": {
+                                                                "type": "number"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "servidor_id",
+                                                            "servidor_nombre",
+                                                            "cedula",
+                                                            "unidad",
+                                                            "total_permisos",
+                                                            "total_minutos",
+                                                            "tiempo_total",
+                                                            "total_dias"
+                                                        ]
                                                     }
+                                                },
+                                                "sin_lugar": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
                                                 },
                                                 "totales": {
                                                     "type": "object",
@@ -16103,6 +16206,7 @@
                                             },
                                             "required": [
                                                 "consolidado",
+                                                "sin_lugar",
                                                 "totales",
                                                 "filtros"
                                             ]

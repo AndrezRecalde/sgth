@@ -34,7 +34,9 @@ use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
  *
  * Las filas de datos empiezan en la 5: 1 título, 2 subtítulo, 3 en blanco
  * —que se escribe `['']`, porque una fila `[]` no se escribe y corre todo lo
- * de abajo—, 4 encabezados.
+ * de abajo—, 4 encabezados. La fila 3 lleva la `nota` cuando la hay (a
+ * cuántos deja fuera el filtro por lugar): así las filas y las fórmulas no se
+ * mueven.
  */
 final class ConsolidadoPermisosExport extends DefaultValueBinder implements FromArray, WithTitle, WithStrictNullComparison, WithEvents, WithCustomValueBinder
 {
@@ -52,6 +54,7 @@ final class ConsolidadoPermisosExport extends DefaultValueBinder implements From
         private readonly string $rotuloCuenta,
         private readonly string $hoja,
         private readonly array $filas,
+        private readonly ?string $nota = null,
     ) {}
 
     public function array(): array
@@ -59,7 +62,7 @@ final class ConsolidadoPermisosExport extends DefaultValueBinder implements From
         $datos = [
             [$this->titulo],
             [$this->subtitulo],
-            [''],
+            [$this->nota ?? ''],
             ['N.º', 'Cédula', 'Servidor', 'Unidad administrativa', $this->rotuloCuenta, 'Minutos', 'Horas', 'Días'],
         ];
 
@@ -118,6 +121,11 @@ final class ConsolidadoPermisosExport extends DefaultValueBinder implements From
                 $hoja->mergeCells('A2:H2');
                 $hoja->getStyle('A1')->getFont()->setBold(true)->setSize(13)->getColor()->setRGB(self::VERDE);
                 $hoja->getStyle('A2')->getFont()->setSize(9)->getColor()->setRGB('5B6B63');
+
+                if ($this->nota !== null) {
+                    $hoja->mergeCells('A3:H3');
+                    $hoja->getStyle('A3')->getFont()->setSize(9)->setItalic(true)->getColor()->setRGB('1C2321');
+                }
 
                 foreach (['A' => 6, 'B' => 13, 'C' => 40, 'D' => 46, 'E' => 11, 'F' => 10, 'G' => 9, 'H' => 9] as $columna => $ancho) {
                     $hoja->getColumnDimension($columna)->setWidth($ancho);
