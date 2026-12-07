@@ -67,6 +67,7 @@ class ConsolidadoPermisoController extends Controller
                 rotuloCuenta: $doc['rotuloCuenta'],
                 hoja: $doc['encabezado']['hoja'],
                 filas: $doc['consolidado']->all(),
+                nota: $doc['nota'],
             ),
             "{$doc['archivo']}.xlsx",
         );
@@ -161,15 +162,34 @@ class ConsolidadoPermisoController extends Controller
             'esEnfermedad' => $esEnfermedad,
             'consolidado'  => $this->servicio->paraPdf($datos['consolidado']),
             'totales'      => $datos['totales'],
+            'nota'         => self::notaSinLugar($datos['sin_lugar'], $esEnfermedad),
             'archivo'      => "{$encabezado['archivo']}_{$tipo}_{$inicio}_{$fin}",
         ];
+    }
+
+    /**
+     * Lo que el alcance no basta para decir: «Lugar de trabajo: San Mateo» se
+     * lee como todo San Mateo, y quien no tiene lugar en su contrato vigente
+     * no sale. El informe que se firma tiene que decir cuántos faltan.
+     */
+    private static function notaSinLugar(?int $sinLugar, bool $esEnfermedad): ?string
+    {
+        if (! $sinLugar) {
+            return null;
+        }
+
+        $cuenta = $esEnfermedad ? 'ausencias' : 'permisos';
+
+        return $sinLugar === 1
+            ? "No incluye a 1 servidor con {$cuenta} en el período que no tiene en su contrato vigente uno de los tres lugares de trabajo."
+            : "No incluye a {$sinLugar} servidores con {$cuenta} en el período que no tienen en su contrato vigente uno de los tres lugares de trabajo.";
     }
 
     /**
      * El consolidado con los filtros ya validados.
      *
      * @param  array{inicio: string, fin: string, tipo: string, servidor: ?Servidor, unidad: ?UnidadAdministrativa, regimen: ?RegimenLaboral, lugar: ?string}  $filtros
-     * @return array{consolidado: \Illuminate\Support\Collection<int, array<string, mixed>>, totales: array<string, mixed>}
+     * @return array{consolidado: \Illuminate\Support\Collection<int, array<string, mixed>>, totales: array<string, mixed>, sin_lugar: ?int}
      */
     private function generar(array $filtros): array
     {

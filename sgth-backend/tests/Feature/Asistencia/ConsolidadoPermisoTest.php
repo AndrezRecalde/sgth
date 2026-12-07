@@ -705,22 +705,106 @@ test('el lugar de un contrato que ya terminó no cuenta, ni quien no tiene lugar
     permisoConcedido($this->ana,  'PER-2026-C0212', '08:00', '10:00');
     permisoConcedido($this->beto, 'PER-2026-C0213', '08:00', '09:00');
 
-    expect(consultarConsolidado(['lugar_trabajo' => 'San Mateo'])->assertStatus(200)->json('datos.consolidado'))
-        ->toBe([]);
+    $respuesta = consultarConsolidado(['lugar_trabajo' => 'San Mateo'])->assertStatus(200);
+
+    // No salen, pero el informe dice que faltan.
+    expect($respuesta->json('datos.consolidado'))->toBe([])
+        ->and($respuesta->json('datos.sin_lugar'))->toBe(2);
 });
 
-test('dos contratos vigentes en el mismo lugar no duplican las horas', function () {
-    // El suyo y un encargo, los dos en el Edificio Central.
-    contratoConLugar($this->ana, 'Edificio Central');
+test('un contrato nuevo mueve al servidor de lugar', function () {
+    // Un servidor no tiene dos contratos vigentes: `ContratoServidorObserver`
+    // termina el anterior al crear el nuevo. Cuenta solo el lugar del nuevo.
+    $anterior = contratoConLugar($this->ana, 'San Mateo');
     contratoConLugar($this->ana, 'Edificio Central');
 
     permisoConcedido($this->ana, 'PER-2026-C0214', '08:00', '10:00');
 
-    $respuesta = consultarConsolidado(['lugar_trabajo' => 'Edificio Central'])->assertStatus(200);
+    $enElCentral = consultarConsolidado(['lugar_trabajo' => 'Edificio Central'])->assertStatus(200);
 
-    expect($respuesta->json('datos.consolidado'))->toHaveCount(1)
-        ->and($respuesta->json('datos.totales.total_permisos'))->toBe(1)
-        ->and($respuesta->json('datos.totales.total_minutos'))->toBe(120);
+    expect($anterior->fresh()->estado)->toBe(\App\Enums\EstadoContrato::TERMINADO)
+        ->and(consultarConsolidado(['lugar_trabajo' => 'San Mateo'])->json('datos.consolidado'))->toBe([])
+        ->and($enElCentral->json('datos.consolidado'))->toHaveCount(1)
+        ->and($enElCentral->json('datos.totales.total_minutos'))->toBe(120);
+});
+
+test('el lugar se compara sin mayúsculas, tildes ni espacios de más', function () {
+    // Escrito a mano antes de la lista, sin tilde y con espacios.
+    contratoConLugar($this->ana, '  edificio   del dispensario medico ');
+
+    permisoConcedido($this->ana, 'PER-2026-C0215', '08:00', '10:00');
+
+    $respuesta = consultarConsolidado(['lugar_trabajo' => 'Edificio del Dispensario Médico'])->assertStatus(200);
+
+    expect(collect($respuesta->json('datos.consolidado'))->pluck('cedula')->all())->toBe(['0808888881'])
+        ->and($respuesta->json('datos.sin_lugar'))->toBe(0);
+});
+
+/** Otro servidor LOSEP de la unidad de prueba. */
+function servidorDelConsolidado(string $cedula, string $nombre, array $extra = []): Servidor
+{
+    return Servidor::create(array_merge([
+        'cedula' => $cedula, 'nombre' => $nombre, 'apellido' => 'Prueba',
+        'puesto_id' => puestoDePrueba(test()->unidad)->id,
+        'unidad_administrativa_id' => test()->unidad->id,
+        'regimen_laboral' => RegimenLaboral::LOSEP, 'estado' => true,
+    ], $extra));
+}
+
+test('sin_lugar cuenta a quien el filtro por lugar deja fuera, y a nadie más', function () {
+    $carla = servidorDelConsolidado('0808888883', 'Carla');
+    $dario = servidorDelConsolidado('0808888884', 'Dario');
+    $elena = servidorDelConsolidado('0808888885', 'Elena');
+    servidorDelConsolidado('0808888887', 'Gina'); // sin contrato, pero sin permisos
+
+    // Ana no tiene contrato vigente.
+    contratoConLugar($this->beto, null);           // sin lugar
+    contratoConLugar($carla, 'Esmeraldas');        // de antes de la lista, fuera de ella
+    contratoConLugar($dario, 'Edificio Central');  // en otro de los tres
+    contratoConLugar($elena, 'San Mateo');         // el lugar pedido
+
+    foreach ([$this->ana, $this->beto, $carla, $dario, $elena] as $i => $servidor) {
+        permisoConcedido($servidor, "PER-2026-C030{$i}", '08:00', '09:00');
+    }
+
+    $respuesta = consultarConsolidado(['lugar_trabajo' => 'San Mateo'])->assertStatus(200);
+
+    // Ana, Beto y Carla. Dario tiene lugar, solo que es otro; Gina no pidió nada.
+    expect(collect($respuesta->json('datos.consolidado'))->pluck('cedula')->all())->toBe(['0808888885'])
+        ->and($respuesta->json('datos.sin_lugar'))->toBe(3);
+});
+
+test('sin_lugar respeta la unidad y el régimen', function () {
+    $otra = unidadDePrueba(['nombre' => 'Dirección Ajena', 'nivel' => 1]);
+    $ajeno = Servidor::create([
+        'cedula' => '0808888886', 'nombre' => 'Fabio', 'apellido' => 'Ajeno',
+        'puesto_id' => puestoDePrueba($otra)->id,
+        'unidad_administrativa_id' => $otra->id,
+        'regimen_laboral' => RegimenLaboral::CODIGO_TRABAJO, 'estado' => true,
+    ]);
+    $this->beto->update(['regimen_laboral' => RegimenLaboral::CODIGO_TRABAJO]);
+
+    // Ninguno de los tres tiene contrato vigente.
+    permisoConcedido($this->ana,  'PER-2026-C0310', '08:00', '09:00'); // LOSEP, la unidad
+    permisoConcedido($this->beto, 'PER-2026-C0311', '08:00', '09:00'); // CT, la unidad
+    permisoConcedido($ajeno,      'PER-2026-C0312', '08:00', '09:00'); // CT, otra unidad
+
+    $respuesta = consultarConsolidado([
+        'unidad_administrativa_id' => $this->unidad->id,
+        'regimen_laboral'          => 'codigo_trabajo',
+        'lugar_trabajo'            => 'San Mateo',
+    ])->assertStatus(200);
+
+    expect($respuesta->json('datos.sin_lugar'))->toBe(1);
+});
+
+test('sin filtro de lugar, sin_lugar es null', function () {
+    permisoConcedido($this->ana, 'PER-2026-C0320', '08:00', '09:00');
+
+    $datos = consultarConsolidado()->assertStatus(200)->json('datos');
+
+    expect($datos)->toHaveKey('sin_lugar')
+        ->and($datos['sin_lugar'])->toBeNull();
 });
 
 test('el régimen y el lugar se combinan con la unidad', function () {
@@ -793,6 +877,33 @@ test('la exportación respeta el régimen y el lugar, y lo dice en el alcance', 
     expect($html)->toContain('Régimen: Código del Trabajo · Lugar de trabajo: San Mateo')
         ->and($html)->toContain('0808888882')
         ->and($html)->not->toContain('0808888881');
+});
+
+test('el PDF y el Excel dicen a cuántos deja fuera el lugar, solo si falta alguien', function () {
+    contratoConLugar($this->beto, 'San Mateo');
+
+    permisoConcedido($this->ana,  'PER-2026-C0250', '08:00', '10:00'); // sin contrato
+    permisoConcedido($this->beto, 'PER-2026-C0251', '08:00', '09:00');
+
+    $params = [
+        'fecha_inicio'  => Carbon::today()->subDays(5)->toDateString(),
+        'fecha_fin'     => Carbon::today()->addDays(5)->toDateString(),
+        'lugar_trabajo' => 'San Mateo',
+    ];
+    $nota = 'No incluye a 1 servidor con permisos en el período que no tiene en su contrato vigente uno de los tres lugares de trabajo.';
+    $excel = fn () => textoDelExcelDelConsolidado($this->actingAs($this->uath, 'sanctum')
+        ->get('/api/v1/asistencia/consolidado-permisos/exportar-excel?' . http_build_query($params))
+        ->assertStatus(200));
+    $pdf = fn () => htmlDelPdfDelConsolidado($this->uath, '/api/v1/asistencia/consolidado-permisos/exportar-pdf', $params);
+
+    expect($excel())->toContain($nota)
+        ->and($pdf())->toContain($nota);
+
+    // Con Ana también en San Mateo ya no falta nadie.
+    contratoConLugar($this->ana, 'San Mateo');
+
+    expect($excel())->not->toContain('No incluye')
+        ->and($pdf())->not->toContain('No incluye');
 });
 
 /** La hoja del Excel descargado, abierta del archivo y no del arreglo. */

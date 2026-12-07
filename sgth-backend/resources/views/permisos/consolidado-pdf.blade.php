@@ -50,6 +50,9 @@
   .vacio { color: #5b6b63; font-style: italic; text-align: center; padding: 12px; }
 
   .nota { font-size: 8.5px; color: #5b6b63; margin: 0; }
+  /* Cuántos deja fuera el filtro por lugar: va pegado al alcance, que sin
+     esto se leería como el lugar entero. */
+  .fuera { font-size: 9px; font-style: italic; color: #1c2321; margin: -3px 0 8px 0; }
 </style>
 </head>
 <body>
@@ -69,6 +72,9 @@
     · Incluye los permisos por enfermedad y los reposos médicos aprobados, en días calendario.
   @endif
 </p>
+@if($nota)
+<p class="fuera">{{ $nota }}</p>
+@endif
 
 <table class="resumen">
   <tr>

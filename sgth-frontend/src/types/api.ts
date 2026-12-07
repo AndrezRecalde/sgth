@@ -2176,6 +2176,12 @@ export type ConsolidadoPermisoResponse = {
     tiempo_total:   string
     total_dias:     number
   }
+  /**
+   * Con filtro de lugar, cuántos servidores con permisos en el período quedan
+   * fuera por no tener uno de los tres lugares en su contrato vigente. Null
+   * sin filtro de lugar.
+   */
+  sin_lugar: number | null
   filtros: {
     fecha_inicio: string
     fecha_fin:    string
