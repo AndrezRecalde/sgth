@@ -3,7 +3,7 @@ import { MiPasanteView } from './MiPasanteView'
 
 export const metadata: Metadata = {
   title: 'Asistencia del estudiante',
-  description: 'La práctica del estudiante y su hoja de firmas por semanas',
+  description: 'La práctica del estudiante y su hoja de firmas, mes por mes',
 }
 
 interface Props {

@@ -4,6 +4,7 @@ import type { DataTableColumn } from 'mantine-datatable'
 import { StatusBadge, TableActions } from '@/components/ui'
 import { formatFecha } from '@/lib/fecha'
 import type { MesAsistencia } from '../services/tiposPasantia'
+import { diaMes } from '../utils/asistenciaMes'
 
 interface Opciones {
   editable: boolean
@@ -16,10 +17,18 @@ interface Opciones {
 /** «diciembre de 2026» → «Diciembre de 2026»: solo la primera letra. */
 const conMayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1)
 
+/** Si tiene una confirmación, aunque una ampliación la haya dejado incompleta: sus cifras se enseñan. */
+const tieneConfirmacion = (m: MesAsistencia) => m.confirmado || m.incompleto
+
 const situacion = (m: MesAsistencia) =>
   m.confirmado ? <StatusBadge tone="success">Confirmado</StatusBadge>
+    // Una ampliación le agregó días del horario: falta completarlo (revisión del #764).
+    : m.incompleto ? <StatusBadge tone="warning">Confirmado hasta el {diaMes(m.confirmado_hasta ?? m.hasta)}</StatusBadge>
     : m.pendiente ? <StatusBadge tone="danger">Por confirmar</StatusBadge>
     : <StatusBadge tone="neutral">{m.dias[0]?.futuro ? 'Por venir' : 'En curso'}</StatusBadge>
+
+const etiquetaDeLaAccion = (m: MesAsistencia) =>
+  m.confirmado ? 'Corregir el mes' : m.incompleto ? 'Completar el mes' : 'Confirmar el mes'
 
 /** La asistencia mes por mes (docs/diseno-pasantias.md, 6.5). Lo de un mes sin confirmar no se enseña. */
 export function getColumnasMeses({ editable, puedeVerHojas, onConfirmar, onDescargarHoja }: Opciones): DataTableColumn<MesAsistencia>[] {
@@ -38,7 +47,7 @@ export function getColumnasMeses({ editable, puedeVerHojas, onConfirmar, onDesca
       accessor: 'dias_asistidos',
       title: 'Días',
       width: 110,
-      render: (m) => (m.confirmado ? `${m.dias_asistidos} de ${m.dias_programados}` : '—'),
+      render: (m) => (tieneConfirmacion(m) ? `${m.dias_asistidos} de ${m.dias_programados}` : '—'),
     },
     {
       accessor: 'faltas_injustificadas',
@@ -46,7 +55,7 @@ export function getColumnasMeses({ editable, puedeVerHojas, onConfirmar, onDesca
       width: 120,
       visibleMediaQuery: (theme) => `(min-width: ${theme.breakpoints.sm})`,
       render: (m) => {
-        if (!m.confirmado) return '—'
+        if (!tieneConfirmacion(m)) return '—'
         const faltas = m.faltas_justificadas + m.faltas_injustificadas
 
         return faltas ? `${faltas} (${m.faltas_justificadas} justif.)` : 'Ninguna'
@@ -57,13 +66,13 @@ export function getColumnasMeses({ editable, puedeVerHojas, onConfirmar, onDesca
       title: 'Horas',
       width: 80,
       textAlign: 'right',
-      render: (m) => (m.confirmado ? m.horas_total : '—'),
+      render: (m) => (tieneConfirmacion(m) ? m.horas_total : '—'),
     },
     {
       accessor: 'confirmado_por',
       title: 'Confirmado por',
       visibleMediaQuery: (theme) => `(min-width: ${theme.breakpoints.md})`,
-      render: (m) => (m.confirmado
+      render: (m) => (tieneConfirmacion(m)
         ? <Text size="sm">{m.confirmado_por ?? '—'} · {formatFecha(m.confirmado_en?.slice(0, 10))}</Text>
         : '—'),
     },
@@ -75,7 +84,7 @@ export function getColumnasMeses({ editable, puedeVerHojas, onConfirmar, onDesca
         <TableActions
           actions={[
             {
-              label: m.confirmado ? 'Corregir el mes' : 'Confirmar el mes',
+              label: etiquetaDeLaAccion(m),
               icon: <IconCalendarCheck size={14} />,
               onClick: () => onConfirmar(m),
               hidden: !editable,

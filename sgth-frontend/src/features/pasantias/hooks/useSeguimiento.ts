@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { notificar } from '@/components/ui'
+import { authService } from '@/features/auth/services/authService'
+import { useAuthStore } from '@/store/auth.store'
 import { asistenciaService, estudiantesDelEquipoService, misPasantesService } from '../services/seguimientoService'
 import type { MesAConfirmar } from '../services/tiposPasantia'
 import { claveCertificado } from './useCertificado'
@@ -68,12 +70,17 @@ export function useTutoresDelEquipo(pasantiaId: number) {
 
 export function useDesignarTutorDelEquipo(pasantiaId: number) {
   const qc = useQueryClient()
+  const setAuth = useAuthStore((s) => s.setAuth)
 
   return useMutation({
     mutationFn: (tutorServidorId: number) => estudiantesDelEquipoService.designarTutor(pasantiaId, tutorServidorId),
     onSuccess: (pasantia) => {
       notificar.exito('Tutor designado', `${pasantia.estudiante}: ${pasantia.tutor ?? ''}`)
       qc.invalidateQueries({ queryKey: CLAVE_PORTAL })
+      // El jefe era el tutor por omisión: si dejó de serlo, el menú ya no le
+      // ofrece «Mis pasantes»; si se designó a sí mismo, se lo ofrece
+      // (revisión del #764). Si falla, queda como estaba hasta la próxima carga.
+      authService.perfil().then((usuario) => usuario && setAuth(usuario)).catch(() => {})
     },
     onError: notificar.alFallarSalvoCampos('No se pudo designar al tutor'),
   })

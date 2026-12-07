@@ -43,64 +43,88 @@ class AsistenciaPasantia
      *
      * @return list<array<string, mixed>>
      */
-    public function calendario(Pasantia $pasantia, ?CarbonInterface $hoy = null): array
+    public function calendario(Pasantia $pasantia, ?CarbonInterface $ahora = null): array
     {
-        $hoy = Carbon::parse($hoy ?? now())->startOfDay();
-        $confirmados = $pasantia->meses->keyBy(fn (AsistenciaMensualPasantia $m) => $m->mes->format('Y-m'));
+        $ahora = Carbon::parse($ahora ?? now());
+        $hoy = $ahora->copy()->startOfDay();
+        $registros = $this->registrosPorMes($pasantia);
 
-        return array_map(function (Carbon $mes) use ($pasantia, $hoy, $confirmados) {
+        return array_map(function (Carbon $mes) use ($pasantia, $ahora, $hoy, $registros) {
             /** @var AsistenciaMensualPasantia|null $registro */
-            $registro = $confirmados->get($mes->format('Y-m'));
+            $registro = $registros->get($mes->format('Y-m'));
             $dias = $this->diasDelMes($pasantia, $mes, $registro?->excepciones ?? [], $hoy);
-            $confirmable = $this->confirmable($pasantia, $mes, $hoy);
+            $confirmable = $this->confirmable($pasantia, $mes, $ahora);
+            $cubierto = $registro !== null && $this->cubierto($pasantia, $registro);
 
             return [
-                'mes'            => $mes->format('Y-m'),
-                'etiqueta'       => self::etiqueta($mes),
-                'desde'          => $this->primerDia($pasantia, $mes)->toDateString(),
-                'hasta'          => $this->ultimoDia($pasantia, $mes)->toDateString(),
-                'confirmable'    => $confirmable,
-                'confirmado'     => $registro !== null,
-                'pendiente'      => $registro === null && $confirmable,
-                'confirmado_por' => $registro ? PasantiaResource::nombreDe($registro->confirmadoPor?->servidor) ?? $registro->confirmadoPor?->name : null,
-                'confirmado_en'  => $registro?->updated_at?->toIso8601String(),
-                'actividades'    => $registro?->actividades,
-                'hoja'           => $registro?->documento ? ['id' => $registro->documento->id, 'nombre' => $registro->documento->nombre] : null,
-                'dias'           => $dias,
-                ...$this->totales($dias),
+                'mes'              => $mes->format('Y-m'),
+                'etiqueta'         => self::etiqueta($mes),
+                'desde'            => $this->primerDia($pasantia, $mes)->toDateString(),
+                'hasta'            => $this->ultimoDia($pasantia, $mes)->toDateString(),
+                'confirmable'      => $confirmable,
+                'confirmado'       => $cubierto,
+                // Confirmado, pero el período le agregó días que nadie confirmó.
+                'incompleto'       => $registro !== null && ! $cubierto,
+                'confirmado_hasta' => $registro?->hasta->toDateString(),
+                'pendiente'        => ! $cubierto && $confirmable,
+                'confirmado_por'   => $registro ? PasantiaResource::nombreDe($registro->confirmadoPor?->servidor) ?? $registro->confirmadoPor?->name : null,
+                'confirmado_en'    => $registro?->updated_at?->toIso8601String(),
+                'actividades'      => $registro?->actividades,
+                'hoja'             => $registro?->documento ? ['id' => $registro->documento->id, 'nombre' => $registro->documento->nombre] : null,
+                'dias'             => $dias,
+                ...($registro ? $this->totalesDe($pasantia, $registro) : $this->totales($dias)),
             ];
         }, $this->mesesDelPeriodo($pasantia));
     }
 
-    /** @return array<string, mixed> */
-    public function resumen(Pasantia $pasantia, ?CarbonInterface $hoy = null): array
+    /**
+     * El avance, en vivo: lo anotado en cada mes confirmado con el horario y
+     * los feriados de hoy, solo en los días que cubrió su confirmación. Así no
+     * queda viejo si después se corrige el horario, se amplía el plazo o se
+     * registra un feriado (revisión del #764).
+     *
+     * @return array<string, mixed>
+     */
+    public function resumen(Pasantia $pasantia, ?CarbonInterface $ahora = null): array
     {
-        $hoy = Carbon::parse($hoy ?? now())->startOfDay();
-        $meses = $pasantia->meses;
-        $programados = (int) $meses->sum('dias_programados');
-        $asistidos = (int) $meses->sum('dias_asistidos');
-        $justificadas = (int) $meses->sum('faltas_justificadas');
-        $base = $programados - $justificadas;
-        $porcentaje = $base > 0 ? round($asistidos / $base * 100, 1) : null;
+        $ahora = Carbon::parse($ahora ?? now());
+        $registros = $this->registrosPorMes($pasantia);
         $todos = $this->mesesDelPeriodo($pasantia);
-        $confirmados = $meses->map(fn (AsistenciaMensualPasantia $m) => $m->mes->format('Y-m'))->all();
+        $suma = ['horas_total' => 0.0, 'dias_programados' => 0, 'dias_asistidos' => 0, 'faltas_justificadas' => 0, 'faltas_injustificadas' => 0];
+        $confirmados = 0;
+        $pendientes = 0;
+
+        // Solo los meses del período: uno que quedó fuera tras una corrección ya no cuenta.
+        foreach ($todos as $mes) {
+            /** @var AsistenciaMensualPasantia|null $registro */
+            $registro = $registros->get($mes->format('Y-m'));
+            if ($registro) {
+                foreach ($this->totalesDe($pasantia, $registro) as $clave => $valor) {
+                    $suma[$clave] += $valor;
+                }
+            }
+
+            $cubierto = $registro !== null && $this->cubierto($pasantia, $registro);
+            $confirmados += $cubierto ? 1 : 0;
+            $pendientes += ! $cubierto && $this->confirmable($pasantia, $mes, $ahora) ? 1 : 0;
+        }
+
+        $base = $suma['dias_programados'] - $suma['faltas_justificadas'];
+        $porcentaje = $base > 0 ? round($suma['dias_asistidos'] / $base * 100, 1) : null;
 
         return [
-            'horas'                 => round((float) $meses->sum('horas_total'), 2),
+            'horas'                 => round($suma['horas_total'], 2),
             'horas_requeridas'      => $pasantia->horas_requeridas,
-            'dias_programados'      => $programados,
-            'dias_asistidos'        => $asistidos,
-            'faltas_justificadas'   => $justificadas,
-            'faltas_injustificadas' => (int) $meses->sum('faltas_injustificadas'),
+            'dias_programados'      => $suma['dias_programados'],
+            'dias_asistidos'        => $suma['dias_asistidos'],
+            'faltas_justificadas'   => $suma['faltas_justificadas'],
+            'faltas_injustificadas' => $suma['faltas_injustificadas'],
             'porcentaje'            => $porcentaje,
             'minimo'                => self::MINIMO,
             'alcanza_minimo'        => $porcentaje === null ? null : $porcentaje >= self::MINIMO,
             'meses_total'           => count($todos),
-            'meses_confirmados'     => count($confirmados),
-            'meses_pendientes'      => count(array_filter(
-                $todos,
-                fn (Carbon $mes) => ! in_array($mes->format('Y-m'), $confirmados, true) && $this->confirmable($pasantia, $mes, $hoy),
-            )),
+            'meses_confirmados'     => $confirmados,
+            'meses_pendientes'      => $pendientes,
         ];
     }
 
@@ -171,15 +195,17 @@ class AsistenciaPasantia
      * @param  array<string, array{horas?: mixed, falta?: ?string}>  $excepciones
      * @return array<string, string>
      */
-    public function erroresDelMes(Pasantia $pasantia, Carbon $mes, array $excepciones, ?CarbonInterface $hoy = null): array
+    public function erroresDelMes(Pasantia $pasantia, Carbon $mes, array $excepciones, ?CarbonInterface $ahora = null): array
     {
-        $hoy = Carbon::parse($hoy ?? now())->startOfDay();
+        $ahora = Carbon::parse($ahora ?? now());
 
         if (! in_array($mes->format('Y-m'), array_map(fn (Carbon $m) => $m->format('Y-m'), $this->mesesDelPeriodo($pasantia)), true)) {
             return ['mes' => 'Ese mes está fuera de la pasantía.'];
         }
-        if (! $this->confirmable($pasantia, $mes, $hoy)) {
-            return ['mes' => 'El mes se confirma cuando termina: su último día es el '.$this->ultimoDia($pasantia, $mes)->format('d/m/Y').'.'];
+        if (! $this->confirmable($pasantia, $mes, $ahora)) {
+            $termina = $this->terminaEl($pasantia, $mes);
+
+            return ['mes' => 'El mes se confirma cuando termina: el '.$termina->format('d/m/Y').' desde las '.$termina->format('H:i').'.'];
         }
 
         $errores = [];
@@ -205,10 +231,47 @@ class AsistenciaPasantia
         return $errores;
     }
 
-    /** Se confirma cuando termina: su último día dentro del período ya llegó. */
-    public function confirmable(Pasantia $pasantia, Carbon $mes, Carbon $hoy): bool
+    /**
+     * Se confirma cuando termina: desde la hora de salida de su último día
+     * dentro del período, cuando la hoja de ese día ya está firmada (decisión
+     * del 2026-12-07). Antes se podía desde la mañana de ese día.
+     */
+    public function confirmable(Pasantia $pasantia, Carbon $mes, CarbonInterface $ahora): bool
     {
-        return $this->ultimoDia($pasantia, $mes)->lte($hoy);
+        return Carbon::parse($ahora)->gte($this->terminaEl($pasantia, $mes));
+    }
+
+    /**
+     * Si la confirmación del mes cubrió todos los días del horario que hoy
+     * tiene en el período. Una ampliación del plazo le agrega días que nadie
+     * confirmó: el mes vuelve a pedirse para completarlo. Un fin de semana o
+     * un feriado que gane no lo deja incompleto.
+     */
+    public function cubierto(Pasantia $pasantia, AsistenciaMensualPasantia $registro): bool
+    {
+        $mes = $registro->mes->copy()->startOfMonth();
+
+        for ($fecha = $this->primerDia($pasantia, $mes); $fecha->lte($this->ultimoDia($pasantia, $mes)); $fecha->addDay()) {
+            $fuera = $fecha->lt($registro->desde) || $fecha->gt($registro->hasta);
+            if ($fuera && $this->programado($pasantia, $fecha)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Los días del mes dentro del período, que cubre una confirmación.
+     *
+     * @return array{desde: string, hasta: string}
+     */
+    public function diasCubiertos(Pasantia $pasantia, Carbon $mes): array
+    {
+        return [
+            'desde' => $this->primerDia($pasantia, $mes)->toDateString(),
+            'hasta' => $this->ultimoDia($pasantia, $mes)->toDateString(),
+        ];
     }
 
     /** @return list<Carbon> el primer día de cada mes del período */
@@ -227,18 +290,23 @@ class AsistenciaPasantia
     }
 
     /**
-     * Los meses del período que nadie confirmó. Sin ellos no hay porcentaje:
-     * frenan el cierre y la emisión de la constancia.
+     * Los meses del período que nadie confirmó, o que una ampliación dejó
+     * incompletos. Sin ellos no hay porcentaje: frenan el cierre y la emisión
+     * de la constancia.
      *
      * @return list<string> sus etiquetas, «enero de 2027»
      */
     public function mesesSinConfirmar(Pasantia $pasantia): array
     {
-        $confirmados = $pasantia->meses->map(fn (AsistenciaMensualPasantia $m) => $m->mes->format('Y-m'))->all();
+        $registros = $this->registrosPorMes($pasantia);
 
         return array_values(array_map(
             fn (Carbon $mes) => self::etiqueta($mes),
-            array_filter($this->mesesDelPeriodo($pasantia), fn (Carbon $mes) => ! in_array($mes->format('Y-m'), $confirmados, true)),
+            array_filter($this->mesesDelPeriodo($pasantia), function (Carbon $mes) use ($pasantia, $registros) {
+                $registro = $registros->get($mes->format('Y-m'));
+
+                return $registro === null || ! $this->cubierto($pasantia, $registro);
+            }),
         ));
     }
 
@@ -264,6 +332,39 @@ class AsistenciaPasantia
     public static function fechaEnLetras(CarbonInterface $dia): string
     {
         return $dia->day.' de '.self::MESES[$dia->month].' de '.$dia->year;
+    }
+
+    /** @return \Illuminate\Support\Collection<string, AsistenciaMensualPasantia> los meses confirmados, por `YYYY-MM` */
+    private function registrosPorMes(Pasantia $pasantia): \Illuminate\Support\Collection
+    {
+        return $pasantia->meses->keyBy(fn (AsistenciaMensualPasantia $m) => $m->mes->format('Y-m'));
+    }
+
+    /**
+     * Los totales de un mes confirmado, con el horario y los feriados de hoy y
+     * solo en los días que cubrió su confirmación.
+     *
+     * @return array{horas_total: float, dias_programados: int, dias_asistidos: int, faltas_justificadas: int, faltas_injustificadas: int}
+     */
+    private function totalesDe(Pasantia $pasantia, AsistenciaMensualPasantia $registro): array
+    {
+        $desde = $registro->desde->toDateString();
+        $hasta = $registro->hasta->toDateString();
+
+        return $this->totales(array_values(array_filter(
+            $this->diasDelMes($pasantia, $registro->mes->copy()->startOfMonth(), $registro->excepciones ?? []),
+            fn (array $dia) => $dia['fecha'] >= $desde && $dia['fecha'] <= $hasta,
+        )));
+    }
+
+    /** El último día del mes en el período, a la hora de salida del horario. */
+    private function terminaEl(Pasantia $pasantia, Carbon $mes): Carbon
+    {
+        $ultimo = $this->ultimoDia($pasantia, $mes);
+
+        return $pasantia->hora_salida
+            ? $ultimo->setTimeFromTimeString(substr((string) $pasantia->hora_salida, 0, 5))
+            : $ultimo->endOfDay();
     }
 
     /** Siempre una copia: las fechas del modelo no se tocan. */

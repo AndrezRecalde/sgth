@@ -47,12 +47,10 @@ class PasantiaPolicy
         return $this->esTutor($user, $pasantia);
     }
 
-    public function designarTutor(User $user, Pasantia $pasantia): bool
-    {
-        return $user->can(Permiso::GESTIONAR_PASANTIAS->value) || $this->dirigeSuUnidad($user, $pasantia);
-    }
-
-    /** Solo el jefe: lo que ve en «Mi equipo». */
+    /**
+     * Solo el jefe: lo que ve en «Mi equipo», y la designación del tutor desde
+     * ahí. Talento Humano designa desde la ficha, con su middleware.
+     */
     public function verComoJefe(User $user, Pasantia $pasantia): bool
     {
         return $this->dirigeSuUnidad($user, $pasantia);

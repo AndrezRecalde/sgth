@@ -1,4 +1,5 @@
 import api from '@/lib/axios'
+import type { UsuarioAuth } from '@/store/auth.store'
 import type { LoginRequest, LoginResponse, ApiResponse } from '@/types/api'
 import type {
   ActualizarContrasenaPayload,
@@ -17,4 +18,8 @@ export const authService = {
 
   actualizarContrasena: (data: ActualizarContrasenaPayload) =>
     api.put<ApiResponse<void>>('/auth/contrasena', data).then(r => r.data.datos),
+
+  /** El usuario con sesión, como lo devuelve el login: para refrescar lo que el menú lee de él. */
+  perfil: () =>
+    api.get<ApiResponse<UsuarioAuth>>('/auth/perfil').then(r => r.data.datos),
 }

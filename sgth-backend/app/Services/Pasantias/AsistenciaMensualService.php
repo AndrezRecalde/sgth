@@ -10,6 +10,7 @@ use App\Models\Pasantias\Pasantia;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -43,41 +44,75 @@ class AsistenciaMensualService
 
         $primero = Carbon::createFromFormat('Y-m-d', "{$mes}-01")->startOfDay();
         $excepciones = self::normalizar($excepciones);
-        $errores = $this->asistencia->erroresDelMes($pasantia, $primero, $excepciones);
+        $documento = null;
 
-        $actual = AsistenciaMensualPasantia::where('pasantia_id', $pasantia->id)->whereDate('mes', $primero)->first();
-        if (! $hoja && ! $actual?->documento_id) {
-            $errores['archivo'] = 'Suba la hoja de control firmada del mes, escaneada: es el respaldo de la confirmación.';
-        }
+        try {
+            DB::transaction(function () use ($pasantia, $primero, $excepciones, $actividades, $hoja, $userId, &$documento) {
+                // Dos confirmaciones del mismo mes a la vez se ordenan aquí: la
+                // segunda ve la primera en vez de chocar con el índice único
+                // (revisión del #764).
+                Pasantia::whereKey($pasantia->id)->lockForUpdate()->first();
+                $actual = AsistenciaMensualPasantia::where('pasantia_id', $pasantia->id)->whereDate('mes', $primero)->first();
 
-        if ($errores) {
-            throw ValidationException::withMessages($errores);
-        }
+                $errores = $this->asistencia->erroresDelMes($pasantia, $primero, $excepciones);
+                $errorHoja = $this->errorDeLaHoja($pasantia, $actual, $hoja);
+                if ($errorHoja) {
+                    $errores['archivo'] = $errorHoja;
+                }
+                if ($errores) {
+                    throw ValidationException::withMessages($errores);
+                }
 
-        DB::transaction(function () use ($pasantia, $primero, $excepciones, $actividades, $hoja, $actual, $userId) {
-            $documentoId = $actual?->documento_id;
-            if ($hoja) {
-                $documentoId = $this->documentos->subir(
-                    $pasantia, TipoDocumentoPasantia::HOJA_ASISTENCIA, $hoja,
-                    'Hoja de '.AsistenciaPasantia::etiqueta($primero), $userId,
-                )->id;
+                $documentoId = $actual?->documento_id;
+                if ($hoja) {
+                    $documento = $this->documentos->subir(
+                        $pasantia, TipoDocumentoPasantia::HOJA_ASISTENCIA, $hoja,
+                        'Hoja de '.AsistenciaPasantia::etiqueta($primero), $userId,
+                    );
+                    $documentoId = $documento->id;
+                }
+
+                $dias = $this->asistencia->diasDelMes($pasantia, $primero, $excepciones);
+
+                AsistenciaMensualPasantia::updateOrCreate(
+                    ['pasantia_id' => $pasantia->id, 'mes' => $primero->toDateString()],
+                    [
+                        // Los días que cubre esta confirmación: si el plazo se
+                        // amplía, los que se agreguen quedan por confirmar.
+                        ...$this->asistencia->diasCubiertos($pasantia, $primero),
+                        'excepciones'    => $excepciones,
+                        ...$this->asistencia->totales($dias),
+                        'actividades'    => filled($actividades) ? trim($actividades) : null,
+                        'documento_id'   => $documentoId,
+                        'confirmado_por' => $userId,
+                    ],
+                );
+            });
+        } catch (\Throwable $e) {
+            // La hoja ya está en el disco: si la confirmación no quedó, no se deja suelta.
+            if ($documento) {
+                Storage::disk(DocumentoPasantiaService::DISCO)->delete($documento->ruta);
             }
-
-            $dias = $this->asistencia->diasDelMes($pasantia, $primero, $excepciones);
-
-            AsistenciaMensualPasantia::updateOrCreate(
-                ['pasantia_id' => $pasantia->id, 'mes' => $primero->toDateString()],
-                [
-                    'excepciones'    => $excepciones,
-                    ...$this->asistencia->totales($dias),
-                    'actividades'    => filled($actividades) ? trim($actividades) : null,
-                    'documento_id'   => $documentoId,
-                    'confirmado_por' => $userId,
-                ],
-            );
-        });
+            throw $e;
+        }
 
         return $pasantia->fresh(self::RELACIONES);
+    }
+
+    /**
+     * La hoja escaneada es la prueba: la primera confirmación la exige, y
+     * también completar un mes que una ampliación dejó incompleto, porque la
+     * que hay no cubre los días nuevos.
+     */
+    private function errorDeLaHoja(Pasantia $pasantia, ?AsistenciaMensualPasantia $actual, ?UploadedFile $hoja): ?string
+    {
+        return match (true) {
+            $hoja !== null                                  => null,
+            ! $actual?->documento_id                         => 'Suba la hoja de control firmada del mes, escaneada: es el respaldo de la confirmación.',
+            ! $this->asistencia->cubierto($pasantia, $actual) => 'Suba la hoja de control del mes completo: la que hay cubre hasta el '
+                .$actual->hasta->format('d/m/Y').'.',
+            default                                         => null,
+        };
     }
 
     /**

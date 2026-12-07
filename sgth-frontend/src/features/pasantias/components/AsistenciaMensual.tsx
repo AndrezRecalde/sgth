@@ -40,7 +40,13 @@ export function AsistenciaMensual({ pasantiaId }: { pasantiaId: number }) {
           <AvanceAsistencia resumen={asistencia.resumen} />
           <SgthTable records={asistencia.meses} columns={columnas} idAccessor="mes" minHeight={120} noRecordsText="Sin meses" />
           {abierto && (
-            <ConfirmarMesModal pasantiaId={pasantiaId} mes={abierto} horasDiarias={asistencia.horas_diarias} onClose={() => setAbierto(null)} />
+            <ConfirmarMesModal
+              pasantiaId={pasantiaId}
+              mes={abierto}
+              horasDiarias={asistencia.horas_diarias}
+              minimo={asistencia.resumen.minimo}
+              onClose={() => setAbierto(null)}
+            />
           )}
         </Stack>
       )}
