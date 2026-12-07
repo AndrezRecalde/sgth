@@ -8,6 +8,7 @@ use App\Models\Estructura\Puesto;
 use App\Models\Estructura\UnidadAdministrativa;
 use App\Models\Expediente\ContratoServidor;
 use App\Models\Expediente\Servidor;
+use App\Models\Expediente\Subrogacion;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
@@ -124,21 +125,48 @@ test('admin-ti no: las subrogaciones son de Talento Humano', function () {
     $this->getJson('/api/v1/expediente/subrogaciones/ausencias-del-titular')->assertForbidden();
 });
 
-test('el historial de otro servidor no se abre sin ser UATH ni auditoría', function () {
-    $ajeno = ($this->servidorCon)();
+/**
+ * El historial por servidor (`servidor/{id}`) se retiró el 2026-12-07: ninguna
+ * pantalla lo llamaba. Que ya no responda es lo que impide que vuelva sin
+ * pantalla y sin que nadie revise qué devuelve.
+ */
+test('el historial por servidor ya no existe', function () {
     $propio = ($this->servidorCon)();
-    ($this->comoRol)('servidor', $propio->id);
-
-    $this->getJson("/api/v1/expediente/subrogaciones/servidor/{$ajeno->id}")
-        ->assertForbidden();
-});
-
-test('cada servidor sí abre su propio historial', function () {
-    $propio = ($this->servidorCon)();
-    ($this->comoRol)('servidor', $propio->id);
+    ($this->comoRol)('admin-uath');
 
     $this->getJson("/api/v1/expediente/subrogaciones/servidor/{$propio->id}")
-        ->assertOk();
+        ->assertNotFound();
+});
+
+/**
+ * Del subrogante y del titular, el listado manda el nombre y nada más. Hasta el
+ * 2026-12-07 los cargaba sin columnas, y como `Servidor` no tiene `$hidden`
+ * salía la ficha entera —tipo de sangre, contacto de emergencia, enfermedad
+ * catastrófica—, también a Auditoría.
+ */
+test('el listado no manda la ficha del subrogante ni la del titular', function () {
+    ($this->comoRol)('admin-uath');
+    $this->postJson('/api/v1/expediente/subrogaciones', ($this->datosValidos)())->assertCreated();
+
+    ($this->comoRol)('auditor');
+    $fila = $this->getJson('/api/v1/expediente/subrogaciones/vigentes')->assertOk()->json('datos.0');
+
+    $soloElNombre = ['id', 'nombre', 'segundo_nombre', 'apellido', 'segundo_apellido'];
+    expect(array_keys($fila['subrogante']))->toEqualCanonicalizing($soloElNombre)
+        ->and(array_keys($fila['subrogado']))->toEqualCanonicalizing($soloElNombre)
+        ->and($fila['puesto_subrogado']['cargo']['nombre'])->toBe('Prefecto/a Provincial')
+        ->and($fila['unidad_administrativa']['nombre'])->toBe('Prefectura Provincial');
+});
+
+test('tampoco la respuesta de registrar, que los cargaba para redactar la acción', function () {
+    ($this->comoRol)('admin-uath');
+
+    $datos = $this->postJson('/api/v1/expediente/subrogaciones', ($this->datosValidos)())
+        ->assertCreated()
+        ->json('datos');
+
+    expect($datos)->not->toHaveKey('subrogante')
+        ->and($datos)->not->toHaveKey('subrogado');
 });
 
 // ── Escritura ───────────────────────────────────────────────────
@@ -167,18 +195,21 @@ test('un servidor raso no registra', function () {
 // ── Validación del borde HTTP ───────────────────────────────────
 
 /**
- * `motivo` se validaba como `required|string` mientras la columna se castea a
- * `MotivoSubrogacion`: cualquier valor fuera de lista reventaba en el cast de
- * Eloquent y el API respondía 500. El 422 es la diferencia entre «corrige este
- * campo» y «algo se rompió».
+ * El motivo no lo dice la petición: la subrogación lo toma de la ausencia del
+ * titular (fase 5.2) y el encargo es siempre por vacante. Hasta el 2026-12-07
+ * se validaba contra el enum —antes de eso un valor fuera de lista daba 500— y
+ * el encargo lo guardaba tal cual; ahora se descarta.
  */
-test('un motivo fuera del enum se rechaza con 422, no con un 500', function () {
+test('el motivo que manda la petición no cuenta: sale de la ausencia del titular', function () {
     ($this->comoRol)('admin-uath');
 
-    $this->postJson('/api/v1/expediente/subrogaciones', [
+    $id = $this->postJson('/api/v1/expediente/subrogaciones', [
         ...($this->datosValidos)(),
         'motivo' => 'lo_que_sea',
-    ])->assertStatus(422)->assertJsonValidationErrors('motivo', 'errores');
+    ])->assertCreated()->json('datos.id');
+
+    // La ausencia de prueba es «otra», con su resolución.
+    expect(Subrogacion::find($id)->motivo->value)->toBe('otro');
 });
 
 test('un tipo fuera del enum también', function () {

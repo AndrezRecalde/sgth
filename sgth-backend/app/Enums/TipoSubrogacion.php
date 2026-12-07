@@ -14,4 +14,13 @@ enum TipoSubrogacion: string
             self::ENCARGO     => 'Encargo',
         };
     }
+
+    /** «la subrogación» o «el encargo», para decirlo dentro de una frase. */
+    public function conArticulo(): string
+    {
+        return match($this) {
+            self::SUBROGACION => 'la subrogación',
+            self::ENCARGO     => 'el encargo',
+        };
+    }
 }

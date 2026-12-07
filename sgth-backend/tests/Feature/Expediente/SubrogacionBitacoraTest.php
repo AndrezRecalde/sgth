@@ -6,6 +6,7 @@ use App\Enums\EstadoAccionPersonal;
 use App\Enums\EstadoSubrogacion;
 use App\Enums\TipoEventoVinculo;
 use App\Enums\TipoSubrogacion;
+use App\Exceptions\ReglaNegocioException;
 use App\Models\Estructura\Cargo;
 use App\Models\Estructura\PartidaPresupuestaria;
 use App\Models\Estructura\Puesto;
@@ -272,15 +273,6 @@ test('el listado dice quién registró cada subrogación, sin perder el id', fun
         ->and($fila['registrado_por_usuario'])->toHaveKey('nombre_completo');
 });
 
-test('el historial del servidor también', function () {
-    $subrogacion = ($this->registrar)();
-
-    $fila = $this->service->listarPorServidor($subrogacion->servidor_subrogante_id)
-        ->first()->toArray();
-
-    expect($fila['registrado_por_usuario']['id'])->toBe($this->user->id);
-});
-
 // ── Cancelar cierra también su Acción de Personal ───────────────
 
 /**
@@ -373,6 +365,58 @@ test('terminar antes una activa también deja su constancia en la bitácora', fu
         ->and($constancia->movimiento_personal_id)->toBe($movimiento->id)
         ->and($constancia->fecha->toDateString())->toBe(now()->toDateString())
         ->and($constancia->descripcion)->toContain('Finalización anticipada de Subrogación');
+});
+
+/**
+ * «Finalizar» termina hoy, como dice la pantalla al confirmarlo. Hasta el
+ * 2026-12-07 conservaba el fin previsto, y las novedades de nómina —que cuentan
+ * hasta `fecha_fin`— seguían pagando los días que no subrogó.
+ */
+test('finalizar antes de tiempo deja el fin en el día de hoy', function () {
+    $subrogacion = ($this->registrar)();
+    $previsto = $subrogacion->fecha_fin->format('d/m/Y');
+    $movimiento = $subrogacion->movimientoPersonal;
+
+    $movimiento->update(['dictamen_presupuestario_ref' => 'DICT-2026-001']);
+    $this->stateService->transicionar($movimiento->fresh(), EstadoAccionPersonal::SUSCRITA, []);
+    $this->stateService->transicionar($movimiento->fresh(), EstadoAccionPersonal::REGISTRADA, []);
+
+    $this->service->finalizar($subrogacion->id);
+
+    $constancia = EventoVinculo::where('subrogacion_id', $subrogacion->id)->sole();
+
+    expect($subrogacion->fresh()->fecha_fin->toDateString())->toBe(now()->toDateString())
+        ->and($constancia->descripcion)->toBe(
+            'Finalización anticipada de Subrogación: terminó el '.now()->format('d/m/Y')
+                .", antes del {$previsto} previsto."
+        );
+});
+
+test('la que todavía no empieza no se finaliza: se cancela', function () {
+    $subrogacion = ($this->registrar)();
+    // Activa con su acción registrada, pero empieza la semana que viene.
+    $subrogacion->update([
+        'estado'       => EstadoSubrogacion::ACTIVA,
+        'fecha_inicio' => now()->addWeek()->toDateString(),
+    ]);
+
+    expect(fn () => $this->service->finalizar($subrogacion->id))
+        ->toThrow(ReglaNegocioException::class, 'cancele el registro en vez de finalizarlo');
+
+    expect($subrogacion->fresh()->estado)->toBe(EstadoSubrogacion::ACTIVA);
+});
+
+test('la que venció sin que nadie la cerrara conserva su fin, no se le alarga', function () {
+    $subrogacion = ($this->registrar)();
+    $subrogacion->update([
+        'estado'       => EstadoSubrogacion::ACTIVA,
+        'fecha_inicio' => now()->subMonth()->toDateString(),
+        'fecha_fin'    => now()->subWeek()->toDateString(),
+    ]);
+
+    $this->service->finalizar($subrogacion->id);
+
+    expect($subrogacion->fresh()->fecha_fin->toDateString())->toBe(now()->subWeek()->toDateString());
 });
 
 /**

@@ -25,9 +25,13 @@ class SubrogacionController extends Controller
     {
         $this->authorize('registrar', Subrogacion::class);
 
+        // Se responde sin las relaciones que el servicio cargó al vuelo para
+        // redactar la acción: el subrogante y el titular venían con su ficha
+        // entera, como el listado hasta el 2026-12-07. Lo mismo al finalizar y
+        // al cancelar.
         $subrogacion = $this->subrogacionService->registrar($request->validated());
 
-        return ApiResponse::created($subrogacion, 'Subrogación/Encargo registrado exitosamente.');
+        return ApiResponse::created($subrogacion->withoutRelations(), 'Subrogación/Encargo registrado exitosamente.');
     }
 
     /**
@@ -56,7 +60,7 @@ class SubrogacionController extends Controller
 
         $subrogacion = $this->subrogacionService->finalizar($id);
 
-        return ApiResponse::ok($subrogacion, 'Subrogación/Encargo finalizado correctamente.');
+        return ApiResponse::ok($subrogacion->withoutRelations(), 'Subrogación/Encargo finalizado correctamente.');
     }
 
     public function cancelar(CancelarSubrogacionRequest $request, int $id): JsonResponse
@@ -65,7 +69,7 @@ class SubrogacionController extends Controller
 
         $subrogacion = $this->subrogacionService->cancelar($id, $request->validated()['motivo']);
 
-        return ApiResponse::ok($subrogacion, 'Subrogación/Encargo cancelado exitosamente.');
+        return ApiResponse::ok($subrogacion->withoutRelations(), 'Subrogación/Encargo cancelado exitosamente.');
     }
 
     public function listarVigentes(Request $request): JsonResponse
@@ -91,19 +95,5 @@ class SubrogacionController extends Controller
                 'ultima_pagina' => $vigentes->lastPage(),
             ],
         ]);
-    }
-
-    /**
-     * Historial de un servidor en ambos papeles. Lo abre quien administra o
-     * audita, y el propio interesado: de eso se encarga el policy, porque
-     * depende de qué servidor se pide y el middleware de la ruta no lo sabe.
-     */
-    public function listarPorServidor(int $servidorId): JsonResponse
-    {
-        $this->authorize('verDeServidor', [Subrogacion::class, $servidorId]);
-
-        $historial = $this->subrogacionService->listarPorServidor($servidorId);
-
-        return ApiResponse::ok($historial, 'Historial de subrogaciones');
     }
 }

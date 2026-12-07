@@ -62,17 +62,4 @@ class SubrogacionPolicy
     {
         return $user->hasAnyRole(self::ROLES_LECTURA);
     }
-
-    /**
-     * El historial de un servidor: lo ve quien administra o audita, y el propio
-     * interesado. Es su expediente, del mismo modo que `ServidorPolicy::ver()`
-     * le deja abrir su propia ficha.
-     *
-     * La ruta no puede decidir esto —depende de qué servidor se pide—, así que
-     * es la única de las seis que no lleva rol en el middleware.
-     */
-    public function verDeServidor(User $user, int $servidorId): bool
-    {
-        return $this->verAny($user) || $user->servidor_id === $servidorId;
-    }
 }

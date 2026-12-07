@@ -229,6 +229,31 @@ test('la subrogación dice las remuneraciones que congeló su acción, hasta la 
     expect($cancelada['dias'])->toBe(5);
 });
 
+/**
+ * Finalizarla antes la termina ese día. Hasta el 2026-12-07 conservaba el fin
+ * previsto, y esta novedad seguía contando los diez días.
+ */
+test('la subrogación finalizada antes cuenta hasta el día en que se finalizó', function () {
+    $titular = ($this->servidor)();
+    $subrogante = ($this->servidor)(['remuneracion' => 800]);
+    $accion = ($this->acto)($subrogante, [
+        'tipo_movimiento' => 'subrogacion', 'fecha_efectiva' => '2026-10-11', 'fecha_inicio' => '2026-10-11',
+        'fecha_fin' => '2026-10-20', 'remuneracion_origen' => 800, 'remuneracion_propuesta' => 1400,
+    ]);
+    $subrogacion = Subrogacion::create([
+        'tipo' => 'subrogacion', 'servidor_subrogante_id' => $subrogante->id, 'servidor_subrogado_id' => $titular->id,
+        'unidad_administrativa_id' => $this->unidad->id, 'puesto_subrogado_id' => $this->puesto->id,
+        'fecha_inicio' => '2026-10-11', 'fecha_fin' => '2026-10-20', 'motivo' => 'vacaciones',
+        'estado' => EstadoSubrogacion::ACTIVA, 'registrado_por' => $this->user->id, 'movimiento_personal_id' => $accion->id,
+    ]);
+
+    // Se finaliza el 16: el titular volvió antes. Surtió efecto del 11 al 16.
+    $this->travelTo(Carbon::parse('2026-10-16 09:00'));
+    app(SubrogacionService::class)->finalizar($subrogacion->id);
+
+    expect(($this->novedades)()->sole()['dias'])->toBe(6);
+});
+
 test('la multa va en su mes, con su porcentaje, y la suspensión, sus días en cada mes que toca', function () {
     $servidor = ($this->servidor)();
     $sancion = function (string $tipo, string $desde, array $datos) use ($servidor) {

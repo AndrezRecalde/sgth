@@ -7,6 +7,7 @@ use App\Enums\EstadoSubrogacion;
 use App\Enums\TipoNombramiento;
 use App\Exceptions\ReglaNegocioException;
 use App\Models\Estructura\Cargo;
+use App\Models\Estructura\GrupoOcupacional;
 use App\Models\Estructura\PartidaPresupuestaria;
 use App\Models\Estructura\Puesto;
 use App\Models\Estructura\UnidadAdministrativa;
@@ -114,6 +115,13 @@ beforeEach(function () {
 
         return $this->estados->transicionar($m->fresh(), EstadoAccionPersonal::REGISTRADA);
     };
+
+    // El grado de una dignidad de elección popular, como lo siembra la escala.
+    $this->gradoDeDignidad = fn (string $codigo, string $denominacion): GrupoOcupacional => GrupoOcupacional::create([
+        'grado_codigo' => $codigo, 'grado_numerico' => (int) substr($codigo, 4), 'grupo' => 'NJS',
+        'denominacion_generica' => $denominacion, 'rmu' => 5060, 'regimen' => 'losep', 'activo' => true,
+        'rol_puesto' => 'dignatario',
+    ]);
 });
 
 // ── El nivel jerárquico superior ────────────────────────────────
@@ -243,4 +251,48 @@ test('al Prefecto no se le subroga desde aquí: lo hace el Viceprefecto por ley'
         'puesto_subrogado_id' => $puestoPrefecto->id, 'fecha_inicio' => '2026-10-19', 'fecha_fin' => '2026-10-30',
         ...ausenciaOtraDePrueba(),
     ]))->toThrow(ReglaNegocioException::class, 'Subrogación por ley');
+});
+
+/**
+ * Hasta el 2026-12-07 la guarda miraba el puesto del Prefecto EN FUNCIONES. Con
+ * la Prefectura vacante —entre el cese de uno y la asunción del otro— no había a
+ * quién mirar, y el puesto se encargaba a un director, que pasaba a firmar como
+ * autoridad nominadora. Ahora decide el grado de dignatario, que el puesto
+ * conserva aunque nadie lo ocupe.
+ */
+test('con la Prefectura vacante su puesto tampoco se encarga', function () {
+    $puestoPrefecto = Puesto::findOrFail($this->prefecto->puesto_id);
+    $puestoPrefecto->update(['grupo_ocupacional_id' => ($this->gradoDeDignidad)('NJS-10', 'Prefecto/a')->id]);
+    // El Prefecto cesó y su vínculo se cerró: el puesto queda vacante.
+    ContratoServidor::where('puesto_id', $puestoPrefecto->id)->update(['estado' => 'terminado', 'fecha_fin' => '2026-10-11']);
+
+    expect(fn () => ($this->encargar)($puestoPrefecto, ['unidad_administrativa_id' => $puestoPrefecto->unidad_administrativa_id]))
+        ->toThrow(ReglaNegocioException::class, 'Si el Prefecto cesó, el Viceprefecto asume hasta terminar el período');
+
+    expect(Subrogacion::count())->toBe(0);
+});
+
+test('la Viceprefectura no se subroga ni se encarga: es una dignidad de elección popular', function () {
+    $viceprefectura = unidadDePrueba(['nombre' => 'Viceprefectura']);
+    $puesto = Puesto::create([
+        'unidad_administrativa_id' => $viceprefectura->id, 'plazas' => 1, 'activo' => true, 'es_jefe' => true,
+        'regimen_laboral' => 'losep',
+        'cargo_id' => Cargo::firstOrCreate(['nombre' => 'Viceprefecto/a Provincial'])->id,
+        'grupo_ocupacional_id' => ($this->gradoDeDignidad)('NJS-7', 'Viceprefecto/a')->id,
+    ]);
+
+    // Vacante: se encargaría.
+    expect(fn () => ($this->encargar)($puesto, ['unidad_administrativa_id' => $viceprefectura->id]))
+        ->toThrow(ReglaNegocioException::class, 'El puesto de Viceprefecto/a Provincial es una dignidad de elección popular');
+
+    // Ocupada: se subrogaría al Viceprefecto, porque su grado es NJS.
+    $vice = ($this->servidor)($puesto);
+    expect(fn () => ($this->subrogar)($puesto, $vice, ['unidad_administrativa_id' => $viceprefectura->id]))
+        ->toThrow(ReglaNegocioException::class, 'no se subroga ni se encarga');
+});
+
+test('el encargo es por vacante aunque la petición diga otro motivo', function () {
+    $encargo = ($this->encargar)($this->director, ['motivo' => 'vacaciones']);
+
+    expect($encargo->motivo->value)->toBe('encargo_vacante');
 });

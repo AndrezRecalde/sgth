@@ -78,6 +78,21 @@ class Puesto extends Model
         return (bool) $this->grupoOcupacional?->esNivelJerarquicoSuperior();
     }
 
+    /**
+     * ¿Es una dignidad de elección popular, la Prefectura o la Viceprefectura?
+     *
+     * El rol del puesto, y si no lo tiene, el de su grado: el seeder de la
+     * escala marca NJS-10 (Prefecto/a) y NJS-7 (Viceprefecto/a) como
+     * `dignatario`, y es ahí donde el dato existe seguro. Mirar solo la columna
+     * del puesto dejaba la regla a merced de que alguien la hubiera llenado al
+     * crearlo.
+     */
+    public function esDignidadDeEleccionPopular(): bool
+    {
+        return $this->rol_puesto === RolPuesto::DIGNATARIO
+            || $this->grupoOcupacional?->rol_puesto === RolPuesto::DIGNATARIO;
+    }
+
     public function partidaPresupuestaria(): BelongsTo
     {
         return $this->belongsTo(PartidaPresupuestaria::class);

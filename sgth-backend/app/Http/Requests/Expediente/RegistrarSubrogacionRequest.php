@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Expediente;
 
-use App\Enums\MotivoSubrogacion;
 use App\Enums\TipoAusenciaTitular;
 use App\Enums\TipoSubrogacion;
 use Illuminate\Foundation\Http\FormRequest;
@@ -12,10 +11,12 @@ use Illuminate\Validation\Rules\Enum;
  * Datos de una subrogación o encargo nuevos.
  *
  * Sale del controlador, donde vivía como un `$request->validate()` con el
- * comentario «Aquí validamos básico» — y lo básico dejaba pasar un `motivo`
- * cualquiera: la columna se castea a `MotivoSubrogacion`, así que un valor
- * fuera de lista reventaba en el cast de Eloquent y el API respondía 500 en vez
- * de 422. `tipo`, al lado, sí estaba acotado.
+ * comentario «Aquí validamos básico».
+ *
+ * El `motivo` no se pide: desde la fase 5.2 la subrogación lo toma de la
+ * ausencia del titular, y el encargo es siempre por vacante. Hasta el
+ * 2026-12-07 se aceptaba igual, y el encargo guardaba el que trajera la
+ * petición —«vacaciones», por ejemplo—; ahora `validated()` lo descarta.
  *
  * Las reglas de negocio —quién puede ser titular, traslapes, la figura que
  * corresponde según el puesto— siguen en SubrogacionService: dependen del
@@ -45,7 +46,6 @@ class RegistrarSubrogacionRequest extends FormRequest
             // sale el motivo; el encargo, que recae sobre un puesto vacante, no.
             'ausencia_tipo'            => ['required_if:tipo,subrogacion', 'nullable', new Enum(TipoAusenciaTitular::class)],
             'ausencia_id'              => ['nullable', 'integer'],
-            'motivo'                   => ['nullable', new Enum(MotivoSubrogacion::class)],
             'resolucion_numero'        => ['nullable', 'string', 'max:100'],
             'observacion'              => ['nullable', 'string', 'max:1000'],
         ];
