@@ -95,6 +95,9 @@ final class VerificacionCertificadoController extends Controller
             'codigo'          => $emision->codigo,
             'documento'       => $emision->tipo->titulo(),
             'nombre_completo' => $datos['nombre_completo'] ?? null,
+            // El estudiante puede ser extranjero: la página rotula «Pasaporte»
+            // en vez de «Cédula», como el papel.
+            'tipo_documento'  => ($datos['tipo_documento'] ?? null) === 'pasaporte' ? 'pasaporte' : 'cedula',
             'cedula'          => $this->enmascarar($datos['numero_documento'] ?? null),
             'modalidad'       => isset($datos['modalidad']) ? ModalidadPasantia::from($datos['modalidad'])->etiqueta() : null,
             'unidad'          => $datos['unidad'] ?? null,

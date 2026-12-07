@@ -34,16 +34,32 @@ describe('VerificacionCertificadoView', () => {
   it('el de una pasantía es auténtico sin vencer, con su período y sus horas', () => {
     certificado = {
       ...COMUNES, tipo: 'pasantia', codigo: 'PP-7KQ2-M9XD-4TRA', documento: 'Certificado de culminación',
+      tipo_documento: 'cedula',
       modalidad: 'Práctica preprofesional laboral', desde: '2026-12-07', hasta: '2027-02-26', horas: 354,
     }
     montar()
 
     expect(screen.getByText('Documento auténtico')).toBeTruthy()
+    expect(screen.getByText('Cédula')).toBeTruthy()
     expect(screen.getByText('Certificado de culminación')).toBeTruthy()
     expect(screen.getByText('Práctica preprofesional laboral')).toBeTruthy()
     expect(screen.getByText('354')).toBeTruthy()
     expect(screen.queryByText('Válido hasta')).toBeNull()
     expect(screen.queryByText('Tiempo de servicio')).toBeNull()
+  })
+
+  it('con pasaporte, lo nombra como pasaporte y no como cédula', () => {
+    // Revisión del #769: el papel dice «con pasaporte N.º» y la página decía «Cédula».
+    certificado = {
+      ...COMUNES, cedula: '••••3456', tipo: 'pasantia', codigo: 'PP-7KQ2-M9XD-4TRB', documento: 'Constancia de horas cumplidas',
+      tipo_documento: 'pasaporte',
+      modalidad: 'Pasantía', desde: '2026-12-07', hasta: '2027-01-15', horas: 180,
+    }
+    montar()
+
+    expect(screen.getByText('Pasaporte')).toBeTruthy()
+    expect(screen.queryByText('Cédula')).toBeNull()
+    expect(screen.getByText(/El pasaporte se muestra parcialmente/)).toBeTruthy()
   })
 
   it('el laboral vencido sigue diciendo que venció', () => {

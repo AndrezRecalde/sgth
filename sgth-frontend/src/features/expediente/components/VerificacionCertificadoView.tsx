@@ -12,6 +12,14 @@ interface Props {
   codigo: string
 }
 
+/**
+ * Un estudiante extranjero se identifica con pasaporte: la página lo nombra
+ * igual que el papel, que dice «con pasaporte N.º».
+ */
+function conPasaporte(certificado: CertificadoVerificado): boolean {
+  return certificado.tipo === 'pasantia' && certificado.tipo_documento === 'pasaporte'
+}
+
 /** Lo que se coteja: del laboral, el puesto y el tiempo; de la pasantía, el período y las horas. */
 function datosDe(certificado: CertificadoVerificado) {
   const propios = certificado.tipo === 'laboral'
@@ -37,7 +45,7 @@ function datosDe(certificado: CertificadoVerificado) {
 
   return [
     { label: 'Nombre', value: certificado.nombre_completo, ancho: true },
-    { label: 'Cédula', value: certificado.cedula },
+    { label: conPasaporte(certificado) ? 'Pasaporte' : 'Cédula', value: certificado.cedula },
     { label: 'Código de verificación', value: certificado.codigo },
     ...propios,
     { label: 'Firmado por', value: certificado.firmante, ancho: true },
@@ -132,9 +140,11 @@ export function VerificacionCertificadoView({ codigo }: Props) {
               <DetailList items={datosDe(certificado)} />
 
               <Text size="xs" c="dimmed">
-                Los datos corresponden {certificado.tipo === 'laboral' ? 'al expediente' : 'a la pasantía'} en la fecha de emisión. La
-                cédula se muestra parcialmente: coteje los cuatro últimos
-                dígitos con el documento en papel.
+                Los datos corresponden {certificado.tipo === 'laboral' ? 'al expediente' : 'a la pasantía'} en la fecha de emisión.{' '}
+                {conPasaporte(certificado)
+                  ? 'El pasaporte se muestra parcialmente: coteje los cuatro últimos caracteres'
+                  : 'La cédula se muestra parcialmente: coteje los cuatro últimos dígitos'}{' '}
+                con el documento en papel.
               </Text>
             </Stack>
           </Paper>

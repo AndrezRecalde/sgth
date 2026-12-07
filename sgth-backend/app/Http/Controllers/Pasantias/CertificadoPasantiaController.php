@@ -57,7 +57,10 @@ class CertificadoPasantiaController extends Controller
     }
 
     /**
-     * @return array{tipo: ?string, titulo: ?string, motivo: string, actividades_sugeridas: string, firmante: array{nombre: ?string, cargo: string}, emisiones: list<array<string, mixed>>}
+     * `firmante.motivo` dice por qué no hay quien firme; sin firmante no se
+     * emite, y la pantalla no ofrece el botón.
+     *
+     * @return array{tipo: ?string, titulo: ?string, motivo: string, actividades_sugeridas: string, firmante: array{nombre: ?string, cargo: string, motivo: ?string}, emisiones: list<array<string, mixed>>}
      */
     private function datos(Pasantia $pasantia, Request $request): array
     {
@@ -70,7 +73,11 @@ class CertificadoPasantiaController extends Controller
             'titulo'                => $disponible['tipo']?->titulo(),
             'motivo'                => $disponible['motivo'],
             'actividades_sugeridas' => $disponible['tipo'] ? $this->certificados->actividadesSugeridas($pasantia) : '',
-            'firmante'              => ['nombre' => $firmante['nombre'], 'cargo' => $firmante['cargo']],
+            'firmante'              => [
+                'nombre' => $firmante['nombre'],
+                'cargo'  => $firmante['cargo'],
+                'motivo' => $firmante['motivo'],
+            ],
             'emisiones'             => EmisionCertificadoPasantiaResource::collection($emisiones)->resolve($request),
         ];
     }

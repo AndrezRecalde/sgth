@@ -51,7 +51,8 @@ export function EmitirCertificadoModal({ pasantiaId, datos, onClose }: Props) {
       <CamposObligatorios value={contexto}>
         <Stack gap="sm">
           <Text size="sm" c="dimmed">
-            {datos.motivo} Lo firma {datos.firmante.nombre ?? 'quien dirija Talento Humano'}, {datos.firmante.cargo}.
+            {/* Sin firmante no se llega aquí: la sección no ofrece el botón. */}
+            {datos.motivo} Lo firma {datos.firmante.nombre}, {datos.firmante.cargo}.
             El período, el horario y las horas salen de la pasantía.
           </Text>
           {anterior && (

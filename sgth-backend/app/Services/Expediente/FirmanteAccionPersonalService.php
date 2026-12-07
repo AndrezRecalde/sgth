@@ -105,6 +105,20 @@ class FirmanteAccionPersonalService
         ];
     }
 
+    /**
+     * Por qué un rol se quedó sin firmante: distingue «falta anclar la unidad»
+     * de «la unidad está anclada pero el puesto de jefatura está vacante».
+     * Null si sí hay quien firme.
+     */
+    public function motivoSinResolver(RolFirmaAccionPersonal $rol, ?Servidor $servidor): ?string
+    {
+        return match (true) {
+            $servidor !== null           => null,
+            $this->unidadDe($rol) === null => 'No hay ninguna unidad marcada para este rol de firma.',
+            default                      => 'La unidad no tiene un puesto de jefatura ocupado.',
+        };
+    }
+
     /** Unidad anclada para el rol, o null si nadie la marcó todavía. */
     public function unidadDe(RolFirmaAccionPersonal $rol): ?UnidadAdministrativa
     {

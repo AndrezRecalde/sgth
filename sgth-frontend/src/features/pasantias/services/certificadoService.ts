@@ -30,8 +30,11 @@ export type DatosCertificado = {
   motivo: string
   /** Las de la última emisión, las anotadas mes a mes o las del plan. */
   actividades_sugeridas: string
-  /** Quien dirige Talento Humano hoy, según el organigrama. */
-  firmante: { nombre: string | null; cargo: string }
+  /**
+   * Quien dirige Talento Humano hoy, según el organigrama. Sin nadie, `nombre`
+   * es null, `motivo` dice por qué y no se puede emitir.
+   */
+  firmante: { nombre: string | null; cargo: string; motivo: string | null }
   /** La última primero. */
   emisiones: EmisionCertificado[]
 }

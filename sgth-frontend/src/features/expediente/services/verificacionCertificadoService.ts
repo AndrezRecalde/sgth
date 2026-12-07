@@ -29,6 +29,8 @@ export interface CertificadoLaboralVerificado extends DatosComunes {
 
 export interface CertificadoPasantiaVerificado extends DatosComunes {
   tipo:      'pasantia'
+  /** El estudiante puede ser extranjero: entonces `cedula` es su pasaporte. */
+  tipo_documento: 'cedula' | 'pasaporte'
   modalidad: string | null
   desde:     string | null
   hasta:     string | null

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { notificar } from '@/components/ui'
 import { asistenciaService, estudiantesDelEquipoService, misPasantesService } from '../services/seguimientoService'
 import type { MesAConfirmar } from '../services/tiposPasantia'
+import { claveCertificado } from './useCertificado'
 import { CLAVE_PASANTIAS } from './usePasantias'
 
 const CLAVE_PORTAL = ['pasantias', 'portal'] as const
@@ -25,6 +26,8 @@ export function useConfirmarMes(pasantiaId: number) {
       qc.invalidateQueries({ queryKey: CLAVE_PORTAL })
       // La hoja queda entre los documentos de la ficha.
       qc.invalidateQueries({ queryKey: [...CLAVE_PASANTIAS, 'ficha', pasantiaId] })
+      // Con el último mes confirmado ya se puede emitir el certificado.
+      qc.invalidateQueries({ queryKey: claveCertificado(pasantiaId) })
       const etiqueta = asistencia.meses.find((m) => m.mes === mes)?.etiqueta ?? mes
       notificar.exito(
         `Confirmado ${etiqueta}`,

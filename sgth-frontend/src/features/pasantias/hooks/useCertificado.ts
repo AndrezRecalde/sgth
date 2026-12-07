@@ -4,12 +4,18 @@ import { guardarArchivo } from '@/lib/archivo'
 import { certificadoService, type EmisionCertificado } from '../services/certificadoService'
 import { CLAVE_PASANTIAS } from './usePasantias'
 
-const clave = (pasantiaId: number) => [...CLAVE_PASANTIAS, 'certificado', pasantiaId]
+/**
+ * La invalidan también las mutaciones que cambian lo que se puede emitir:
+ * confirmar un mes, cerrar o terminar la pasantía. Sin eso, con el `staleTime`
+ * global de 5 minutos, la sección seguía diciendo «Falta confirmar la
+ * asistencia de…» después de confirmarla en la misma ficha.
+ */
+export const claveCertificado = (pasantiaId: number) => [...CLAVE_PASANTIAS, 'certificado', pasantiaId]
 
 /** Solo cuando ya no está registrada: antes no hay nada que emitir. */
 export function useCertificado(pasantiaId: number, habilitado: boolean) {
   return useQuery({
-    queryKey: clave(pasantiaId),
+    queryKey: claveCertificado(pasantiaId),
     queryFn: () => certificadoService.ver(pasantiaId),
     enabled: habilitado && pasantiaId > 0,
   })
@@ -32,7 +38,7 @@ export function useEmitirCertificado(pasantiaId: number) {
     mutationFn: (actividades: string) => certificadoService.emitir(pasantiaId, actividades),
     onSuccess: (emision) => {
       notificar.exito('Documento emitido', `${emision.titulo} · ${emision.codigo}`)
-      qc.invalidateQueries({ queryKey: clave(pasantiaId) })
+      qc.invalidateQueries({ queryKey: claveCertificado(pasantiaId) })
       descargar.mutate(emision)
     },
     onError: notificar.alFallarSalvoCampos('No se pudo emitir el documento'),

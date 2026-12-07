@@ -14904,17 +14904,7 @@ export interface components {
         };
         /**
          * ModalidadPasantia
-         * @description Cómo llega un estudiante a hacer su práctica en el GADPE
-         (docs/diseno-pasantias.md, 6.2).
-         
-         Solo la pasantía del Ministerio del Trabajo se paga: lleva reconocimiento
-         económico de al menos un tercio del salario básico y afiliación al IESS
-         (Acuerdo MDT-2017-0109, arts. 11 y 12). Las prácticas son académicas: sus
-         horas las fija la institución educativa (Reglamento de Régimen Académico,
-         art. 42) y no generan pago (LOSEP, art. 59).
-         
-         Talento Humano recibe las cuatro (D1, 2026-12-03) y enciende o apaga cada
-         una en `modalidades_pasantia`.
+         * @description Cómo llega un estudiante a hacer su práctica en el GADPE (docs/diseno-pasantias.md, 6.2). Solo la pasantía del Ministerio del Trabajo se paga: lleva reconocimiento económico de al menos un tercio del salario básico y afiliación al IESS (Acuerdo MDT-2017-0109, arts. 11 y 12). Las prácticas son académicas: sus horas las fija la institución educativa (Reglamento de Régimen Académico, art. 42) y no generan pago (LOSEP, art. 59).  Talento Humano recibe las cuatro (D1, 2026-12-03) y enciende o apaga cada una en `modalidades_pasantia`.
          * @enum {string}
          */
         ModalidadPasantia: "pasantia" | "practica_laboral" | "servicio_comunitario" | "practica_bachillerato";
@@ -25983,6 +25973,8 @@ export interface operations {
                             firmante: {
                                 nombre: string | null;
                                 cargo: string | ("PREFECTO/A PROVINCIAL" | "DIRECTOR/A DE TALENTO HUMANO");
+                                /** @enum {string|null} */
+                                motivo: "No hay ninguna unidad marcada para este rol de firma." | "La unidad no tiene un puesto de jefatura ocupado." | null;
                             };
                             emisiones: unknown[];
                         };
@@ -34392,9 +34384,8 @@ export interface operations {
                             subrogado: string;
                             resuelto: boolean;
                             /**
-                             * @description Diagnóstico para el formulario: distingue "falta anclar la
-                             *      unidad" de "la unidad está anclada pero el puesto de jefatura
-                             *      está vacante".
+                             * @description Diagnóstico para el formulario. El texto vive en el servicio:
+                             *     el certificado de pasantía lo usa también.
                              * @enum {string|null}
                              */
                             motivo_sin_resolver: "No hay ninguna unidad marcada para este rol de firma." | "La unidad no tiene un puesto de jefatura ocupado." | null;
@@ -51196,17 +51187,24 @@ export interface operations {
                             /** @constant */
                             tipo: "pasantia";
                             codigo: string;
-                            documento: string;
-                            nombre_completo: string | null;
+                            /** @enum {string} */
+                            documento: "Certificado de culminación" | "Constancia de horas cumplidas";
+                            nombre_completo: unknown;
+                            /**
+                             * @description El estudiante puede ser extranjero: la página rotula «Pasaporte»
+                             *     en vez de «Cédula», como el papel.
+                             * @enum {string}
+                             */
+                            tipo_documento: "pasaporte" | "cedula";
                             cedula: string | null;
                             modalidad: string | null;
-                            unidad: string | null;
-                            desde: string | null;
-                            hasta: string | null;
+                            unidad: unknown;
+                            desde: unknown;
+                            hasta: unknown;
                             horas: number | null;
                             emitido_en: string;
-                            firmante: string;
-                            firmante_cargo: string;
+                            firmante: string | null;
+                            firmante_cargo: string | null;
                         };
                         meta: null;
                     };

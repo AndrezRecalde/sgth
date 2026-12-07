@@ -56,7 +56,7 @@ beforeEach(function () {
 
     // Quien dirige Talento Humano firma (D8).
     $talentoHumano = unidadDePrueba(['nombre' => 'Dirección de Talento Humano', 'es_unidad_talento_humano' => true]);
-    $persona('Rosa', 'Valencia', $talentoHumano, puestoJefeDePrueba($talentoHumano, 'Director de Talento Humano'));
+    $this->directora = $persona('Rosa', 'Valencia', $talentoHumano, puestoJefeDePrueba($talentoHumano, 'Director de Talento Humano'));
 
     $unidad = unidadDePrueba(['nombre' => 'Dirección de Planificación']);
     $this->tutor = $persona('Ana', 'Tutora', $unidad, puestoDePrueba($unidad));
@@ -118,7 +118,7 @@ it('con el 80 % se emite el certificado, firmado por Talento Humano y con los da
         'titulo'                => 'Certificado de culminación',
         'motivo'                => 'Cumplió la pasantía con el 100 % de asistencia.',
         'actividades_sugeridas' => 'Levantamiento de procesos.',
-        'firmante'              => ['nombre' => 'Valencia Rosa', 'cargo' => 'Director de Talento Humano'],
+        'firmante'              => ['nombre' => 'Valencia Rosa', 'cargo' => 'Director de Talento Humano', 'motivo' => null],
         'emisiones'             => [],
     ]);
 
@@ -259,3 +259,74 @@ it('las actividades se escriben antes de emitir', function () {
     ($this->emitir)('')->assertStatus(422)->assertJsonValidationErrorFor('actividades', 'errores');
     ($this->emitir)(str_repeat('a', 3001))->assertStatus(422)->assertJsonValidationErrorFor('actividades', 'errores');
 });
+
+/*
+| Revisión del #769 (2026-12-07): sin nadie al frente de Talento Humano no se
+| emite; el pasaporte se nombra como pasaporte también en la verificación; y
+| el horario impreso, con días sueltos o de fin de semana.
+*/
+
+it('sin nadie al frente de Talento Humano no se emite, y se dice por qué', function () {
+    ($this->cerrar)();
+
+    // La directora deja el puesto y nadie lo subroga: la jefatura queda vacante.
+    ContratoServidor::where('servidor_id', $this->directora->servidor_id)->update(['estado' => 'terminado']);
+
+    $datos = ($this->certificado)()->assertOk()->json('datos');
+    expect($datos['tipo'])->toBe('certificado')
+        ->and($datos['firmante'])->toBe([
+            'nombre' => null,
+            'cargo'  => 'Director de Talento Humano',
+            'motivo' => 'La unidad no tiene un puesto de jefatura ocupado.',
+        ]);
+
+    ($this->emitir)()->assertStatus(422)->assertJsonPath(
+        'mensaje',
+        'Hoy no hay quien firme por Talento Humano: La unidad no tiene un puesto de jefatura ocupado. '
+            .'Registre en el organigrama a quien dirige la unidad o a quien la subroga.',
+    );
+    expect(EmisionCertificadoPasantia::count())->toBe(0);
+});
+
+it('con pasaporte, el papel y la verificación lo nombran como pasaporte', function () {
+    $this->pasante->update(['tipo_documento' => 'pasaporte', 'numero_documento' => 'AB123456']);
+    ($this->cerrar)();
+
+    // El HTML con los mismos datos que recibe el PDF: se capturan al generarlo.
+    $vista = null;
+    \Illuminate\Support\Facades\View::composer('pdf.pasantias.certificado', function ($v) use (&$vista) {
+        $vista = $v->getData();
+    });
+
+    $emision = ($this->emitir)()->assertOk()->json('datos.emision');
+    $this->actingAs($this->th, 'sanctum')->get("/api/v1/pasantias/{$this->pasantia->id}/certificado/{$emision['id']}")->assertOk();
+
+    expect(view('pdf.pasantias.certificado', $vista)->render())->toContain('con pasaporte N.º&nbsp;AB123456');
+
+    app('auth')->forgetGuards();
+    expect(($this->verificar)($emision['codigo'])->assertOk()->json('datos'))->toMatchArray([
+        'tipo_documento' => 'pasaporte',
+        'cedula'         => '••••3456',
+    ]);
+});
+
+it('con cédula, la verificación dice cédula', function () {
+    ($this->cerrar)();
+    $codigo = ($this->emitir)()->assertOk()->json('datos.emision.codigo');
+
+    app('auth')->forgetGuards();
+    expect(($this->verificar)($codigo)->json('datos.tipo_documento'))->toBe('cedula');
+});
+
+it('el horario impreso nombra los días como corresponde', function (array $dias, string $esperado) {
+    expect(\App\Services\Pasantias\CertificadoPasantiaService::horario([
+        'dias_jornada' => $dias, 'hora_entrada' => '08:00', 'hora_salida' => '12:00',
+    ]))->toBe($esperado);
+})->with([
+    'de lunes a viernes'   => [[1, 2, 3, 4, 5], 'De lunes a viernes, de 08:00 a 12:00'],
+    'desordenados'         => [[5, 3, 4], 'De miércoles a viernes, de 08:00 a 12:00'],
+    'dos días sueltos'     => [[1, 3], 'Los lunes y miércoles, de 08:00 a 12:00'],
+    'el fin de semana'     => [[6, 7], 'Los sábados y domingos, de 08:00 a 12:00'],
+    'saltados'             => [[1, 3, 5], 'Los lunes, miércoles y viernes, de 08:00 a 12:00'],
+    'sin días'             => [[], ''],
+]);
