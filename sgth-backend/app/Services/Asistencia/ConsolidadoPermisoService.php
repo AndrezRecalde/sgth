@@ -2,9 +2,13 @@
 
 namespace App\Services\Asistencia;
 
+use App\Enums\EstadoContrato;
 use App\Enums\EstadoPermiso;
 use App\Enums\TipoPermiso;
 use App\Services\Estructura\ArbolUnidades;
+use App\Support\LugaresDeTrabajo;
+use Closure;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -27,7 +31,11 @@ use Illuminate\Support\Facades\DB;
 class ConsolidadoPermisoService
 {
     /**
-     * @return array{consolidado: Collection<int, array<string, mixed>>, totales: array<string, mixed>}
+     * `sin_lugar` es null si no se filtra por lugar. Si se filtra, cuenta a
+     * cuántos deja fuera el filtro por no tener uno de los tres lugares (ver
+     * `sinLugar()`). El informe lo dice para no presentarse como completo.
+     *
+     * @return array{consolidado: Collection<int, array<string, mixed>>, totales: array<string, mixed>, sin_lugar: ?int}
      */
     public function generar(
         string $fechaInicio,
@@ -38,12 +46,20 @@ class ConsolidadoPermisoService
         ?string $regimen = null,
         ?string $lugar = null,
     ): array {
-        $consolidado = $this->filas($fechaInicio, $fechaFin, $tipo, $servidorId, $unidadId, $regimen, $lugar);
+        $consolidado = $this->consulta($fechaInicio, $fechaFin, $tipo, $servidorId, $unidadId, $regimen)
+            ->when($lugar, fn (Builder $q) => $q->whereExists(
+                $this->contratoVigenteEn([LugaresDeTrabajo::normalizar($lugar)])
+            ))
+            ->get()
+            ->map(fn ($fila) => $this->componer($fila));
 
         $minutos = (int) $consolidado->sum('total_minutos');
 
         return [
             'consolidado' => $consolidado,
+            'sin_lugar'   => $lugar === null
+                ? null
+                : $this->sinLugar($fechaInicio, $fechaFin, $tipo, $servidorId, $unidadId, $regimen),
             'totales' => [
                 'total_permisos' => $consolidado->sum('total_permisos'),
                 'total_minutos'  => $minutos,
@@ -58,10 +74,70 @@ class ConsolidadoPermisoService
     }
 
     /**
-     * Una fila por servidor, ya sumada por la base. Con `$servidorId`, una sola;
-     * con `$unidadId`, las de esa unidad y las de todo lo que cuelga de ella;
-     * con `$regimen`, las de ese régimen laboral, y con `$lugar`, las de quien
-     * trabaja hoy en ese lugar según su contrato vigente.
+     * Cuántos servidores con ausencias en el período, que cumplen los demás
+     * filtros, no tienen en su contrato vigente uno de los tres lugares.
+     *
+     * Son tres casos: quien no tiene contrato vigente, quien lo tiene sin
+     * lugar, y quien tiene uno escrito a mano antes de la lista que no es
+     * ninguno de los tres. Ninguno sale al filtrar por un lugar, porque el
+     * informe no puede adivinar dónde trabajan. Por eso se cuentan y el
+     * informe lo dice.
+     */
+    private function sinLugar(
+        string $fechaInicio,
+        string $fechaFin,
+        string $tipo,
+        ?int $servidorId,
+        ?int $unidadId,
+        ?string $regimen,
+    ): int {
+        return DB::query()
+            ->fromSub(
+                $this->consulta($fechaInicio, $fechaFin, $tipo, $servidorId, $unidadId, $regimen)
+                    ->reorder()
+                    ->whereNotExists($this->contratoVigenteEn(LugaresDeTrabajo::normalizados())),
+                'sin_lugar'
+            )
+            ->count();
+    }
+
+    /*
+    | El lugar de trabajo vive en el contrato vigente, no en la ficha (lo mueve
+    | el cambio de lugar del obrero). Se compara normalizado: el campo fue
+    | texto libre antes de la lista y hay contratos con «edificio central» o
+    | con espacios de más (`LugaresDeTrabajo`).
+    |
+    | Un servidor tiene un solo contrato vigente: `ContratoServidorObserver`
+    | termina los anteriores al crear o activar uno. El `whereExists` no es
+    | para evitar duplicados, sino para no agrupar por columnas del contrato.
+    |
+    | Cuenta solo el estado, como `Servidor::contratoVigente()`, y no la fecha
+    | de fin. Un contrato vencido sigue vigente hasta que Talento Humano
+    | aprueba la cesación que `sgth:contratos:detectar-vencidos` le deja en
+    | borrador («nada se da de baja sin aprobación»). Mientras tanto, la
+    | persona sigue trabajando donde trabajaba.
+    */
+
+    /**
+     * La subconsulta «tiene un contrato vigente en uno de estos lugares».
+     *
+     * @param  list<string>  $lugares  ya normalizados con `LugaresDeTrabajo::normalizar()`
+     */
+    private function contratoVigenteEn(array $lugares): Closure
+    {
+        return fn (Builder $sub) => $sub->selectRaw('1')
+            ->from('contratos_servidor')
+            ->whereColumn('contratos_servidor.servidor_id', 'servidores.id')
+            ->where('contratos_servidor.estado', EstadoContrato::VIGENTE->value)
+            ->whereNull('contratos_servidor.deleted_at')
+            ->whereIn(DB::raw(LugaresDeTrabajo::sql('contratos_servidor.lugar_trabajo')), $lugares);
+    }
+
+    /**
+     * Una fila por servidor, ya sumada por la base, sin el filtro de lugar
+     * (lo añade quien la usa). Con `$servidorId`, una sola; con `$unidadId`,
+     * las de esa unidad y las de todo lo que cuelga de ella; con `$regimen`,
+     * las de ese régimen laboral.
      *
      * `hora_fin - hora_inicio` entre dos columnas `time` da un intervalo en
      * PostgreSQL; `EXTRACT(EPOCH FROM ...)` lo pasa a segundos. Es la misma
@@ -81,18 +157,15 @@ class ConsolidadoPermisoService
      * más, con sus días calendario dentro del período (`ReposoMedicoAusentismo`).
      * Se suman con un `UNION ALL` para que el orden y los filtros sigan
      * saliendo de la base.
-     *
-     * @return Collection<int, array<string, mixed>>
      */
-    private function filas(
+    private function consulta(
         string $fechaInicio,
         string $fechaFin,
         string $tipo,
-        ?int $servidorId = null,
-        ?int $unidadId = null,
-        ?string $regimen = null,
-        ?string $lugar = null,
-    ): Collection {
+        ?int $servidorId,
+        ?int $unidadId,
+        ?string $regimen,
+    ): Builder {
         $ausencias = DB::table('permisos_servidor')
             ->whereNull('permisos_servidor.deleted_at')
             ->whereBetween('permisos_servidor.fecha', [$fechaInicio, $fechaFin])
@@ -148,23 +221,6 @@ class ConsolidadoPermisoService
             // El régimen de hoy, como la unidad: es el de la ficha del
             // servidor, no el que tenía cuando pidió el permiso.
             ->when($regimen, fn ($q) => $q->where('servidores.regimen_laboral', $regimen))
-            /*
-            | El lugar de trabajo vive en el contrato vigente, no en la ficha
-            | (lo mueve el cambio de lugar del obrero). Con `whereExists` y no
-            | con un join: un servidor con dos contratos vigentes —el suyo y un
-            | encargo— saldría dos veces y duplicaría sus horas.
-            |
-            | Quien no tiene lugar registrado no sale al filtrar por uno: el
-            | informe no puede adivinar dónde trabaja.
-            */
-            ->when($lugar, fn ($q) => $q->whereExists(
-                fn ($sub) => $sub->selectRaw('1')
-                    ->from('contratos_servidor')
-                    ->whereColumn('contratos_servidor.servidor_id', 'servidores.id')
-                    ->where('contratos_servidor.estado', 'vigente')
-                    ->whereNull('contratos_servidor.deleted_at')
-                    ->where('contratos_servidor.lugar_trabajo', $lugar)
-            ))
             ->groupBy(
                 'servidores.id',
                 'servidores.cedula',
@@ -191,9 +247,7 @@ class ConsolidadoPermisoService
                 unidades_administrativas.nombre  as unidad,
                 COUNT(*)                         as total_permisos,
                 COALESCE(SUM(ausencias.minutos), 0) as total_minutos
-            SQL)
-            ->get()
-            ->map(fn ($fila) => $this->componer($fila));
+            SQL);
     }
 
     /**

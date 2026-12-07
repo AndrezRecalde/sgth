@@ -175,10 +175,12 @@ export function AusentismoView() {
           errorHint="No quiere decir que no haya permisos por enfermedad en el período: no se pudieron consultar."
           onRetry={() => refetch()}
           empty={!consolidado.length}
+          // «Ausencias», como la columna: cuenta también los reposos médicos,
+          // que no son permisos.
           emptyProps={{
             icon: IconClipboardList,
-            title: 'Sin permisos por enfermedad en el período',
-            description: 'No hay permisos médicos registrados entre las fechas seleccionadas. Pruebe con otro rango.',
+            title: 'Sin ausencias por enfermedad en el período',
+            description: 'No hay permisos por enfermedad ni reposos médicos aprobados entre las fechas seleccionadas. Pruebe con otro rango.',
           }}
         >
           <SgthTable
