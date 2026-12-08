@@ -109,8 +109,17 @@ return [
 
         /**
          * Whether to enable font subsetting or not.
+         *
+         * Encendido para todo el sistema: el PDF lleva solo las letras que
+         * usa. Apagado, cada documento en DejaVu Sans embebía la fuente
+         * entera, unos 850 KB aunque tuviera una hoja: una acción de personal
+         * pesaba cerca de 1 MB y su vista previa 1,4 MB. Con el subconjunto
+         * la acción queda en unos 140 KB, y casi todo es el logo.
+         * Vacaciones, permisos, rol de pagos y pasantías ya lo encendían por
+         * su cuenta (hallazgo A6 de la revisión de los PDF de Acciones de
+         * Personal, 2026-12-08).
          */
-        'enable_font_subsetting' => false,
+        'enable_font_subsetting' => true,
 
         /**
          * The PDF rendering backend to use
