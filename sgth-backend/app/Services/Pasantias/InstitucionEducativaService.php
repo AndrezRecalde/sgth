@@ -5,6 +5,9 @@ namespace App\Services\Pasantias;
 use App\Models\Pasantias\InstitucionEducativa;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * El catálogo de instituciones educativas (docs/diseno-pasantias.md, 6.8).
@@ -12,6 +15,8 @@ use Illuminate\Database\Eloquent\Collection;
  */
 class InstitucionEducativaService
 {
+    public const NOMBRE_REPETIDO = 'Ya hay una institución educativa con ese nombre.';
+
     /**
      * @param  array{buscar?: ?string, tipo?: ?string, activa?: ?bool}  $filtros
      * @return Collection<int, InstitucionEducativa>
@@ -22,7 +27,8 @@ class InstitucionEducativaService
             ->with('canton:id,nombre,provincia_id', 'canton.provincia:id,nombre')
             ->withCount('convenios')
             ->when(filled($filtros['buscar'] ?? null), function (Builder $q) use ($filtros) {
-                $texto = '%'.mb_strtolower(trim((string) $filtros['buscar'])).'%';
+                // Un «%» o un «_» se buscan tal cual, no como comodines.
+                $texto = '%'.addcslashes(mb_strtolower(trim((string) $filtros['buscar'])), '%_\\').'%';
                 $q->where(fn (Builder $w) => $w->whereRaw('LOWER(nombre) LIKE ?', [$texto])
                     ->orWhereRaw('LOWER(siglas) LIKE ?', [$texto]));
             })
@@ -45,7 +51,16 @@ class InstitucionEducativaService
             'canton_id'  => $datos['canton_id'] ?? null,
             'activa'     => array_key_exists('activa', $datos) ? (bool) $datos['activa'] : ($institucion->activa ?? true),
             'updated_by' => $userId,
-        ])->save();
+        ]);
+
+        try {
+            // En su transacción: en PostgreSQL el choque invalida la que lo rodee.
+            DB::transaction(fn () => $institucion->save());
+        } catch (UniqueConstraintViolationException) {
+            // Dos a la vez con el mismo nombre: la validación no alcanzó a verlo
+            // y lo detuvo el índice (revisión del #758).
+            throw ValidationException::withMessages(['nombre' => self::NOMBRE_REPETIDO]);
+        }
 
         return $institucion->fresh(['canton:id,nombre,provincia_id', 'canton.provincia:id,nombre'])
             ->loadCount('convenios');

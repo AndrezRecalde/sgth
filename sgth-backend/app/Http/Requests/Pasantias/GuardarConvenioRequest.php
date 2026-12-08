@@ -3,7 +3,11 @@
 namespace App\Http\Requests\Pasantias;
 
 use App\Enums\ModalidadPasantia;
+use App\Services\Pasantias\ConvenioService;
+use App\Services\Pasantias\InstitucionEducativaService;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
@@ -20,13 +24,21 @@ class GuardarConvenioRequest extends FormRequest
         return true;
     }
 
-    /** Llegan por multipart: los vacíos como cadena vacía, y las listas como `modalidades[]`. */
+    /**
+     * Llegan por multipart: los vacíos como cadena vacía, y las listas como
+     * `modalidades[]`. El número se limpia como se guarda, para que la
+     * comparación con los demás sea la misma (revisión del #758).
+     */
     protected function prepareForValidation(): void
     {
         foreach (['objeto', 'fecha_suscripcion', 'vigente_hasta', 'administrador_servidor_id', 'observacion'] as $campo) {
             if ($this->input($campo) === '') {
                 $this->merge([$campo => null]);
             }
+        }
+
+        if (is_string($this->input('numero'))) {
+            $this->merge(['numero' => InstitucionEducativaService::limpiar($this->input('numero'))]);
         }
     }
 
@@ -53,12 +65,7 @@ class GuardarConvenioRequest extends FormRequest
 
         return [
             'institucion_educativa_id'  => ['required', 'integer', 'exists:instituciones_educativas,id'],
-            'numero'                    => [
-                'required', 'string', 'max:100',
-                Rule::unique('convenios_institucion_educativa', 'numero')
-                    ->where('institucion_educativa_id', $this->input('institucion_educativa_id'))
-                    ->ignore($id),
-            ],
+            'numero'                    => ['required', 'string', 'max:100', $this->numeroUnico($id)],
             'objeto'                    => ['nullable', 'string', 'max:2000'],
             'modalidades'               => ['required', 'array', 'min:1'],
             'modalidades.*'             => ['required', 'distinct', Rule::enum(ModalidadPasantia::class)],
@@ -74,12 +81,36 @@ class GuardarConvenioRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'numero.unique'        => 'Esa institución ya tiene un convenio con ese número.',
             // Una lista vacía no llega a `min`: la detiene `required`.
             'modalidades.required' => 'Marque al menos una modalidad que cubra el convenio.',
             'modalidades.min'      => 'Marque al menos una modalidad que cubra el convenio.',
             'archivo.mimes'        => 'El convenio tiene que ser un PDF.',
             'archivo.max'          => 'El PDF no puede pasar de 10 MB.',
         ];
+    }
+
+    /**
+     * El número no se repite dentro de la institución, aunque cambien las
+     * mayúsculas. Antes se comparaba tal como llegaba y se guardaba limpio:
+     * «UTP  001» pasaba la validación y chocaba con la base (500).
+     */
+    private function numeroUnico(?int $id): Closure
+    {
+        return function (string $atributo, mixed $valor, Closure $falla) use ($id) {
+            $institucionId = $this->input('institucion_educativa_id');
+            if (! is_string($valor) || ! is_numeric($institucionId)) {
+                return;
+            }
+
+            $existe = DB::table('convenios_institucion_educativa')
+                ->where('institucion_educativa_id', (int) $institucionId)
+                ->whereRaw('LOWER(numero) = ?', [mb_strtolower($valor)])
+                ->when($id, fn ($q) => $q->where('id', '!=', $id))
+                ->exists();
+
+            if ($existe) {
+                $falla(ConvenioService::NUMERO_REPETIDO);
+            }
+        };
     }
 }
