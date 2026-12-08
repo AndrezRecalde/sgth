@@ -10,6 +10,7 @@ use App\Enums\SubtipoMovimientoPersonal;
 use App\Enums\TipoMovimientoPersonal;
 use App\Enums\TipoNombramiento;
 use App\Exceptions\ReglaNegocioException;
+use App\Models\Comunicados\Comunicado;
 use App\Models\Estructura\GrupoOcupacional;
 use App\Models\Estructura\PartidaPresupuestaria;
 use App\Models\Estructura\Puesto;
@@ -236,6 +237,27 @@ test('la subrogación por ley se registra también a mano, si la ausencia pasa d
         ->json('datos.movimiento_id');
 
     expect(MovimientoPersonal::findOrFail($id)->servidor_id)->toBe($this->vice->id);
+});
+
+/**
+ * Registrada, se avisa a todos los servidores como cualquier subrogación
+ * (2026-12-08), con el número AU del acto y la base del COOTAD.
+ */
+test('registrada la subrogación por ley, se avisa a todos con su número AU', function () {
+    $id = $this->postJson('/api/v1/expediente/autoridades-electas/subrogacion-por-ley', [
+        'motivo' => 'vacaciones', 'resolucion_numero' => 'OF-PREF-2026-224',
+        'fecha_inicio' => '2026-12-01', 'fecha_fin' => '2026-12-12',
+    ])->assertCreated()->json('datos.movimiento_id');
+
+    $acto = ($this->registrar)($id, ['dictamen_presupuestario_ref' => 'CP-2026-033']);
+
+    $aviso = Comunicado::where('subrogacion_id', Subrogacion::where('movimiento_personal_id', $id)->value('id'))
+        ->sole();
+
+    expect($aviso->referencia)->toBe($acto->codigo_registro)
+        ->and($aviso->referencia)->toStartWith('AU-')
+        ->and($aviso->cuerpo)->toContain('conforme al COOTAD, Art. 52 núm. 1')
+        ->and($aviso->cuerpo)->not->toContain('vacaciones');
 });
 
 /**

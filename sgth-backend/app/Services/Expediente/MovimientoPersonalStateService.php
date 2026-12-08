@@ -24,6 +24,7 @@ use App\Models\Expediente\EventoVinculo;
 use App\Models\Expediente\MovimientoPersonal;
 use App\Models\Expediente\Servidor;
 use App\Models\User;
+use App\Services\Comunicados\AvisoDeSubrogacionService;
 use App\Services\Disciplinario\SancionSinEfectoService;
 use Illuminate\Support\Facades\DB;
 
@@ -498,6 +499,14 @@ class MovimientoPersonalStateService
             }
 
             $this->aplicarEfecto($movimiento);
+        }
+
+        // Aprobada la subrogación o el encargo, se avisa a todos los
+        // servidores con un comunicado (2026-12-08). Aquí y no al activarse:
+        // la que empieza más adelante se activa ese día con la tarea diaria,
+        // y el aviso sale ya. Si no se puede publicar, no detiene el registro.
+        if ($movimiento->tipo_movimiento === TipoMovimientoPersonal::SUBROGACION) {
+            app(AvisoDeSubrogacionService::class)->alRegistrarseLaAccion($movimiento);
         }
 
         // Lo que arrastra en borrador (fase 4.1b): la licencia del Prefecto, la

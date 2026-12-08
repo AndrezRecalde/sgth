@@ -20,8 +20,13 @@ interface ComunicadoServiceInterface
      */
     public function listar(array $filtros): LengthAwarePaginator;
 
-    /** @param  array<string, mixed>  $datos  los de GuardarComunicadoRequest */
-    public function crear(array $datos, User $usuario): Comunicado;
+    /**
+     * Sin usuario lo crea el sistema: el aviso de una subrogación que publica
+     * la tarea diaria (AvisoDeSubrogacionService).
+     *
+     * @param  array<string, mixed>  $datos  los de GuardarComunicadoRequest
+     */
+    public function crear(array $datos, ?User $usuario): Comunicado;
 
     /** @param  array<string, mixed>  $datos  los de GuardarComunicadoRequest */
     public function actualizar(Comunicado $comunicado, array $datos): Comunicado;
@@ -30,9 +35,9 @@ interface ComunicadoServiceInterface
     public function eliminar(Comunicado $comunicado): void;
 
     /** Lo publica ahora o lo programa para su fecha de inicio. */
-    public function publicar(Comunicado $comunicado, User $usuario): Comunicado;
+    public function publicar(Comunicado $comunicado, ?User $usuario): Comunicado;
 
-    public function retirar(Comunicado $comunicado, string $motivo, User $usuario): Comunicado;
+    public function retirar(Comunicado $comunicado, string $motivo, ?User $usuario): Comunicado;
 
     /** Un borrador nuevo con todo copiado, archivos incluidos. */
     public function duplicar(Comunicado $comunicado, User $usuario): Comunicado;
