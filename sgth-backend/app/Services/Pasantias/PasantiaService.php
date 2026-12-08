@@ -44,13 +44,18 @@ class PasantiaService
      * Lo que el tutor atiende en «Mis pasantes» (docs/diseno-pasantias.md,
      * 6.5): sus pasantías registradas y las terminadas a las que todavía les
      * falta confirmar algún mes (revisión del #768). Lo usan la lista y el
-     * contador que muestra el menú.
+     * contador que muestra el menú. Sin vínculo vigente ya no es tutor de
+     * nadie, como en `PasantiaPolicy` (segunda revisión del #764).
      *
      * @param  list<string>  $relaciones
      * @return Collection<int, Pasantia>
      */
     public function delTutor(int $servidorId, array $relaciones = []): Collection
     {
+        if (! Servidor::whereKey($servidorId)->whereHas('contratos', fn (Builder $q) => $q->where('estado', 'vigente'))->exists()) {
+            return collect();
+        }
+
         return Pasantia::query()
             ->where('tutor_servidor_id', $servidorId)
             ->whereIn('estado', [EstadoPasantia::REGISTRADA->value, EstadoPasantia::TERMINADA->value])
@@ -140,7 +145,7 @@ class PasantiaService
         return DB::transaction(function () use ($numero, $datosPasante, $datos, $userId) {
             // Dos registros del mismo documento a la vez: el segundo espera y ve
             // al estudiante y la pasantía que guardó el primero.
-            $this->bloquearEstudiante($numero);
+            self::bloquearEstudiante($numero);
 
             $pasante = Pasante::firstOrNew(['numero_documento' => $numero], ['created_by' => $userId]);
             $pasante->fill([
@@ -178,7 +183,7 @@ class PasantiaService
         $this->exigirRegistrada($pasantia);
 
         return DB::transaction(function () use ($pasantia, $datos, $userId) {
-            $this->bloquearEstudiante($pasantia->pasante->numero_documento);
+            self::bloquearEstudiante($pasantia->pasante->numero_documento);
             $this->reglas->validar($datos, $pasantia->pasante, $pasantia);
 
             $pasantia->fill([...self::datosDeLaPasantia($datos), 'updated_by' => $userId]);
@@ -268,7 +273,7 @@ class PasantiaService
         }
 
         return DB::transaction(function () use ($pasantia, $fecha, $motivo, $userId) {
-            $this->bloquearEstudiante($pasantia->pasante->numero_documento);
+            self::bloquearEstudiante($pasantia->pasante->numero_documento);
 
             try {
                 $this->reglas->validar([...$this->datosActuales($pasantia), 'fecha_fin_prevista' => $fecha], $pasantia->pasante, $pasantia);
@@ -362,12 +367,14 @@ class PasantiaService
 
     /**
      * Ordena lo que toca las fechas de un mismo estudiante: el registro, la
-     * corrección y la ampliación. Sin esto, dos registros a la vez de un
-     * documento nuevo chocaban con la clave única (500), y dos de uno que ya
-     * vino podían dejar pasantías cruzadas (revisión del #761). Se suelta al
-     * terminar la transacción.
+     * corrección y la ampliación; también la confirmación de un mes, el cierre
+     * y la terminación, que leen o cambian su período. Sin esto, dos registros
+     * a la vez de un documento nuevo chocaban con la clave única (500), dos de
+     * uno que ya vino podían dejar pasantías cruzadas (revisión del #761), y
+     * confirmar mientras se ampliaba guardaba el período viejo (segunda
+     * revisión del #764). Se suelta al terminar la transacción.
      */
-    private function bloquearEstudiante(string $numero): void
+    public static function bloquearEstudiante(string $numero): void
     {
         DB::statement('SELECT pg_advisory_xact_lock(hashtext(?))', ["pasante_{$numero}"]);
     }

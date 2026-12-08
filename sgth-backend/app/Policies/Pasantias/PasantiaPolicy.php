@@ -56,9 +56,16 @@ class PasantiaPolicy
         return $this->dirigeSuUnidad($user, $pasantia);
     }
 
+    /**
+     * Designado y con vínculo vigente: el que dejó la institución pierde el
+     * acceso aunque su cuenta siga activa (segunda revisión del #764; decidido
+     * con el usuario). La ficha avisa para que se designe a otro.
+     */
     private function esTutor(User $user, Pasantia $pasantia): bool
     {
-        return $user->servidor_id !== null && $pasantia->tutor_servidor_id === $user->servidor_id;
+        return $user->servidor_id !== null
+            && $pasantia->tutor_servidor_id === $user->servidor_id
+            && (bool) $user->servidor?->tieneVinculoVigente();
     }
 
     private function dirigeSuUnidad(User $user, Pasantia $pasantia): bool

@@ -30809,7 +30809,10 @@
                                         },
                                         "datos": {
                                             "type": "array",
-                                            "items": {}
+                                            "items": {
+                                                "type": "array",
+                                                "items": {}
+                                            }
                                         },
                                         "meta": {
                                             "type": "null"
@@ -46914,7 +46917,10 @@
                                         },
                                         "datos": {
                                             "type": "array",
-                                            "items": {}
+                                            "items": {
+                                                "type": "array",
+                                                "items": {}
+                                            }
                                         },
                                         "meta": {
                                             "type": "null"

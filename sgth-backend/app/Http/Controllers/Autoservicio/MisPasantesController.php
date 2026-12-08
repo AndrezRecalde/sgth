@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Pasantias\PasantiaPortalResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Pasantias\Pasantia;
+use App\Services\Pasantias\AsistenciaPasantia;
 use App\Services\Pasantias\PasantiaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -28,8 +29,13 @@ class MisPasantesController extends Controller
             (int) ($request->user()->servidor_id ?? 0),
             [...PasantiaService::RELACIONES, 'evaluacion'],
         );
+        // Un solo cálculo de asistencia para todas las filas: los feriados se leen una vez.
+        $asistencia = app(AsistenciaPasantia::class);
 
-        return ApiResponse::ok(PasantiaPortalResource::collection($pasantias)->resolve($request), 'Mis pasantes.');
+        return ApiResponse::ok(
+            $pasantias->map(fn (Pasantia $p) => (new PasantiaPortalResource($p))->usando($asistencia)->resolve($request))->values()->all(),
+            'Mis pasantes.',
+        );
     }
 
     public function show(Request $request, Pasantia $pasantia): JsonResponse

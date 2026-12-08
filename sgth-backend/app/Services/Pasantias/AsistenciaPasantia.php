@@ -55,6 +55,7 @@ class AsistenciaPasantia
             $dias = $this->diasDelMes($pasantia, $mes, $registro?->excepciones ?? [], $hoy);
             $confirmable = $this->confirmable($pasantia, $mes, $ahora);
             $cubierto = $registro !== null && $this->cubierto($pasantia, $registro);
+            $sinJornada = $this->ultimoDelHorario($pasantia, $mes) === null;
 
             return [
                 'mes'              => $mes->format('Y-m'),
@@ -66,7 +67,10 @@ class AsistenciaPasantia
                 // Confirmado, pero el período le agregó días que nadie confirmó.
                 'incompleto'       => $registro !== null && ! $cubierto,
                 'confirmado_hasta' => $registro?->hasta->toDateString(),
-                'pendiente'        => ! $cubierto && $confirmable,
+                // Ningún día del horario cae en él: no se pide, aunque se puede
+                // confirmar si hubo jornada diferenciada (segunda revisión del #764).
+                'sin_jornada'      => $sinJornada,
+                'pendiente'        => ! $cubierto && $confirmable && ! ($sinJornada && $registro === null),
                 'confirmado_por'   => $registro ? PasantiaResource::nombreDe($registro->confirmadoPor?->servidor) ?? $registro->confirmadoPor?->name : null,
                 'confirmado_en'    => $registro?->updated_at?->toIso8601String(),
                 'actividades'      => $registro?->actividades,
@@ -91,6 +95,7 @@ class AsistenciaPasantia
         $registros = $this->registrosPorMes($pasantia);
         $todos = $this->mesesDelPeriodo($pasantia);
         $suma = ['horas_total' => 0.0, 'dias_programados' => 0, 'dias_asistidos' => 0, 'faltas_justificadas' => 0, 'faltas_injustificadas' => 0];
+        $total = 0;
         $confirmados = 0;
         $pendientes = 0;
 
@@ -98,6 +103,12 @@ class AsistenciaPasantia
         foreach ($todos as $mes) {
             /** @var AsistenciaMensualPasantia|null $registro */
             $registro = $registros->get($mes->format('Y-m'));
+
+            // Sin días del horario y sin nada anotado, el mes no se pide ni cuenta.
+            if ($registro === null && $this->ultimoDelHorario($pasantia, $mes) === null) {
+                continue;
+            }
+
             if ($registro) {
                 foreach ($this->totalesDe($pasantia, $registro) as $clave => $valor) {
                     $suma[$clave] += $valor;
@@ -105,6 +116,7 @@ class AsistenciaPasantia
             }
 
             $cubierto = $registro !== null && $this->cubierto($pasantia, $registro);
+            $total++;
             $confirmados += $cubierto ? 1 : 0;
             $pendientes += ! $cubierto && $this->confirmable($pasantia, $mes, $ahora) ? 1 : 0;
         }
@@ -122,7 +134,7 @@ class AsistenciaPasantia
             'porcentaje'            => $porcentaje,
             'minimo'                => self::MINIMO,
             'alcanza_minimo'        => $porcentaje === null ? null : $porcentaje >= self::MINIMO,
-            'meses_total'           => count($todos),
+            'meses_total'           => $total,
             'meses_confirmados'     => $confirmados,
             'meses_pendientes'      => $pendientes,
         ];
@@ -232,9 +244,11 @@ class AsistenciaPasantia
     }
 
     /**
-     * Se confirma cuando termina: desde la hora de salida de su último día
-     * dentro del período, cuando la hoja de ese día ya está firmada (decisión
-     * del 2026-12-07). Antes se podía desde la mañana de ese día.
+     * Se confirma cuando termina: desde la hora de salida de su último día del
+     * horario dentro del período, cuando la hoja de ese día ya está firmada
+     * (decisión del 2026-12-07). Antes se podía desde la mañana de ese día; y
+     * hasta la segunda revisión del #764, un mes que acababa en fin de semana
+     * esperaba a ese sábado o domingo.
      */
     public function confirmable(Pasantia $pasantia, Carbon $mes, CarbonInterface $ahora): bool
     {
@@ -292,7 +306,8 @@ class AsistenciaPasantia
     /**
      * Los meses del período que nadie confirmó, o que una ampliación dejó
      * incompletos. Sin ellos no hay porcentaje: frenan el cierre y la emisión
-     * de la constancia.
+     * de la constancia. Uno sin días del horario no se pide: antes había que
+     * subir la hoja de un mes en que no hubo asistencia (segunda revisión del #764).
      *
      * @return list<string> sus etiquetas, «enero de 2027»
      */
@@ -305,7 +320,9 @@ class AsistenciaPasantia
             array_filter($this->mesesDelPeriodo($pasantia), function (Carbon $mes) use ($pasantia, $registros) {
                 $registro = $registros->get($mes->format('Y-m'));
 
-                return $registro === null || ! $this->cubierto($pasantia, $registro);
+                return $registro === null
+                    ? $this->ultimoDelHorario($pasantia, $mes) !== null
+                    : ! $this->cubierto($pasantia, $registro);
             }),
         ));
     }
@@ -357,14 +374,31 @@ class AsistenciaPasantia
         )));
     }
 
-    /** El último día del mes en el período, a la hora de salida del horario. */
+    /**
+     * El último día del horario del mes en el período, a la hora de salida.
+     * Sin ninguno, el último día del período en el mes.
+     */
     private function terminaEl(Pasantia $pasantia, Carbon $mes): Carbon
     {
-        $ultimo = $this->ultimoDia($pasantia, $mes);
+        $ultimo = $this->ultimoDelHorario($pasantia, $mes) ?? $this->ultimoDia($pasantia, $mes);
 
         return $pasantia->hora_salida
             ? $ultimo->setTimeFromTimeString(substr((string) $pasantia->hora_salida, 0, 5))
             : $ultimo->endOfDay();
+    }
+
+    /** El último día del horario del mes dentro del período; `null` si no tiene ninguno. */
+    private function ultimoDelHorario(Pasantia $pasantia, Carbon $mes): ?Carbon
+    {
+        $primero = $this->primerDia($pasantia, $mes);
+
+        for ($fecha = $this->ultimoDia($pasantia, $mes); $fecha->gte($primero); $fecha->subDay()) {
+            if ($this->programado($pasantia, $fecha)) {
+                return $fecha->copy();
+            }
+        }
+
+        return null;
     }
 
     /** Siempre una copia: las fechas del modelo no se tocan. */

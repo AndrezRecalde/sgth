@@ -181,6 +181,11 @@ export type MesAsistencia = {
   incompleto: boolean
   /** El último día que cubrió la confirmación, si la hubo. */
   confirmado_hasta: string | null
+  /**
+   * Ningún día del horario cae en él: no se pide, aunque se puede confirmar
+   * si hubo jornada diferenciada (segunda revisión del #764).
+   */
+  sin_jornada: boolean
   /** Terminó y nadie lo confirmó, o quedó incompleto. */
   pendiente: boolean
   confirmado_por: string | null
@@ -239,6 +244,8 @@ export type PasantiaPortal = {
   unidad: string | null
   tutor_servidor_id: number | null
   tutor: string | null
+  /** Dejó la institución: ya no entra, y en «Mi equipo» se pide otro (segunda revisión del #764). */
+  tutor_sin_vinculo: boolean
   fecha_inicio: string
   fecha_fin_prevista: string
   /** El día que se fue, si terminó antes de tiempo. */

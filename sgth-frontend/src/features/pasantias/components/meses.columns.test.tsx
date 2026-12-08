@@ -17,7 +17,7 @@ const COLUMNAS = getColumnasMeses({ editable: true, puedeVerHojas: false, onConf
 function mes(cambios: Partial<MesAsistencia> = {}): MesAsistencia {
   return {
     mes: '2027-02', etiqueta: 'febrero de 2027', desde: '2027-02-01', hasta: '2027-02-26',
-    confirmable: true, confirmado: false, incompleto: false, confirmado_hasta: null, pendiente: false,
+    confirmable: true, confirmado: false, incompleto: false, confirmado_hasta: null, sin_jornada: false, pendiente: false,
     confirmado_por: null, confirmado_en: null, actividades: null, hoja: null, dias: [],
     horas_total: 60, dias_programados: 10, dias_asistidos: 10, faltas_justificadas: 0, faltas_injustificadas: 0,
     ...cambios,
@@ -37,6 +37,8 @@ describe('las columnas de los meses', () => {
       [{ confirmado: true }, 'Confirmado'],
       [{ incompleto: true, confirmado_hasta: '2027-02-12', pendiente: true }, 'Confirmado hasta el 12/02'],
       [{ pendiente: true }, 'Por confirmar'],
+      // Segunda revisión del #764: un mes sin días del horario no se pide.
+      [{ sin_jornada: true }, 'Sin días del horario'],
       [{ confirmable: false, dias: [{ fecha: '2027-02-01', dia: 1, programado: true, feriado: false, futuro: true, excepcion: false, horas: 6, falta: null }] }, 'Por venir'],
     ]
 

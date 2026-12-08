@@ -92,20 +92,27 @@ class CierrePasantiaService
     /** Finaliza la pasantía en su fecha prevista. */
     public function cerrar(Pasantia $pasantia, int $userId): Pasantia
     {
-        $revision = $this->revision($pasantia);
-        if (! $revision['puede_cerrar']) {
-            throw new ReglaNegocioException(implode(' ', $revision['bloqueos']));
-        }
+        return DB::transaction(function () use ($pasantia, $userId) {
+            // El candado del estudiante, como ampliar y confirmar un mes: la
+            // revisión se hace con lo que quedó guardado (segunda revisión del #764).
+            PasantiaService::bloquearEstudiante($pasantia->pasante->numero_documento);
+            $pasantia = Pasantia::whereKey($pasantia->id)->lockForUpdate()->firstOrFail();
 
-        $pasantia->update([
-            'estado'         => EstadoPasantia::FINALIZADA,
-            'fecha_fin_real' => $pasantia->fecha_fin_prevista,
-            'cerrada_por'    => $userId,
-            'cerrada_en'     => now(),
-            'updated_by'     => $userId,
-        ]);
+            $revision = $this->revision($pasantia);
+            if (! $revision['puede_cerrar']) {
+                throw new ReglaNegocioException(implode(' ', $revision['bloqueos']));
+            }
 
-        return $pasantia;
+            $pasantia->update([
+                'estado'         => EstadoPasantia::FINALIZADA,
+                'fecha_fin_real' => $pasantia->fecha_fin_prevista,
+                'cerrada_por'    => $userId,
+                'cerrada_en'     => now(),
+                'updated_by'     => $userId,
+            ]);
+
+            return $pasantia;
+        });
     }
 
     /**
@@ -115,28 +122,35 @@ class CierrePasantiaService
      */
     public function terminar(Pasantia $pasantia, string $fecha, MotivoTerminacionPasantia $motivo, string $detalle, int $userId): Pasantia
     {
-        if (! $pasantia->estaRegistrada()) {
-            throw new ReglaNegocioException('Esta pasantía está '.mb_strtolower($pasantia->estado->etiqueta()).': ya no se termina.');
-        }
-
         $dia = Carbon::parse($fecha)->startOfDay();
-        $error = match (true) {
-            $dia->lt($pasantia->fecha_inicio)       => 'No puede terminar antes de empezar, el '.$pasantia->fecha_inicio->format('d/m/Y').'.',
-            $dia->gt(now()->startOfDay())           => 'Anote el día que dejó de asistir: no puede ser una fecha futura.',
-            $dia->gte($pasantia->fecha_fin_prevista) => 'Llegó a su fin previsto: ciérrela en vez de terminarla.',
-            default                                 => null,
-        };
-        $posterior = AsistenciaMensualPasantia::where('pasantia_id', $pasantia->id)
-            ->whereDate('mes', '>', $dia->copy()->startOfMonth())->orderBy('mes')->first();
-        $error ??= $posterior
-            ? 'Ya está confirmada la asistencia de '.AsistenciaPasantia::etiqueta($posterior->mes).', posterior a esa fecha.'
-            : null;
-
-        if ($error) {
-            throw ValidationException::withMessages(['fecha_fin_real' => $error]);
-        }
 
         return DB::transaction(function () use ($pasantia, $dia, $motivo, $detalle, $userId) {
+            // El candado del estudiante, como ampliar y confirmar un mes: los
+            // meses confirmados se miran con lo que quedó guardado (segunda
+            // revisión del #764).
+            PasantiaService::bloquearEstudiante($pasantia->pasante->numero_documento);
+            $pasantia = Pasantia::whereKey($pasantia->id)->lockForUpdate()->firstOrFail();
+
+            if (! $pasantia->estaRegistrada()) {
+                throw new ReglaNegocioException('Esta pasantía está '.mb_strtolower($pasantia->estado->etiqueta()).': ya no se termina.');
+            }
+
+            $error = match (true) {
+                $dia->lt($pasantia->fecha_inicio)       => 'No puede terminar antes de empezar, el '.$pasantia->fecha_inicio->format('d/m/Y').'.',
+                $dia->gt(now()->startOfDay())           => 'Anote el día que dejó de asistir: no puede ser una fecha futura.',
+                $dia->gte($pasantia->fecha_fin_prevista) => 'Llegó a su fin previsto: ciérrela en vez de terminarla.',
+                default                                 => null,
+            };
+            $posterior = AsistenciaMensualPasantia::where('pasantia_id', $pasantia->id)
+                ->whereDate('mes', '>', $dia->copy()->startOfMonth())->orderBy('mes')->first();
+            $error ??= $posterior
+                ? 'Ya está confirmada la asistencia de '.AsistenciaPasantia::etiqueta($posterior->mes).', posterior a esa fecha.'
+                : null;
+
+            if ($error) {
+                throw ValidationException::withMessages(['fecha_fin_real' => $error]);
+            }
+
             $pasantia->update([
                 'estado'              => EstadoPasantia::TERMINADA,
                 'fecha_fin_real'      => $dia->toDateString(),

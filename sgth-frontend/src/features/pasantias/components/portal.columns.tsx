@@ -29,14 +29,21 @@ export function getColumnasPasantiasPortal({ onDesignar }: Opciones = {}): DataT
       accessor: 'tutor',
       title: 'Tutor',
       visibleMediaQuery: (theme) => `(min-width: ${theme.breakpoints.sm})`,
-      render: (p) => <Text size="sm" c={p.tutor ? undefined : SEMANTIC_COLOR.warning}>{p.tutor ?? 'Sin tutor'}</Text>,
+      // Sin tutor, o con uno que dejó la institución: hay que designar a otro
+      // (segunda revisión del #764).
+      render: (p) => (
+        <Text size="sm" c={p.tutor && !p.tutor_sin_vinculo ? undefined : SEMANTIC_COLOR.warning}>
+          {p.tutor ? `${p.tutor}${p.tutor_sin_vinculo ? ' (sin vínculo)' : ''}` : 'Sin tutor'}
+        </Text>
+      ),
     } satisfies DataTableColumn<PasantiaPortal>] : []),
     {
       accessor: 'fecha_inicio',
       title: 'Período',
       width: 190,
       visibleMediaQuery: (theme) => `(min-width: ${theme.breakpoints.md})`,
-      render: (p) => <Text size="sm">{formatFecha(p.fecha_inicio)} – {formatFecha(p.fecha_fin_prevista)}</Text>,
+      // Si terminó antes, el día que se fue, como en su ficha (segunda revisión del #764).
+      render: (p) => <Text size="sm">{formatFecha(p.fecha_inicio)} – {formatFecha(p.fecha_fin_real ?? p.fecha_fin_prevista)}</Text>,
     },
     {
       accessor: 'avance',

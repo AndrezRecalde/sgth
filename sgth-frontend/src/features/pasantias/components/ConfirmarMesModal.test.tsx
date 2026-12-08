@@ -30,7 +30,7 @@ const DIAS = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-1
 function mes(cambios: Partial<MesAsistencia> = {}): MesAsistencia {
   return {
     mes: '2026-12', etiqueta: 'diciembre de 2026', desde: '2026-12-07', hasta: '2026-12-11',
-    confirmable: true, confirmado: false, incompleto: false, confirmado_hasta: null, pendiente: true,
+    confirmable: true, confirmado: false, incompleto: false, confirmado_hasta: null, sin_jornada: false, pendiente: true,
     confirmado_por: null, confirmado_en: null, actividades: null, hoja: null, dias: DIAS,
     horas_total: 30, dias_programados: 5, dias_asistidos: 5, faltas_justificadas: 0, faltas_injustificadas: 0,
     ...cambios,
