@@ -7,6 +7,7 @@ use App\Enums\EstadoComunicado;
 use App\Enums\TipoComunicado;
 use App\Enums\VigenciaComunicado;
 use App\Models\Estructura\UnidadAdministrativa;
+use App\Models\Expediente\Subrogacion;
 use App\Models\User;
 use App\Support\HtmlEnriquecido;
 use Illuminate\Database\Eloquent\Builder;
@@ -43,6 +44,8 @@ class Comunicado extends Model
         'tipo', 'titulo', 'resumen', 'cuerpo', 'referencia',
         'estado', 'audiencia', 'regimenes', 'publicado_desde', 'publicado_hasta',
         'fijado', 'requiere_confirmacion', 'duplicado_de_id',
+        // El aviso automático de una subrogación o un encargo (2026-12-08).
+        'subrogacion_id',
         'creado_por', 'publicado_por', 'publicado_at',
         'retirado_por', 'retirado_at', 'motivo_retiro',
     ];
@@ -89,6 +92,16 @@ class Comunicado extends Model
     public function duplicadoDe(): BelongsTo
     {
         return $this->belongsTo(self::class, 'duplicado_de_id');
+    }
+
+    /**
+     * La subrogación o el encargo del que avisa, si lo publicó el sistema al
+     * registrarse su Acción de Personal (AvisoDeSubrogacionService). Duplicarlo
+     * no copia el enlace: el duplicado lo escribe una persona.
+     */
+    public function subrogacion(): BelongsTo
+    {
+        return $this->belongsTo(Subrogacion::class);
     }
 
     public function creadoPor(): BelongsTo

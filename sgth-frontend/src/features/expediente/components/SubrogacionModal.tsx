@@ -110,6 +110,8 @@ export function SubrogacionModal({ opened, onClose }: Props) {
           Queda <strong>pendiente de aprobación</strong>: el servidor asume el
           puesto —y con él la facultad de firmar— recién cuando su Acción de
           Personal se registre, con el dictamen presupuestario correspondiente.
+          Ese día se avisa a todos los servidores con un comunicado en el
+          Portal, que se ve tres días.
         </Alert>
 
         <SubrogacionFiguraYPuesto form={form} datos={datos} />

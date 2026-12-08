@@ -84,13 +84,13 @@ final class ComunicadoService implements ComunicadoServiceInterface
         return $pagina;
     }
 
-    public function crear(array $datos, User $usuario): Comunicado
+    public function crear(array $datos, ?User $usuario): Comunicado
     {
         return DB::transaction(function () use ($datos, $usuario) {
             $comunicado = Comunicado::create([
                 ...$this->normalizar($datos),
                 'estado'     => EstadoComunicado::BORRADOR,
-                'creado_por' => $usuario->id,
+                'creado_por' => $usuario?->id,
             ]);
 
             $this->sincronizarUnidades($comunicado, $datos);
@@ -124,7 +124,7 @@ final class ComunicadoService implements ComunicadoServiceInterface
         $this->archivos->eliminarTodo($comunicado->id);
     }
 
-    public function publicar(Comunicado $comunicado, User $usuario): Comunicado
+    public function publicar(Comunicado $comunicado, ?User $usuario): Comunicado
     {
         return DB::transaction(function () use ($comunicado, $usuario) {
             $bloqueado = $this->bloquear($comunicado);
@@ -168,7 +168,7 @@ final class ComunicadoService implements ComunicadoServiceInterface
             $bloqueado->update([
                 'estado'          => EstadoComunicado::PUBLICADO,
                 'publicado_desde' => $desde,
-                'publicado_por'   => $usuario->id,
+                'publicado_por'   => $usuario?->id,
                 'publicado_at'    => $ahora,
             ]);
 
@@ -176,7 +176,7 @@ final class ComunicadoService implements ComunicadoServiceInterface
         });
     }
 
-    public function retirar(Comunicado $comunicado, string $motivo, User $usuario): Comunicado
+    public function retirar(Comunicado $comunicado, string $motivo, ?User $usuario): Comunicado
     {
         return DB::transaction(function () use ($comunicado, $motivo, $usuario) {
             $bloqueado = $this->bloquear($comunicado);
@@ -187,7 +187,7 @@ final class ComunicadoService implements ComunicadoServiceInterface
 
             $bloqueado->update([
                 'estado'        => EstadoComunicado::RETIRADO,
-                'retirado_por'  => $usuario->id,
+                'retirado_por'  => $usuario?->id,
                 'retirado_at'   => Carbon::now(),
                 'motivo_retiro' => trim($motivo),
             ]);

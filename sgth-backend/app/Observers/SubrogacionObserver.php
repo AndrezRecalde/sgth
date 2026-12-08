@@ -4,6 +4,7 @@ namespace App\Observers;
 
 use App\Enums\EstadoSubrogacion;
 use App\Models\Expediente\Subrogacion;
+use App\Services\Comunicados\AvisoDeSubrogacionService;
 
 /**
  * Bitácora de una subrogación en activity_log.
@@ -30,6 +31,12 @@ class SubrogacionObserver
 
     public function updated(Subrogacion $subrogacion): void
     {
+        // Si se cancela, termina antes o cambia su fin mientras su aviso a
+        // los servidores está a la vista, el aviso se retira (2026-12-08).
+        // Aquí cubre todos los caminos: cancelar, finalizar, la cesación, el
+        // reintegro, la llegada del titular y la anulación de la acción.
+        app(AvisoDeSubrogacionService::class)->alCambiar($subrogacion);
+
         if ($subrogacion->wasChanged('estado')) {
             activity()
                 ->performedOn($subrogacion)

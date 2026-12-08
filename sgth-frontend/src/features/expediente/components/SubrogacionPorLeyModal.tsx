@@ -112,7 +112,8 @@ function FormularioSubrogacionPorLey({ onClose }: { onClose: () => void }) {
         <Alert color="ocean" variant="light" icon={<IconInfoCircle size={16} />}>
           Si la ausencia del Prefecto pasa de tres días, el Viceprefecto lo subroga
           y recibe su remuneración (COOTAD Art. 52 núm. 1). Se prepara en borrador; al
-          registrarse, firma como autoridad nominadora «(S)» mientras dure.
+          registrarse, firma como autoridad nominadora «(S)» mientras dure, y se avisa
+          a todos los servidores con un comunicado en el Portal.
         </Alert>
 
         <Grid gap="sm">
