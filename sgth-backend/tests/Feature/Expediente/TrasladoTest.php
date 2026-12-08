@@ -377,7 +377,7 @@ test('el traslado no se suscribe sin la sede a la que va', function () {
 test('el documento imprime cada sede en su columna, y no inventa la que falta', function () {
     /** Las dos celdas «Lugar de trabajo», en el orden del papel: actual, propuesta. */
     $sedes = function (string $html): array {
-        preg_match_all('/Lugar de trabajo<\/span><span class="valor">(.*?)<\/span>/s', $html, $m);
+        preg_match_all('/Lugar de trabajo<\/td><td class="valor">(.*?)<\/td>/s', $html, $m);
 
         return array_map(fn ($v) => trim(strip_tags($v)), $m[1]);
     };

@@ -140,7 +140,7 @@ test('la suscrita usa los firmantes sellados y su fecha de suscripción', functi
         ->and($html)->toContain('Suscrita — vista previa sin validez')
         ->and($html)->not->toContain('Borrador — vista previa sin validez')
         ->and($html)->toContain('Roberta Zambrano')
-        ->and($html)->toContain('Esmeraldas, 12 de octubre del 2026')
+        ->and($html)->toContain('Esmeraldas, 12 de octubre de 2026')
         ->and($html)->not->toContain('Provisional: se sella al suscribir');
 });
 
@@ -194,7 +194,10 @@ test('la hoja del obrero y la constancia de la autoridad también llevan la marc
     $html = ($this->html)($hoja);
     expect($html)->toContain('Hoja de registro interno')
         ->and($html)->toContain('<span class="codigo">VISTA PREVIA</span>')
-        ->and($html)->toContain('<div class="footer">VISTA PREVIA</div>')
+        // El pie es el de la casa desde la revisión de los PDF (A3): la marca
+        // de agua es la que repite «VISTA PREVIA» en cada hoja.
+        ->and($html)->toContain('<div class="marca-borrador">VISTA PREVIA</div>')
+        ->and($html)->not->toContain('<div class="footer">VISTA PREVIA</div>')
         ->and($html)->toContain('la fecha se fija al registrar');
 
     $autoridad = ($this->servidor)('Autoridad', null, 'eleccion_popular');

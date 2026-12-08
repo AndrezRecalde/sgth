@@ -262,7 +262,7 @@ test('la hoja de registro interno trae lo que corresponde, sin montos', function
     expect($html)->toContain('Lo que corresponde a la terminación')
         ->toContain('Código del Trabajo, Art. 188')
         ->toContain('Código del Trabajo, Arts. 185 y 188')
-        ->toContain('5,04 años')
+        ->toContain('5.04 años')
         // El documento que lo dispone sale en la hoja (observación O4).
         ->toContain('N.º OF-PREF-2026-118')
         ->not->toContain('Total referencial');

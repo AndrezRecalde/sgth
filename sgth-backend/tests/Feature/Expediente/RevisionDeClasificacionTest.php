@@ -285,7 +285,9 @@ test('el documento firmado conserva el grado y la denominación con que se firm�
     $this->puesto->update(['grupo_ocupacional_id' => $this->sp12->id, 'cargo_id' => $this->especialista->id]);
 
     ['vista' => $vista, 'datos' => $datos] = app(AccionPersonalPdfService::class)->documento($licencia->id, true);
-    $texto = preg_replace('/\s+/', ' ', strip_tags(str_replace('</span>', '</span> ', view($vista, $datos)->render())));
+    // La etiqueta y el valor de la situación van en celdas contiguas desde la
+    // revisión de los PDF (A4): sin el espacio, el texto quedaba «PuestoAnalista».
+    $texto = preg_replace('/\s+/', ' ', strip_tags(str_replace(['</span>', '</td>'], ['</span> ', '</td> '], view($vista, $datos)->render())));
 
     expect($texto)->toContain('Puesto Analista de Proyectos')
         ->and($texto)->toContain('Grado SP10')

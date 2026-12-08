@@ -102,8 +102,8 @@ test('la emisión es la de suscripción, el acto de origen sale en su casilla y 
     ]);
     $html = ($this->html)($renuncia);
 
-    expect($html)->toContain('Esmeraldas, 12 de octubre del 2026')
-        ->and($html)->not->toContain('01 de noviembre del 2026')
+    expect($html)->toContain('Esmeraldas, 12 de octubre de 2026')
+        ->and($html)->not->toContain('1 de noviembre de 2026')
         ->and($html)->toContain('RES-GADPE-2026-015')
         ->and($html)->toContain('10/10/2026')
         // La acción de antes de la 6.1, sin base guardada, imprime la de su causal.
@@ -294,4 +294,88 @@ test('el formulario recibe la base de cada clase, y el acto de origen va con su 
         'clase' => 'cesacion', 'causal' => 'renuncia', 'descripcion' => 'Renuncia.', 'fecha_efectiva' => '2026-11-01',
         'acto_origen_tipo' => 'resolucion',
     ])->assertStatus(422)->assertJsonValidationErrors(['acto_origen_numero'], 'errores');
+});
+
+// ── El estilo de casa (revisión de los PDF, 2026-12-08) ─────────
+
+/*
+| La revisión de los PDF encontró el membrete con el nombre de la dirección
+| escrito a mano (A2), el rótulo «RECURSOS HUMANOS» sobre la firma de Talento
+| Humano (M2), los cargos de las firmas con «/a» (M3), la toma de posesión con
+| «Funcionario» para todos (M4), la fecha con «del» y el cero a la izquierda
+| (M1) y la sentencia de la restitución coja si faltaba un dato (B5).
+*/
+test('el membrete dice la unidad de Talento Humano de Estructura, y la firma, «TALENTO HUMANO»', function () {
+    UnidadAdministrativa::where('es_unidad_talento_humano', true)
+        ->update(['nombre' => 'Gestión de Talento Humano y Riesgos Laborales']);
+
+    $html = ($this->html)(($this->accion)(($this->servidor)('Membrete'), [
+        'tipo_movimiento' => TipoMovimientoPersonal::CESACION_FUNCIONES->value,
+        'subtipo_movimiento' => SubtipoMovimientoPersonal::RENUNCIA->value,
+    ]));
+
+    expect($html)->toContain('Gestión de Talento Humano y Riesgos Laborales')
+        ->and($html)->not->toContain('Dirección de Gestión de Talento Humano')
+        ->and($html)->toContain('<div class="firma-rotulo">TALENTO HUMANO</div>')
+        ->and($html)->not->toContain('RECURSOS HUMANOS');
+});
+
+test('el cargo de cada firma se escribe con el género de quien firmó', function () {
+    $firmantes = organigramaDeFirmantesDePrueba();
+    $firmantes['autoridad']->update(['genero' => 'femenino']);
+    $firmantes['talento_humano']->update(['genero' => 'femenino']);
+
+    $accion = ($this->accion)(($this->servidor)('Firmado'), [
+        'tipo_movimiento' => TipoMovimientoPersonal::CESACION_FUNCIONES->value,
+        'subtipo_movimiento' => SubtipoMovimientoPersonal::RENUNCIA->value,
+        'firmante_autoridad_id' => $firmantes['autoridad']->id,
+        'firmante_autoridad_nombre' => 'Quiñónez Marcela', 'firmante_autoridad_cargo' => 'Prefecto/a Provincial',
+        'firmante_th_id' => $firmantes['talento_humano']->id,
+        'firmante_th_nombre' => 'Valencia Rosa', 'firmante_th_cargo' => 'Director/a de Talento Humano (S)',
+    ]);
+    $html = ($this->html)($accion);
+
+    expect($html)->toContain('<p class="firma-cargo">Prefecta Provincial</p>')
+        ->and($html)->toContain('<p class="firma-cargo">Directora de Talento Humano (S)</p>')
+        // El dato sellado no cambia: se escribe al imprimir.
+        ->and($accion->fresh()->firmante_th_cargo)->toBe('Director/a de Talento Humano (S)');
+
+    // Sin género registrado, como está.
+    $firmantes['autoridad']->update(['genero' => null]);
+
+    expect(($this->html)($accion))->toContain('<p class="firma-cargo">Prefecto/a Provincial</p>');
+});
+
+test('la servidora toma posesión como «Funcionaria»', function () {
+    $servidora = ($this->servidor)('Entrante', false);
+    $servidora->update(['genero' => 'femenino']);
+
+    $ingreso = ($this->accion)($servidora, [
+        'tipo_movimiento' => TipoMovimientoPersonal::INGRESO->value,
+        'unidad_origen_id' => null, 'puesto_origen_id' => null,
+        'unidad_destino_id' => $this->unidad->id, 'puesto_destino_id' => $this->puesto->id,
+        'tipo_nombramiento_propuesto' => TipoNombramiento::PERMANENTE->value,
+    ]);
+
+    expect(($this->html)($ingreso))->toContain('<p class="firma-cargo">Funcionaria</p>');
+
+    // Sin género, la forma de siempre.
+    $servidora->update(['genero' => null]);
+
+    expect(($this->html)($ingreso))->toContain('<p class="firma-cargo">Funcionario</p>');
+});
+
+test('la sentencia de la restitución se arma con los datos que hay', function () {
+    $restitucion = ($this->accion)(($this->servidor)('Restituido', false), [
+        'tipo_movimiento' => TipoMovimientoPersonal::RESTITUCION->value,
+        'unidad_origen_id' => null, 'puesto_origen_id' => null,
+        'unidad_destino_id' => $this->unidad->id, 'puesto_destino_id' => $this->puesto->id,
+        'causa_judicial_numero' => '08371-2026-00456', 'unidad_judicial' => null,
+        'fecha_sentencia' => '2026-09-01', 'fecha_ejecutoria' => null,
+    ]);
+    $html = preg_replace('/\s+/', ' ', ($this->html)($restitucion));
+
+    expect($html)->toContain('causa N.º 08371-2026-00456; dictada el 01/09/2026 (LOSEP Art. 46).')
+        ->and($html)->not->toContain('ejecutoriada el (')
+        ->and($html)->not->toContain(', ;');
 });

@@ -96,3 +96,39 @@ test('el inicio del período tiene por origen la credencial del CNE', function (
 
     expect($html)->toContain('con el documento de origen que se indica');
 });
+
+// ── El estilo de casa (revisión de los PDF, 2026-12-08) ─────────
+
+test('lleva el pie de la casa, la fecha de la casa y la etiqueta en el orden del nombre', function () {
+    $html = ($this->html)(($this->acto)());
+
+    // El pie llevaba el número, que ya está en el cintillo (A3).
+    expect($html)->toContain('<div class="footer"> Dirección:')
+        ->and($html)->not->toContain('<div class="footer">AU-2026-0007</div>')
+        ->and($html)->toContain('<span class="codigo">N.º AU-2026-0007</span>')
+        // La fecha de la casa (M1).
+        ->and($html)->toContain('Esmeraldas, 12 de octubre de 2026')
+        // El valor empieza por los apellidos (B3).
+        ->and($html)->toContain('Apellidos y nombres')
+        ->and($html)->not->toContain('Nombres y apellidos')
+        // Sin unidad de Talento Humano marcada, el nombre genérico (A2).
+        ->and($html)->not->toContain('Dirección de Talento Humano');
+});
+
+test('la dignidad se escribe con el género de la autoridad', function () {
+    $this->autoridad->update(['genero' => 'femenino']);
+
+    expect(($this->html)(($this->acto)()))->toContain('Viceprefecta Provincial')
+        ->not->toContain('Viceprefecto/a Provincial');
+});
+
+test('sin el número de la credencial no queda «N.º , del»', function () {
+    $html = ($this->html)(($this->acto)([
+        'tipo_movimiento' => TipoMovimientoPersonal::INICIO_PERIODO->value,
+        'credencial_cne_numero' => null, 'credencial_cne_fecha' => '2023-04-20',
+        'fecha_fin_propuesta' => '2027-05-13',
+    ]));
+
+    expect($html)->toContain('<td class="label">Credencial del CNE</td><td>del 20/04/2023</td>')
+        ->and($html)->not->toContain('N.º ,');
+});
