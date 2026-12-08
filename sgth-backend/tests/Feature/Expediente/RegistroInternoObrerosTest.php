@@ -358,5 +358,13 @@ test('la hoja de registro interno enseña lo de antes, lo nuevo y lo que no camb
         ->toContain('San Mateo')
         ->toContain('Sin cambio')
         ->toContain('ADENDA-5')
-        ->toContain('Código del Trabajo, Art. 192');
+        ->toContain('Código del Trabajo, Art. 192')
+        // El estilo de casa (revisión de los PDF, 2026-12-08): el pie con la
+        // dirección y no con el número, que ya está en el cintillo (A3), y la
+        // etiqueta en el orden del nombre (B3).
+        ->toContain('<span class="codigo">N.º '.$registrado->codigo_registro.'</span>')
+        ->not->toContain('<div class="footer">'.$registrado->codigo_registro.'</div>')
+        ->toMatch('/<div class="footer">\s*Dirección:/')
+        ->toContain('Apellidos y nombres')
+        ->not->toContain('Nombres y apellidos');
 });

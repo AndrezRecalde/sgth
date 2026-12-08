@@ -3,124 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <title>Acción de Personal</title>
+@include('pdf._estilos-documento')
     <style>
-        /* dompdf no soporta flexbox ni grid: toda la maquetación va con
-           tablas y bordes, que es lo que renderiza de forma predecible. */
-        @page { margin: 26mm 14mm 20mm 14mm; }
+        /* El membrete, el pie, el título, el cintillo, las tablas de datos y
+           las firmas son los del estilo de casa (`pdf._estilos-documento`).
+           Aquí va solo lo propio del formato del Ministerio. La acción llevaba
+           una copia entera de esos estilos, y un ajuste a la casa no le
+           llegaba (revisión de los PDF, A1; 2026-12-08). */
 
-        body {
-            font-family: "DejaVu Sans", Arial, sans-serif;
-            font-size: 10.5px;
-            line-height: 1.45;
-            color: #1c2321;
-            margin: 0;
-            padding: 0;
-        }
-
-        /* ── Encabezado y pie fijos en todas las páginas ───────── */
-        .membrete {
-            position: fixed;
-            top: -21mm; left: 0; right: 0;
-            height: 17mm;
-        }
-        .membrete table { width: 100%; border-collapse: collapse; }
-        .membrete td { vertical-align: middle; border: none; padding: 0; }
-        .membrete img { max-height: 15mm; }
-        .membrete .institucion {
-            text-align: right;
-            font-size: 9.5px;
-            color: #5b6b63;
-            text-transform: uppercase;
-            letter-spacing: 0.3px;
-        }
-        .membrete .institucion strong {
-            display: block;
-            font-size: 11px;
-            color: #17593f;
-            /* Sin letter-spacing: en mayúscula y a este cuerpo, el nombre
-               completo solo entra en una línea si no se le añade holgura. */
-            letter-spacing: 0;
-            margin-bottom: 1px;
-        }
-
-        .footer {
-            position: fixed;
-            bottom: -14mm; left: 0; right: 0;
-            text-align: center;
-            font-size: 11px;
-            color: #5b6b63;
-            border-top: 0.7px solid #cfdad4;
-            padding-top: 4px;
-        }
-
-        /* ── Título del acto ──────────────────────────────────── */
-        .titulo { text-align: center; margin: 0 0 6px 0; }
-        .titulo .supra {
-            font-size: 9px;
-            letter-spacing: 2px;
-            color: #5b6b63;
-            text-transform: uppercase;
-        }
-        .titulo h1 {
-            font-size: 15px;
-            font-weight: bold;
-            letter-spacing: 1.2px;
-            text-transform: uppercase;
-            margin: 2px 0 0 0;
-            color: #17593f;
-        }
-        .titulo .subtipo {
-            font-size: 11px;
-            color: #3d4d46;
-            margin-top: 1px;
-        }
-        .titulo .regla {
-            border-bottom: 1.6px solid #17593f;
-            width: 56px;
-            margin: 4px auto 0 auto;
-        }
-
-        /* ── Cintillo de código y fecha ────────────────────────── */
-        .cintillo { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
-        .cintillo td { border: none; padding: 0; font-size: 9.5px; }
-        .cintillo .codigo {
-            border: 1px solid #17593f;
-            border-radius: 2px;
-            padding: 4px 9px;
-            font-weight: bold;
-            font-size: 11px;
-            color: #17593f;
-            letter-spacing: 0.5px;
-        }
-        .cintillo .lugar-fecha { text-align: right; color: #3d4d46; }
-
-        /* ── Tablas de datos ──────────────────────────────────── */
-        table.datos {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 8px;
-        }
-        table.datos td {
-            border: 0.7px solid #c6d2cc;
-            padding: 4px 8px;
-            font-size: 10px;
-            line-height: 1.3;
-            vertical-align: middle;
-        }
-        table.datos td.label {
-            font-weight: bold;
-            font-size: 8.5px;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-            color: #3d4d46;
-            background: #f2f6f4;
-            width: 21%;
-        }
-        /* Los nombres del servidor van en mayúscula, como en el formulario
-           oficial impreso. Se hace por CSS para no alterar el dato guardado. */
-        table.datos td.mayus { text-transform: uppercase; }
-
-        /* ── Bloques con título ───────────────────────────────── */
+        /* ── La primera hoja va apretada ──────────────────────────── */
         /* Un encabezado no se queda al pie de una hoja con su tabla en la
            siguiente. «REGISTRO Y CONTROL» se imprimía al pie de la primera
            página y su única fila caía sola en la segunda (hallazgo N7). Desde
@@ -128,19 +19,13 @@
            nueve líneas lo empujaba y el documento salía en tres. La primera
            hoja va apretada —márgenes, rellenos e interlineado— para que con
            la explicación al tope quepan las firmas, sin quitarles espacio. */
-        .bloque-junto {
-            page-break-inside: avoid;
-        }
-        .bloque-titulo {
-            font-size: 9px;
-            font-weight: bold;
-            letter-spacing: 1.4px;
-            text-transform: uppercase;
-            color: #17593f;
-            border-bottom: 0.7px solid #cfdad4;
-            padding-bottom: 2px;
-            margin: 0 0 4px 0;
-        }
+        .titulo { margin: 0 0 6px 0; }
+        .titulo .regla { margin: 4px auto 0 auto; }
+        .cintillo { margin-bottom: 8px; }
+        table.datos { margin-bottom: 8px; }
+        table.datos td { line-height: 1.3; }
+        .bloque-junto { page-break-inside: avoid; }
+        .bloque-titulo { padding-bottom: 2px; margin: 0 0 4px 0; }
         .explicacion {
             text-align: justify;
             font-size: 10.5px;
@@ -153,7 +38,7 @@
             color: #3d4d46;
         }
 
-        /* ── Situación actual vs propuesta ────────────────────── */
+        /* ── Situación actual vs propuesta ────────────────────────── */
         table.situacion {
             width: 100%;
             border-collapse: collapse;
@@ -170,56 +55,45 @@
             width: 50%;
         }
         table.situacion th.propuesta { background: #2f7d5c; }
-        table.situacion td {
+        /* Con clase propia: `table.situacion td` alcanzaba también las celdas
+           de la tabla de campos que va dentro. */
+        table.situacion td.columna {
             vertical-align: top;
             width: 50%;
             padding: 5px 8px;
             border: 0.7px solid #c6d2cc;
             line-height: 1.3;
         }
-        /* Etiqueta y valor en la misma línea: con la rejilla de casillas y el
-           acto de origen, apilados ya no cabía la primera página (fase 6.1). */
-        .campo { margin-bottom: 1px; }
-        .campo:last-child { margin-bottom: 0; }
-        .campo .label {
-            display: inline-block;
-            width: 38%;
-            font-size: 7.5px;
-            font-weight: bold;
-            letter-spacing: 0.4px;
-            text-transform: uppercase;
-            color: #6b7c74;
-            vertical-align: top;
-        }
-        .campo .valor { display: inline-block; width: 60%; font-size: 10px; vertical-align: top; }
-        .campo .valor.entero { width: 100%; }
-        .campo .valor.fuerte { font-weight: bold; }
-        .vacio { color: #9aa8a1; }
-
-        /* ── Firmas ───────────────────────────────────────────── */
-        .firmas { width: 100%; margin-top: 10px; page-break-inside: avoid; }
-        .firmas table { width: 100%; border-collapse: collapse; }
-        .firmas td {
-            text-align: center;
-            vertical-align: bottom;
+        /* Etiqueta y valor en la misma línea, cada uno en su celda. Iban en
+           `span` en línea, y la etiqueta, más pequeña y alineada arriba,
+           quedaba más alta que su valor; «Partida presupuestaria» ocupaba todo
+           su ancho y el número se le pegaba (revisión de los PDF, A4 y B7).
+           La letra subió de 7,5 a 9 px y el gris se oscureció: por debajo de
+           7 pt, el gris claro se pierde en una fotocopia (A5). */
+        table.campos { width: 100%; border-collapse: collapse; }
+        table.campos td {
             border: none;
-            padding: 0 12px;
+            padding: 0 0 1px 0;
+            vertical-align: baseline;
+            line-height: 1.3;
         }
-        .firma-rotulo {
-            font-size: 8.5px;
+        table.campos td.label {
+            width: 40%;
+            padding-right: 6px;
+            font-size: 9px;
             font-weight: bold;
-            letter-spacing: 1px;
+            letter-spacing: 0.3px;
             text-transform: uppercase;
-            color: #6b7c74;
-            margin-bottom: 36px;
+            color: #3d4d46;
         }
-        .firma-linea {
-            border-top: 0.9px solid #1c2321;
-            width: 84%;
-            margin: 0 auto 4px auto;
-        }
-        .firma-nombre { font-weight: bold; font-size: 10.5px; margin: 0; }
-        .firma-cargo { font-size: 9.5px; color: #3d4d46; margin: 1px 0 0 0; }
+        table.campos td.valor { font-size: 10px; }
+        table.campos td.fuerte { font-weight: bold; }
+        .nota-situacion { font-size: 10px; color: #5b6b63; font-style: italic; }
+
+        /* ── Firmas ───────────────────────────────────────────────── */
+        /* Las de la casa, con más espacio para la rúbrica y el sello: la
+           acción la firman la autoridad nominadora y Talento Humano. */
+        .firma-rotulo { margin-bottom: 36px; }
 
         .juramento {
             text-align: justify;
@@ -233,39 +107,7 @@
 
         .page-break { page-break-before: always; }
 
-        /* ── Sello de anulación ────────────────────────────────── */
-        /* Un acto anulado sigue teniendo documento: lo que cambia es que el
-           papel tiene que decir, sin que haya que buscarlo, que está sin
-           efecto. El sello va en el cuerpo y no en un `position: fixed`
-           rotado: dompdf no rota texto de forma fiable, y un fijo mal
-           colocado se sale de la hoja. */
-        .anulada {
-            border: 2.5px solid #a3161b;
-            background: #fdf2f2;
-            padding: 10px 14px;
-            margin-bottom: 14px;
-        }
-        .anulada .sello {
-            font-size: 17px;
-            font-weight: bold;
-            letter-spacing: 2px;
-            color: #a3161b;
-            text-transform: uppercase;
-            margin: 0 0 4px 0;
-        }
-        .anulada .detalle {
-            font-size: 10px;
-            color: #6b2226;
-            margin: 0;
-        }
-        .anulada .motivo {
-            font-size: 10.5px;
-            color: #1c2321;
-            margin: 6px 0 0 0;
-            text-align: justify;
-        }
-
-        /* ── Formato del Ministerio (fase 6.1) ─────────────────── */
+        /* ── Formato del Ministerio (fase 6.1) ─────────────────────── */
         /* Una casilla de marcar: un cuadro con borde y la X dentro. Los
            símbolos de casilla de la fuente no salen iguales en todos los
            visores; un borde, sí. */
@@ -281,11 +123,16 @@
             margin-right: 4px;
             vertical-align: middle;
         }
+        /* El acto de origen con las mismas reglas que la rejilla: sin el
+           interlineado corto, el cuadro quedaba más alto que su etiqueta
+           (revisión de los PDF, M5). */
         table.acto-origen { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
         table.acto-origen td {
             border: 0.7px solid #c6d2cc;
             padding: 3px 8px;
             font-size: 9.5px;
+            line-height: 1.2;
+            vertical-align: middle;
         }
         table.acto-origen td.label {
             font-weight: bold;
@@ -294,20 +141,23 @@
             color: #3d4d46;
             background: #f2f6f4;
         }
+        /* Las 23 casillas, de 8 a 9 px (A5). */
         table.rejilla { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
         table.rejilla td {
             border: 0.7px solid #c6d2cc;
             padding: 2px 6px;
-            font-size: 8px;
+            font-size: 9px;
             line-height: 1.2;
-            letter-spacing: 0.3px;
+            letter-spacing: 0.2px;
             text-transform: uppercase;
             color: #3d4d46;
+            vertical-align: middle;
             width: 25%;
         }
         table.rejilla td.marcada { background: #e6f1ec; color: #17593f; font-weight: bold; }
         .base-legal { font-size: 9.5px; color: #3d4d46; margin-bottom: 3px; }
 
+@include('pdf.expediente.partials.anulada-estilos')
 @include('pdf.expediente.partials.vista-previa-estilos')
     </style>
 </head>
@@ -420,9 +270,17 @@
     $hasta = ($esTemporal || $esSubrogacion) ? $movimiento->fecha_fin : null;
     // El encargo sin fin dura hasta la designación del titular (fase 5.2).
     $encargoSinFin = $esSubrogacion && ! $movimiento->fecha_fin;
+
+    // La unidad de Talento Humano de Estructura, con su nombre tal cual: la
+    // pone AccionPersonalPdfService (revisión de los PDF, A2).
+    $dependencia ??= 'Talento Humano';
+
+    // La toma de posesión la firma el servidor: «Funcionaria» o «Funcionario»
+    // según su género. Sin género registrado, la forma de siempre (M4).
+    $rotuloFuncionario = $servidor->genero === 'femenino' ? 'Funcionaria' : 'Funcionario';
 @endphp
 
-@include('pdf._membrete-institucional', ['dependencia' => 'Dirección de Gestión de Talento Humano'])
+@include('pdf._membrete-institucional', ['dependencia' => $dependencia])
 
 @include('pdf._pie-institucional')
 
@@ -432,7 +290,8 @@
             <span class="codigo">{{ $vistaPrevia ? 'VISTA PREVIA' : 'N.º '.($codigoImpreso ?: 'S/N') }}</span>
         </td>
         <td class="lugar-fecha">
-            Esmeraldas, {{ $emision ? \Carbon\Carbon::parse($emision)->locale('es')->isoFormat('DD [de] MMMM [del] YYYY') : ($vistaPrevia ? 'la fecha de emisión se fija al suscribir' : '—') }}
+            {{-- La fecha de la casa, como en viáticos y vacaciones (M1). --}}
+            Esmeraldas, {{ $emision ? \Carbon\Carbon::parse($emision)->locale('es')->isoFormat('D [de] MMMM [de] YYYY') : ($vistaPrevia ? 'la fecha de emisión se fija al suscribir' : '—') }}
         </td>
     </tr>
 </table>
@@ -535,14 +394,25 @@
         @if($cesacionSinEfecto)
             <div class="respaldo">
                 <strong>Deja sin efecto:</strong>
-                {{ $cesacionSinEfecto->causal()?->etiqueta() ?? $cesacionSinEfecto->etiqueta() }}{{ $cesacionSinEfecto->codigo_registro ? " ({$cesacionSinEfecto->codigo_registro})" : '' }},
-                que rigió desde el {{ $fmtFecha($cesacionSinEfecto->fecha_efectiva) }}.
+                {{ $cesacionSinEfecto->causal()?->etiqueta() ?? $cesacionSinEfecto->etiqueta() }}{{ $cesacionSinEfecto->codigo_registro ? " ({$cesacionSinEfecto->codigo_registro})" : '' }}{{ $cesacionSinEfecto->fecha_efectiva ? ', que rigió desde el '.$fmtFecha($cesacionSinEfecto->fecha_efectiva) : '' }}.
             </div>
         @endif
+        {{-- Se arma con lo que hay: sin un dato quedaba «causa N.º , ;
+             dictada el …» (revisión de los PDF, B5). --}}
+        @php
+            $sentencia = collect([
+                collect([
+                    $movimiento->causa_judicial_numero ? 'causa N.º '.$movimiento->causa_judicial_numero : null,
+                    $movimiento->unidad_judicial,
+                ])->filter()->join(', '),
+                collect([
+                    $movimiento->fecha_sentencia ? 'dictada el '.$fmtFecha($movimiento->fecha_sentencia) : null,
+                    $movimiento->fecha_ejecutoria ? 'ejecutoriada el '.$fmtFecha($movimiento->fecha_ejecutoria) : null,
+                ])->filter()->join(' y '),
+            ])->filter()->join('; ');
+        @endphp
         <div class="respaldo">
-            <strong>Sentencia:</strong> causa N.º {{ $movimiento->causa_judicial_numero }}, {{ $movimiento->unidad_judicial }};
-            dictada el {{ $fmtFecha($movimiento->fecha_sentencia) }} y ejecutoriada el
-            {{ $fmtFecha($movimiento->fecha_ejecutoria) }} (LOSEP Art. 46).
+            <strong>Sentencia:</strong> {!! $dato($sentencia) !!} (LOSEP Art. 46).
         </div>
         <div class="respaldo">
             <strong>Remuneraciones dejadas de percibir:</strong>
@@ -625,69 +495,80 @@
         <th>Situación actual</th>
         <th class="propuesta">{{ !empty($descuento) ? 'Efecto en la remuneración' : ($esTemporal ? 'Período' : 'Situación propuesta') }}</th>
     </tr>
+    {{-- Cada par en su fila: la etiqueta en una celda y el valor en otra,
+         con la misma línea base (revisión de los PDF, A4 y B7). `$fila`
+         recibe el valor ya escapado. --}}
+    @php
+        $fila = fn (string $etiqueta, string $valor, bool $fuerte = false) =>
+            '<tr><td class="label">'.e($etiqueta).'</td><td class="valor'.($fuerte ? ' fuerte' : '').'">'.$valor.'</td></tr>';
+    @endphp
     <tr>
-        <td>
+        <td class="columna">
             @if($esIngreso)
-                <div class="campo">
-                    <span class="valor vacio entero">
-                        Sin vínculo laboral previo — este es el primer ingreso del servidor.
-                    </span>
+                <div class="nota-situacion">
+                    Sin vínculo laboral previo — este es el primer ingreso del servidor.
                 </div>
             @elseif($esRestitucion)
-                <div class="campo">
-                    <span class="valor vacio entero">
-                        Sin vínculo desde el {{ $fmtFecha($cesacionSinEfecto?->fecha_efectiva) }}, por la cesación
-                        que esta acción deja sin efecto.
-                    </span>
+                <div class="nota-situacion">
+                    Sin vínculo{{ $cesacionSinEfecto?->fecha_efectiva ? ' desde el '.$fmtFecha($cesacionSinEfecto->fecha_efectiva) : '' }}, por la cesación
+                    que esta acción deja sin efecto.
                 </div>
             @else
-                <div class="campo"><span class="label">Modalidad</span><span class="valor">{!! $dato($modalidadActual?->etiqueta()) !!}</span></div>
-                <div class="campo"><span class="label">Dirección</span><span class="valor">{!! $dato($movimiento->unidadOrigen->nombre ?? null) !!}</span></div>
-                <div class="campo"><span class="label">Grupo ocupacional</span><span class="valor">{!! $dato($grupoOrigen->denominacion_generica ?? null) !!}</span></div>
-                <div class="campo"><span class="label">Puesto</span><span class="valor fuerte">{!! $dato($cargoOrigen->nombre ?? null) !!}</span></div>
-                <div class="campo"><span class="label">Grado</span><span class="valor">{!! $dato($grupoOrigen->grado_codigo ?? null) !!}</span></div>
-                {{-- La sede de antes, congelada en el acto como el resto de la
-                     columna. Imprimía `lugar_trabajo` —el propuesto—, así que
-                     las dos columnas decían lo mismo y el traslado que cambia
-                     de sede no podía enseñarlo. El «Esmeraldas» de relleno se
-                     retiró: un dato que nadie escribió no se inventa. --}}
-                <div class="campo"><span class="label">Lugar de trabajo</span><span class="valor">{!! $dato($movimiento->lugar_trabajo_origen) !!}</span></div>
-                <div class="campo"><span class="label">R.M.U.</span><span class="valor fuerte">{!! $dato($fmtRmu($rmuOrigen)) !!}</span></div>
-                <div class="campo"><span class="label">Partida presupuestaria</span><span class="valor">{!! $dato($partidaOrigen) !!}</span></div>
+                <table class="campos">
+                    {!! $fila('Modalidad', $dato($modalidadActual?->etiqueta())) !!}
+                    {!! $fila('Dirección', $dato($movimiento->unidadOrigen->nombre ?? null)) !!}
+                    {!! $fila('Grupo ocupacional', $dato($grupoOrigen->denominacion_generica ?? null)) !!}
+                    {!! $fila('Puesto', $dato($cargoOrigen->nombre ?? null), true) !!}
+                    {!! $fila('Grado', $dato($grupoOrigen->grado_codigo ?? null)) !!}
+                    {{-- La sede de antes, congelada en el acto como el resto de la
+                         columna. Imprimía `lugar_trabajo` —el propuesto—, así que
+                         las dos columnas decían lo mismo y el traslado que cambia
+                         de sede no podía enseñarlo. El «Esmeraldas» de relleno se
+                         retiró: un dato que nadie escribió no se inventa. --}}
+                    {!! $fila('Lugar de trabajo', $dato($movimiento->lugar_trabajo_origen)) !!}
+                    {!! $fila('R.M.U.', $dato($fmtRmu($rmuOrigen)), true) !!}
+                    {!! $fila('Partida presupuestaria', $dato($partidaOrigen)) !!}
+                </table>
             @endif
         </td>
-        <td>
+        <td class="columna">
         @if(!empty($descuento))
             {{-- Multa o suspensión (2026-10-04): el servidor sigue en su puesto,
                  así que la columna dice lo que Financiero necesita para el rol
                  de pagos. El valor lo calcula Financiero (2026-10-20). --}}
-            <div class="campo"><span class="label">Sanción</span><span class="valor fuerte">{{ $descuento['sancion'] }}</span></div>
-            <div class="campo"><span class="label">Detalle</span><span class="valor">{{ $descuento['detalle'] }}</span></div>
-            @if($descuento['hasta'])
-                <div class="campo"><span class="label">Período</span><span class="valor">Del {{ $fmtFecha($descuento['desde']) }} al {{ $fmtFecha($descuento['hasta']) }}</span></div>
-            @endif
-            <div class="campo"><span class="label">R.M.U.</span><span class="valor">{!! $dato($fmtRmu($descuento['base'])) !!}</span></div>
-            <div class="campo"><span class="valor vacio entero">
+            <table class="campos">
+                {!! $fila('Sanción', e($descuento['sancion']), true) !!}
+                {!! $fila('Detalle', e($descuento['detalle'])) !!}
+                @if($descuento['hasta'])
+                    {!! $fila('Período', e('Del '.$fmtFecha($descuento['desde']).' al '.$fmtFecha($descuento['hasta']))) !!}
+                @endif
+                {!! $fila('R.M.U.', $dato($fmtRmu($descuento['base']))) !!}
+            </table>
+            <div class="nota-situacion">
                 {{ $descuento['hasta'] ? 'La remuneración de los días de suspensión' : 'El porcentaje de la multa sobre la R.M.U.' }}:
                 lo calcula y lo aplica Financiero en el rol de pagos.
-            </span></div>
+            </div>
         @elseif($esTemporal)
             {{-- La comisión y la licencia no mueven al servidor: el documento
                  dice cuándo y, en la comisión, a dónde va (diseño, 6.5). --}}
-            <div class="campo"><span class="label">Desde</span><span class="valor fuerte">{!! $dato($fmtFecha($movimiento->fecha_inicio ?? $movimiento->fecha_efectiva)) !!}</span></div>
-            <div class="campo"><span class="label">Hasta</span><span class="valor fuerte">{!! $dato($fmtFecha($movimiento->fecha_fin)) !!}</span></div>
-            @if($movimiento->institucion_destino)
-                <div class="campo"><span class="label">Institución de destino</span><span class="valor">{{ $movimiento->institucion_destino }}</span></div>
-            @endif
+            <table class="campos">
+                {!! $fila('Desde', $dato($fmtFecha($movimiento->fecha_inicio ?? $movimiento->fecha_efectiva)), true) !!}
+                {!! $fila('Hasta', $dato($fmtFecha($movimiento->fecha_fin)), true) !!}
+                @if($movimiento->institucion_destino)
+                    {!! $fila('Institución de destino', e($movimiento->institucion_destino)) !!}
+                @endif
+            </table>
         @else
-            <div class="campo"><span class="label">Modalidad</span><span class="valor">{!! $dato($modalidadPropuesta?->etiqueta()) !!}</span></div>
-            <div class="campo"><span class="label">Dirección</span><span class="valor">{!! $dato($unidadPropuesta->nombre ?? null) !!}</span></div>
-            <div class="campo"><span class="label">Grupo ocupacional</span><span class="valor">{!! $dato($grupoPropuesto->denominacion_generica ?? null) !!}</span></div>
-            <div class="campo"><span class="label">Puesto</span><span class="valor fuerte">{!! $dato($cargoPropuesto->nombre ?? null) !!}</span></div>
-            <div class="campo"><span class="label">Grado</span><span class="valor">{!! $dato($grupoPropuesto->grado_codigo ?? null) !!}</span></div>
-            <div class="campo"><span class="label">Lugar de trabajo</span><span class="valor">{!! $dato($puestoPropuesto ? $movimiento->lugar_trabajo : null) !!}</span></div>
-            <div class="campo"><span class="label">R.M.U.</span><span class="valor fuerte">{!! $dato($fmtRmu($rmuPropuesta)) !!}</span></div>
-            <div class="campo"><span class="label">Partida presupuestaria</span><span class="valor">{!! $dato($partidaPropuesta) !!}</span></div>
+            <table class="campos">
+                {!! $fila('Modalidad', $dato($modalidadPropuesta?->etiqueta())) !!}
+                {!! $fila('Dirección', $dato($unidadPropuesta->nombre ?? null)) !!}
+                {!! $fila('Grupo ocupacional', $dato($grupoPropuesto->denominacion_generica ?? null)) !!}
+                {!! $fila('Puesto', $dato($cargoPropuesto->nombre ?? null), true) !!}
+                {!! $fila('Grado', $dato($grupoPropuesto->grado_codigo ?? null)) !!}
+                {!! $fila('Lugar de trabajo', $dato($puestoPropuesto ? $movimiento->lugar_trabajo : null)) !!}
+                {!! $fila('R.M.U.', $dato($fmtRmu($rmuPropuesta)), true) !!}
+                {!! $fila('Partida presupuestaria', $dato($partidaPropuesta)) !!}
+            </table>
         @endif
         </td>
     </tr>
@@ -828,7 +709,7 @@
                 <div class="firma-rotulo">Toma de posesión</div>
                 <div class="firma-linea"></div>
                 <p class="firma-nombre">{{ trim($apellidosServidor.' '.$nombresServidor) }}</p>
-                <p class="firma-cargo">Funcionario</p>
+                <p class="firma-cargo">{{ $rotuloFuncionario }}</p>
             </td>
             <td style="width: 30%;">&nbsp;</td>
         </tr>

@@ -20,12 +20,16 @@ enum RolFirmaAccionPersonal: string
         };
     }
 
-    /** Rótulo tal como aparece impreso sobre la línea de firma. */
+    /**
+     * Rótulo tal como aparece impreso sobre la línea de firma. El de Talento
+     * Humano decía «RECURSOS HUMANOS», el único sitio del documento y de la
+     * institución que la llamaba así (revisión de los PDF, M2; 2026-12-08).
+     */
     public function rotuloDocumento(): string
     {
         return match ($this) {
             self::AUTORIDAD_NOMINADORA       => 'AUTORIDAD NOMINADORA',
-            self::RESPONSABLE_TALENTO_HUMANO => 'RECURSOS HUMANOS',
+            self::RESPONSABLE_TALENTO_HUMANO => 'TALENTO HUMANO',
         };
     }
 

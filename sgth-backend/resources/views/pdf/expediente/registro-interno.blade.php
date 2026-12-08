@@ -3,90 +3,33 @@
 <head>
     <meta charset="UTF-8">
     <title>Hoja de registro interno</title>
+@include('pdf._estilos-documento')
     <style>
-        /* El mismo membrete y la misma tipografía que la acción de personal:
-           dompdf no soporta flexbox ni grid, así que todo va con tablas. */
-        @page { margin: 26mm 14mm 20mm 14mm; }
-
-        body {
-            font-family: "DejaVu Sans", Arial, sans-serif;
-            font-size: 10.5px;
-            line-height: 1.45;
-            color: #1c2321;
-            margin: 0;
-            padding: 0;
-        }
-
-        .membrete { position: fixed; top: -21mm; left: 0; right: 0; height: 17mm; }
-        .membrete table { width: 100%; border-collapse: collapse; }
-        .membrete td { vertical-align: middle; border: none; padding: 0; }
-        .membrete img { max-height: 15mm; }
-        .membrete .institucion {
-            text-align: right; font-size: 9.5px; color: #5b6b63;
-            text-transform: uppercase; letter-spacing: 0.3px;
-        }
-        .membrete .institucion strong {
-            display: block; font-size: 11px; color: #17593f; letter-spacing: 0; margin-bottom: 1px;
-        }
-
-        .footer {
-            position: fixed; bottom: -14mm; left: 0; right: 0; text-align: center;
-            font-size: 11px; color: #5b6b63; border-top: 0.7px solid #cfdad4; padding-top: 4px;
-        }
-
-        .titulo { text-align: center; margin: 0 0 12px 0; }
-        .titulo .supra { font-size: 9px; letter-spacing: 2px; color: #5b6b63; text-transform: uppercase; }
-        .titulo h1 {
-            font-size: 17px; font-weight: bold; letter-spacing: 1.2px; text-transform: uppercase;
-            margin: 2px 0 0 0; color: #17593f;
-        }
+        /* El membrete, el pie, el título, el cintillo, las tablas y la firma
+           son los del estilo de casa (`pdf._estilos-documento`). La hoja
+           llevaba su propia copia, y un ajuste a la casa no le llegaba
+           (revisión de los PDF, A1; 2026-12-08). */
         .titulo .acto { font-size: 11px; color: #3d4d46; margin-top: 1px; }
-        .titulo .regla { border-bottom: 1.6px solid #17593f; width: 56px; margin: 7px auto 0 auto; }
-
-        .cintillo { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
-        .cintillo td { border: none; padding: 0; font-size: 9.5px; }
-        .cintillo .codigo {
-            border: 1px solid #17593f; border-radius: 2px; padding: 4px 9px; font-weight: bold;
-            font-size: 11px; color: #17593f; letter-spacing: 0.5px;
-        }
-        .cintillo .lugar-fecha { text-align: right; color: #3d4d46; }
-
-        table.datos { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
-        table.datos td, table.datos th { border: 0.7px solid #c6d2cc; padding: 5px 8px; font-size: 10px; vertical-align: middle; }
-        table.datos td.label {
-            font-weight: bold; font-size: 8.5px; letter-spacing: 0.5px; text-transform: uppercase;
-            color: #3d4d46; background: #f2f6f4; width: 26%;
-        }
+        table.datos td, table.datos th { padding: 5px 8px; }
+        table.datos td.label { width: 26%; }
         table.datos th {
-            font-size: 8.5px; letter-spacing: 0.5px; text-transform: uppercase; color: #3d4d46;
-            background: #f2f6f4; text-align: left;
+            border: 0.7px solid #c6d2cc;
+            font-size: 8.5px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            color: #3d4d46;
+            background: #f2f6f4;
+            text-align: left;
+            vertical-align: middle;
         }
-        table.datos td.mayus { text-transform: uppercase; }
+        .rubro-base { font-size: 8.5px; color: #5b6b63; }
+        .explicacion { text-align: justify; font-size: 10.5px; margin-bottom: 4px; }
+        .nota { margin: 6px 0 0 0; }
+        .firmas { margin-top: 30px; }
+        /* El espacio para la rúbrica y el sello, el mismo de la acción. */
+        .firma-rotulo { margin-bottom: 36px; }
 
-        .bloque-titulo {
-            font-size: 9px; font-weight: bold; letter-spacing: 1.4px; text-transform: uppercase; color: #17593f;
-            border-bottom: 0.7px solid #cfdad4; padding-bottom: 3px; margin: 0 0 6px 0;
-        }
-        .explicacion { text-align: justify; font-size: 10.5px; margin-bottom: 14px; }
-        .nota { font-size: 9.5px; color: #3d4d46; margin-bottom: 14px; }
-
-        .firmas { width: 100%; margin-top: 40px; }
-        .firmas td { text-align: center; vertical-align: bottom; border: none; padding: 0 12px; }
-        .firma-rotulo {
-            font-size: 8.5px; font-weight: bold; letter-spacing: 1px; text-transform: uppercase;
-            color: #6b7c74; margin-bottom: 46px;
-        }
-        .firma-linea { border-top: 0.9px solid #1c2321; width: 50%; margin: 0 auto 4px auto; }
-        .firma-nombre { font-weight: bold; font-size: 10.5px; margin: 0; }
-        .firma-cargo { font-size: 9.5px; color: #3d4d46; margin: 1px 0 0 0; }
-
-        .anulada { border: 2.5px solid #a3161b; background: #fdf2f2; padding: 10px 14px; margin-bottom: 14px; }
-        .anulada .sello {
-            font-size: 17px; font-weight: bold; letter-spacing: 2px; color: #a3161b;
-            text-transform: uppercase; margin: 0 0 4px 0;
-        }
-        .anulada .detalle { font-size: 10px; color: #6b2226; }
-
+@include('pdf.expediente.partials.anulada-estilos')
 @include('pdf.expediente.partials.vista-previa-estilos')
     </style>
 </head>
@@ -100,10 +43,18 @@
     // La vista previa de lo que todavía no se registra (fase 6.2).
     $vistaPrevia ??= false;
     $corresponde ??= null;
+    // La unidad de Talento Humano de Estructura, con su nombre tal cual: la
+    // pone AccionPersonalPdfService (revisión de los PDF, A2).
+    $dependencia ??= 'Talento Humano';
+
     $reintegro = $movimiento->esReintegroPorDespidoIneficaz();
     $terminacion = $reintegro ? $movimiento->movimientoRelacionado : null;
-    $fmtFecha = fn ($f) => $f ? \Carbon\Carbon::parse($f)->format('d/m/Y') : '—';
-    $dinero = fn ($v) => $v !== null ? '$ '.number_format((float) $v, 2) : '—';
+    $fmtFecha = fn ($f) => $f ? \Carbon\Carbon::parse($f)->format('d/m/Y') : null;
+    $dinero = fn ($v) => $v !== null ? '$ '.number_format((float) $v, 2) : null;
+    // Un valor ausente es una raya tenue, como en la acción: se ve que el dato
+    // no está (revisión de los PDF, B2).
+    $dato = fn ($v) => filled($v) ? e($v) : '<span class="vacio">—</span>';
+
     $nombre = trim(($servidor?->apellido ?? '').' '.($servidor?->segundo_apellido ?? '').' '.($servidor?->nombre ?? '').' '.($servidor?->segundo_nombre ?? ''));
     $causal = $movimiento->causal();
     $baseLegal = $causal?->esDelCodigoDelTrabajo()
@@ -119,20 +70,33 @@
         'remuneracion' => $movimiento->remuneracion_propuesta,
         'lugar'        => filled($movimiento->lugar_trabajo) ? $movimiento->lugar_trabajo : null,
     ];
-    // Una terminación no deja situación propuesta: cierra el vínculo.
-    $sinCambio = $movimiento->cierraElVinculo() ? '—' : 'Sin cambio';
+    // Una terminación no deja situación propuesta: cierra el vínculo, y la
+    // casilla va con la raya. Lo mismo un ingreso que no trae el dato.
+    $sinCambio = $movimiento->cierraElVinculo() ? null : 'Sin cambio';
+    $propuesto = fn (?string $valor) => $dato($valor ?? ($cambia || ! $esIngreso ? $sinCambio : null));
+
+    // La orden judicial se arma con lo que hay, como la sentencia de la
+    // restitución en la acción (revisión de los PDF, B5).
+    $causaJudicial = collect([
+        $movimiento->causa_judicial_numero ? 'Causa N.º '.$movimiento->causa_judicial_numero : null,
+        $movimiento->unidad_judicial,
+    ])->filter()->join(', ');
 @endphp
 
-@include('pdf._membrete-institucional', ['dependencia' => 'Dirección de Talento Humano'])
+@include('pdf._membrete-institucional', ['dependencia' => $dependencia])
 
-<div class="footer">{{ $vistaPrevia ? 'VISTA PREVIA' : $movimiento->codigo_registro }}</div>
+{{-- El pie de la casa, con la dirección y el teléfono. Llevaba el número del
+     documento, que ya está en el cintillo (revisión de los PDF, A3). --}}
+@include('pdf._pie-institucional')
 
-<div class="titulo">
-    <div class="supra">Código del Trabajo</div>
-    <h1>Hoja de registro interno</h1>
-    <div class="acto">{{ $movimiento->etiqueta() }}{{ $causal ? ' — '.$causal->etiqueta() : '' }}</div>
-    <div class="regla"></div>
-</div>
+{{-- El orden de la acción: el número y la fecha, los sellos y el título
+     (revisión de los PDF, B1). --}}
+<table class="cintillo">
+    <tr>
+        <td><span class="codigo">{{ $vistaPrevia ? 'VISTA PREVIA' : 'N.º '.$movimiento->codigo_registro }}</span></td>
+        <td class="lugar-fecha">Esmeraldas, {{ $vistaPrevia && ! $movimiento->fecha_registro ? 'la fecha se fija al registrar' : ($movimiento->fecha_registro ? \Carbon\Carbon::parse($movimiento->fecha_registro)->locale('es')->isoFormat('D [de] MMMM [de] YYYY') : '—') }}</td>
+    </tr>
+</table>
 
 @if($vistaPrevia)
     @include('pdf.expediente.partials.vista-previa-sello')
@@ -147,17 +111,18 @@
     </div>
 @endif
 
-<table class="cintillo">
-    <tr>
-        <td><span class="codigo">{{ $vistaPrevia ? 'VISTA PREVIA' : 'N.º '.$movimiento->codigo_registro }}</span></td>
-        <td class="lugar-fecha">Esmeraldas, {{ $vistaPrevia && ! $movimiento->fecha_registro ? 'la fecha se fija al registrar' : $fmtFecha($movimiento->fecha_registro) }}</td>
-    </tr>
-</table>
+<div class="titulo">
+    <div class="supra">Código del Trabajo</div>
+    <h1>Hoja de registro interno</h1>
+    <div class="acto">{{ $movimiento->etiqueta() }}{{ $causal ? ' — '.$causal->etiqueta() : '' }}</div>
+    <div class="regla"></div>
+</div>
 
 <div class="bloque-titulo">Trabajador</div>
 <table class="datos">
-    <tr><td class="label">Nombres y apellidos</td><td class="mayus">{{ $nombre ?: '—' }}</td></tr>
-    <tr><td class="label">Cédula</td><td>{{ $servidor?->cedula ?? '—' }}</td></tr>
+    {{-- Decía «Nombres y apellidos» y el valor empieza por los apellidos (B3). --}}
+    <tr><td class="label">Apellidos y nombres</td><td class="mayus">{!! $dato($nombre) !!}</td></tr>
+    <tr><td class="label">Cédula</td><td>{!! $dato($servidor?->cedula) !!}</td></tr>
 </table>
 
 <div class="bloque-titulo">Situación actual y propuesta</div>
@@ -170,31 +135,33 @@
     <tr>
         <td class="label">Unidad</td>
         {{-- El reintegrado sí tuvo vínculo: lo cortó la terminación que el juez deja sin efecto (hallazgo T12). --}}
-        <td>{{ $terminacion ? 'Sin vínculo desde el '.$fmtFecha($terminacion->fecha_efectiva) : ($esIngreso ? 'Sin vínculo previo' : ($movimiento->unidadOrigen?->nombre ?? '—')) }}</td>
-        <td>{{ $propuesta['unidad'] ?? ($cambia || ! $esIngreso ? $sinCambio : '—') }}</td>
+        <td>{!! $terminacion
+            ? e('Sin vínculo'.($terminacion->fecha_efectiva ? ' desde el '.$fmtFecha($terminacion->fecha_efectiva) : ''))
+            : ($esIngreso ? 'Sin vínculo previo' : $dato($movimiento->unidadOrigen?->nombre)) !!}</td>
+        <td>{!! $propuesto($propuesta['unidad']) !!}</td>
     </tr>
     <tr>
         <td class="label">Puesto</td>
-        <td>{{ $esIngreso ? '—' : ($movimiento->puestoOrigen?->cargo?->nombre ?? '—') }}</td>
-        <td>{{ $propuesta['puesto'] ?? ($cambia || ! $esIngreso ? $sinCambio : '—') }}</td>
+        <td>{!! $dato($esIngreso ? null : $movimiento->puestoOrigen?->cargo?->nombre) !!}</td>
+        <td>{!! $propuesto($propuesta['puesto']) !!}</td>
     </tr>
     <tr>
         <td class="label">Remuneración</td>
-        <td>{{ $esIngreso ? '—' : $dinero($movimiento->remuneracion_origen) }}</td>
-        <td>{{ $propuesta['remuneracion'] !== null ? $dinero($propuesta['remuneracion']) : ($cambia || ! $esIngreso ? $sinCambio : '—') }}</td>
+        <td>{!! $dato($esIngreso ? null : $dinero($movimiento->remuneracion_origen)) !!}</td>
+        <td>{!! $propuesto($dinero($propuesta['remuneracion'])) !!}</td>
     </tr>
     <tr>
         <td class="label">Lugar de trabajo</td>
-        <td>{{ $esIngreso ? '—' : ($movimiento->lugar_trabajo_origen ?: '—') }}</td>
-        <td>{{ $propuesta['lugar'] ?? ($cambia || ! $esIngreso ? $sinCambio : '—') }}</td>
+        <td>{!! $dato($esIngreso ? null : $movimiento->lugar_trabajo_origen) !!}</td>
+        <td>{!! $propuesto($propuesta['lugar']) !!}</td>
     </tr>
 </table>
 
 <div class="bloque-titulo">Acto</div>
 <table class="datos">
-    <tr><td class="label">Rige desde</td><td>{{ $fmtFecha($movimiento->fecha_efectiva) }}</td></tr>
+    <tr><td class="label">Rige desde</td><td>{!! $dato($fmtFecha($movimiento->fecha_efectiva)) !!}</td></tr>
     @if($movimiento->fecha_inicio)
-        <tr><td class="label">Período</td><td>del {{ $fmtFecha($movimiento->fecha_inicio) }} al {{ $fmtFecha($movimiento->fecha_fin) }}</td></tr>
+        <tr><td class="label">Período</td><td>del {{ $fmtFecha($movimiento->fecha_inicio) }} al {!! $dato($fmtFecha($movimiento->fecha_fin)) !!}</td></tr>
     @endif
     @if($esIngreso && $movimiento->numero_contrato)
         <tr><td class="label">Contrato de trabajo</td><td>N.º {{ $movimiento->numero_contrato }}</td></tr>
@@ -207,11 +174,11 @@
     @if($reintegro)
         <tr>
             <td class="label">Deja sin efecto</td>
-            <td>{{ $terminacion?->causal()?->etiqueta() ?? $terminacion?->etiqueta() ?? '—' }}{{ $terminacion?->codigo_registro ? ' ('.$terminacion->codigo_registro.')' : '' }}, del {{ $fmtFecha($terminacion?->fecha_efectiva) }}</td>
+            <td>{!! $dato($terminacion?->causal()?->etiqueta() ?? $terminacion?->etiqueta()) !!}{{ $terminacion?->codigo_registro ? ' ('.$terminacion->codigo_registro.')' : '' }}{{ $terminacion?->fecha_efectiva ? ', del '.$fmtFecha($terminacion->fecha_efectiva) : '' }}</td>
         </tr>
         <tr>
             <td class="label">Orden judicial</td>
-            <td>Causa N.º {{ $movimiento->causa_judicial_numero }}, {{ $movimiento->unidad_judicial }}: {{ $movimiento->ordenJudicial() }}</td>
+            <td>{{ $causaJudicial !== '' ? $causaJudicial.': ' : '' }}{{ $movimiento->ordenJudicial() }}</td>
         </tr>
     @endif
     @if($movimiento->fecha_presentacion_renuncia)
@@ -239,22 +206,24 @@
         </tr>
         @foreach($corresponde['rubros'] as $rubro)
             <tr>
-                <td>{{ $rubro['concepto'] }}<br><span style="font-size: 8.5px; color: #5b6b63;">{{ $rubro['base_legal'] }}</span></td>
+                <td>{{ $rubro['concepto'] }}<br><span class="rubro-base">{{ $rubro['base_legal'] }}</span></td>
                 <td>{{ $rubro['detalle'] }}</td>
             </tr>
         @endforeach
     </table>
     <div class="nota">
         @if($corresponde['tipo'] === 'reintegro')
-            Con una remuneración de {{ $dinero($corresponde['remuneracion']) }}
+            Con una remuneración de {{ $dinero($corresponde['remuneracion']) ?? '—' }}
             @if($corresponde['dias_fuera'])
                 y {{ $corresponde['dias_fuera'] }} días fuera, del {{ $fmtFecha($corresponde['desde']) }} al {{ $fmtFecha($corresponde['hasta']) }}.
             @else
                 y sin días fuera.
             @endif
         @else
-            Con una remuneración de {{ $dinero($corresponde['remuneracion']) }} y servicio desde el
-            {{ $fmtFecha($corresponde['desde']) }}{{ $corresponde['anios_servicio'] !== null ? ': '.number_format($corresponde['anios_servicio'], 2, ',', '.').' años' : '' }}.
+            {{-- Los años con punto decimal, como el resto del sistema
+                 (decidido el 2026-11-16; revisión de los PDF, B4). --}}
+            Con una remuneración de {{ $dinero($corresponde['remuneracion']) ?? '—' }} y servicio desde el
+            {{ $fmtFecha($corresponde['desde']) }}{{ $corresponde['anios_servicio'] !== null ? ': '.number_format($corresponde['anios_servicio'], 2, '.', ',').' años' : '' }}.
         @endif
         {{ $corresponde['nota'] }}
     </div>
@@ -269,18 +238,24 @@
     el expediente.
 </div>
 
-<table class="firmas">
-    <tr>
-        <td>
-            <div class="firma-rotulo">{{ $firmaTalentoHumano['rotulo'] }}</div>
-            <div class="firma-linea"></div>
-            <p class="firma-nombre">{{ $firmaTalentoHumano['nombre'] ?? '' }}</p>
-            <p class="firma-cargo">{{ $firmaTalentoHumano['cargo'] }}</p>
-            @if(!empty($firmaTalentoHumano['provisional']))
-                <p class="firma-provisional">{{ $firmaTalentoHumano['nombre'] ? 'Provisional: se sella al suscribir' : 'Sin firmante: así no se podría suscribir' }}</p>
-            @endif
-        </td>
-    </tr>
-</table>
+{{-- Una sola firma, centrada en una columna como la toma de posesión de la
+     acción (revisión de los PDF, M6). --}}
+<div class="firmas">
+    <table>
+        <tr>
+            <td style="width: 30%;">&nbsp;</td>
+            <td style="width: 40%;">
+                <div class="firma-rotulo">{{ $firmaTalentoHumano['rotulo'] }}</div>
+                <div class="firma-linea"></div>
+                <p class="firma-nombre">{{ $firmaTalentoHumano['nombre'] ?? '' }}</p>
+                <p class="firma-cargo">{{ $firmaTalentoHumano['cargo'] }}</p>
+                @if(!empty($firmaTalentoHumano['provisional']))
+                    <p class="firma-provisional">{{ $firmaTalentoHumano['nombre'] ? 'Provisional: se sella al suscribir' : 'Sin firmante: así no se podría suscribir' }}</p>
+                @endif
+            </td>
+            <td style="width: 30%;">&nbsp;</td>
+        </tr>
+    </table>
+</div>
 </body>
 </html>

@@ -8,6 +8,8 @@ use App\Enums\TipoMovimientoPersonal;
 use App\Enums\TipoNombramiento;
 use App\Exceptions\ReglaNegocioException;
 use App\Models\Expediente\MovimientoPersonal;
+use App\Models\Expediente\Servidor;
+use App\Support\CargoSegunGenero;
 use Barryvdh\DomPDF\Facade\Pdf;
 
 class AccionPersonalPdfService
@@ -190,6 +192,14 @@ class AccionPersonalPdfService
         $membrete = app(\App\Contracts\Comunicacion\IdentidadInstitucionalServiceInterface::class)
             ->paraDocumento($movimiento->fecha_suscripcion ?? $movimiento->fecha_registro);
 
+        // La dependencia del membrete es la unidad que Estructura marca como
+        // Talento Humano, con su nombre tal cual. Las plantillas la escribían a
+        // mano, y de dos formas que no eran la de Estructura (revisión de los
+        // PDF, A2; 2026-12-08).
+        $membrete['dependencia'] = app(FirmanteAccionPersonalService::class)
+            ->unidadDe(RolFirmaAccionPersonal::RESPONSABLE_TALENTO_HUMANO)?->nombre
+            ?? 'Talento Humano';
+
         // A una autoridad electa no se le emite acción de personal: su acto
         // tiene una constancia, con su número AU, que firma Talento Humano [TH 6;
         // fase 4.1b].
@@ -371,6 +381,10 @@ class AccionPersonalPdfService
      * En la vista previa de un borrador todavía no hay nadie sellado: va quien
      * firmaría hoy según el organigrama, marcado como provisional (fase 6.2).
      *
+     * El cargo sellado es el del catálogo, con su «/a»: se escribe con el
+     * género de quien firma, que se lee al imprimir (revisión de los PDF, M3).
+     * Sin firmante o sin género, queda como está.
+     *
      * @return array{rotulo:string, nombre:?string, cargo:string, provisional?: bool}
      */
     private function firma(
@@ -385,15 +399,24 @@ class AccionPersonalPdfService
             return [
                 'rotulo'      => $rol->rotuloDocumento(),
                 'nombre'      => $provisional['nombre'],
-                'cargo'       => $provisional['cargo'] ?: $rol->cargoPorDefecto(),
+                'cargo'       => CargoSegunGenero::escribir(
+                    $provisional['cargo'] ?: $rol->cargoPorDefecto(),
+                    $provisional['genero'],
+                ),
                 'provisional' => true,
             ];
         }
 
+        $firmanteId = $movimiento->{"{$prefijo}_id"};
+
         return [
             'rotulo' => $rol->rotuloDocumento(),
             'nombre' => $movimiento->{"{$prefijo}_nombre"},
-            'cargo'  => $movimiento->{"{$prefijo}_cargo"} ?: $rol->cargoPorDefecto(),
+            'cargo'  => CargoSegunGenero::escribir(
+                $movimiento->{"{$prefijo}_cargo"} ?: $rol->cargoPorDefecto(),
+                // Quien firmó sigue firmando aunque su ficha se haya dado de baja.
+                $firmanteId ? Servidor::withTrashed()->whereKey($firmanteId)->value('genero') : null,
+            ),
         ];
     }
 }
