@@ -441,6 +441,53 @@ it('corrige los datos del estudiante sin cambiar su documento', function () {
         ->assertJsonPath('datos.numero_documento', '0801234567');
 });
 
+// ── El convenio de sus pasantías ───────────────────────────────
+
+// Revisión del #758, decidido con el usuario: corregir el convenio no deja fuera
+// a las pasantías que lo usan; se dice cuáles. Antes se guardaba, y después
+// esas pasantías ya no se podían corregir ni ampliar.
+it('corregir el convenio no deja fuera a sus pasantías; lo demás sí se corrige', function () {
+    $id = ($this->registrar)()->assertCreated()->json('datos.id');
+    $corregir = fn (array $cambio) => $this->postJson("/api/v1/pasantias/convenios/{$this->convenio->id}", [
+        'institucion_educativa_id' => $this->institucion->id, 'numero' => 'GADPE-UTP-001',
+        'modalidades' => ['practica_laboral', 'pasantia'], 'vigente_desde' => '2026-01-15', 'vigente_hasta' => '2028-01-14',
+        ...$cambio,
+    ]);
+    $fuera = 'la pasantía de Quiñónez Cortez María José (07/12/2026 – 26/02/2027): corríjala o anúlela primero.';
+
+    $otra = InstitucionEducativa::create(['nombre' => 'Instituto Superior Esmeraldas', 'tipo' => 'instituto_superior']);
+    $corregir(['institucion_educativa_id' => $otra->id])->assertStatus(422)
+        ->assertJsonPath('errores.institucion_educativa_id.0', "No se cambia la institución: la usa {$fuera}");
+    $corregir(['modalidades' => ['pasantia']])->assertStatus(422)
+        ->assertJsonPath('errores.modalidades.0', "Sin esa modalidad queda fuera {$fuera}");
+    $corregir(['vigente_desde' => '2026-12-10'])->assertStatus(422)
+        ->assertJsonPath('errores.vigente_desde.0', "Con ese inicio queda fuera {$fuera}");
+    $corregir(['vigente_hasta' => '2027-01-31'])->assertStatus(422)
+        ->assertJsonPath('errores.vigente_hasta.0', "Con ese fin queda fuera {$fuera}");
+
+    $corregir(['observacion' => 'Renovado por el Prefecto.', 'vigente_hasta' => '2029-01-14'])->assertOk()
+        ->assertJsonPath('datos.observacion', 'Renovado por el Prefecto.');
+
+    // Una anulada no cuenta.
+    $this->postJson("/api/v1/pasantias/{$id}/anular", ['motivo' => 'Se registró con el convenio equivocado.'])->assertOk();
+    $corregir(['modalidades' => ['pasantia']])->assertOk();
+});
+
+it('con el convenio terminado, la pasantía se corrige sin salir de su período, pero no se amplía', function () {
+    $id = ($this->registrar)()->assertCreated()->json('datos.id');
+    $this->postJson("/api/v1/pasantias/convenios/{$this->convenio->id}/terminar", [
+        'terminado_en' => '2027-01-15', 'motivo' => 'La universidad cerró la carrera.',
+    ])->assertOk();
+
+    // Sus pasantías «siguen» (6.8): antes ni la carrera se le podía corregir.
+    $this->putJson("/api/v1/pasantias/{$id}", ($this->practica)(['carrera' => 'Ingeniería Civil']))->assertOk()
+        ->assertJsonPath('datos.carrera', 'Ingeniería Civil');
+
+    $this->postJson("/api/v1/pasantias/{$id}/ampliar", ['fecha_fin_prevista' => '2027-03-31', 'motivo' => 'Pedido de la universidad.'])
+        ->assertStatus(422)
+        ->assertJsonPath('errores.fecha_fin_prevista.0', 'El convenio N.º GADPE-UTP-001 no rige en todas las fechas de la pasantía.');
+});
+
 // ── Documentos ─────────────────────────────────────────────────
 
 it('sube, descarga y quita documentos en el disco privado', function () {

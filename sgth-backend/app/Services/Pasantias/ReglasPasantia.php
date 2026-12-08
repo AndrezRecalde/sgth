@@ -55,7 +55,7 @@ class ReglasPasantia
             $errores['institucion_educativa_id'] = 'La institución educativa está desactivada.';
         }
 
-        $errorConvenio = $this->errorDelConvenio($datos, $modalidad, $inicio, $fin);
+        $errorConvenio = $this->errorDelConvenio($datos, $modalidad, $inicio, $fin, $actual);
         if ($errorConvenio) {
             $errores['convenio_id'] = $errorConvenio;
         }
@@ -191,9 +191,20 @@ class ReglasPasantia
             : [];
     }
 
-    /** El convenio, si lo hay, es de la institución, cubre la modalidad y rige en todo el período. */
-    private function errorDelConvenio(array $datos, ModalidadPasantia $modalidad, Carbon $inicio, Carbon $fin): ?string
-    {
+    /**
+     * El convenio, si lo hay, es de la institución, cubre la modalidad y rige
+     * en todo el período.
+     *
+     * Una pasantía que se corrige sin cambiar de convenio, modalidad ni
+     * institución, y sin salir del período que ya tenía, no vuelve a pedirlo:
+     * se validó al registrarla, el convenio ya no se puede corregir para
+     * dejarla fuera, y si se terminó después, sus pasantías siguen (6.8). Así
+     * se le corrige la carrera, pero no se amplía más allá de la terminación
+     * (revisión del #758).
+     */
+    private function errorDelConvenio(
+        array $datos, ModalidadPasantia $modalidad, Carbon $inicio, Carbon $fin, ?Pasantia $actual = null,
+    ): ?string {
         $convenioId = $datos['convenio_id'] ?? null;
 
         if (! $convenioId) {
@@ -201,6 +212,15 @@ class ReglasPasantia
             return $modalidad->esPagada()
                 ? 'La pasantía del Ministerio del Trabajo se sustenta en un convenio vigente con la institución educativa.'
                 : null;
+        }
+
+        if ($actual
+            && (int) $convenioId === $actual->convenio_id
+            && $modalidad === $actual->modalidad
+            && (int) $datos['institucion_educativa_id'] === $actual->institucion_educativa_id
+            && $inicio->gte($actual->fecha_inicio)
+            && $fin->lte($actual->fecha_fin_prevista)) {
+            return null;
         }
 
         $convenio = ConvenioInstitucionEducativa::find($convenioId);

@@ -28,6 +28,11 @@ export type Convenio = {
   situacion_etiqueta: string
   /** Con él se puede recibir estudiantes hoy. */
   rige: boolean
+  /**
+   * Tiene terminación, aunque sea futura: ya no se corrige ni se vuelve a
+   * terminar. La situación dice «vigente» hasta ese día (revisión del #758).
+   */
+  terminado: boolean
   terminado_en: string | null
   motivo_terminacion: string | null
 }

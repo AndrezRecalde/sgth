@@ -47,6 +47,9 @@ class ConvenioResource extends JsonResource
             'situacion'                 => $situacion->value,
             'situacion_etiqueta'        => $situacion->etiqueta(),
             'rige'                      => $situacion->rige(),
+            // Con terminación, aunque sea futura, ya no se corrige ni se vuelve a
+            // terminar; la situación dice «vigente» hasta ese día (revisión del #758).
+            'terminado'                 => $this->estaTerminado(),
             'terminado_en'              => $this->terminado_en?->toDateString(),
             'motivo_terminacion'        => $this->motivo_terminacion,
         ];

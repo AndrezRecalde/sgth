@@ -2,15 +2,21 @@
 
 namespace App\Services\Pasantias;
 
+use App\Enums\EstadoPasantia;
 use App\Enums\SituacionConvenio;
 use App\Exceptions\ReglaNegocioException;
 use App\Models\Pasantias\ConvenioInstitucionEducativa;
 use App\Models\Pasantias\InstitucionEducativa;
+use App\Models\Pasantias\Pasantia;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * Los convenios del GADPE con las instituciones educativas
@@ -23,6 +29,8 @@ class ConvenioService
         'institucion:id,nombre,siglas,tipo,activa',
         'administrador:id,nombre,segundo_nombre,apellido,segundo_apellido',
     ];
+
+    public const NUMERO_REPETIDO = 'Esa institución ya tiene un convenio con ese número.';
 
     /**
      * Los más nuevos primero.
@@ -37,7 +45,8 @@ class ConvenioService
             ->when(filled($filtros['institucion_educativa_id'] ?? null),
                 fn (Builder $q) => $q->where('institucion_educativa_id', $filtros['institucion_educativa_id']))
             ->when(filled($filtros['buscar'] ?? null), function (Builder $q) use ($filtros) {
-                $texto = '%'.mb_strtolower(trim((string) $filtros['buscar'])).'%';
+                // Un «%» o un «_» se buscan tal cual, no como comodines.
+                $texto = '%'.addcslashes(mb_strtolower(trim((string) $filtros['buscar'])), '%_\\').'%';
                 $q->where(fn (Builder $w) => $w->whereRaw('LOWER(numero) LIKE ?', [$texto])
                     ->orWhereHas('institucion', fn (Builder $i) => $i->whereRaw('LOWER(nombre) LIKE ?', [$texto])
                         ->orWhereRaw('LOWER(siglas) LIKE ?', [$texto])));
@@ -72,43 +81,144 @@ class ConvenioService
             throw new ReglaNegocioException('La institución educativa está desactivada: actívela antes de registrarle un convenio.');
         }
 
-        return DB::transaction(function () use ($datos, $archivo, $convenio, $userId) {
-            $convenio ??= new ConvenioInstitucionEducativa(['created_by' => $userId]);
-            $anterior = $convenio->documento_ruta;
+        if ($convenio) {
+            $this->exigirQueSigaCubriendoSusPasantias($convenio, $datos);
+        }
 
-            $convenio->fill([
-                'institucion_educativa_id'  => (int) $datos['institucion_educativa_id'],
-                'numero'                    => InstitucionEducativaService::limpiar((string) $datos['numero']),
-                'objeto'                    => self::textoONulo($datos['objeto'] ?? null),
-                'modalidades'               => array_values(array_unique($datos['modalidades'])),
-                'fecha_suscripcion'         => $datos['fecha_suscripcion'] ?? null,
-                'vigente_desde'             => $datos['vigente_desde'],
-                'vigente_hasta'             => $datos['vigente_hasta'] ?? null,
-                'administrador_servidor_id' => $datos['administrador_servidor_id'] ?? null,
-                'observacion'               => self::textoONulo($datos['observacion'] ?? null),
-                'updated_by'                => $userId,
-            ]);
+        $anterior = $convenio?->documento_ruta;
+        $nuevo = null;
 
-            if ($archivo) {
-                $ruta = $archivo->store('pasantias/convenios', 'local');
+        try {
+            $guardado = DB::transaction(function () use ($datos, $archivo, $convenio, $userId, &$nuevo) {
+                $convenio ??= new ConvenioInstitucionEducativa(['created_by' => $userId]);
 
-                if (! $ruta) {
-                    throw new ReglaNegocioException('No se pudo guardar el archivo. Inténtelo de nuevo.');
+                $convenio->fill([
+                    'institucion_educativa_id'  => (int) $datos['institucion_educativa_id'],
+                    'numero'                    => InstitucionEducativaService::limpiar((string) $datos['numero']),
+                    'objeto'                    => self::textoONulo($datos['objeto'] ?? null),
+                    'modalidades'               => array_values(array_unique($datos['modalidades'])),
+                    'fecha_suscripcion'         => $datos['fecha_suscripcion'] ?? null,
+                    'vigente_desde'             => $datos['vigente_desde'],
+                    'vigente_hasta'             => $datos['vigente_hasta'] ?? null,
+                    'administrador_servidor_id' => $datos['administrador_servidor_id'] ?? null,
+                    'observacion'               => self::textoONulo($datos['observacion'] ?? null),
+                    'updated_by'                => $userId,
+                ]);
+
+                if ($archivo) {
+                    $nuevo = $archivo->store('pasantias/convenios', 'local');
+
+                    if (! $nuevo) {
+                        throw new ReglaNegocioException('No se pudo guardar el archivo. Inténtelo de nuevo.');
+                    }
+
+                    $convenio->documento_ruta = $nuevo;
+                    $convenio->documento_nombre = $archivo->getClientOriginalName();
                 }
 
-                $convenio->documento_ruta = $ruta;
-                $convenio->documento_nombre = $archivo->getClientOriginalName();
+                $convenio->save();
+
+                return $convenio->fresh(self::RELACIONES);
+            });
+        } catch (Throwable $e) {
+            // Si no quedó guardado, el PDF que se subió no tiene dueño
+            // (revisión del #758).
+            if ($nuevo) {
+                Storage::disk('local')->delete($nuevo);
             }
 
-            $convenio->save();
+            // Dos a la vez con el mismo número: la validación no alcanzó a verlo.
+            throw $e instanceof UniqueConstraintViolationException
+                ? ValidationException::withMessages(['numero' => self::NUMERO_REPETIDO])
+                : $e;
+        }
 
-            // El anterior se borra después de guardar el nuevo.
-            if ($archivo && $anterior && $anterior !== $convenio->documento_ruta) {
-                Storage::disk('local')->delete($anterior);
+        // El anterior se borra cuando el nuevo ya quedó guardado.
+        if ($nuevo && $anterior && $anterior !== $nuevo) {
+            Storage::disk('local')->delete($anterior);
+        }
+
+        return $guardado;
+    }
+
+    /**
+     * Corregir el convenio no puede dejar fuera a las pasantías que se
+     * sustentan en él: si cambia la institución, quita una modalidad que alguna
+     * tiene o su vigencia ya no cubre sus fechas, no se guarda y se dice
+     * cuáles (decidido con el usuario, 2026-12-08). Antes se guardaba, y esas
+     * pasantías ya no se podían corregir ni ampliar. Las anuladas no cuentan.
+     *
+     * @param  array<string, mixed>  $datos
+     *
+     * @throws ValidationException
+     */
+    private function exigirQueSigaCubriendoSusPasantias(ConvenioInstitucionEducativa $convenio, array $datos): void
+    {
+        $pasantias = $convenio->pasantias()
+            ->where('estado', '!=', EstadoPasantia::ANULADA->value)
+            ->with('pasante:id,nombres,apellidos')
+            ->orderBy('fecha_inicio')
+            ->orderBy('id')
+            ->get();
+
+        if ($pasantias->isEmpty()) {
+            return;
+        }
+
+        $modalidades = array_values(array_unique($datos['modalidades']));
+        $desde = Carbon::parse($datos['vigente_desde'])->startOfDay();
+        $hasta = filled($datos['vigente_hasta'] ?? null) ? Carbon::parse($datos['vigente_hasta'])->startOfDay() : null;
+
+        // Cada campo, con su frase en singular y en plural.
+        $casos = [
+            'institucion_educativa_id' => [
+                ['No se cambia la institución: la usa', 'No se cambia la institución: la usan'],
+                (int) $datos['institucion_educativa_id'] !== $convenio->institucion_educativa_id ? $pasantias : collect(),
+            ],
+            'modalidades' => [
+                ['Sin esa modalidad queda fuera', 'Sin esa modalidad quedan fuera'],
+                $pasantias->filter(fn (Pasantia $p) => ! in_array($p->modalidad->value, $modalidades, true)),
+            ],
+            'vigente_desde' => [
+                ['Con ese inicio queda fuera', 'Con ese inicio quedan fuera'],
+                $pasantias->filter(fn (Pasantia $p) => $p->fecha_inicio->lt($desde)),
+            ],
+            'vigente_hasta' => [
+                ['Con ese fin queda fuera', 'Con ese fin quedan fuera'],
+                $hasta ? $pasantias->filter(fn (Pasantia $p) => $p->fechaFin()->gt($hasta)) : collect(),
+            ],
+        ];
+
+        $errores = [];
+        foreach ($casos as $campo => [$frases, $fuera]) {
+            if ($fuera->isNotEmpty()) {
+                $errores[$campo] = self::quedanFuera($frases, $fuera->values());
             }
+        }
 
-            return $convenio->fresh(self::RELACIONES);
-        });
+        if ($errores) {
+            throw ValidationException::withMessages($errores);
+        }
+    }
+
+    /**
+     * «Con ese fin queda fuera la pasantía de Quiñónez Cortez María José
+     * (07/12/2026 – 26/02/2027): corríjala o anúlela primero.» Hasta tres
+     * nombres; las demás, «y N más».
+     *
+     * @param  array{0: string, 1: string}  $frases  en singular y en plural
+     * @param  Collection<int, Pasantia>  $pasantias
+     */
+    private static function quedanFuera(array $frases, Collection $pasantias): string
+    {
+        $nombres = $pasantias->take(3)->map(fn (Pasantia $p) => $p->pasante->nombreCompleto()
+            .' ('.$p->fecha_inicio->format('d/m/Y').' – '.$p->fechaFin()->format('d/m/Y').')');
+        $resto = $pasantias->count() - $nombres->count();
+        $lista = $resto > 0 ? $nombres->implode(', ')." y {$resto} más" : $nombres->join(', ', ' y ');
+
+        return $pasantias->count() === 1
+            ? "{$frases[0]} la pasantía de {$lista}: corríjala o anúlela primero."
+            : "{$frases[1]} las pasantías de {$lista}: corríjalas o anúlelas primero.";
     }
 
     /**

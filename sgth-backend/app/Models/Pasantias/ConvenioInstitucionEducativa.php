@@ -9,6 +9,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
@@ -81,6 +82,12 @@ class ConvenioInstitucionEducativa extends Model
         return $this->belongsTo(Servidor::class, 'administrador_servidor_id');
     }
 
+    /** Las pasantías que se sustentan en él. */
+    public function pasantias(): HasMany
+    {
+        return $this->hasMany(Pasantia::class, 'convenio_id');
+    }
+
     /** Las que cubre, como enum, sin las que hubieran dejado de existir. */
     public function modalidadesCubiertas(): array
     {
@@ -102,7 +109,8 @@ class ConvenioInstitucionEducativa extends Model
 
     /**
      * En qué punto está en esa fecha. Terminado antes de su fin, desde el día
-     * de la terminación; por vencer, en los últimos 60 días.
+     * de la terminación; por vencer, en los últimos 60 días antes de su fin
+     * efectivo, que es la terminación si llega antes que el vencimiento.
      */
     public function situacionEn(CarbonInterface|string|null $fecha = null): SituacionConvenio
     {
@@ -114,16 +122,32 @@ class ConvenioInstitucionEducativa extends Model
         if ($this->vigente_desde->gt($dia)) {
             return SituacionConvenio::POR_INICIAR;
         }
-        if ($this->vigente_hasta === null) {
-            return SituacionConvenio::VIGENTE;
-        }
-        if ($this->vigente_hasta->lt($dia)) {
+        if ($this->vigente_hasta?->lt($dia)) {
             return SituacionConvenio::VENCIDO;
         }
 
-        return (int) $dia->diffInDays($this->vigente_hasta) <= SituacionConvenio::DIAS_DE_AVISO
+        $fin = $this->finEfectivo();
+
+        return $fin !== null && (int) $dia->diffInDays($fin) <= SituacionConvenio::DIAS_DE_AVISO
             ? SituacionConvenio::POR_VENCER
             : SituacionConvenio::VIGENTE;
+    }
+
+    /**
+     * El último día que rige: el vencimiento o, si se terminó antes, la víspera
+     * de la terminación. Sin ninguno de los dos, no tiene fin. Antes «por
+     * vencer» miraba solo el vencimiento, y uno terminado en pocos días salía
+     * «vigente» (revisión del #758).
+     */
+    public function finEfectivo(): ?Carbon
+    {
+        $vispera = $this->terminado_en?->copy()->subDay();
+
+        return match (true) {
+            $vispera === null           => $this->vigente_hasta,
+            $this->vigente_hasta === null => $vispera,
+            default                     => $vispera->min($this->vigente_hasta),
+        };
     }
 
     /**

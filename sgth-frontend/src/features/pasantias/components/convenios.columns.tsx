@@ -54,7 +54,12 @@ export const getColumnasConvenios = ({ onDescargar, onEditar, onTerminar }: Hand
     render: (c) => (
       <Stack gap={2}>
         <StatusBadge tone={TONO_SITUACION_CONVENIO[c.situacion]}>{c.situacion_etiqueta}</StatusBadge>
-        {c.terminado_en && <Text size="xs" c="dimmed">desde {formatFecha(c.terminado_en)}</Text>}
+        {/* Futura, «desde» se leía como el inicio de la vigencia. */}
+        {c.terminado_en && (
+          <Text size="xs" c="dimmed">
+            {c.situacion === 'terminado' ? 'desde' : 'termina el'} {formatFecha(c.terminado_en)}
+          </Text>
+        )}
       </Stack>
     ),
   },
@@ -82,8 +87,9 @@ export const getColumnasConvenios = ({ onDescargar, onEditar, onTerminar }: Hand
             icon: <IconEdit size={14} />,
             onClick: () => onEditar?.(c),
             hidden: !onEditar,
-            // Uno terminado ya no se cambia.
-            disabled: c.situacion === 'terminado',
+            // Con la terminación puesta ya no se cambia, aunque la fecha sea
+            // futura: la situación sigue «vigente» hasta ese día (revisión del #758).
+            disabled: c.terminado,
           },
           {
             label: 'Darlo por terminado',
@@ -91,7 +97,7 @@ export const getColumnasConvenios = ({ onDescargar, onEditar, onTerminar }: Hand
             color: 'red',
             onClick: () => onTerminar?.(c),
             hidden: !onTerminar,
-            disabled: c.situacion === 'terminado' || c.situacion === 'vencido',
+            disabled: c.terminado || c.situacion === 'vencido',
           },
         ]}
       />

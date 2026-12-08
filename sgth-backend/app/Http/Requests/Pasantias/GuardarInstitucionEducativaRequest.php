@@ -65,7 +65,7 @@ class GuardarInstitucionEducativaRequest extends FormRequest
                 ->exists();
 
             if ($existe) {
-                $falla('Ya hay una institución educativa con ese nombre.');
+                $falla(InstitucionEducativaService::NOMBRE_REPETIDO);
             }
         };
     }

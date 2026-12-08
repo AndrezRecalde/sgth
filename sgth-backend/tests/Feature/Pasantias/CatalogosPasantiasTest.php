@@ -9,10 +9,13 @@ use App\Models\Pasantias\ConvenioInstitucionEducativa;
 use App\Models\Pasantias\InstitucionEducativa;
 use App\Models\Pasantias\Modalidad;
 use App\Models\User;
+use App\Services\Pasantias\ConvenioService;
+use App\Services\Pasantias\InstitucionEducativaService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -291,6 +294,26 @@ it('una terminación futura deja el convenio vigente hasta ese día', function (
     expect(ConvenioInstitucionEducativa::find($id)->situacionEn()->value)->toBe('terminado');
 });
 
+// Revisión del #758: con la terminación puesta ya no se corrige, aunque la
+// fecha sea futura, y «por vencer» cuenta hasta la víspera de la terminación.
+it('con terminación futura avisa «por vencer» y dice que ya está terminado', function () {
+    $institucion = ($this->institucion)();
+    $id = $this->postJson('/api/v1/pasantias/convenios', ($this->datosConvenio)($institucion, ['vigente_hasta' => null]))
+        ->json('datos.id');
+
+    $this->postJson("/api/v1/pasantias/convenios/{$id}/terminar", [
+        'terminado_en' => '2027-03-31', 'motivo' => 'Se firma uno nuevo desde abril.',
+    ])->assertOk()->assertJsonPath('datos.situacion', 'vigente')->assertJsonPath('datos.terminado', true);
+
+    // Su último día es el 30 de marzo: por vencer desde 60 días antes, el 29 de enero.
+    $this->travelTo(Carbon::parse('2027-01-28 08:00'));
+    expect(ConvenioInstitucionEducativa::find($id)->situacionEn()->value)->toBe('vigente');
+
+    $this->travelTo(Carbon::parse('2027-01-29 08:00'));
+    $this->getJson('/api/v1/pasantias/convenios?situacion=por_vencer')
+        ->assertOk()->assertJsonCount(1, 'datos')->assertJsonPath('datos.0.situacion_etiqueta', 'Por vencer');
+});
+
 it('no termina un convenio en una fecha anterior a su inicio ni posterior a su vencimiento', function () {
     $institucion = ($this->institucion)();
     $id = $this->postJson('/api/v1/pasantias/convenios', ($this->datosConvenio)($institucion))->json('datos.id');
@@ -343,6 +366,57 @@ it('filtra los convenios por situación, institución y número', function () {
     // El más nuevo primero.
     $this->getJson('/api/v1/pasantias/convenios')
         ->assertOk()->assertJsonPath('datos.0.numero', 'GADPE-UTP-2026-001');
+});
+
+// Revisión del #758: se comparaba el número tal como llegaba y se guardaba
+// limpio, así que «GADPE  UTP 001» pasaba la validación y chocaba con la base.
+it('el número no se repite aunque cambien los espacios o las mayúsculas', function () {
+    $institucion = ($this->institucion)();
+    $this->postJson('/api/v1/pasantias/convenios', ($this->datosConvenio)($institucion, ['numero' => 'GADPE UTP 001']))
+        ->assertCreated();
+
+    foreach (['GADPE  UTP 001', 'gadpe utp 001'] as $numero) {
+        $this->postJson('/api/v1/pasantias/convenios', ($this->datosConvenio)($institucion, ['numero' => $numero]))
+            ->assertStatus(422)
+            ->assertJsonPath('errores.numero.0', 'Esa institución ya tiene un convenio con ese número.');
+    }
+});
+
+it('si dos guardan a la vez el mismo número, el segundo recibe el error y su PDF no queda', function () {
+    $institucion = ($this->institucion)();
+    $this->postJson('/api/v1/pasantias/convenios', ($this->datosConvenio)($institucion))->assertCreated();
+
+    // Por el servicio, que salta la validación: como si los dos la hubieran pasado juntos.
+    expect(fn () => app(ConvenioService::class)->guardar(
+        ($this->datosConvenio)($institucion),
+        UploadedFile::fake()->create('repetido.pdf', 100, 'application/pdf'),
+        null,
+        $this->th->id,
+    ))->toThrow(ValidationException::class, 'Esa institución ya tiene un convenio con ese número.');
+
+    expect(Storage::disk('local')->allFiles('pasantias/convenios'))->toBe([])
+        // El choque no dejó inservible la transacción que lo rodeaba.
+        ->and(ConvenioInstitucionEducativa::count())->toBe(1);
+});
+
+it('si dos registran a la vez la misma institución, la segunda recibe el error de nombre', function () {
+    ($this->institucion)();
+
+    expect(fn () => app(InstitucionEducativaService::class)->guardar(
+        ['nombre' => 'universidad técnica de prueba', 'tipo' => 'universidad'], null, $this->th->id,
+    ))->toThrow(ValidationException::class, 'Ya hay una institución educativa con ese nombre.');
+
+    expect(InstitucionEducativa::count())->toBe(1);
+});
+
+it('las búsquedas toman «%» y «_» como texto, no como comodines', function () {
+    $institucion = ($this->institucion)();
+    $this->postJson('/api/v1/pasantias/convenios', ($this->datosConvenio)($institucion))->assertCreated();
+
+    foreach (['%', '_'] as $comodin) {
+        $this->getJson('/api/v1/pasantias/convenios?buscar='.urlencode($comodin))->assertOk()->assertJsonCount(0, 'datos');
+        $this->getJson('/api/v1/pasantias/instituciones?buscar='.urlencode($comodin))->assertOk()->assertJsonCount(0, 'datos');
+    }
 });
 
 it('avisa si el convenio no tiene PDF', function () {
