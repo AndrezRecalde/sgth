@@ -9,6 +9,7 @@ use App\Http\Resources\Pasantias\PasantiaResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Expediente\Servidor;
 use App\Models\Pasantias\Pasantia;
+use App\Services\Pasantias\AsistenciaPasantia;
 use App\Services\Pasantias\PasantiaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,7 +37,13 @@ class EstudiantesDelEquipoController extends Controller
             ->orderBy('id')
             ->get();
 
-        return ApiResponse::ok(PasantiaPortalResource::collection($pasantias)->resolve($request), 'Estudiantes de la unidad.');
+        // Un solo cálculo de asistencia para todas las filas: los feriados se leen una vez.
+        $asistencia = app(AsistenciaPasantia::class);
+
+        return ApiResponse::ok(
+            $pasantias->map(fn (Pasantia $p) => (new PasantiaPortalResource($p))->usando($asistencia)->resolve($request))->values()->all(),
+            'Estudiantes de la unidad.',
+        );
     }
 
     public function tutores(Pasantia $pasantia): JsonResponse

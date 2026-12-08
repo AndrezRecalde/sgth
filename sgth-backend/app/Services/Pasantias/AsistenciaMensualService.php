@@ -36,11 +36,7 @@ class AsistenciaMensualService
     public function confirmar(
         Pasantia $pasantia, string $mes, array $excepciones, ?string $actividades, ?UploadedFile $hoja, int $userId,
     ): Pasantia {
-        // Una que terminó antes de tiempo todavía confirma sus meses hasta el día
-        // que se fue: la constancia de horas sale de ellos (PR 5).
-        if (! in_array($pasantia->estado, [EstadoPasantia::REGISTRADA, EstadoPasantia::TERMINADA], true)) {
-            throw new ReglaNegocioException('Esta pasantía está '.mb_strtolower($pasantia->estado->etiqueta()).': su asistencia ya no se cambia.');
-        }
+        self::exigirQueSeConfirme($pasantia);
 
         $primero = Carbon::createFromFormat('Y-m-d', "{$mes}-01")->startOfDay();
         $excepciones = self::normalizar($excepciones);
@@ -50,8 +46,13 @@ class AsistenciaMensualService
             DB::transaction(function () use ($pasantia, $primero, $excepciones, $actividades, $hoja, $userId, &$documento) {
                 // Dos confirmaciones del mismo mes a la vez se ordenan aquí: la
                 // segunda ve la primera en vez de chocar con el índice único
-                // (revisión del #764).
-                Pasantia::whereKey($pasantia->id)->lockForUpdate()->first();
+                // (revisión del #764). El candado del estudiante es el de
+                // ampliar, cerrar y terminar, y la pasantía se relee con él: si
+                // no, una ampliación a la vez dejaba guardado el período viejo
+                // (segunda revisión del #764).
+                PasantiaService::bloquearEstudiante($pasantia->pasante->numero_documento);
+                $pasantia = Pasantia::whereKey($pasantia->id)->lockForUpdate()->firstOrFail();
+                self::exigirQueSeConfirme($pasantia);
                 $actual = AsistenciaMensualPasantia::where('pasantia_id', $pasantia->id)->whereDate('mes', $primero)->first();
 
                 $errores = $this->asistencia->erroresDelMes($pasantia, $primero, $excepciones);
@@ -97,6 +98,18 @@ class AsistenciaMensualService
         }
 
         return $pasantia->fresh(self::RELACIONES);
+    }
+
+    /**
+     * Una registrada, o una que terminó antes de tiempo, que todavía confirma
+     * sus meses hasta el día que se fue: la constancia de horas sale de ellos
+     * (PR 5).
+     */
+    private static function exigirQueSeConfirme(Pasantia $pasantia): void
+    {
+        if (! in_array($pasantia->estado, [EstadoPasantia::REGISTRADA, EstadoPasantia::TERMINADA], true)) {
+            throw new ReglaNegocioException('Esta pasantía está '.mb_strtolower($pasantia->estado->etiqueta()).': su asistencia ya no se cambia.');
+        }
     }
 
     /**

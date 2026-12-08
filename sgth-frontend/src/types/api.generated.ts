@@ -32947,7 +32947,7 @@ export interface operations {
                         exito: boolean;
                         /** @constant */
                         mensaje: "Estudiantes de la unidad.";
-                        datos: unknown[];
+                        datos: unknown[][];
                         meta: null;
                     };
                 };
@@ -39378,7 +39378,7 @@ export interface operations {
                         exito: boolean;
                         /** @constant */
                         mensaje: "Mis pasantes.";
-                        datos: unknown[];
+                        datos: unknown[][];
                         meta: null;
                     };
                 };

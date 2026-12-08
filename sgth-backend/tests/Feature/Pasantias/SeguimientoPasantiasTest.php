@@ -18,6 +18,7 @@ use App\Services\Pasantias\AsistenciaPasantia;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -151,8 +152,9 @@ it('la primera confirmación pide la hoja; al corregir el mes se queda la que ha
 });
 
 it('el mes se confirma cuando termina, y solo los de la pasantía', function () {
+    // Enero acaba en domingo: su último día del horario es el viernes 29.
     ($this->confirmar)($this->jefe, '2027-01')->assertStatus(422)
-        ->assertJsonPath('errores.mes.0', 'El mes se confirma cuando termina: el 31/01/2027 desde las 14:00.');
+        ->assertJsonPath('errores.mes.0', 'El mes se confirma cuando termina: el 29/01/2027 desde las 14:00.');
     ($this->confirmar)($this->jefe, '2026-11')->assertStatus(422)
         ->assertJsonPath('errores.mes.0', 'Ese mes está fuera de la pasantía.');
 
@@ -339,4 +341,77 @@ it('un mes confirmado que queda fuera del período ya no cuenta', function () {
     $resumen = $this->actingAs($this->jefe, 'sanctum')->getJson("/api/v1/pasantias/{$this->pasantia->id}/asistencia")->json('datos.resumen');
 
     expect($resumen)->toMatchArray(['horas' => 0, 'dias_programados' => 0, 'meses_total' => 2, 'meses_confirmados' => 0]);
+});
+
+// ── Segunda revisión del #764 (2026-12-08) ─────────────────────
+
+it('un mes sin días del horario no se pide, pero se confirma si hubo jornada diferenciada', function () {
+    // Termina el sábado 1 de mayo: mayo no tiene ningún día del horario.
+    $this->pasantia->update(['fecha_fin_prevista' => '2027-05-01']);
+    $this->travelTo(Carbon::parse('2027-05-03 10:00'));
+    foreach (['2026-12', '2027-01', '2027-02', '2027-03', '2027-04'] as $mes) {
+        ($this->confirmar)($this->jefe, $mes)->assertOk();
+    }
+
+    $datos = $this->actingAs($this->th, 'sanctum')->getJson("/api/v1/pasantias/{$this->pasantia->id}/asistencia")->assertOk()->json('datos');
+    expect(collect($datos['meses'])->firstWhere('mes', '2027-05'))->toMatchArray(['sin_jornada' => true, 'pendiente' => false, 'confirmado' => false])
+        ->and($datos['resumen'])->toMatchArray(['meses_total' => 5, 'meses_confirmados' => 5, 'meses_pendientes' => 0])
+        // Ya no frena el cierre ni la constancia.
+        ->and(app(AsistenciaPasantia::class)->mesesSinConfirmar($this->pasantia->fresh('meses')))->toBe([]);
+
+    // Si vino ese sábado, se anota como jornada diferenciada.
+    ($this->confirmar)($this->jefe, '2027-05', ['2027-05-01' => ['horas' => 4]])->assertOk()
+        ->assertJsonPath('datos.resumen.meses_total', 6)
+        ->assertJsonPath('datos.resumen.meses_confirmados', 6);
+});
+
+it('un mes que acaba en fin de semana se confirma desde la salida del viernes', function () {
+    $this->travelTo(Carbon::parse('2027-01-29 13:59'));
+    ($this->confirmar)($this->jefe, '2027-01')->assertStatus(422)
+        ->assertJsonPath('errores.mes.0', 'El mes se confirma cuando termina: el 29/01/2027 desde las 14:00.');
+
+    $this->travelTo(Carbon::parse('2027-01-29 14:00'));
+    ($this->confirmar)($this->jefe, '2027-01')->assertOk();
+});
+
+// Decidido con el usuario: pierde el acceso y se avisa; nada se reasigna solo.
+it('el tutor que deja la institución pierde el acceso, y la ficha y «Mi equipo» lo avisan', function () {
+    $this->pasantia->update(['tutor_servidor_id' => $this->analista->servidor_id]);
+    $this->actingAs($this->analista, 'sanctum')->getJson("/api/v1/pasantias/{$this->pasantia->id}/asistencia")->assertOk();
+
+    ContratoServidor::where('servidor_id', $this->analista->servidor_id)->update(['estado' => 'terminado']);
+
+    $this->actingAs($this->analista, 'sanctum')->getJson("/api/v1/pasantias/{$this->pasantia->id}/asistencia")->assertForbidden();
+    ($this->confirmar)($this->analista, '2026-12')->assertForbidden();
+    $this->actingAs($this->analista, 'sanctum')->getJson('/api/v1/autoservicio/mis-pasantes')->assertOk()->assertJsonCount(0, 'datos');
+    $this->actingAs($this->analista, 'sanctum')->getJson('/api/v1/auth/perfil')->assertOk()->assertJsonPath('datos.servidor.tutorias', 0);
+
+    $this->actingAs($this->jefe, 'sanctum')->getJson('/api/v1/autoservicio/mi-equipo/estudiantes')->assertOk()
+        ->assertJsonPath('datos.0.tutor', 'Analista Ana')
+        ->assertJsonPath('datos.0.tutor_sin_vinculo', true);
+
+    $this->actingAs($this->th, 'sanctum')->getJson("/api/v1/pasantias/{$this->pasantia->id}")->assertOk()
+        ->assertJsonPath('datos.advertencias', fn (array $avisos) => in_array(
+            'Su tutor, Analista Ana, ya no tiene vínculo vigente: designe a otro.', $avisos, true,
+        ));
+});
+
+it('«Mis pasantes» lee los feriados las mismas veces con una pasantía que con tres', function () {
+    $lecturasDeFeriados = function (): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->actingAs($this->jefe, 'sanctum')->getJson('/api/v1/autoservicio/mis-pasantes')->assertOk();
+
+        return collect(DB::getQueryLog())->filter(fn (array $q) => str_contains($q['query'], 'feriados_institucionales'))->count();
+    };
+    $conUna = $lecturasDeFeriados();
+
+    // Dos estudiantes más con el mismo tutor.
+    foreach (['0802222222', '0803333333'] as $documento) {
+        $otro = $this->pasantia->pasante->replicate()->fill(['numero_documento' => $documento]);
+        $otro->save();
+        $this->pasantia->replicate()->fill(['pasante_id' => $otro->id])->save();
+    }
+
+    expect($lecturasDeFeriados())->toBe($conUna)->and($conUna)->toBeGreaterThan(0);
 });

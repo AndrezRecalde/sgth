@@ -25,6 +25,8 @@ const situacion = (m: MesAsistencia) =>
     // Una ampliación le agregó días del horario: falta completarlo (revisión del #764).
     : m.incompleto ? <StatusBadge tone="warning">Confirmado hasta el {diaMes(m.confirmado_hasta ?? m.hasta)}</StatusBadge>
     : m.pendiente ? <StatusBadge tone="danger">Por confirmar</StatusBadge>
+    // Ningún día del horario: no se pide (segunda revisión del #764).
+    : m.sin_jornada ? <StatusBadge tone="neutral">Sin días del horario</StatusBadge>
     : <StatusBadge tone="neutral">{m.dias[0]?.futuro ? 'Por venir' : 'En curso'}</StatusBadge>
 
 const etiquetaDeLaAccion = (m: MesAsistencia) =>

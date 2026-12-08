@@ -4,6 +4,7 @@ namespace App\Services\Pasantias;
 
 use App\Enums\EstadoPasantia;
 use App\Enums\ModalidadPasantia;
+use App\Http\Resources\Pasantias\PasantiaResource;
 use App\Models\Expediente\SalarioBasico;
 use App\Models\Pasantias\ConvenioInstitucionEducativa;
 use App\Models\Pasantias\InstitucionEducativa;
@@ -131,6 +132,8 @@ class ReglasPasantia
 
         if (! $pasantia->tutor_servidor_id) {
             $avisos[] = 'No tiene tutor: la unidad no tiene jefe. Designe a un servidor de la unidad.';
+        } elseif (self::tutorSinVinculo($pasantia)) {
+            $avisos[] = 'Su tutor, '.PasantiaResource::nombreDe($pasantia->tutor).', ya no tiene vínculo vigente: designe a otro.';
         }
 
         $semana = $pasantia->horasSemanales();
@@ -172,10 +175,30 @@ class ReglasPasantia
         $asistencia = app(AsistenciaPasantia::class);
         $pasantia->loadMissing('meses');
 
-        return $asistencia->esperaAsistencia($pasantia)
-            ? ['Confirme la asistencia hasta el '.$pasantia->fechaFin()->format('d/m/Y').': la constancia de horas sale de ella. Falta confirmar '
-                .CierrePasantiaService::lista($asistencia->mesesSinConfirmar($pasantia)).'.']
-            : [];
+        if (! $asistencia->esperaAsistencia($pasantia)) {
+            return [];
+        }
+
+        return [
+            'Confirme la asistencia hasta el '.$pasantia->fechaFin()->format('d/m/Y').': la constancia de horas sale de ella. Falta confirmar '
+                .CierrePasantiaService::lista($asistencia->mesesSinConfirmar($pasantia)).'.',
+            // Ya no se le designa otro tutor: la confirma Talento Humano.
+            ...(self::tutorSinVinculo($pasantia)
+                ? ['Su tutor, '.PasantiaResource::nombreDe($pasantia->tutor).', ya no tiene vínculo vigente: confirme usted lo que falta.']
+                : []),
+        ];
+    }
+
+    /**
+     * Tiene tutor, pero ya no trabaja en la institución: perdió el acceso a la
+     * pasantía (`PasantiaPolicy`) y nadie más se enteraba (segunda revisión del
+     * #764). Decidido con el usuario: se avisa y nada se reasigna solo.
+     */
+    public static function tutorSinVinculo(Pasantia $pasantia): bool
+    {
+        return $pasantia->tutor_servidor_id !== null
+            && $pasantia->tutor !== null
+            && ! $pasantia->tutor->tieneVinculoVigente();
     }
 
     /**
