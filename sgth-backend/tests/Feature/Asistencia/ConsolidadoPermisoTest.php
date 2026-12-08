@@ -236,13 +236,17 @@ test('en enfermedad la cuenta del Excel se llama «Ausencias»', function () {
 });
 
 test('el PDF sale a nombre de Talento Humano, sin «Asistencia», con minutos y sin firmas', function () {
+    // El nombre de la unidad marcada en Estructura, tal cual; lo llevaba
+    // escrito a mano (revisión de los PDF, 2026-12-08).
+    unidadDePrueba(['nombre' => 'Gestión de Talento Humano y Riesgos Laborales', 'es_unidad_talento_humano' => true]);
     permisoConcedido($this->ana, 'PER-2026-C0043', '08:00', '10:00');
 
     $html = htmlDelPdfDelConsolidado($this->uath, '/api/v1/asistencia/consolidado-permisos/exportar-pdf', [
         'fecha_inicio' => '2026-11-01', 'fecha_fin' => '2026-11-30',
     ]);
 
-    expect($html)->toContain('Dirección de Talento Humano')
+    expect($html)->toContain('Gestión de Talento Humano y Riesgos Laborales')
+        ->not->toContain('Dirección de Talento Humano')
         ->toContain('<h1>Consolidado de permisos</h1>')
         ->toContain('Personal · Del 1 al 30 de noviembre de 2026')
         ->toContain('Toda la institución')

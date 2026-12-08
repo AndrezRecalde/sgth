@@ -1,8 +1,10 @@
 {{-- El cuerpo de la ficha «Descripción y perfil del puesto», con sus diez
      secciones (docs/diseno-manual-de-puestos.md, P5). Lo incluyen la ficha
      suelta y el manual por gestión, cada una con los datos de
-     FichaDelPuestoPdfService::datos() y la identidad del membrete. --}}
-@include('pdf._membrete-institucional', ['dependencia' => 'Dirección de Gestión de Talento Humano'])
+     FichaDelPuestoPdfService::datos() y la identidad del membrete. La
+     dependencia es la unidad de Talento Humano de Estructura, tal cual
+     (revisión de los PDF, 2026-12-08). --}}
+@include('pdf._membrete-institucional', ['dependencia' => $dependencia ?? \App\Services\Estructura\DependenciaDelDocumento::TALENTO_HUMANO])
 <h1>DESCRIPCIÓN Y PERFIL DEL PUESTO</h1>
 
 @php($o = fn ($valor) => filled($valor) ? e($valor) : '<span class="vacio">—</span>')

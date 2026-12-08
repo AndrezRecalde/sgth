@@ -99,6 +99,9 @@ final class MisRolesDePagoController extends Controller
                 'rol' => $detalle,
                 // El logo vigente en el mes del rol.
                 ...$this->identidad->paraDocumento(Carbon::parse($detalle->resumen->periodoHasta)),
+                // La unidad financiera de Estructura, tal cual (revisión de
+                // los PDF, 2026-12-08).
+                'dependencia' => app(\App\Services\Estructura\DependenciaDelDocumento::class)->financiera(),
             ]);
 
         // Sin esto, DejaVu entera pesa cerca de 1 MB por PDF; con el

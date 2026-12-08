@@ -363,6 +363,24 @@ test('el PDF lleva lo mismo que la pantalla, sin el aporte patronal', function (
         ->not->toContain('Horas Extras');
 });
 
+test('el membrete del rol lleva el nombre de la unidad financiera de Estructura', function () {
+    // Decía «Dirección Financiera» escrito a mano (revisión de los PDF,
+    // 2026-12-08).
+    unidadDePrueba(['nombre' => 'Gestión Financiera', 'es_unidad_financiera' => true]);
+    $rol = rolOlympoDePrueba($this, ['mes' => '2026-10', 'lineas' => lineasMensualesOlympoDePrueba()]);
+
+    $datos = null;
+    \Illuminate\Support\Facades\View::composer('pdf.autoservicio.rol-de-pago', function ($v) use (&$datos) {
+        $datos = $v->getData();
+    });
+    $this->actingAs($this->usuario, 'sanctum')->get("/api/v1/autoservicio/mis-roles-pago/{$rol}/pdf")->assertOk();
+
+    // Solo el membrete: la nota del pie («cerrado por la Dirección Financiera
+    // en el sistema financiero») es del cuerpo y queda como está.
+    expect(view('pdf.autoservicio.rol-de-pago', $datos)->render())
+        ->toMatch('/<td class="institucion">\s*<strong>[^<]*<\/strong>\s*Gestión Financiera\s*<\/td>/u');
+});
+
 test('un rol ajeno o sin cerrar no se descarga', function () {
     $ajeno = rolOlympoDePrueba($this, ['mes' => '2026-10', 'empleado' => $this->otroEmpleadoOlympo, 'lineas' => ['rmu' => 2000]]);
     $borrador = rolOlympoDePrueba($this, ['mes' => '2026-11', 'estado' => 'draft', 'lineas' => ['rmu' => 1212]]);

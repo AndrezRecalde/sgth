@@ -73,6 +73,17 @@ test('la ficha trae las diez secciones con lo que el puesto tiene cargado', func
         ->not->toContain('MRL');
 });
 
+test('el membrete es la unidad de Talento Humano de Estructura, tal cual', function () {
+    // Decía «Dirección de Gestión de Talento Humano» escrito a mano (revisión
+    // de los PDF, 2026-12-08).
+    unidadDePrueba(['nombre' => 'Gestión de Talento Humano y Riesgos Laborales', 'es_unidad_talento_humano' => true]);
+
+    $html = view('pdf.estructura.ficha-puesto', app(FichaDelPuestoPdfService::class)->datos($this->puesto->fresh()))->render();
+
+    expect($html)->toMatch('/<td class="institucion">\s*<strong>[^<]*<\/strong>\s*Gestión de Talento Humano y Riesgos Laborales\s*<\/td>/u')
+        ->not->toContain('Dirección de Gestión de Talento Humano');
+});
+
 test('la descarga la tiene quien ve la estructura, y es un PDF', function () {
     $url = "/api/v1/estructura/puestos/{$this->puesto->id}/perfil/pdf";
 

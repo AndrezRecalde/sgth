@@ -6,7 +6,9 @@ use App\Contracts\Comunicacion\IdentidadInstitucionalServiceInterface;
 use App\Http\Resources\Pasantias\PasantiaResource;
 use App\Models\Pasantias\EvaluacionPasantia;
 use App\Models\Pasantias\Pasantia;
+use App\Services\Estructura\DependenciaDelDocumento;
 use App\Services\Estructura\FirmanteOrganigramaService;
+use App\Support\CargoSegunGenero;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -24,6 +26,7 @@ class InformeFinalPasantiaPdf
         private AsistenciaPasantia $asistencia,
         private FirmanteOrganigramaService $organigrama,
         private IdentidadInstitucionalServiceInterface $identidad,
+        private DependenciaDelDocumento $dependencias,
     ) {
     }
 
@@ -46,19 +49,25 @@ class InformeFinalPasantiaPdf
                 'criterios'  => EvaluacionPasantia::CRITERIOS,
                 'resumen'    => $this->asistencia->resumen($pasantia),
                 'pendientes' => $sinConfirmar ? CierrePasantiaService::lista($sinConfirmar) : null,
+                // Los cargos del catálogo traen su «/a»: se escriben con el
+                // género de quien firma, y sin género quedan como están
+                // (revisión de los PDF, M3; 2026-12-08).
                 'tutor'      => [
                     'id'     => $evaluador?->id,
                     'nombre' => PasantiaResource::nombreDe($evaluador),
-                    'cargo'  => $evaluador?->puesto?->cargo?->nombre,
+                    'cargo'  => CargoSegunGenero::escribir($evaluador?->puesto?->cargo?->nombre, $evaluador?->genero),
                 ],
                 'jefe'       => [
                     'id'       => $jefe['servidor']?->id,
                     'nombre'   => PasantiaResource::nombreDe($jefe['servidor']),
-                    'cargo'    => $jefe['cargo'],
+                    'cargo'    => CargoSegunGenero::escribir($jefe['cargo'], $jefe['servidor']?->genero),
                     'subrogado' => $jefe['subrogado'],
                     'encargo'  => $jefe['encargo'],
                 ],
                 ...$this->identidad->paraDocumento(now()),
+                // Para el membrete de una pasantía sin unidad: el nombre de
+                // Talento Humano en Estructura (revisión de los PDF, 2026-12-08).
+                'dependenciaTalentoHumano' => $this->dependencias->talentoHumano(),
             ]);
 
         // Sin el subconjunto, DejaVu pesa cerca de 1 MB por PDF (hallazgo del #665).

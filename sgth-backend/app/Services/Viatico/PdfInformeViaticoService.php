@@ -418,11 +418,18 @@ class PdfInformeViaticoService
     /**
      * El logo y los datos vigentes el día de la solicitud (D3): los tres
      * papeles del trámite —solicitud, informe y comprobante— salen iguales.
+     *
+     * La dependencia es la unidad financiera de Estructura, con su nombre tal
+     * cual: los cuatro documentos la escribían a mano (revisión de los PDF,
+     * 2026-12-08).
      */
     private function membrete(\App\Models\Viatico\Viatico $viatico): array
     {
-        return app(\App\Contracts\Comunicacion\IdentidadInstitucionalServiceInterface::class)->paraDocumento(
-            $viatico->fecha_solicitud ? \Illuminate\Support\Carbon::parse($viatico->fecha_solicitud) : null,
-        );
+        return [
+            ...app(\App\Contracts\Comunicacion\IdentidadInstitucionalServiceInterface::class)->paraDocumento(
+                $viatico->fecha_solicitud ? \Illuminate\Support\Carbon::parse($viatico->fecha_solicitud) : null,
+            ),
+            'dependencia' => app(\App\Services\Estructura\DependenciaDelDocumento::class)->financiera(),
+        ];
     }
 }

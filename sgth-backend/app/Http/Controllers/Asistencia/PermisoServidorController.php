@@ -302,6 +302,9 @@ class PermisoServidorController extends Controller
             ->loadView('permisos.permiso-pdf', [
                 'permiso' => $permiso,
                 'mostrarObservacion' => $request->user()->can('verObservacion', $permiso),
+                // El nombre de la unidad de Talento Humano en Estructura, tal
+                // cual (revisión de los PDF, 2026-12-08).
+                'dependencia' => app(\App\Services\Estructura\DependenciaDelDocumento::class)->talentoHumano(),
                 // El logo vigente el día del permiso (D3).
                 ...app(\App\Contracts\Comunicacion\IdentidadInstitucionalServiceInterface::class)->paraDocumento($permiso->fecha),
             ]);

@@ -99,7 +99,8 @@ class ConsolidadoPermisoController extends Controller
     /**
      * El encabezado del informe. Ningún encabezado dice «Asistencia» (pedido
      * de Talento Humano, 2026-11-24): el de Asistencia va sin supra y sale a
-     * nombre de la Dirección de Talento Humano. `AusentismoSsoController` lo
+     * nombre de la unidad de Talento Humano de Estructura, con su nombre tal
+     * cual (revisión de los PDF, 2026-12-08). `AusentismoSsoController` lo
      * cambia por el suyo.
      *
      * @return array{supra: ?string, titulo: string, dependencia: string, conTipo: bool, archivo: string, hoja: string}
@@ -109,7 +110,7 @@ class ConsolidadoPermisoController extends Controller
         return [
             'supra'       => null,
             'titulo'      => 'Consolidado de permisos',
-            'dependencia' => 'Dirección de Talento Humano',
+            'dependencia' => app(\App\Services\Estructura\DependenciaDelDocumento::class)->talentoHumano(),
             'conTipo'     => true,
             'archivo'     => 'consolidado_permisos',
             'hoja'        => 'Consolidado',

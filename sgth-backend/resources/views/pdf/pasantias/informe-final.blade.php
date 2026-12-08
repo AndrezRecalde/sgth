@@ -32,7 +32,10 @@
     </style>
 </head>
 <body>
-@include('pdf._membrete-institucional', ['dependencia' => $pasantia->unidad?->nombre ?? 'Dirección de Talento Humano'])
+{{-- El informe es de la unidad donde se hizo la pasantía. Sin ella, de
+     Talento Humano, con el nombre de Estructura (revisión de los PDF,
+     2026-12-08). --}}
+@include('pdf._membrete-institucional', ['dependencia' => $pasantia->unidad?->nombre ?? $dependenciaTalentoHumano ?? \App\Services\Estructura\DependenciaDelDocumento::TALENTO_HUMANO])
 @include('pdf._pie-institucional')
 
 <div class="titulo">

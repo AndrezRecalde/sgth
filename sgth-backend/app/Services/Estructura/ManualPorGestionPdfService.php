@@ -26,6 +26,7 @@ final class ManualPorGestionPdfService
     public function __construct(
         private readonly FichaDelPuestoPdfService $fichas,
         private readonly IdentidadInstitucionalServiceInterface $identidad,
+        private readonly DependenciaDelDocumento $dependencias,
     ) {
     }
 
@@ -97,6 +98,10 @@ final class ManualPorGestionPdfService
             'total_plazas'  => (int) $puestos->sum('plazas'),
             'fichas'        => $puestos->map(fn (Puesto $p) => $this->fichas->contenido($p))->all(),
             ...$this->identidad->paraDocumento(),
+            // El membrete de cada hoja, también el de las fichas, a nombre de
+            // la unidad de Talento Humano de Estructura (revisión de los PDF,
+            // 2026-12-08).
+            'dependencia'   => $this->dependencias->talentoHumano(),
             'fecha'         => now(),
         ];
     }

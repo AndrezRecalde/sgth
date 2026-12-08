@@ -45,7 +45,7 @@
     $corresponde ??= null;
     // La unidad de Talento Humano de Estructura, con su nombre tal cual: la
     // pone AccionPersonalPdfService (revisión de los PDF, A2).
-    $dependencia ??= 'Talento Humano';
+    $dependencia ??= \App\Services\Estructura\DependenciaDelDocumento::TALENTO_HUMANO;
 
     $reintegro = $movimiento->esReintegroPorDespidoIneficaz();
     $terminacion = $reintegro ? $movimiento->movimientoRelacionado : null;

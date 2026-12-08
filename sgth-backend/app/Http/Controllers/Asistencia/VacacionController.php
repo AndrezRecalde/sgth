@@ -14,7 +14,9 @@ use App\Models\User;
 use App\Services\Asistencia\ConteoDeVacaciones;
 use App\Services\Asistencia\PeriodoVacacionService;
 use App\Services\Asistencia\VacacionService;
+use App\Services\Estructura\DependenciaDelDocumento;
 use App\Services\Expediente\FirmanteAccionPersonalService;
+use App\Support\CargoSegunGenero;
 use App\Support\NombreDelServidor;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -269,6 +271,9 @@ class VacacionController extends Controller
                 'vacacion'  => $vacacion,
                 'urlQr'     => Vacacion::urlVerificacion($vacacion->folio ?? (string) $vacacion->id),
                 ...$this->firmantesDelDocumento(),
+                // El nombre de la unidad de Talento Humano en Estructura, tal
+                // cual (revisión de los PDF, 2026-12-08).
+                'dependencia' => app(DependenciaDelDocumento::class)->talentoHumano(),
                 // El logo vigente el día que se emitió la solicitud (D3).
                 ...app(\App\Contracts\Comunicacion\IdentidadInstitucionalServiceInterface::class)->paraDocumento($vacacion->fecha_emision),
             ]);
@@ -305,7 +310,9 @@ class VacacionController extends Controller
 
             return [
                 $servidor ? NombreDelServidor::de($servidor) : '',
-                $firma['cargo'] ?: $rol->cargoPorDefecto(),
+                // «Director/a», con el género de quien firma; sin él, como
+                // está (revisión de los PDF, M3).
+                CargoSegunGenero::escribir($firma['cargo'] ?: $rol->cargoPorDefecto(), $servidor?->genero),
             ];
         };
 
