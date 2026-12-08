@@ -3,11 +3,12 @@
   | La solicitud de vacaciones impresa, en el estilo de los demás documentos
   | institucionales (la acción de personal, las actas del inventario, los de
   | viáticos): verde institucional, membrete de Comunicación Social a nombre de
-  | la Dirección de Talento Humano y pie con la dirección y el teléfono.
+  | la unidad de Talento Humano de Estructura y pie con la dirección y el
+  | teléfono.
   |
   | Es la hoja que el servidor saca estando la solicitud AUTORIZADA, hace firmar
   | por su jefe inmediato y baja a la ventanilla de Talento Humano, donde la
-  | firman además la Dirección de Talento Humano y Prefectura. Se imprime una
+  | firman además Talento Humano y Prefectura. Se imprime una
   | sola vez y esa misma hoja se archiva.
   |
   | Por eso NO lleva el estado del sistema: una etiqueta envejecería dentro del
@@ -38,8 +39,14 @@
   $nombreJefe      = $nombreDe($vacacion->jefe);
   $nombreReemplaza = $nombreDe($vacacion->personaReemplaza);
 
-  $cargoServidor = $vacacion->servidor?->puesto?->cargo?->nombre;
-  $cargoJefe     = $vacacion->jefe?->puesto?->cargo?->nombre;
+  // El cargo del catálogo trae su «/a»: se escribe con el género de quien
+  // firma, y sin género queda como está (revisión de los PDF, M3).
+  $cargoServidor = \App\Support\CargoSegunGenero::escribir($vacacion->servidor?->puesto?->cargo?->nombre, $vacacion->servidor?->genero);
+  $cargoJefe     = \App\Support\CargoSegunGenero::escribir($vacacion->jefe?->puesto?->cargo?->nombre, $vacacion->jefe?->genero);
+
+  // La unidad de Talento Humano de Estructura, con su nombre tal cual: la pone
+  // VacacionController. Va en el membrete y en el rótulo de su firma.
+  $dependencia ??= \App\Services\Estructura\DependenciaDelDocumento::TALENTO_HUMANO;
 
   // Las que concedió el Consejo llevan su resolución (fase 4.1d).
   $porResolucion = filled($vacacion->resolucion_numero);
@@ -211,7 +218,7 @@
 {{-- El marco va el primero: es fijo y no participa del flujo. --}}
 <div class="marco"></div>
 
-@include('pdf._membrete-institucional', ['dependencia' => 'Dirección de Talento Humano'])
+@include('pdf._membrete-institucional', ['dependencia' => $dependencia])
 @include('pdf._pie-institucional')
 
 {{-- El motivo no va aquí de subtítulo: es un dato de la solicitud y se lee en
@@ -340,7 +347,7 @@
 
 {{-- ══ FIRMAS ══ --}}
 {{-- Las cuatro del circuito, en dos filas: en una sola, cada columna se queda
-     en 45 mm y «Dirección de Talento Humano» no cabe de un renglón. Los
+     en 45 mm y el nombre de la unidad de Talento Humano no cabe de un renglón. Los
      rótulos son el cargo a secas, como en la solicitud de viático: ponerle un
      verbo a cada uno obliga a inventar dos «autoriza» distintos. --}}
 <div class="firmas">
@@ -371,7 +378,9 @@
     </tr>
     <tr class="segunda-fila">
       <td>
-        <div class="firma-rotulo">Dirección de Talento Humano</div>
+        {{-- El nombre de la unidad en Estructura, el mismo del membrete
+             (decidido el 2026-12-08). --}}
+        <div class="firma-rotulo">{{ $dependencia }}</div>
         <div class="firma-linea"></div>
         <p class="firma-nombre">@if($firmanteTh !== ''){{ $firmanteTh }}@else&nbsp;@endif</p>
         <p class="firma-cargo">{{ $cargoTh }}</p>

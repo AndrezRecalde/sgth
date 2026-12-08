@@ -273,7 +273,7 @@
 
     // La unidad de Talento Humano de Estructura, con su nombre tal cual: la
     // pone AccionPersonalPdfService (revisión de los PDF, A2).
-    $dependencia ??= 'Talento Humano';
+    $dependencia ??= \App\Services\Estructura\DependenciaDelDocumento::TALENTO_HUMANO;
 
     // La toma de posesión la firma el servidor: «Funcionaria» o «Funcionario»
     // según su género. Sin género registrado, la forma de siempre (M4).

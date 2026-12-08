@@ -318,6 +318,91 @@ it('con cédula, la verificación dice cédula', function () {
     expect(($this->verificar)($codigo)->json('datos.tipo_documento'))->toBe('cedula');
 });
 
+/*
+| Quién certifica (revisión de los PDF, 2026-12-08). El membrete y el cuerpo
+| decían «Dirección de Talento Humano» escrito a mano: ahora son la unidad
+| marcada en Estructura, con el nombre que tenía al emitir.
+*/
+
+/** El HTML del certificado con lo que le pasa el servicio al descargarlo. */
+function htmlDelCertificadoDescargado(Pasantia $pasantia, int $emisionId, User $quien): string
+{
+    $vista = null;
+    \Illuminate\Support\Facades\View::composer('pdf.pasantias.certificado', function ($v) use (&$vista) {
+        $vista = $v->getData();
+    });
+
+    test()->actingAs($quien, 'sanctum')->get("/api/v1/pasantias/{$pasantia->id}/certificado/{$emisionId}")->assertOk();
+
+    return view('pdf.pasantias.certificado', $vista)->render();
+}
+
+function renombrarTalentoHumanoDelCertificado(string $nombre): void
+{
+    \App\Models\Estructura\UnidadAdministrativa::where('es_unidad_talento_humano', true)->firstOrFail()->update(['nombre' => $nombre]);
+}
+
+it('certifica la unidad de Talento Humano de Estructura, con el nombre que tenía al emitir', function () {
+    renombrarTalentoHumanoDelCertificado('Gestión de Talento Humano y Riesgos Laborales');
+    ($this->cerrar)();
+    $emision = ($this->emitir)()->assertOk()->json('datos.emision');
+
+    expect(EmisionCertificadoPasantia::find($emision['id'])->datos['dependencia'])
+        ->toBe('Gestión de Talento Humano y Riesgos Laborales');
+
+    // Si después la unidad cambia de nombre, el papel ya emitido no cambia.
+    renombrarTalentoHumanoDelCertificado('Dirección de Gestión del Talento');
+
+    expect(htmlDelCertificadoDescargado($this->pasantia, $emision['id'], $this->th))
+        ->toMatch('/<td class="institucion">\s*<strong>[^<]*<\/strong>\s*Gestión de Talento Humano y Riesgos Laborales\s*<\/td>/u')
+        ->toContain('La Gestión de Talento Humano y Riesgos Laborales certifica que')
+        ->not->toContain('Dirección de Gestión del Talento')
+        ->not->toContain('Dirección de Talento Humano');
+});
+
+it('una emisión de antes de guardar la unidad toma el nombre de hoy', function () {
+    ($this->cerrar)();
+    $id = ($this->emitir)()->assertOk()->json('datos.emision.id');
+    $emision = EmisionCertificadoPasantia::findOrFail($id);
+    $emision->update(['datos' => collect($emision->datos)->except('dependencia')->all()]);
+    renombrarTalentoHumanoDelCertificado('Gestión de Talento Humano');
+
+    expect(htmlDelCertificadoDescargado($this->pasantia, $id, $this->th))
+        ->toContain('La Gestión de Talento Humano certifica que');
+});
+
+it('con un nombre que no empieza por una unidad, certifica sin artículo', function () {
+    renombrarTalentoHumanoDelCertificado('Talento Humano');
+    ($this->cerrar)();
+    $id = ($this->emitir)()->assertOk()->json('datos.emision.id');
+
+    // El párrafo empieza por el nombre: «La Talento Humano» sería un error, y
+    // el texto viejo («La Dirección de Talento Humano») no lo dejaría ver.
+    expect(htmlDelCertificadoDescargado($this->pasantia, $id, $this->th))
+        ->toMatch('/<p class="parrafo cuerpo">\s*Talento Humano certifica que/u')
+        ->not->toContain('La Talento Humano');
+});
+
+it('el cargo de quien firma se sella según su género', function (?string $genero, string $esperado) {
+    // El catálogo trae «Director/a»: salía tal cual en un papel firmado por
+    // una persona concreta (revisión de los PDF, M3; 2026-12-08).
+    $directora = Servidor::findOrFail($this->directora->servidor_id);
+    $directora->update(['genero' => $genero]);
+    $directora->puesto->cargo->update(['nombre' => 'Director/a de Talento Humano']);
+    ($this->cerrar)();
+
+    expect(($this->certificado)()->json('datos.firmante.cargo'))->toBe($esperado);
+
+    $emision = ($this->emitir)()->assertOk()->json('datos.emision');
+
+    expect(EmisionCertificadoPasantia::find($emision['id'])->firmante_cargo)->toBe($esperado)
+        ->and(htmlDelCertificadoDescargado($this->pasantia, $emision['id'], $this->th))->toContain($esperado);
+})->with([
+    'una directora'     => ['femenino', 'Directora de Talento Humano'],
+    'un director'       => ['masculino', 'Director de Talento Humano'],
+    'sin género'        => [null, 'Director/a de Talento Humano'],
+]);
+
 it('el horario impreso nombra los días como corresponde', function (array $dias, string $esperado) {
     expect(\App\Services\Pasantias\CertificadoPasantiaService::horario([
         'dias_jornada' => $dias, 'hora_entrada' => '08:00', 'hora_salida' => '12:00',

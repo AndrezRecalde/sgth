@@ -7,7 +7,16 @@
   | En tercera persona y sin artículos que dependan del género, de la
   | institución educativa o de la unidad: «estudiante de», «en esta
   | institución». La constancia no dice por qué no es un certificado.
+  |
+  | Quien certifica es la unidad de Talento Humano de Estructura, con su nombre
+  | tal cual y el que tenía al emitir (revisión de los PDF, 2026-12-08). Su
+  | artículo es la única excepción: «La Gestión de … certifica», y sin él si el
+  | nombre no empieza por una unidad en femenino («Talento Humano certifica»).
   */
+  $dependencia ??= \App\Services\Estructura\DependenciaDelDocumento::TALENTO_HUMANO;
+  $quienCertifica = preg_match('/^(Dirección|Gestión|Coordinación|Unidad|Jefatura|Subdirección)(\s|$)/u', $dependencia)
+    ? 'La '.$dependencia
+    : $dependencia;
   $enLetras = fn ($f) => \App\Services\Pasantias\AsistenciaPasantia::fechaEnLetras(\Carbon\Carbon::parse($f));
   $corta = fn ($f) => \Carbon\Carbon::parse($f)->format('d/m/Y');
   $esCertificado = $tipo === \App\Enums\TipoCertificadoPasantia::CERTIFICADO;
@@ -46,7 +55,7 @@
     </style>
 </head>
 <body>
-@include('pdf._membrete-institucional', ['dependencia' => 'Dirección de Talento Humano'])
+@include('pdf._membrete-institucional', ['dependencia' => $dependencia])
 @include('pdf._pie-institucional')
 
 <div class="titulo">
@@ -64,7 +73,7 @@
 </table>
 
 <p class="parrafo cuerpo">
-    La Dirección de Talento Humano {{ $esCertificado ? 'certifica' : 'hace constar' }} que
+    {{ $quienCertifica }} {{ $esCertificado ? 'certifica' : 'hace constar' }} que
     {{-- La coma va dentro: al justificar, dompdf estiraba el borde entre la
          negrita y el texto y la dejaba separada del nombre. --}}
     <strong>{{ $nombre }},</strong> con {{ $documento }} N.º&nbsp;{{ $datos['numero_documento'] }},

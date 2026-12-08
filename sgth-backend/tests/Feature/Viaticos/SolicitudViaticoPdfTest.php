@@ -125,3 +125,14 @@ it('con cuenta bancaria principal imprime sus datos y no el aviso', function () 
         ->toContain('AHORROS')
         ->not->toContain('no tiene una cuenta bancaria principal registrada');
 });
+
+it('el membrete lleva el nombre de la unidad financiera de Estructura', function () {
+    // Los cuatro documentos decían «Dirección Financiera» escrito a mano
+    // (revisión de los PDF, 2026-12-08). Pasan por el mismo membrete, así que
+    // basta mirar uno.
+    unidadDePrueba(['nombre' => 'Gestión Financiera', 'es_unidad_financiera' => true]);
+
+    expect(($this->html)(($this->viatico)()))
+        ->toMatch('/<td class="institucion">\s*<strong>[^<]*<\/strong>\s*Gestión Financiera\s*<\/td>/u')
+        ->not->toContain('Dirección Financiera');
+});

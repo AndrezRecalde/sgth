@@ -9,6 +9,7 @@ use App\Enums\TipoNombramiento;
 use App\Exceptions\ReglaNegocioException;
 use App\Models\Expediente\MovimientoPersonal;
 use App\Models\Expediente\Servidor;
+use App\Services\Estructura\DependenciaDelDocumento;
 use App\Support\CargoSegunGenero;
 use Barryvdh\DomPDF\Facade\Pdf;
 
@@ -195,10 +196,9 @@ class AccionPersonalPdfService
         // La dependencia del membrete es la unidad que Estructura marca como
         // Talento Humano, con su nombre tal cual. Las plantillas la escribían a
         // mano, y de dos formas que no eran la de Estructura (revisión de los
-        // PDF, A2; 2026-12-08).
-        $membrete['dependencia'] = app(FirmanteAccionPersonalService::class)
-            ->unidadDe(RolFirmaAccionPersonal::RESPONSABLE_TALENTO_HUMANO)?->nombre
-            ?? 'Talento Humano';
+        // PDF, A2; 2026-12-08). Todos los documentos de Talento Humano la
+        // toman del mismo sitio.
+        $membrete['dependencia'] = app(DependenciaDelDocumento::class)->talentoHumano();
 
         // A una autoridad electa no se le emite acción de personal: su acto
         // tiene una constancia, con su número AU, que firma Talento Humano [TH 6;

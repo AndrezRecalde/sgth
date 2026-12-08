@@ -10,8 +10,10 @@ use App\Exceptions\ReglaNegocioException;
 use App\Models\Pasantias\AsistenciaMensualPasantia;
 use App\Models\Pasantias\EmisionCertificadoPasantia;
 use App\Models\Pasantias\Pasantia;
+use App\Services\Estructura\DependenciaDelDocumento;
 use App\Services\Estructura\FirmanteOrganigramaService;
 use App\Services\Expediente\FirmanteAccionPersonalService;
+use App\Support\CargoSegunGenero;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
@@ -41,6 +43,7 @@ class CertificadoPasantiaService
         private FirmanteAccionPersonalService $firmantes,
         private FirmanteOrganigramaService $organigrama,
         private IdentidadInstitucionalServiceInterface $identidad,
+        private DependenciaDelDocumento $dependencias,
     ) {
     }
 
@@ -121,10 +124,14 @@ class CertificadoPasantiaService
         $rol = RolFirmaAccionPersonal::RESPONSABLE_TALENTO_HUMANO;
         $firma = $this->firmantes->resolver($rol, now()->toDateString());
         $servidor = $firma['servidor'];
+        // El cargo del catálogo trae su «/a»: se escribe con el género de quien
+        // firma, y sin género queda como está (revisión de los PDF, M3). Se
+        // sella así en la emisión, como el nombre.
+        $cargo = CargoSegunGenero::escribir($firma['cargo'], $servidor?->genero);
 
         return [
             'nombre' => $servidor ? $this->organigrama->nombreCompleto($servidor) : null,
-            'cargo'  => $firma['subrogado'] ? $firma['cargo'].' (S)' : $firma['cargo'],
+            'cargo'  => $firma['subrogado'] ? $cargo.' (S)' : $cargo,
             'cedula' => $servidor?->cedula,
             'motivo' => $this->firmantes->motivoSinResolver($rol, $servidor),
         ];
@@ -177,6 +184,9 @@ class CertificadoPasantiaService
                 'horario' => self::horario($emision->datos),
                 // El logo de cuando se emitió: reimprimirlo da el mismo papel.
                 ...$this->identidad->paraDocumento($emision->emitido_en),
+                // Y la unidad que certifica, con el nombre que tenía al emitir.
+                // Una emisión de antes de guardarlo toma el de hoy.
+                'dependencia' => $emision->datos['dependencia'] ?? $this->dependencias->talentoHumano(),
                 'qrSrc'   => $this->qrDeVerificacion($emision),
             ]);
 
@@ -252,6 +262,10 @@ class CertificadoPasantiaService
             'hora_salida'      => substr((string) $pasantia->hora_salida, 0, 5),
             'horas'            => $this->asistencia->resumen($pasantia)['horas'],
             'actividades'      => $actividades,
+            // La unidad de Talento Humano de Estructura, que certifica: si
+            // después cambia de nombre, el papel ya emitido no cambia
+            // (revisión de los PDF, 2026-12-08).
+            'dependencia'      => $this->dependencias->talentoHumano(),
         ];
     }
 

@@ -291,6 +291,31 @@ it('el informe final dice qué meses faltan por confirmar', function () {
         ->and(view('pdf.pasantias.informe-final', $vista)->render())->not->toContain('Falta confirmar');
 });
 
+it('los cargos del tutor y del jefe se escriben según su género', function () {
+    // El catálogo trae «Director/a»: salía tal cual en un papel firmado por
+    // personas concretas (revisión de los PDF, M3; 2026-12-08).
+    $jefe = Servidor::findOrFail($this->jefe->servidor_id);
+    $jefe->update(['genero' => 'femenino']);
+    $jefe->puesto->cargo->update(['nombre' => 'Director/a de Planificación']);
+    $tutor = Servidor::findOrFail($this->tutor->servidor_id);
+    $tutor->update(['genero' => 'masculino']);
+    $tutor->puesto->cargo->update(['nombre' => 'Técnico/a de Planificación']);
+
+    $this->travelTo(Carbon::parse('2027-02-20 10:00'));
+    ($this->evaluar)($this->tutor)->assertOk();
+
+    $vista = null;
+    View::composer('pdf.pasantias.informe-final', function ($v) use (&$vista) {
+        $vista = $v->getData();
+    });
+    $this->actingAs($this->jefe, 'sanctum')->get("/api/v1/pasantias/{$this->pasantia->id}/evaluacion/informe")->assertOk();
+
+    expect(view('pdf.pasantias.informe-final', $vista)->render())
+        ->toContain('Directora de Planificación')
+        ->toContain('Técnico de Planificación')
+        ->not->toContain('/a de Planificación');
+});
+
 it('la salida del IESS se anota también con la pasantía cerrada', function () {
     $this->travelTo(Carbon::parse('2027-03-03 10:00'));
     // Una pasantía del Ministerio, ya cerrada, sin el aviso de salida.

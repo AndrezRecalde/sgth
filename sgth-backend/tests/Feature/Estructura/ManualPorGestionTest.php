@@ -94,6 +94,18 @@ test('el manual reparte los puestos de plantilla de la gestión por subproceso',
         ->and($datos['fichas'][2]['identificacion']['Unidad administrativa'])->toBe('Gestión Administrativa / Activos Fijos y Bodega');
 });
 
+test('cada membrete del manual es la unidad de Talento Humano de Estructura, también el de las fichas', function () {
+    // Decía «Dirección de Gestión de Talento Humano» escrito a mano (revisión
+    // de los PDF, 2026-12-08).
+    unidadDePrueba(['nombre' => 'Gestión de Talento Humano y Riesgos Laborales', 'es_unidad_talento_humano' => true]);
+
+    $html = view('pdf.estructura.manual-gestion', app(ManualPorGestionPdfService::class)->datos($this->administrativa))->render();
+
+    // La portada, la distribución y las cinco fichas.
+    expect(preg_match_all('/<td class="institucion">\s*<strong>[^<]*<\/strong>\s*Gestión de Talento Humano y Riesgos Laborales\s*<\/td>/u', $html))->toBe(7)
+        ->and($html)->not->toContain('Dirección de Gestión de Talento Humano');
+});
+
 test('el manual lo descarga quien ve la estructura, y es un PDF', function () {
     $url = rutaManualDeGestion($this->administrativa);
 

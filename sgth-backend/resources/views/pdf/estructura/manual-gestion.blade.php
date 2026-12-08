@@ -35,7 +35,9 @@
 
     {{-- 1. Portada --}}
     <div class="portada">
-        @include('pdf._membrete-institucional', ['dependencia' => 'Dirección de Gestión de Talento Humano'])
+        {{-- La unidad de Talento Humano de Estructura, tal cual (revisión de
+             los PDF, 2026-12-08). --}}
+        @include('pdf._membrete-institucional', ['dependencia' => $dependencia ?? \App\Services\Estructura\DependenciaDelDocumento::TALENTO_HUMANO])
         <div class="titulo">MANUAL DE PUESTOS</div>
         <div class="gestion">{{ mb_strtoupper($gestion) }}</div>
         <div class="dependencia">Descripción y perfil de los puestos de plantilla</div>
@@ -48,7 +50,7 @@
 
     {{-- 2. La distribución: cuántos puestos de cada denominación, por subproceso --}}
     <div class="salto"></div>
-    @include('pdf._membrete-institucional', ['dependencia' => 'Dirección de Gestión de Talento Humano'])
+    @include('pdf._membrete-institucional', ['dependencia' => $dependencia ?? \App\Services\Estructura\DependenciaDelDocumento::TALENTO_HUMANO])
     <h1>DISTRIBUCIÓN DE PUESTOS</h1>
     <p class="subtitulo">{{ $gestion }}</p>
 

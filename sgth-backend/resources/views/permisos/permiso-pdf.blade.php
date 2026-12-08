@@ -5,8 +5,8 @@
   |
   | Desde el 2026-11-24 en el estilo de los demás documentos institucionales
   | (la acción de personal, las actas del inventario, los de viáticos): el verde
-  | institucional, el membrete de Comunicación Social a nombre de la Dirección
-  | de Talento Humano y el pie con la dirección y el teléfono. Antes llevaba su
+  | institucional, el membrete de Comunicación Social a nombre de la unidad de
+  | Talento Humano de Estructura y el pie con la dirección y el teléfono. Antes llevaba su
   | propia paleta, recuadros redondeados, una marca de agua y el nombre de la
   | institución escrito a mano. Ningún encabezado dice «Asistencia» (pedido de
   | Talento Humano).
@@ -31,16 +31,22 @@
     : '';
   $nombreServidor = $nombreDe($permiso->servidor);
   $nombreJefe     = $nombreDe($permiso->jefe);
-  $cargoServidor  = $permiso->servidor?->puesto?->cargo?->nombre;
+  // El cargo del catálogo trae su «/a»: se escribe con el género de quien
+  // firma, y sin género queda como está (revisión de los PDF, M3).
+  $cargoServidor  = \App\Support\CargoSegunGenero::escribir($permiso->servidor?->puesto?->cargo?->nombre, $permiso->servidor?->genero);
 
   // Cuando el permiso se dirige a Talento Humano firma su jefe, no el
   // inmediato. Se lee de la columna y no comparando ids: el jefe de Talento
   // Humano es también el inmediato de quienes trabajan en esa unidad.
   $dirigidoATh = (bool) ($permiso->dirigido_a_talento_humano ?? false);
   $rotuloJefe  = $dirigidoATh ? 'Jefe de Talento Humano' : 'Jefe inmediato';
-  $cargoJefe   = $dirigidoATh
+  $cargoJefe   = \App\Support\CargoSegunGenero::escribir($dirigidoATh
     ? \App\Enums\RolFirmaAccionPersonal::RESPONSABLE_TALENTO_HUMANO->cargoPorDefecto()
-    : ($permiso->jefe?->puesto?->cargo?->nombre ?? 'Jefe inmediato');
+    : ($permiso->jefe?->puesto?->cargo?->nombre ?? 'Jefe inmediato'), $permiso->jefe?->genero);
+
+  // La unidad de Talento Humano de Estructura, con su nombre tal cual: la pone
+  // PermisoServidorController (revisión de los PDF, 2026-12-08).
+  $dependencia ??= \App\Services\Estructura\DependenciaDelDocumento::TALENTO_HUMANO;
 
   // Los permisos antiguos no guardaban unidad: se toma la del servidor.
   $unidad = $permiso->unidadAdministrativa->nombre
@@ -167,7 +173,7 @@
 <div class="copia">
 <div class="marco">
 
-  @include('pdf._membrete-institucional', ['dependencia' => 'Dirección de Talento Humano'])
+  @include('pdf._membrete-institucional', ['dependencia' => $dependencia])
 
   <div class="titulo">
     <h1>Concesión de permiso</h1>

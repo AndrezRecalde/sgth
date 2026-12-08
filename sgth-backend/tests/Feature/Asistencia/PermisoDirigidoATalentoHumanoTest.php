@@ -182,6 +182,43 @@ test('el PDF rotula la firma como del jefe de Talento Humano', function () {
         ->not->toContain('Jefe inmediato');
 });
 
+/*
+| El membrete y el cargo de quien firma (revisión de los PDF, 2026-12-08). El
+| membrete decía «Dirección de Talento Humano» escrito a mano, y el cargo por
+| omisión sale del catálogo con su «/A».
+*/
+
+/** El HTML que arma `exportar()`, con lo que el controlador le pasa a la vista. */
+function htmlDelPermisoExportado(PermisoServidor $permiso, User $quien): string
+{
+    $datos = null;
+    \Illuminate\Support\Facades\View::composer('permisos.permiso-pdf', function ($vista) use (&$datos) {
+        $datos = $vista->getData();
+    });
+
+    test()->actingAs($quien, 'sanctum')->get("/api/v1/asistencia/permisos/{$permiso->id}/exportar")->assertOk();
+
+    return view('permisos.permiso-pdf', $datos)->render();
+}
+
+test('el membrete lleva el nombre de la unidad de Talento Humano de Estructura', function () {
+    pedirPermisoDirigido($this->servidor, ['dirigido_a_talento_humano' => true])->assertCreated();
+
+    $html = htmlDelPermisoExportado(PermisoServidor::latest('id')->firstOrFail(), $this->uath);
+
+    expect($html)->toMatch('/<td class="institucion">\s*<strong>[^<]*<\/strong>\s*Gestión de Talento Humano\s*<\/td>/u')
+        ->not->toContain('Dirección de Talento Humano');
+});
+
+test('con una directora, el cargo dice «DIRECTORA DE TALENTO HUMANO»', function () {
+    $this->directorTh->update(['genero' => 'femenino']);
+    pedirPermisoDirigido($this->servidor, ['dirigido_a_talento_humano' => true])->assertCreated();
+
+    expect(pdfDelUltimoPermiso())
+        ->toContain('DIRECTORA DE TALENTO HUMANO')
+        ->not->toContain('DIRECTOR/A');
+});
+
 test('sin la opción, el PDF sigue rotulando al jefe inmediato', function () {
     pedirPermisoDirigido($this->servidor, ['jefe_id' => $this->jefeInmediato->id])
         ->assertCreated();

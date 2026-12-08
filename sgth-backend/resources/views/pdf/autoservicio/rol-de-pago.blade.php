@@ -42,7 +42,9 @@
 </style>
 </head>
 <body>
-@include('pdf._membrete-institucional', ['dependencia' => 'Dirección Financiera'])
+{{-- La unidad financiera de Estructura, tal cual: la pone
+     MisRolesDePagoController (revisión de los PDF, 2026-12-08). --}}
+@include('pdf._membrete-institucional', ['dependencia' => $dependencia ?? \App\Services\Estructura\DependenciaDelDocumento::FINANCIERA])
 @include('pdf._pie-institucional')
 
 <div class="titulo">

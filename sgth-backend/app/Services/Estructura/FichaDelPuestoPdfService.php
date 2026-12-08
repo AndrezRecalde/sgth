@@ -26,6 +26,7 @@ class FichaDelPuestoPdfService
     public function __construct(
         private readonly PerfilDelPuestoService $perfiles,
         private readonly IdentidadInstitucionalServiceInterface $identidad,
+        private readonly DependenciaDelDocumento $dependencias,
     ) {
     }
 
@@ -52,7 +53,10 @@ class FichaDelPuestoPdfService
         return [
             ...$this->contenido($puesto),
             ...$this->identidad->paraDocumento(),
-            'fecha' => now(),
+            // El membrete a nombre de la unidad de Talento Humano de
+            // Estructura, tal cual (revisión de los PDF, 2026-12-08).
+            'dependencia' => $this->dependencias->talentoHumano(),
+            'fecha'       => now(),
         ];
     }
 

@@ -31,7 +31,7 @@
     $vistaPrevia ??= false;
     // La unidad de Talento Humano de Estructura, con su nombre tal cual: la
     // pone AccionPersonalPdfService (revisión de los PDF, A2).
-    $dependencia ??= 'Talento Humano';
+    $dependencia ??= \App\Services\Estructura\DependenciaDelDocumento::TALENTO_HUMANO;
 
     $fmtFecha = fn ($f) => $f ? \Carbon\Carbon::parse($f)->format('d/m/Y') : null;
     // Un valor ausente es una raya tenue, como en la acción: se ve que el dato

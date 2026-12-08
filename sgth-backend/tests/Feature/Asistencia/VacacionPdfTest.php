@@ -101,7 +101,7 @@ beforeEach(function () {
 });
 
 /** El HTML de la vista, con lo mismo que carga y le pasa `exportar()`. */
-function htmlDelPdfDeVacacion(Vacacion $vacacion): string
+function htmlDelPdfDeVacacion(Vacacion $vacacion, array $extra = []): string
 {
     $vacacion->load([
         'servidor.puesto.cargo', 'servidor.unidadAdministrativa',
@@ -117,7 +117,24 @@ function htmlDelPdfDeVacacion(Vacacion $vacacion): string
         'cargoTh'           => 'Director/a de Talento Humano',
         'firmanteAutoridad' => '',
         'cargoAutoridad'    => 'Prefecto/a Provincial',
+        ...$extra,
     ])->render();
+}
+
+/**
+ * El HTML tal como lo arma `exportar()`: la dependencia y los firmantes los
+ * resuelve el controlador, no la prueba.
+ */
+function htmlDeVacacionExportada(Vacacion $vacacion, User $quien): string
+{
+    $datos = null;
+    \Illuminate\Support\Facades\View::composer('vacaciones.vacacion-pdf', function ($vista) use (&$datos) {
+        $datos = $vista->getData();
+    });
+
+    test()->actingAs($quien, 'sanctum')->get("/api/v1/asistencia/vacaciones/{$vacacion->id}/exportar")->assertOk();
+
+    return view('vacaciones.vacacion-pdf', $datos)->render();
 }
 
 test('la observación y la persona que reemplaza salen en el papel', function () {
@@ -237,6 +254,53 @@ test('el membrete y el pie son los institucionales, no texto escrito a mano', fu
 });
 
 /*
+| El nombre de Talento Humano (revisión de los PDF, 2026-12-08). El membrete y
+| el rótulo de su firma decían «Dirección de Talento Humano» escrito a mano:
+| ahora son la unidad marcada en Estructura, tal cual. Y el cargo de quien
+| firma salía con su «/a».
+*/
+
+test('el membrete y el rótulo de la firma llevan el nombre de Talento Humano en Estructura', function () {
+    unidadDePrueba(['nombre' => 'Gestión de Talento Humano y Riesgos Laborales', 'es_unidad_talento_humano' => true]);
+    $this->usuario->update(['servidor_id' => $this->titular->id]);
+
+    $html = htmlDeVacacionExportada(($this->vacacion)(), $this->usuario);
+
+    expect($html)->toMatch('/<td class="institucion">\s*<strong>[^<]*<\/strong>\s*Gestión de Talento Humano y Riesgos Laborales\s*<\/td>/u')
+        ->toContain('<div class="firma-rotulo">Gestión de Talento Humano y Riesgos Laborales</div>')
+        ->not->toContain('<div class="firma-rotulo">Dirección de Talento Humano</div>');
+});
+
+test('sin unidad marcada, el membrete y el rótulo dicen «Talento Humano»', function () {
+    $this->usuario->update(['servidor_id' => $this->titular->id]);
+
+    $html = htmlDeVacacionExportada(($this->vacacion)(), $this->usuario);
+
+    expect($html)->toMatch('/<td class="institucion">\s*<strong>[^<]*<\/strong>\s*Talento Humano\s*<\/td>/u')
+        ->toContain('<div class="firma-rotulo">Talento Humano</div>');
+});
+
+test('el cargo de quien firma por Talento Humano se escribe según su género', function () {
+    $th = unidadDePrueba(['nombre' => 'Gestión de Talento Humano y Riesgos Laborales', 'es_unidad_talento_humano' => true]);
+    $directora = Servidor::create([
+        'cedula'                   => '0800001103',
+        'nombre'                   => 'Marcela',
+        'apellido'                 => 'Quiñónez',
+        'genero'                   => 'femenino',
+        'puesto_id'                => puestoDePrueba($th, 'Director/a de Talento Humano', ['es_jefe' => true])->id,
+        'unidad_administrativa_id' => $th->id,
+        'regimen_laboral'          => RegimenLaboral::LOSEP,
+        'estado'                   => true,
+    ]);
+    ocupaPuestoDePrueba($directora);
+    $this->usuario->update(['servidor_id' => $this->titular->id]);
+
+    expect(htmlDeVacacionExportada(($this->vacacion)(), $this->usuario))
+        ->toContain('Directora de Talento Humano')
+        ->not->toContain('Director/a de Talento Humano');
+});
+
+/*
 | El tope de `observacion` en `StoreVacacionRequest` y el alto de su caja en la
 | plantilla son la misma decisión tomada dos veces: en esa caja entran unos 100
 | caracteres por renglón y la caja mide tres renglones. Este test lee el tope
@@ -264,7 +328,11 @@ test('la hoja aguanta en una sola con la observación al tope y el aviso de anul
         'persona_reemplaza_id' => $this->reemplazo->id,
     ]);
 
-    $pdf = app('dompdf.wrapper')->setPaper('a4', 'portrait')->loadHTML(htmlDelPdfDeVacacion($vacacion));
+    // Con el nombre largo de Talento Humano en el membrete y en el rótulo de
+    // su firma, que es el de Estructura en producción (2026-12-08).
+    $pdf = app('dompdf.wrapper')->setPaper('a4', 'portrait')->loadHTML(htmlDelPdfDeVacacion($vacacion, [
+        'dependencia' => 'Gestión de Talento Humano y Riesgos Laborales',
+    ]));
     $pdf->getDomPDF()->render();
 
     expect($tope)->toBeGreaterThan(0)
