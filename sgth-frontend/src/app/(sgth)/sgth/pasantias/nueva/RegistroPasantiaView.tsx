@@ -34,6 +34,8 @@ export function RegistroPasantiaView() {
   const registrar = useRegistrarPasantia()
   const [paso, setPaso] = useState(0)
   const [encontrado, setEncontrado] = useState<PasanteEncontrado | null>(null)
+  // Aquí y no en la búsqueda, para que sobreviva al ir y volver entre pasos.
+  const [cargadoDe, setCargadoDe] = useState<number | null>(null)
 
   const form = useForm<RegistroFormData>({
     resolver: zodResolver(registroSchema),
@@ -97,11 +99,16 @@ export function RegistroPasantiaView() {
               <Stack gap="md">
                 {paso === 0 && (
                   <>
-                    <BuscarEstudiante encontrado={encontrado} onEncontrado={setEncontrado} />
+                    <BuscarEstudiante
+                      encontrado={encontrado}
+                      onEncontrado={setEncontrado}
+                      cargadoDe={cargadoDe}
+                      onCargado={setCargadoDe}
+                    />
                     {puedeSeguirDelEstudiante && (
                       <>
                         <CamposEstudiante />
-                        <CamposEquidad fechaReferencia={fechaInicio || hoyIso()} />
+                        <CamposEquidad fechaInicio={fechaInicio || hoyIso()} primerInicio={encontrado?.pasante?.primer_inicio} />
                       </>
                     )}
                   </>

@@ -39,6 +39,9 @@ class PasanteResource extends JsonResource
             'representante_documento'        => $this->representante_documento,
             'representante_parentesco'       => $this->representante_parentesco,
             'representante_telefono'         => $this->representante_telefono,
+            // Desde ese día se mide si lleva representante: los datos sirven
+            // para todas sus pasantías (revisión del #761).
+            'primer_inicio'                  => $this->primerInicio(),
         ];
     }
 }

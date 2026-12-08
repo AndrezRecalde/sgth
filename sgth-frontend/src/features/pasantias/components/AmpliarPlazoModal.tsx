@@ -29,8 +29,10 @@ export function AmpliarPlazoModal({ pasantia, onClose }: { pasantia: Pasantia; o
   })
   const { obligatorio, contexto } = useCamposObligatorios(ampliarSchema, control)
 
+  // El backend pone bajo la fecha lo que impide ampliar; si algo llegara con
+  // otro campo, se notifica en vez de perderse (revisión del #761).
   const enviar = (v: AmpliarFormData) =>
-    ampliar.mutateAsync(v).then(onClose).catch((e) => erroresAlFormulario(e, setError, CAMPOS, null))
+    ampliar.mutateAsync(v).then(onClose).catch((e) => erroresAlFormulario(e, setError, CAMPOS, 'No se pudo ampliar el plazo'))
 
   return (
     <FormModal opened onClose={onClose} title="Ampliar el plazo" onSubmit={handleSubmit(enviar)} submitLabel="Ampliar" submitting={ampliar.isPending}>

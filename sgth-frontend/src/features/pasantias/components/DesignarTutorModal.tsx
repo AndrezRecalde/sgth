@@ -9,7 +9,7 @@ import { ElegirTutorModal } from './ElegirTutorModal'
  * jefe desde «Mi equipo» (D13); esto cubre la unidad sin jefe.
  */
 export function DesignarTutorModal({ pasantia, onClose }: { pasantia: Pasantia; onClose: () => void }) {
-  const { data: tutores = [], isLoading } = useTutoresPosibles(pasantia.id, true)
+  const { data: tutores = [], isLoading } = useTutoresPosibles(pasantia.id, pasantia.unidad_administrativa_id, true)
   const designar = useDesignarTutor(pasantia.id)
 
   return (

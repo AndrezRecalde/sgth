@@ -3,6 +3,7 @@
 namespace App\Models\Pasantias;
 
 use App\Enums\AutoidentificacionEtnica;
+use App\Enums\EstadoPasantia;
 use App\Enums\TipoDiscapacidad;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -68,5 +69,24 @@ class Pasante extends Model
     public function esMenorEn(Carbon|string $fecha): bool
     {
         return $this->fecha_nacimiento->copy()->addYears(18)->gt(Carbon::parse($fecha));
+    }
+
+    /**
+     * El inicio de su primera pasantía no anulada, sin contar `$sinEsta` (la
+     * que se corrige). Desde ese día se mide si hace falta su representante:
+     * los datos del estudiante sirven para todas sus pasantías.
+     */
+    public function primerInicio(?Pasantia $sinEsta = null): ?string
+    {
+        if (! $this->exists) {
+            return null;
+        }
+
+        $fecha = $this->pasantias()
+            ->where('estado', '!=', EstadoPasantia::ANULADA->value)
+            ->when($sinEsta, fn ($q) => $q->whereKeyNot($sinEsta->id))
+            ->min('fecha_inicio');
+
+        return $fecha ? Carbon::parse($fecha)->toDateString() : null;
     }
 }

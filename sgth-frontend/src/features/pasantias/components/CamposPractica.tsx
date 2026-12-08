@@ -25,7 +25,7 @@ interface Props {
 export function CamposPractica({ actual }: Props) {
   const contained = useContainedInput()
   const obligatorio = useObligatorio<PracticaData>()
-  const { register, control, setValue, formState: { errors } } = useFormContext<PracticaData>()
+  const { register, control, getValues, setValue, formState: { errors } } = useFormContext<PracticaData>()
   const [modalidad, institucionId] = useWatch({ control, name: ['modalidad', 'institucion_educativa_id'] })
 
   const { data: modalidades = [] } = useModalidades()
@@ -61,7 +61,15 @@ export function CamposPractica({ actual }: Props) {
               error={errors.modalidad?.message}
               {...contained}
               value={field.value ?? null}
-              onChange={(v) => field.onChange(modalidades.find((m) => m.modalidad === v)?.modalidad)}
+              onChange={(v) => {
+                const nueva = modalidades.find((m) => m.modalidad === v)?.modalidad
+                field.onChange(nueva)
+                // Un convenio que no cubre la nueva se quita: si no, quedaba
+                // guardado sin verse y el backend lo rechazaba bajo un
+                // selector en blanco (revisión del #761).
+                const convenio = convenios.find((c) => c.id === getValues('convenio_id'))
+                if (convenio && !convenio.modalidades.some((m) => m.modalidad === nueva)) setValue('convenio_id', null)
+              }}
             />
           )}
         />

@@ -43,6 +43,11 @@ export type Pasante = {
   representante_documento: string | null
   representante_parentesco: string | null
   representante_telefono: string | null
+  /**
+   * El inicio de su primera pasantía no anulada. Si entonces era menor de
+   * edad, lleva a su representante en todas (revisión del #761).
+   */
+  primer_inicio: string | null
 }
 
 /** Una fila del listado. */
