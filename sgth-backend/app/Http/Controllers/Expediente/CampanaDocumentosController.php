@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Expediente;
 use App\Enums\DocumentoDeIdentidad;
 use App\Enums\EstadoCampanaDocumentos;
 use App\Enums\RegimenLaboral;
+use App\Exceptions\ReglaNegocioException;
+use App\Exports\IncumplidosCampanaDocumentosExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Expediente\GuardarCampanaDocumentosRequest;
 use App\Http\Resources\Expediente\CampanaDocumentosResource;
@@ -15,6 +17,8 @@ use App\Services\Expediente\DocumentosIdentidad\CampanaDocumentosService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Las campañas con que Talento Humano pide la cédula y la papeleta a los
@@ -44,8 +48,8 @@ final class CampanaDocumentosController extends Controller
         return ApiResponse::created(
             new CampanaDocumentosResource($campana),
             $campana->estado() === EstadoCampanaDocumentos::ABIERTA
-                ? 'Campaña abierta. Los servidores ya ven el pedido en el Portal.'
-                : 'Campaña programada. Abrirá el '.$campana->abre_el->format('d/m/Y').'.'
+                ? 'Ya está abierta: los servidores ven el pedido en el Portal.'
+                : 'Queda programada: abrirá el '.$campana->abre_el->format('d/m/Y').'.'
         );
     }
 
@@ -59,9 +63,13 @@ final class CampanaDocumentosController extends Controller
 
     public function update(GuardarCampanaDocumentosRequest $request, int $campana): JsonResponse
     {
+        $actualizada = $this->campanas->actualizar($campana, $request->validated());
+
         return ApiResponse::ok(
-            new CampanaDocumentosResource($this->campanas->actualizar($campana, $request->validated())),
-            'Campaña actualizada.'
+            new CampanaDocumentosResource($actualizada),
+            $actualizada->estado() === EstadoCampanaDocumentos::ABIERTA
+                ? 'Los servidores ya ven en el Portal el nombre y las instrucciones nuevas.'
+                : 'Abrirá el '.$actualizada->abre_el->format('d/m/Y').'.'
         );
     }
 
@@ -69,7 +77,7 @@ final class CampanaDocumentosController extends Controller
     {
         $this->campanas->eliminar($campana);
 
-        return ApiResponse::ok(null, 'Campaña eliminada.');
+        return ApiResponse::ok(null, 'Se borró antes de abrir: ningún servidor la vio.');
     }
 
     public function prorrogar(Request $request, int $campana): JsonResponse
@@ -82,7 +90,7 @@ final class CampanaDocumentosController extends Controller
 
         return ApiResponse::ok(
             new CampanaDocumentosResource($prorrogada),
-            'Campaña prorrogada hasta el '.$prorrogada->cierra_el->format('d/m/Y').'.'
+            'Los servidores pueden entregar hasta el '.$prorrogada->cierra_el->format('d/m/Y').'.'
         );
     }
 
@@ -90,7 +98,7 @@ final class CampanaDocumentosController extends Controller
     {
         return ApiResponse::ok(
             new CampanaDocumentosResource($this->campanas->cerrar($campana)),
-            'Campaña cerrada. Lo que está por validar se sigue revisando.'
+            'Ya no se entrega nada por el Portal. Lo que está por validar se sigue revisando.'
         );
     }
 
@@ -103,6 +111,24 @@ final class CampanaDocumentosController extends Controller
             'campana' => new CampanaDocumentosResource($campana),
             'avance'  => $this->avance->detalle($campana),
         ], 'Avance de la campaña.');
+    }
+
+    /**
+     * Quienes no entregaron todo lo pedido, en Excel (diseño, 7.2): uno por
+     * persona y documento, con el motivo del último rechazo.
+     */
+    public function excel(int $campana): BinaryFileResponse
+    {
+        $campana = CampanaDocumentos::findOrFail($campana);
+
+        if ($campana->estado() === EstadoCampanaDocumentos::PROGRAMADA) {
+            throw new ReglaNegocioException('La campaña todavía no abre: no hay a quién listar.');
+        }
+
+        return Excel::download(
+            new IncumplidosCampanaDocumentosExport(collect($this->avance->incumplidos($campana))),
+            "campana_documentos_{$campana->id}_sin_entregar_".now()->format('Ymd_His').'.xlsx',
+        );
     }
 
     /**

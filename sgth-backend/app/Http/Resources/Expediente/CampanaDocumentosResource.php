@@ -45,13 +45,18 @@ class CampanaDocumentosResource extends JsonResource
         ];
     }
 
-    /** @return list<array{valor: string, etiqueta: string}> */
+    /**
+     * Con `collect()->map()` y no `array_map`: así Scramble lee la forma de
+     * cada elemento y el frontend no la recibe como `unknown[]`.
+     *
+     * @return list<array{valor: string, etiqueta: string}>
+     */
     private function documentos(): array
     {
-        return array_map(
-            fn (DocumentoDeIdentidad $d) => ['valor' => $d->value, 'etiqueta' => $d->etiqueta()],
-            $this->resource->documentos(),
-        );
+        return collect($this->resource->documentos())
+            ->map(fn (DocumentoDeIdentidad $d) => ['valor' => (string) $d->value, 'etiqueta' => (string) $d->etiqueta()])
+            ->values()
+            ->all();
     }
 
     /** @return list<array{id: int, nombre: string}> */
@@ -74,10 +79,12 @@ class CampanaDocumentosResource extends JsonResource
     /** @return list<array{valor: string, etiqueta: string}> */
     private function regimenes(): array
     {
-        return array_values(array_filter(array_map(
-            fn (string $valor) => ($r = RegimenLaboral::tryFrom($valor)) ? ['valor' => $r->value, 'etiqueta' => $r->etiqueta()] : null,
-            $this->resource->regimenesElegidos(),
-        )));
+        return collect($this->resource->regimenesElegidos())
+            ->map(fn (string $valor) => RegimenLaboral::tryFrom($valor))
+            ->filter()
+            ->map(fn (RegimenLaboral $r) => ['valor' => (string) $r->value, 'etiqueta' => (string) $r->etiqueta()])
+            ->values()
+            ->all();
     }
 
     /** @return array{alcanzados: int, completos: int}|null */

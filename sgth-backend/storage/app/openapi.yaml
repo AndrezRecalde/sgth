@@ -8365,6 +8365,759 @@
                 }
             }
         },
+        "/v1/expediente/campanas-documentos": {
+            "get": {
+                "operationId": "campanas-documentos.index",
+                "tags": [
+                    "CampanaDocumentos"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Campa\u00f1as de documentos."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/CampanaDocumentosResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "campanas-documentos.store",
+                "tags": [
+                    "CampanaDocumentos"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GuardarCampanaDocumentosRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "string"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "Ya est\u00e1 abierta: los servidores ven el pedido en el Portal."
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        "datos": {
+                                            "$ref": "#/components/schemas/CampanaDocumentosResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/expediente/campanas-documentos/vista-previa": {
+            "post": {
+                "operationId": "campanas-documentos.vista-previa",
+                "summary": "Lo que el formulario muestra mientras se llena: a cu\u00e1ntos alcanzar\u00eda,\ncu\u00e1ntos no tienen cuenta en el Portal y con qu\u00e9 campa\u00f1as se cruzar\u00eda",
+                "tags": [
+                    "CampanaDocumentos"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "abre_el": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date-time"
+                                    },
+                                    "cierra_el": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date-time"
+                                    },
+                                    "excepto_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "tipos_documento": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "$ref": "#/components/schemas/DocumentoDeIdentidad"
+                                        }
+                                    },
+                                    "alcance": {
+                                        "type": "object",
+                                        "properties": {
+                                            "unidades": {
+                                                "type": [
+                                                    "array",
+                                                    "null"
+                                                ],
+                                                "items": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "regimenes": {
+                                                "type": [
+                                                    "array",
+                                                    "null"
+                                                ],
+                                                "items": {
+                                                    "$ref": "#/components/schemas/RegimenLaboral"
+                                                }
+                                            }
+                                        },
+                                        "required": [
+                                            "unidades",
+                                            "regimenes"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "A qui\u00e9n alcanzar\u00eda."
+                                        },
+                                        "datos": {
+                                            "type": "object",
+                                            "properties": {
+                                                "alcanzaria": {
+                                                    "type": "string"
+                                                },
+                                                "sin_cuenta": {
+                                                    "type": "string"
+                                                },
+                                                "cruces": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "nombre"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "alcanzaria",
+                                                "sin_cuenta",
+                                                "cruces"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/expediente/campanas-documentos/{campana}": {
+            "get": {
+                "operationId": "campanas-documentos.show",
+                "tags": [
+                    "CampanaDocumentos"
+                ],
+                "parameters": [
+                    {
+                        "name": "campana",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Campa\u00f1a de documentos."
+                                        },
+                                        "datos": {
+                                            "$ref": "#/components/schemas/CampanaDocumentosResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "campanas-documentos.update",
+                "tags": [
+                    "CampanaDocumentos"
+                ],
+                "parameters": [
+                    {
+                        "name": "campana",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GuardarCampanaDocumentosRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "string"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "Los servidores ya ven en el Portal el nombre y las instrucciones nuevas."
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        "datos": {
+                                            "$ref": "#/components/schemas/CampanaDocumentosResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "campanas-documentos.destroy",
+                "tags": [
+                    "CampanaDocumentos"
+                ],
+                "parameters": [
+                    {
+                        "name": "campana",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Se borr\u00f3 antes de abrir: ning\u00fan servidor la vio."
+                                        },
+                                        "datos": {
+                                            "type": "null"
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/expediente/campanas-documentos/{campana}/prorrogar": {
+            "post": {
+                "operationId": "campanas-documentos.prorrogar",
+                "tags": [
+                    "CampanaDocumentos"
+                ],
+                "parameters": [
+                    {
+                        "name": "campana",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "cierra_el": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                    }
+                                },
+                                "required": [
+                                    "cierra_el"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string"
+                                        },
+                                        "datos": {
+                                            "$ref": "#/components/schemas/CampanaDocumentosResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/expediente/campanas-documentos/{campana}/cerrar": {
+            "post": {
+                "operationId": "campanas-documentos.cerrar",
+                "tags": [
+                    "CampanaDocumentos"
+                ],
+                "parameters": [
+                    {
+                        "name": "campana",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Ya no se entrega nada por el Portal. Lo que est\u00e1 por validar se sigue revisando."
+                                        },
+                                        "datos": {
+                                            "$ref": "#/components/schemas/CampanaDocumentosResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/expediente/campanas-documentos/{campana}/avance": {
+            "get": {
+                "operationId": "campanas-documentos.avance",
+                "summary": "C\u00f3mo va: de los alcanzados, qui\u00e9n entreg\u00f3 qu\u00e9, por documento y por unidad",
+                "tags": [
+                    "CampanaDocumentos"
+                ],
+                "parameters": [
+                    {
+                        "name": "campana",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Avance de la campa\u00f1a."
+                                        },
+                                        "datos": {
+                                            "type": "object",
+                                            "properties": {
+                                                "campana": {
+                                                    "$ref": "#/components/schemas/CampanaDocumentosResource"
+                                                },
+                                                "avance": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "alcanzados": {
+                                                            "type": "integer"
+                                                        },
+                                                        "completos": {
+                                                            "type": "integer"
+                                                        },
+                                                        "sin_cuenta": {
+                                                            "type": "string"
+                                                        },
+                                                        "por_documento": {
+                                                            "type": "array",
+                                                            "items": {}
+                                                        },
+                                                        "por_unidad": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "unidad_id": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "unidad": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "alcanzados": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "por_documento": {
+                                                                        "type": "array",
+                                                                        "items": {}
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "unidad_id",
+                                                                    "unidad",
+                                                                    "alcanzados",
+                                                                    "por_documento"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "rechazos_por_motivo": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "tipo_documento": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "motivo": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "cantidad": {
+                                                                        "type": "integer"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "tipo_documento",
+                                                                    "motivo",
+                                                                    "cantidad"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "papeletas_por_tipo": {
+                                                            "type": "array",
+                                                            "items": {}
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "alcanzados",
+                                                        "completos",
+                                                        "sin_cuenta",
+                                                        "por_documento",
+                                                        "por_unidad",
+                                                        "rechazos_por_motivo",
+                                                        "papeletas_por_tipo"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "campana",
+                                                "avance"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/expediente/campanas-documentos/{campana}/excel": {
+            "get": {
+                "operationId": "campanas-documentos.excel",
+                "summary": "Quienes no entregaron todo lo pedido, en Excel (dise\u00f1o, 7.2): uno por\npersona y documento, con el motivo del \u00faltimo rechazo",
+                "tags": [
+                    "CampanaDocumentos"
+                ],
+                "parameters": [
+                    {
+                        "name": "campana",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/inventario/campanias": {
             "get": {
                 "operationId": "campaniaMantenimiento.index",
@@ -13952,11 +14705,7 @@
                                                                     "type": "string"
                                                                 },
                                                                 {
-                                                                    "type": "string",
-                                                                    "enum": [
-                                                                        "PREFECTO/A PROVINCIAL",
-                                                                        "DIRECTOR/A DE TALENTO HUMANO"
-                                                                    ]
+                                                                    "type": "null"
                                                                 }
                                                             ]
                                                         },
@@ -27608,6 +28357,258 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/expediente/documentos-por-validar": {
+            "get": {
+                "operationId": "documentos-por-validar.index",
+                "tags": [
+                    "DocumentoPorValidar"
+                ],
+                "parameters": [
+                    {
+                        "name": "campana_id",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "tipo_documento",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/DocumentoDeIdentidad"
+                        }
+                    },
+                    {
+                        "name": "unidad_id",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Documentos por validar."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/EntregaDocumentoResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/expediente/documentos-por-validar/{entrega}/validar": {
+            "post": {
+                "operationId": "documentos-por-validar.validar",
+                "tags": [
+                    "DocumentoPorValidar"
+                ],
+                "parameters": [
+                    {
+                        "name": "entrega",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Documento validado: ya est\u00e1 en el expediente."
+                                        },
+                                        "datos": {
+                                            "$ref": "#/components/schemas/EntregaDocumentoResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/expediente/documentos-por-validar/{entrega}/rechazar": {
+            "post": {
+                "operationId": "documentos-por-validar.rechazar",
+                "tags": [
+                    "DocumentoPorValidar"
+                ],
+                "parameters": [
+                    {
+                        "name": "entrega",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "motivo": {
+                                        "type": "string",
+                                        "minLength": 5,
+                                        "maxLength": 500
+                                    }
+                                },
+                                "required": [
+                                    "motivo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Documento rechazado. El servidor ver\u00e1 el motivo en el Portal."
+                                        },
+                                        "datos": {
+                                            "$ref": "#/components/schemas/EntregaDocumentoResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/expediente/documentos-por-validar/{entrega}/{cara}": {
+            "get": {
+                "operationId": "documentos-por-validar.archivo",
+                "summary": "Una cara de la entrega, para el visor. Queda en la bit\u00e1cora (T5)",
+                "tags": [
+                    "DocumentoPorValidar"
+                ],
+                "parameters": [
+                    {
+                        "name": "entrega",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "cara",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
             }
@@ -46618,6 +47619,262 @@
                                         "datos",
                                         "errores"
                                     ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/autoservicio/mis-documentos-identidad": {
+            "get": {
+                "operationId": "misDocumentosIdentidad.index",
+                "tags": [
+                    "MisDocumentosIdentidad"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Los recursos van sin `resolve()`: as\u00ed Scramble infiere su forma y\nel Portal tiene los tipos generados.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Sus documentos de identidad."
+                                        },
+                                        "datos": {
+                                            "type": "object",
+                                            "properties": {
+                                                "pedidos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/PedidoDocumentoResource"
+                                                    }
+                                                },
+                                                "entregas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/EntregaDocumentoResource"
+                                                    }
+                                                },
+                                                "vigentes": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/MiDocumentoIdentidadResource"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "pedidos",
+                                                "entregas",
+                                                "vigentes"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/autoservicio/mis-documentos-identidad/entregas": {
+            "post": {
+                "operationId": "misDocumentosIdentidad.store",
+                "tags": [
+                    "MisDocumentosIdentidad"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/EntregarDocumentoIdentidadRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Documento enviado. Talento Humano lo revisar\u00e1 y aqu\u00ed ver\u00e1 el resultado."
+                                        },
+                                        "datos": {
+                                            "$ref": "#/components/schemas/EntregaDocumentoResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/autoservicio/mis-documentos-identidad/entregas/{entrega}/retirar": {
+            "post": {
+                "operationId": "misDocumentosIdentidad.retirar",
+                "tags": [
+                    "MisDocumentosIdentidad"
+                ],
+                "parameters": [
+                    {
+                        "name": "entrega",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Entrega retirada."
+                                        },
+                                        "datos": {
+                                            "$ref": "#/components/schemas/EntregaDocumentoResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/autoservicio/mis-documentos-identidad/entregas/{entrega}/{cara}": {
+            "get": {
+                "operationId": "misDocumentosIdentidad.archivo",
+                "summary": "Una cara de lo que entreg\u00f3, para verla antes de que la revisen",
+                "tags": [
+                    "MisDocumentosIdentidad"
+                ],
+                "parameters": [
+                    {
+                        "name": "entrega",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "cara",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/autoservicio/mis-documentos-identidad/documentos/{documento}/descargar": {
+            "get": {
+                "operationId": "misDocumentosIdentidad.descargar",
+                "summary": "Su c\u00e9dula o su papeleta del expediente",
+                "tags": [
+                    "MisDocumentosIdentidad"
+                ],
+                "parameters": [
+                    {
+                        "name": "documento",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
                                 }
                             }
                         }
@@ -78723,6 +79980,144 @@
                 ],
                 "title": "CambiarModalidadRequest"
             },
+            "CampanaDocumentosResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "nombre": {
+                        "type": "string"
+                    },
+                    "instrucciones": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "tipos_documento": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "valor": {
+                                    "type": "string"
+                                },
+                                "etiqueta": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "valor",
+                                "etiqueta"
+                            ]
+                        }
+                    },
+                    "alcance": {
+                        "type": "object",
+                        "properties": {
+                            "unidades": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "nombre": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "nombre"
+                                    ]
+                                }
+                            },
+                            "regimenes": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "valor": {
+                                            "type": "string"
+                                        },
+                                        "etiqueta": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "valor",
+                                        "etiqueta"
+                                    ]
+                                }
+                            }
+                        },
+                        "required": [
+                            "unidades",
+                            "regimenes"
+                        ]
+                    },
+                    "abre_el": {
+                        "type": "string"
+                    },
+                    "cierra_el": {
+                        "type": "string"
+                    },
+                    "cerrada_en": {
+                        "type": "string"
+                    },
+                    "estado": {
+                        "$ref": "#/components/schemas/EstadoCampanaDocumentos"
+                    },
+                    "estado_etiqueta": {
+                        "type": "string",
+                        "enum": [
+                            "Programada",
+                            "Abierta",
+                            "Cerrada"
+                        ]
+                    },
+                    "creada_por": {
+                        "type": "string"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "resumen": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "alcanzados": {
+                                "type": "integer"
+                            },
+                            "completos": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "alcanzados",
+                            "completos"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "nombre",
+                    "instrucciones",
+                    "tipos_documento",
+                    "alcance",
+                    "abre_el",
+                    "cierra_el",
+                    "cerrada_en",
+                    "estado",
+                    "estado_etiqueta",
+                    "created_at"
+                ],
+                "title": "CampanaDocumentosResource"
+            },
             "CancelarSolicitudCertificacionRequest": {
                 "type": "object",
                 "description": "El motivo por el que se retira una solicitud de certificaci\u00f3n m\u00e9dica.\n\nEl tope de 500 es el mismo que pide `MotivoModal` en el frontend, que es el\nmodal con el que se escribe: sin \u00e9l, el formulario aceptaba un texto que el\nAPI no rechazaba pero que no cab\u00eda en la columna.",
@@ -82753,6 +84148,15 @@
                 ],
                 "title": "DiscapacidadServidor"
             },
+            "DocumentoDeIdentidad": {
+                "type": "string",
+                "description": "Los dos documentos que el servidor entrega desde el Portal (docs/diseno-actualizacion-documentos-identidad.md). Los valores son los mismos `tipo_documento` del expediente, as\u00ed que lo validado entra a `documentos_servidor` sin traducir nada.\n",
+                "enum": [
+                    "cedula_identidad",
+                    "papeleta_votacion"
+                ],
+                "title": "DocumentoDeIdentidad"
+            },
             "DocumentoInstitucional": {
                 "type": "object",
                 "properties": {
@@ -83398,6 +84802,304 @@
                 ],
                 "title": "EntidadFinanciera"
             },
+            "EntregaDocumentoResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "tipo_documento": {
+                        "$ref": "#/components/schemas/DocumentoDeIdentidad"
+                    },
+                    "tipo_documento_etiqueta": {
+                        "type": "string",
+                        "enum": [
+                            "C\u00e9dula de identidad",
+                            "Papeleta de votaci\u00f3n"
+                        ]
+                    },
+                    "estado": {
+                        "$ref": "#/components/schemas/EstadoEntregaDocumento"
+                    },
+                    "estado_etiqueta": {
+                        "type": "string",
+                        "enum": [
+                            "Por validar",
+                            "Validada",
+                            "Rechazada",
+                            "Retirada"
+                        ]
+                    },
+                    "campana": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "nombre": {
+                                "type": "string"
+                            },
+                            "cierra_el": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "nombre",
+                            "cierra_el"
+                        ]
+                    },
+                    "servidor": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "cedula": {
+                                "type": "string"
+                            },
+                            "nombre": {
+                                "type": "string"
+                            },
+                            "segundo_nombre": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "apellido": {
+                                "type": "string"
+                            },
+                            "segundo_apellido": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "unidad": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "cedula",
+                            "nombre",
+                            "segundo_nombre",
+                            "apellido",
+                            "segundo_apellido",
+                            "unidad"
+                        ]
+                    },
+                    "ficha": {
+                        "type": "object",
+                        "description": "Lo de la ficha con que se compara al revisar (dise\u00f1o, 4.5).",
+                        "properties": {
+                            "estado_civil": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "numero_papeleta_votacion": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "estado_civil",
+                            "numero_papeleta_votacion"
+                        ]
+                    },
+                    "archivo_nombre": {
+                        "type": "string"
+                    },
+                    "archivo_mime": {
+                        "type": "string"
+                    },
+                    "es_pdf": {
+                        "type": "boolean"
+                    },
+                    "tiene_reverso": {
+                        "type": "boolean"
+                    },
+                    "reverso_mime": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "archivos_disponibles": {
+                        "type": "boolean"
+                    },
+                    "fecha_vencimiento": {
+                        "type": "string"
+                    },
+                    "tipo_certificado": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/TipoCertificadoVotacion"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "tipo_certificado_etiqueta": {
+                        "type": "string"
+                    },
+                    "numero_documento": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "advertida_por_nitidez": {
+                        "type": "boolean",
+                        "description": "La gu\u00eda advirti\u00f3 que una foto parec\u00eda borrosa y el servidor la\nenvi\u00f3 igual (regla 13)."
+                    },
+                    "medidas_captura": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {}
+                    },
+                    "motivo_rechazo": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "documento_servidor_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "resuelto_en": {
+                        "type": "string"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "puede_retirar": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "id",
+                    "tipo_documento",
+                    "tipo_documento_etiqueta",
+                    "estado",
+                    "estado_etiqueta",
+                    "archivo_nombre",
+                    "archivo_mime",
+                    "es_pdf",
+                    "tiene_reverso",
+                    "reverso_mime",
+                    "archivos_disponibles",
+                    "fecha_vencimiento",
+                    "tipo_certificado",
+                    "tipo_certificado_etiqueta",
+                    "numero_documento",
+                    "advertida_por_nitidez",
+                    "motivo_rechazo",
+                    "documento_servidor_id",
+                    "resuelto_en",
+                    "created_at",
+                    "puede_retirar"
+                ],
+                "title": "EntregaDocumentoResource"
+            },
+            "EntregarDocumentoIdentidadRequest": {
+                "type": "object",
+                "description": "La c\u00e9dula o la papeleta que el servidor entrega desde el Portal\n(docs/diseno-actualizacion-documentos-identidad.md, 4.5 y 6.3).\n\n- C\u00e9dula: el frente y el reverso en fotos, o un PDF con las dos caras, y su\n  fecha de caducidad, que no puede haber pasado (regla 7).\n- Papeleta: un archivo, qu\u00e9 presenta (votaci\u00f3n, exenci\u00f3n o multa; D5) y el\n  n\u00famero, si lo tiene.\n- Las fotos, de un tama\u00f1o que se lea (regla 12). Lo que midi\u00f3 la gu\u00eda de\n  captura viaja en `medidas_captura` y solo informa (regla 13).\n\nSi hay un pedido abierto, si ya entreg\u00f3 o si tiene algo por validar lo mira\nEntregaDocumentoService.",
+                "properties": {
+                    "tipo_documento": {
+                        "$ref": "#/components/schemas/DocumentoDeIdentidad"
+                    },
+                    "archivo": {
+                        "type": "string",
+                        "format": "binary",
+                        "contentMediaType": "application/octet-stream",
+                        "maxLength": 10240
+                    },
+                    "reverso": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "binary",
+                        "contentMediaType": "application/octet-stream",
+                        "description": "Solo la c\u00e9dula en fotos: un PDF trae las dos caras, y la\npapeleta va en un solo archivo.",
+                        "maxLength": 10240
+                    },
+                    "fecha_vencimiento": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "tipo_certificado": {
+                        "$ref": "#/components/schemas/TipoCertificadoVotacion"
+                    },
+                    "numero_documento": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 20
+                    },
+                    "medidas_captura": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "ancho": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "minimum": 1,
+                                    "maximum": 20000
+                                },
+                                "alto": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "minimum": 1,
+                                    "maximum": 20000
+                                },
+                                "nitidez": {
+                                    "type": [
+                                        "number",
+                                        "null"
+                                    ],
+                                    "minimum": 0,
+                                    "maximum": 1000000
+                                },
+                                "advertida": {
+                                    "type": [
+                                        "boolean",
+                                        "null"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "required": [
+                    "tipo_documento",
+                    "archivo",
+                    "fecha_vencimiento",
+                    "tipo_certificado"
+                ],
+                "title": "EntregarDocumentoIdentidadRequest"
+            },
             "EntregarPrestamoRequest": {
                 "type": "object",
                 "description": "Entregar un pr\u00e9stamo reservado (fase 2.1): la fecha y hora reales y, por\ncada equipo, los accesorios y la condici\u00f3n con que sale.",
@@ -83885,6 +85587,16 @@
                 ],
                 "title": "EstadoActividadPrograma"
             },
+            "EstadoCampanaDocumentos": {
+                "type": "string",
+                "description": "D\u00f3nde est\u00e1 una campa\u00f1a de documentos (dise\u00f1o, 4.2). No se guarda: se calcula con las fechas y con `cerrada_en`, as\u00ed que abrir y cerrar no necesitan tarea programada.\n",
+                "enum": [
+                    "programada",
+                    "abierta",
+                    "cerrada"
+                ],
+                "title": "EstadoCampanaDocumentos"
+            },
             "EstadoCoberturaCertificacion": {
                 "type": "string",
                 "description": "C\u00f3mo est\u00e1 un servidor frente a su evaluaci\u00f3n m\u00e9dica ocupacional peri\u00f3dica. `SIN_EVALUACION` es la categor\u00eda que motiv\u00f3 el tablero: hasta ahora el sistema solo sab\u00eda listar solicitudes, as\u00ed que quien nunca tuvo una era invisible en las tres pantallas del m\u00f3dulo, y es justo quien importa.\n",
@@ -83927,6 +85639,17 @@
                 ],
                 "title": "EstadoCumplimientoNormativa"
             },
+            "EstadoEntregaDocumento": {
+                "type": "string",
+                "description": "D\u00f3nde est\u00e1 un documento que el servidor entreg\u00f3 desde el Portal (docs/diseno-actualizacion-documentos-identidad.md, 4.3). Los nombres son los de los t\u00edtulos; \u00abpor validar\u00bb es lo que espera a Talento Humano.\n",
+                "enum": [
+                    "por_validar",
+                    "validada",
+                    "rechazada",
+                    "retirada"
+                ],
+                "title": "EstadoEntregaDocumento"
+            },
             "EstadoFormacion": {
                 "type": "string",
                 "description": "D\u00f3nde est\u00e1 un t\u00edtulo o curso del historial acad\u00e9mico. Lo que registra Talento Humano entra validado; lo que registra el servidor desde el portal, por validar.\n",
@@ -83947,6 +85670,17 @@
                     "anulada"
                 ],
                 "title": "EstadoOrdenExamen"
+            },
+            "EstadoPedidoDocumento": {
+                "type": "string",
+                "description": "En qu\u00e9 est\u00e1 un servidor frente a un documento que le pide una campa\u00f1a (docs/diseno-actualizacion-documentos-identidad.md, 6.2 y 7.2). Se calcula; no se guarda. - Entregado: el expediente tiene ese documento desde que abri\u00f3 la campa\u00f1a,   sea porque se valid\u00f3 lo que entreg\u00f3 o porque lo subi\u00f3 Talento Humano   (regla 9). - Por validar: entreg\u00f3 y espera a Talento Humano. - Rechazado: lo \u00faltimo que entreg\u00f3 en la campa\u00f1a se rechaz\u00f3. - Pendiente: no entreg\u00f3 nada todav\u00eda.\n",
+                "enum": [
+                    "pendiente",
+                    "por_validar",
+                    "rechazado",
+                    "entregado"
+                ],
+                "title": "EstadoPedidoDocumento"
             },
             "EstadoPermiso": {
                 "type": "string",
@@ -85138,6 +86872,72 @@
                     "categoria"
                 ],
                 "title": "GuardarActividadRequest"
+            },
+            "GuardarCampanaDocumentosRequest": {
+                "type": "object",
+                "description": "Una campa\u00f1a de documentos, al crearla o cambiarla\n(docs/diseno-actualizacion-documentos-identidad.md, 4.2 y 7.2): qu\u00e9 pide,\na qui\u00e9n y entre qu\u00e9 fechas (D9).\n\nQue no abra en el pasado, qu\u00e9 se puede cambiar de una abierta y los cruces\ncon otras campa\u00f1as (T2) los mira CampanaDocumentosService.",
+                "properties": {
+                    "nombre": {
+                        "type": "string",
+                        "maxLength": 150
+                    },
+                    "instrucciones": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 2000
+                    },
+                    "abre_el": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "cierra_el": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "tipos_documento": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DocumentoDeIdentidad"
+                        },
+                        "minItems": 1
+                    },
+                    "alcance": {
+                        "type": "object",
+                        "properties": {
+                            "unidades": {
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "items": {
+                                    "type": "integer"
+                                }
+                            },
+                            "regimenes": {
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "items": {
+                                    "$ref": "#/components/schemas/RegimenLaboral"
+                                }
+                            }
+                        },
+                        "required": [
+                            "unidades",
+                            "regimenes"
+                        ]
+                    }
+                },
+                "required": [
+                    "nombre",
+                    "abre_el",
+                    "cierra_el",
+                    "tipos_documento"
+                ],
+                "title": "GuardarCampanaDocumentosRequest"
             },
             "GuardarClausulaDeLicenciaRequest": {
                 "type": "object",
@@ -87510,6 +89310,38 @@
                     "url_verificacion"
                 ],
                 "title": "MiCredencialResource"
+            },
+            "MiDocumentoIdentidadResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "tipo_documento": {
+                        "type": "string"
+                    },
+                    "tipo_documento_etiqueta": {
+                        "type": "string"
+                    },
+                    "nombre_archivo": {
+                        "type": "string"
+                    },
+                    "fecha_vencimiento": {
+                        "type": "string"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "tipo_documento",
+                    "tipo_documento_etiqueta",
+                    "nombre_archivo",
+                    "fecha_vencimiento",
+                    "created_at"
+                ],
+                "title": "MiDocumentoIdentidadResource"
             },
             "MiEquipoTicResource": {
                 "type": "object",
@@ -90266,6 +92098,82 @@
                     "disponible"
                 ],
                 "title": "PartidaPresupuestaria"
+            },
+            "PedidoDocumentoResource": {
+                "type": "object",
+                "properties": {
+                    "tipo_documento": {
+                        "$ref": "#/components/schemas/DocumentoDeIdentidad"
+                    },
+                    "tipo_documento_etiqueta": {
+                        "type": "string",
+                        "enum": [
+                            "C\u00e9dula de identidad",
+                            "Papeleta de votaci\u00f3n"
+                        ]
+                    },
+                    "campana": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "nombre": {
+                                "type": "string"
+                            },
+                            "instrucciones": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "cierra_el": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "nombre",
+                            "instrucciones",
+                            "cierra_el"
+                        ]
+                    },
+                    "estado": {
+                        "$ref": "#/components/schemas/EstadoPedidoDocumento"
+                    },
+                    "estado_etiqueta": {
+                        "type": "string",
+                        "enum": [
+                            "Pendiente",
+                            "Por validar",
+                            "Rechazado",
+                            "Entregado"
+                        ]
+                    },
+                    "puede_entregar": {
+                        "type": "boolean"
+                    },
+                    "entrega": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/EntregaDocumentoResource"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "tipo_documento",
+                    "tipo_documento_etiqueta",
+                    "campana",
+                    "estado",
+                    "estado_etiqueta",
+                    "puede_entregar",
+                    "entrega"
+                ],
+                "title": "PedidoDocumentoResource"
             },
             "PerfilExamen": {
                 "type": "object",
@@ -101304,6 +103212,16 @@
                     "bienes_count"
                 ],
                 "title": "TipoBienResource"
+            },
+            "TipoCertificadoVotacion": {
+                "type": "string",
+                "description": "Lo que se acepta como papeleta de votaci\u00f3n (decisi\u00f3n D5 de Talento Humano, 2026-12-09): el certificado de votaci\u00f3n, el de exenci\u00f3n o el comprobante de pago de la multa. Su n\u00famero pasa igual a la ficha.\n",
+                "enum": [
+                    "votacion",
+                    "exencion",
+                    "multa"
+                ],
+                "title": "TipoCertificadoVotacion"
             },
             "TipoCompetencia": {
                 "type": "string",

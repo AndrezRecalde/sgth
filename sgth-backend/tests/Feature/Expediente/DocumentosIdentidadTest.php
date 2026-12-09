@@ -519,6 +519,7 @@ it('el avance cuenta por documento, por unidad, los rechazos por motivo y los ti
         ->getJson("/api/v1/expediente/campanas-documentos/{$campana->id}/avance")
         ->assertOk()
         ->assertJsonPath('datos.avance.alcanzados', 5)
+        ->assertJsonPath('datos.avance.completos', 1)
         ->assertJsonPath('datos.avance.sin_cuenta', 1)
         ->assertJsonPath('datos.avance.por_documento.0', [
             'tipo_documento' => 'cedula_identidad', 'etiqueta' => 'Cédula de identidad',
@@ -544,4 +545,44 @@ it('el avance cuenta por documento, por unidad, los rechazos por motivo y los ti
         ->assertJsonPath('datos.0.resumen', ['alcanzados' => 5, 'completos' => 1]);
 
     expect($sinCuenta->usuario)->toBeNull();
+});
+
+it('el Excel lista a quienes no entregaron, por unidad, con el motivo del último rechazo', function () {
+    \Maatwebsite\Excel\Facades\Excel::fake();
+    $campana = ($this->campana)(['tipos_documento' => ['cedula_identidad']]);
+
+    $cedulaTitular = ($this->entregar)($this->usuarioTitular, ($this->cedula)())->json('datos.id');
+    ($this->validar)($cedulaTitular)->assertOk();
+    $cedulaObrero = ($this->entregar)($this->usuarioObrero, ($this->cedula)())->json('datos.id');
+    ($this->rechazar)($cedulaObrero, 'Falta el reverso')->assertOk();
+
+    $this->actingAs($this->talentoHumano, 'sanctum')
+        ->get("/api/v1/expediente/campanas-documentos/{$campana->id}/excel")
+        ->assertOk();
+
+    \Maatwebsite\Excel\Facades\Excel::assertDownloaded(
+        "campana_documentos_{$campana->id}_sin_entregar_20270201_090000.xlsx",
+        function (\App\Exports\IncumplidosCampanaDocumentosExport $libro) {
+            $filas = $libro->collection();
+            $obrero = $filas->firstWhere(0, $this->obrero->cedula);
+
+            // La titular entregó; quedan el obrero (rechazado) y las dos de
+            // Talento Humano. Planificación va antes que nada más.
+            return $filas->count() === 3
+                && $filas->pluck(0)->doesntContain($this->titular->cedula)
+                && $obrero[2] === 'Dirección de Planificación'
+                && $obrero[3] === 'Código del Trabajo'
+                && $obrero[5] === 'Rechazado'
+                && $obrero[6] === 'Falta el reverso'
+                && $obrero[7] === 'Sí';
+        },
+    );
+});
+
+it('una campaña programada no tiene Excel', function () {
+    $campana = ($this->campana)(['abre_el' => '2027-02-10', 'cierra_el' => '2027-03-10']);
+
+    $this->actingAs($this->talentoHumano, 'sanctum')
+        ->getJson("/api/v1/expediente/campanas-documentos/{$campana->id}/excel")
+        ->assertStatus(422);
 });

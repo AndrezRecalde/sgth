@@ -42,19 +42,31 @@ final class AvanceCampana
         }
 
         $estados = $this->estados($campana);
+
+        return ['alcanzados' => count($estados['por_servidor']), 'completos' => $this->completos($estados['por_servidor'])];
+    }
+
+    /**
+     * Cuántos entregaron todo lo pedido.
+     *
+     * @param array<int, array<string, EstadoPedidoDocumento>> $porServidor
+     */
+    private function completos(array $porServidor): int
+    {
         $completos = 0;
 
-        foreach ($estados['por_servidor'] as $porDocumento) {
-            $todos = array_filter($porDocumento, fn (EstadoPedidoDocumento $e) => $e !== EstadoPedidoDocumento::ENTREGADO) === [];
-            $completos += $todos ? 1 : 0;
+        foreach ($porServidor as $porDocumento) {
+            $faltan = array_filter($porDocumento, fn (EstadoPedidoDocumento $e) => $e !== EstadoPedidoDocumento::ENTREGADO);
+            $completos += $faltan === [] ? 1 : 0;
         }
 
-        return ['alcanzados' => count($estados['por_servidor']), 'completos' => $completos];
+        return $completos;
     }
 
     /**
      * @return array{
      *     alcanzados: int,
+     *     completos: int,
      *     sin_cuenta: int,
      *     por_documento: list<array{tipo_documento: string, etiqueta: string, entregados: int, por_validar: int, rechazados: int, pendientes: int}>,
      *     por_unidad: list<array{unidad_id: int|null, unidad: string, alcanzados: int, por_documento: list<array{tipo_documento: string, entregados: int, por_validar: int, rechazados: int, pendientes: int}>}>,
@@ -115,6 +127,7 @@ final class AvanceCampana
 
         return [
             'alcanzados'          => count($todos),
+            'completos'           => $this->completos($estados['por_servidor']),
             'sin_cuenta'          => $estados['sin_cuenta'],
             'por_documento'       => $porDocumento,
             'por_unidad'          => $porUnidad,
@@ -124,13 +137,53 @@ final class AvanceCampana
     }
 
     /**
+     * Quienes todavía no entregaron algo de lo pedido, para el Excel que
+     * Talento Humano reparte a las unidades (diseño, 7.2): uno por persona y
+     * documento, por unidad y apellido, con el motivo del último rechazo. Lo
+     * que se haga con ellos lo decide Talento Humano fuera del sistema (D6).
+     *
+     * @return list<array{cedula: string, nombre: string, unidad: string, regimen: string|null, documento: string, estado: EstadoPedidoDocumento, motivo_rechazo: string|null, con_cuenta: bool}>
+     */
+    public function incumplidos(CampanaDocumentos $campana): array
+    {
+        if ($campana->estado() === EstadoCampanaDocumentos::PROGRAMADA) {
+            return [];
+        }
+
+        $estados = $this->estados($campana);
+        $filas = [];
+
+        foreach ($estados['por_servidor'] as $id => $porDocumento) {
+            foreach ($porDocumento as $documento => $estado) {
+                if ($estado === EstadoPedidoDocumento::ENTREGADO) {
+                    continue;
+                }
+
+                $filas[] = [
+                    ...$estados['personas'][$id],
+                    'documento'      => DocumentoDeIdentidad::from($documento)->etiqueta(),
+                    'estado'         => $estado,
+                    'motivo_rechazo' => $estados['motivos'][$documento][$id] ?? null,
+                ];
+            }
+        }
+
+        usort($filas, fn (array $a, array $b) => [$a['unidad'], $a['nombre'], $a['documento']]
+            <=> [$b['unidad'], $b['nombre'], $b['documento']]);
+
+        return $filas;
+    }
+
+    /**
      * El estado de cada alcanzado frente a cada documento, sus unidades y
      * cuántos no tienen cuenta activa en el Portal.
      *
      * @return array{
      *     por_servidor: array<int, array<string, EstadoPedidoDocumento>>,
      *     unidades: array<int, array{nombre: string, servidores: list<int>}>,
-     *     sin_cuenta: int
+     *     sin_cuenta: int,
+     *     personas: array<int, array{cedula: string, nombre: string, unidad: string, regimen: string|null, con_cuenta: bool}>,
+     *     motivos: array<string, array<int, string>>
      * }
      */
     private function estados(CampanaDocumentos $campana): array
@@ -142,13 +195,17 @@ final class AvanceCampana
             ->leftJoin('unidades_administrativas as u', 'u.id', '=', 's.unidad_administrativa_id')
             ->where('a.campana_id', $campana->id)
             ->orderBy('s.id')
-            ->get(['s.id', 's.unidad_administrativa_id', 'u.nombre as unidad']);
+            ->get([
+                's.id', 's.cedula', 's.nombre', 's.segundo_nombre', 's.apellido', 's.segundo_apellido',
+                's.regimen_laboral', 's.unidad_administrativa_id', 'u.nombre as unidad',
+            ]);
 
         $ids = $alcanzados->pluck('id')->map(fn ($id) => (int) $id)->all();
         $desde = $campana->abre_el->copy()->startOfDay();
 
         $porServidor = [];
         $unidades = [];
+        $motivos = [];
         foreach ($alcanzados as $fila) {
             $unidadId = (int) ($fila->unidad_administrativa_id ?? 0);
             $unidades[$unidadId] ??= ['nombre' => $fila->unidad ?? 'Sin unidad', 'servidores' => []];
@@ -182,9 +239,9 @@ final class AvanceCampana
                     ->where('created_at', '>=', $desde)
                     ->orderBy('created_at')
                     ->orderBy('id')
-                    ->get(['servidor_id', 'estado'])
+                    ->get(['servidor_id', 'estado', 'motivo_rechazo'])
                     ->each(function (EntregaDocumento $entrega) use (&$ultimas) {
-                        $ultimas[(int) $entrega->servidor_id] = $entrega->estado;
+                        $ultimas[(int) $entrega->servidor_id] = $entrega;
                     });
             }
 
@@ -192,21 +249,42 @@ final class AvanceCampana
                 $porServidor[$id][$documento->value] = match (true) {
                     isset($entregados[$id])                                    => EstadoPedidoDocumento::ENTREGADO,
                     isset($porValidar[$id])                                    => EstadoPedidoDocumento::POR_VALIDAR,
-                    ($ultimas[$id] ?? null) === EstadoEntregaDocumento::RECHAZADA => EstadoPedidoDocumento::RECHAZADO,
+                    ($ultimas[$id] ?? null)?->estado === EstadoEntregaDocumento::RECHAZADA => EstadoPedidoDocumento::RECHAZADO,
                     default                                                    => EstadoPedidoDocumento::PENDIENTE,
                 };
+
+                if ($porServidor[$id][$documento->value] === EstadoPedidoDocumento::RECHAZADO) {
+                    $motivos[$documento->value][$id] = (string) $ultimas[$id]->motivo_rechazo;
+                }
             }
         }
 
-        $conCuenta = $ids === [] ? 0 : User::whereIn('servidor_id', $ids)
+        $conCuenta = $ids === [] ? [] : array_flip(User::whereIn('servidor_id', $ids)
             ->where('activo', true)
             ->distinct()
-            ->count('servidor_id');
+            ->pluck('servidor_id')
+            ->map(fn ($id) => (int) $id)
+            ->all());
+
+        $personas = [];
+        foreach ($alcanzados as $fila) {
+            $personas[(int) $fila->id] = [
+                'cedula'     => (string) $fila->cedula,
+                'nombre'     => trim(implode(' ', array_filter([
+                    $fila->apellido, $fila->segundo_apellido, $fila->nombre, $fila->segundo_nombre,
+                ]))),
+                'unidad'     => $fila->unidad ?? 'Sin unidad',
+                'regimen'    => $fila->regimen_laboral,
+                'con_cuenta' => isset($conCuenta[(int) $fila->id]),
+            ];
+        }
 
         return [
             'por_servidor' => $porServidor,
             'unidades'     => $unidades,
-            'sin_cuenta'   => count($ids) - $conCuenta,
+            'sin_cuenta'   => count($ids) - count($conCuenta),
+            'personas'     => $personas,
+            'motivos'      => $motivos,
         ];
     }
 

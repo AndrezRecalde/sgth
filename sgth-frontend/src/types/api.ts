@@ -1204,6 +1204,51 @@ export type SolicitudCargaFamiliar = components['schemas']['SolicitudCargaFamili
 export type TipoSolicitudCarga     = components['schemas']['TipoSolicitudCarga']
 export type EstadoSolicitudCarga   = components['schemas']['EstadoSolicitudCarga']
 
+// ── Documentos de identidad ──────────────────
+// La cédula y la papeleta que Talento Humano pide con una campaña y que el
+// servidor entrega desde el Portal (docs/diseno-actualizacion-documentos-identidad.md).
+export type CampanaDocumentos       = components['schemas']['CampanaDocumentosResource']
+export type EntregaDocumento        = components['schemas']['EntregaDocumentoResource']
+export type DocumentoDeIdentidad    = components['schemas']['DocumentoDeIdentidad']
+export type EstadoCampanaDocumentos = components['schemas']['EstadoCampanaDocumentos']
+export type EstadoPedidoDocumento   = components['schemas']['EstadoPedidoDocumento']
+export type TipoCertificadoVotacion = components['schemas']['TipoCertificadoVotacion']
+
+/**
+ * A mano: Scramble no lee los arreglos anidados de `AvanceCampana::detalle()`
+ * (los deja en `unknown[]`). Espeja el `@return` de ese método.
+ */
+export type ConteoPorDocumento = {
+  tipo_documento: DocumentoDeIdentidad
+  entregados:     number
+  por_validar:    number
+  rechazados:     number
+  pendientes:     number
+}
+
+export type AvanceCampanaDocumentos = {
+  alcanzados: number
+  /** Entregaron todo lo pedido. */
+  completos:  number
+  sin_cuenta: number
+  por_documento: (ConteoPorDocumento & { etiqueta: string })[]
+  por_unidad: {
+    unidad_id:     number | null
+    unidad:        string
+    alcanzados:    number
+    por_documento: ConteoPorDocumento[]
+  }[]
+  rechazos_por_motivo: { tipo_documento: DocumentoDeIdentidad; motivo: string; cantidad: number }[]
+  papeletas_por_tipo:  { tipo_certificado: TipoCertificadoVotacion; etiqueta: string; cantidad: number }[]
+}
+
+/** A mano por lo mismo: los conteos salen como texto en el generado. */
+export type VistaPreviaCampana = {
+  alcanzaria: number
+  sin_cuenta: number
+  cruces:     { id: number; nombre: string }[]
+}
+
 export type CargaFamiliar = {
   id:          number
   servidor_id: number

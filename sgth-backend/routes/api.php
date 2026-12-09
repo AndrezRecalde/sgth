@@ -920,6 +920,8 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
                     ->whereNumber('campana')->name('cerrar');
                 Route::get('{campana}/avance', [CampanaDocumentosController::class, 'avance'])
                     ->whereNumber('campana')->name('avance');
+                Route::get('{campana}/excel', [CampanaDocumentosController::class, 'excel'])
+                    ->whereNumber('campana')->name('excel');
             });
 
         // La bitácora de lo ya emitido. Mismo permiso que emitir: quien no
