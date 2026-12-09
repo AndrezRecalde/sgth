@@ -66,6 +66,11 @@ enum Permiso: string
     // admin-uath. El asistente lo tiene por decisión de Talento Humano del
     // 2026-10-03, y se le puede quitar desde Usuarios.
     case CARGAR_DOCUMENTOS = 'cargar-documentos';
+    // Las campañas con que Talento Humano pide la cédula y la papeleta a los
+    // servidores: abrirlas, prorrogarlas, cerrarlas y ver su avance. Validar
+    // lo que entregan va con `cargar-documentos`
+    // (docs/diseno-actualizacion-documentos-identidad.md, D1).
+    case GESTIONAR_CAMPANAS_DOCUMENTOS = 'gestionar-campanas-documentos';
     // Las cargas familiares del expediente, sus condiciones de salud y las que
     // piden los servidores desde «Mi perfil» («Cargas por validar»).
     case GESTIONAR_CARGAS_FAMILIARES = 'gestionar-cargas-familiares';

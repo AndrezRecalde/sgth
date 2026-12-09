@@ -311,6 +311,10 @@ class RolPermisoSeeder extends Seeder
             // La masa salarial referencial (D2 del 2026-11-17).
             Permiso::VER_MASA_SALARIAL,
             ...self::PERMISOS_EXPEDIENTE_TH,
+            // Abre, prorroga y cierra las campañas de cédula y papeleta; las
+            // entregas las validan los dos roles con `cargar-documentos`
+            // (docs/diseno-actualizacion-documentos-identidad.md, D1).
+            Permiso::GESTIONAR_CAMPANAS_DOCUMENTOS,
             Permiso::REGISTRAR_FICHA_SERVIDOR,
             Permiso::BUSCAR_SERVIDORES,
             // El trámite entero de una acción de personal (diseño, 6.3).
