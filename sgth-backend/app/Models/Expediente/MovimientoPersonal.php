@@ -847,6 +847,32 @@ class MovimientoPersonal extends Model
         return $this->etiqueta().($causal ? ': '.mb_strtolower($causal->etiqueta()) : '');
     }
 
+    /**
+     * Lo que la casilla marcada lleva después de su nombre: en «Otro», el
+     * nombre de la acción (`textoDeOtro`); en las demás, la causal, salvo que
+     * la casilla ya la diga —la renuncia marca «Renuncia»—. Null si no lleva
+     * nada.
+     *
+     * Desde que el documento no tiene título (2026-12-09), la casilla es el
+     * único sitio donde se ve la causal: una licencia por maternidad marcaba
+     * «Licencia» y nada más.
+     */
+    public function textoDeLaCasilla(): ?string
+    {
+        if (($otro = $this->textoDeOtro()) !== null) {
+            return $otro;
+        }
+
+        $causal = $this->causal();
+
+        // La casilla sale de la causal: ya la dice.
+        if (! $causal || ! $this->clase || $this->clase->casilla(null) !== $this->clase->casilla($causal)) {
+            return null;
+        }
+
+        return mb_strtolower($causal->etiqueta());
+    }
+
     /** ¿Lleva el acta de posesión del cargo? (diseño, 6.4). */
     public function llevaPosesion(): bool
     {

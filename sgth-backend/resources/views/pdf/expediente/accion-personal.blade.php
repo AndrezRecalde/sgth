@@ -5,11 +5,12 @@
     <title>Acción de Personal</title>
 @include('pdf._estilos-documento')
     <style>
-        /* El membrete, el pie, el título, el cintillo, las tablas de datos y
-           las firmas son los del estilo de casa (`pdf._estilos-documento`).
-           Aquí va solo lo propio del formato del Ministerio. La acción llevaba
-           una copia entera de esos estilos, y un ajuste a la casa no le
-           llegaba (revisión de los PDF, A1; 2026-12-08). */
+        /* El pie, las tablas de datos y las firmas son los del estilo de casa
+           (`pdf._estilos-documento`). Aquí va solo lo propio del formato del
+           Ministerio. La acción llevaba una copia entera de esos estilos, y un
+           ajuste a la casa no le llegaba (revisión de los PDF, A1;
+           2026-12-08). El membrete, el título y el cintillo de la casa no se
+           usan: desde el 2026-12-09 el encabezado es el recuadro del formato. */
 
         /* ── La primera hoja va apretada ──────────────────────────── */
         /* Un encabezado no se queda al pie de una hoja con su tabla en la
@@ -19,9 +20,6 @@
            nueve líneas lo empujaba y el documento salía en tres. La primera
            hoja va apretada —márgenes, rellenos e interlineado— para que con
            la explicación al tope quepan las firmas, sin quitarles espacio. */
-        .titulo { margin: 0 0 6px 0; }
-        .titulo .regla { margin: 4px auto 0 auto; }
-        .cintillo { margin-bottom: 8px; }
         table.datos { margin-bottom: 8px; }
         table.datos td { line-height: 1.3; }
         .bloque-junto { page-break-inside: avoid; }
@@ -159,6 +157,82 @@
 
 @include('pdf.expediente.partials.anulada-estilos')
 @include('pdf.expediente.partials.vista-previa-estilos')
+        /* ── El encabezado y la ficha del servidor (2026-12-09) ────── */
+        /* Como el formato que usan otras instituciones (el usuario adjuntó el
+           de la Defensoría del Pueblo): un recuadro con el logo y la
+           institución a un lado y el documento, su número y su fecha al otro;
+           debajo, el acto de origen y la ficha del servidor. El membrete va
+           dentro del recuadro, así que la hoja ya no le reserva la franja de
+           arriba. */
+        @page { margin: 12mm 14mm 20mm 14mm; }
+        table.ficha { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        table.ficha + table.ficha { margin-top: -1px; }
+        table.ficha td { border: 0.8px solid #3d4d46; padding: 4px 8px; font-size: 10px; vertical-align: middle; }
+
+        .ficha-encabezado { table-layout: auto; }
+        .ficha-encabezado td.logo { padding: 6px 8px; }
+        .ficha-encabezado td.caja-ap { padding: 0; }
+        table.logo-interna, table.caja-interna { width: 100%; border-collapse: collapse; }
+        table.logo-interna td { border: none; padding: 0; vertical-align: middle; }
+        table.logo-interna img { max-height: 15mm; }
+        table.logo-interna td.institucion { font-size: 8px; color: #3d4d46; text-transform: uppercase; letter-spacing: 0.3px; padding-left: 6px; }
+        table.logo-interna td.institucion strong { display: block; font-size: 9px; color: #17593f; letter-spacing: 0; margin-bottom: 2px; }
+        /* Solo las líneas de adentro: las de afuera las pone la celda. */
+        table.caja-interna td { border: none; padding: 5px 8px; font-size: 10px; }
+        table.caja-interna tr + tr td { border-top: 0.8px solid #3d4d46; }
+        table.caja-interna td.v { border-left: 0.8px solid #3d4d46; text-align: center; font-weight: bold; color: #17593f; }
+        table.caja-interna td.nombre-ap { text-align: center; font-weight: bold; font-size: 11px; letter-spacing: 0.6px; color: #17593f; padding: 8px; }
+        table.caja-interna td.l { font-weight: bold; font-size: 9.5px; }
+
+        /* Los valores arriba y su rótulo debajo; en la segunda franja, al revés. */
+        .ficha-servidor td { text-align: center; }
+        .ficha-servidor td.valor { font-size: 10.5px; height: 16px; }
+        .ficha-servidor td.rotulo { font-weight: bold; font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.4px; background: #f6faf8; }
+        .ficha-servidor td.rotulo-sup { font-size: 9px; color: #3d4d46; background: #f6faf8; }
+
+        .ficha-segunda { font-size: 9px; color: #3d4d46; text-align: right; margin: 4px 2px 8px 0; }
+        /* La fila del acto de origen va pegada al encabezado y a la ficha. */
+        table.ficha.acto-origen { margin-bottom: 0; }
+
+        /* ── Bordes en todo el documento (2026-12-09) ─────────────── */
+        /* Cada sección en su recuadro, con el título dentro, en una franja:
+           la hoja se lee como un formulario. */
+        .bloque-titulo {
+            border: 0.8px solid #3d4d46;
+            border-bottom: none;
+            background: #eef3f0;
+            padding: 4px 8px;
+            margin: 10px 0 0 0;
+        }
+        table.datos { margin-bottom: 0; }
+        table.datos td { border: 0.8px solid #3d4d46; }
+        table.datos + table.datos { margin-top: -1px; }
+        .explicacion { border: 0.8px solid #3d4d46; padding: 6px 8px; margin-bottom: 0; }
+        table.rejilla { margin-top: -1px; margin-bottom: 0; }
+        table.rejilla td { border: 0.8px solid #3d4d46; }
+        table.situacion { margin-top: 10px; margin-bottom: 0; }
+        table.situacion th, table.situacion td.columna { border: 0.8px solid #3d4d46; }
+        .firmas { margin-top: 10px; }
+        .firmas table td { border: 0.8px solid #3d4d46; padding: 6px 8px 8px 8px; }
+        /* La toma de posesión, un solo recuadro de lado a lado. */
+        .firmas-posesion { margin-top: -1px; }
+        .firmas-posesion table td { border-left: none; border-right: none; }
+        .firmas-posesion table td.izq { border-left: 0.8px solid #3d4d46; }
+        .firmas-posesion table td.der { border-right: 0.8px solid #3d4d46; }
+        .juramento { border: 0.8px solid #3d4d46; margin-bottom: 0; }
+        .juramento + table.datos { margin-top: -1px; }
+        /* La notificación en persona todavía sin registrar: dice que el bloque
+           se llena a mano al entregarla, dentro de su recuadro. */
+        .nota-a-mano {
+            font-size: 8.5px;
+            font-style: italic;
+            color: #6b7c74;
+            border-left: 0.8px solid #3d4d46;
+            border-right: 0.8px solid #3d4d46;
+            margin: 0;
+            padding: 3px 8px;
+        }
+        .ficha-segunda { margin-bottom: 0; }
     </style>
 </head>
 <body>
@@ -209,11 +283,6 @@
     $esRestitucion = $movimiento->tipo_movimiento === \App\Enums\TipoMovimientoPersonal::RESTITUCION;
     $cesacionSinEfecto = $esRestitucion ? $movimiento->movimientoRelacionado : null;
 
-    // El título es el nombre de la clase —traslado, encargo, cesación…—, el
-    // mismo que se ve en pantalla. Subrogación y encargo comparten tipo, pero
-    // no clase: un encargo impreso como «Subrogación» diría que se reemplazó a
-    // un titular que no existe.
-    $rotuloTipo = $movimiento->etiqueta();
 
     // Situación actual: se toman los valores congelados en la acción, no los
     // que el puesto tenga hoy. Un documento reimpreso años después debe seguir
@@ -260,7 +329,7 @@
     // En la vista previa de un borrador todavía no hay: se fija al suscribir.
     $emision = $movimiento->fechaDeEmision() ?? ($vistaPrevia ? null : $movimiento->fecha_efectiva);
     $casilla = $movimiento->casilla();
-    $textoOtro = $movimiento->textoDeOtro();
+    $textoCasilla = $movimiento->textoDeLaCasilla();
     $casillas = \App\Enums\CasillaAccionPersonal::cases();
 
     // Las temporales dicen «hasta», y en vez de la situación propuesta, el
@@ -280,25 +349,57 @@
     $rotuloFuncionario = $servidor->genero === 'femenino' ? 'Funcionaria' : 'Funcionario';
 @endphp
 
-@include('pdf._membrete-institucional', ['dependencia' => $dependencia])
-
 @include('pdf._pie-institucional')
 
-<table class="cintillo">
+{{-- El encabezado del formato (2026-12-09): el logo y la institución, con la
+     unidad de Talento Humano de Estructura, a la izquierda; a la derecha, el
+     documento, su número y su fecha de emisión. Hace las veces del membrete de
+     la casa. Se arma una vez y se repite al empezar la segunda hoja. --}}
+@php ob_start(); @endphp
+<table class="ficha ficha-encabezado">
     <tr>
-        <td style="width: 50%;">
-            <span class="codigo">{{ $vistaPrevia ? 'VISTA PREVIA' : 'N.º '.($codigoImpreso ?: 'S/N') }}</span>
+        <td class="logo" style="width: 62%;">
+            <table class="logo-interna">
+                <tr>
+                    <td style="width: 42%;">
+                        @if(($logo ?? '') !== '' && file_exists($logo))
+                            <img src="{{ $logo }}" alt="">
+                        @endif
+                    </td>
+                    <td class="institucion">
+                        <strong>{{ $identidad['nombre_oficial'] ?? '' }}</strong>
+                        {{ $dependencia }}
+                    </td>
+                    @if(($logoSecundario ?? '') !== '' && file_exists($logoSecundario))
+                        <td style="width: 18%; text-align: right;">
+                            <img src="{{ $logoSecundario }}" alt="">
+                        </td>
+                    @endif
+                </tr>
+            </table>
         </td>
-        <td class="lugar-fecha">
-            {{-- La fecha de la casa, como en viáticos y vacaciones (M1). --}}
-            Esmeraldas, {{ $emision ? \Carbon\Carbon::parse($emision)->locale('es')->isoFormat('D [de] MMMM [de] YYYY') : ($vistaPrevia ? 'la fecha de emisión se fija al suscribir' : '—') }}
+        <td class="caja-ap" style="width: 38%;">
+            <table class="caja-interna">
+                <tr><td class="nombre-ap" colspan="2">ACCIÓN DE PERSONAL</td></tr>
+                <tr>
+                    <td class="l" style="width: 32%;">N.º</td>
+                    <td class="v">{{ $vistaPrevia ? 'VISTA PREVIA' : ($codigoImpreso ?: 'S/N') }}</td>
+                </tr>
+                <tr>
+                    <td class="l">Fecha</td>
+                    {{-- La de emisión; un borrador todavía no la tiene. --}}
+                    <td class="v">{{ $emision ? $fmtFecha($emision) : ($vistaPrevia ? 'Al suscribir' : '—') }}</td>
+                </tr>
+            </table>
         </td>
     </tr>
 </table>
+@php $encabezadoFicha = ob_get_clean(); @endphp
+{!! $encabezadoFicha !!}
 
-{{-- El decreto, acuerdo o resolución que la origina: el encabezado del
-     formulario lo pide con su número y su fecha. --}}
-<table class="acto-origen">
+{{-- El decreto, acuerdo o resolución que la origina, como en el documento de
+     hoy: una sola fila con las tres casillas, el número y la fecha. --}}
+<table class="ficha acto-origen">
     <tr>
         @foreach(\App\Enums\TipoActoDeOrigen::cases() as $tipoActo)
             <td style="width: 16%;"><span class="caja">{!! $movimiento->acto_origen_tipo === $tipoActo ? 'X' : '&nbsp;' !!}</span>{{ $tipoActo->etiqueta() }}</td>
@@ -327,37 +428,40 @@
     </div>
 @endif
 
-<div class="titulo">
-    <div class="supra">Acción de Personal</div>
-    <h1>{{ $rotuloTipo }}</h1>
-    @if($movimiento->causal())
-        <div class="subtipo">{{ $movimiento->causal()->etiqueta() }}</div>
-    @endif
-    <div class="regla"></div>
-</div>
-
-<table class="datos">
+{{-- La ficha del servidor como el formato (2026-12-09): el valor arriba y su
+     rótulo debajo; en la segunda franja, el rótulo arriba. Sin el número de
+     afiliación al IESS, que el sistema no guarda, ni el comprobante de
+     votación (decidido con el usuario). --}}
+@php
+    // La fecha de la casa, sin cero a la izquierda (revisión de los PDF, M1).
+    $fechaEnLetras = fn ($f) => $f ? \Carbon\Carbon::parse($f)->locale('es')->isoFormat('D [de] MMMM [de] YYYY') : null;
+@endphp
+<table class="ficha ficha-servidor">
+    <colgroup>
+        @for($i = 0; $i < 6; $i++)<col style="width: 16.66%;">@endfor
+    </colgroup>
     <tr>
-        <td class="label">Apellidos</td>
-        <td class="mayus">{!! $dato($apellidosServidor) !!}</td>
-        <td class="label">Cédula de ciudadanía</td>
-        <td>{!! $dato($servidor->cedula) !!}</td>
+        <td class="valor" colspan="3">{!! $dato($apellidosServidor ? mb_strtoupper($apellidosServidor) : null) !!}</td>
+        <td class="valor" colspan="3">{!! $dato($nombresServidor ? mb_strtoupper($nombresServidor) : null) !!}</td>
     </tr>
     <tr>
-        <td class="label">Nombres</td>
-        <td class="mayus">{!! $dato($nombresServidor) !!}</td>
-        <td class="label">Comp. de votación</td>
-        <td>{!! $dato($servidor->numero_papeleta_votacion) !!}</td>
+        <td class="rotulo" colspan="3">Apellidos</td>
+        <td class="rotulo" colspan="3">Nombres</td>
     </tr>
     <tr>
-        <td class="label">Rige a partir de</td>
-        @if($hasta || $encargoSinFin)
-            <td><strong>{!! $dato($fmtFecha($movimiento->fecha_efectiva)) !!}</strong></td>
-            <td class="label">Hasta</td>
-            <td><strong>{{ $hasta ? $fmtFecha($hasta) : 'La designación del titular' }}</strong></td>
-        @else
-            <td colspan="3"><strong>{!! $dato($fmtFecha($movimiento->fecha_efectiva)) !!}</strong></td>
-        @endif
+        <td class="rotulo-sup" colspan="3">N.º de cédula de ciudadanía</td>
+        <td class="rotulo-sup" colspan="3">Rige a partir de:</td>
+    </tr>
+    <tr>
+        <td class="valor" colspan="3">{!! $dato($servidor->cedula) !!}</td>
+        <td class="valor" colspan="3">
+            {!! $dato($fechaEnLetras($movimiento->fecha_efectiva)) !!}
+            {{-- Las temporales dicen hasta cuándo; el encargo sin fin, hasta la
+                 designación del titular (fase 5.2). --}}
+            @if($hasta || $encargoSinFin)
+                <br>hasta {{ $hasta ? $fechaEnLetras($hasta) : 'la designación del titular' }}
+            @endif
+        </td>
     </tr>
 </table>
 
@@ -473,14 +577,15 @@
 
 {{-- Las 23 casillas del formulario, con la de la acción marcada. «Otro»
      lleva el nombre de la acción: una sanción, una cesación sin casilla
-     propia. --}}
+     propia. Las demás llevan la causal cuando la casilla no la dice, porque el
+     documento ya no tiene título donde se veía (2026-12-09). --}}
 <table class="rejilla">
     @foreach(array_chunk($casillas, 4) as $fila)
         <tr>
             @foreach($fila as $i => $c)
                 <td class="{{ $c === $casilla ? 'marcada' : '' }}"
                     @if($loop->last && count($fila) < 4) colspan="{{ 5 - count($fila) }}" @endif>
-                    <span class="caja">{!! $c === $casilla ? 'X' : '&nbsp;' !!}</span>{{ $c->etiqueta() }}@if($c === \App\Enums\CasillaAccionPersonal::OTRO && $textoOtro): {{ $textoOtro }}@endif
+                    <span class="caja">{!! $c === $casilla ? 'X' : '&nbsp;' !!}</span>{{ $c->etiqueta() }}@if($c === $casilla && $textoCasilla): {{ $textoCasilla }}@endif
                 </td>
             @endforeach
         </tr>
@@ -613,16 +718,13 @@
 <div class="page-break"></div>
 @endunless
 
-<table class="cintillo"@if($sinSaltoDeHoja ?? false) style="margin-top: 16px;"@endif>
-    <tr>
-        <td style="width: 50%;">
-            <span class="codigo">{{ $vistaPrevia ? 'VISTA PREVIA' : 'N.º '.($codigoImpreso ?: 'S/N') }}</span>
-        </td>
-        <td class="lugar-fecha">
-            {{ trim($apellidosServidor.' '.$nombresServidor) }} · CI {{ $servidor->cedula ?? '—' }}
-        </td>
-    </tr>
-</table>
+{{-- La segunda hoja abre con el mismo encabezado y, debajo, de quién es: se
+     identifica suelta. Rehecho sin el salto, el documento sigue en la misma
+     hoja y el recuadro no se repite a media página. --}}
+@unless($sinSaltoDeHoja ?? false)
+    {!! $encabezadoFicha !!}
+@endunless
+<p class="ficha-segunda"@if($sinSaltoDeHoja ?? false) style="margin-top: 14px;"@endif>{{ trim($apellidosServidor.' '.$nombresServidor) }} · CI {{ $servidor->cedula ?? '—' }}</p>
 
 {{-- Registro y control: el número y la fecha con que se registró. Encabeza
      la segunda hoja: al pie de la primera, con una explicación de nueve
@@ -656,9 +758,10 @@
 </table>
 
 {{-- A quién reemplaza: la ausencia que cubre, el titular que subroga o
-     quien ocupaba antes el puesto (fase 6.1). En las clases que ponen al
-     servidor en un puesto, el bloque sale aunque no haya a quién. --}}
-@if($reemplazo || $movimiento->llevaPosesion())
+     quien ocupaba antes el puesto (fase 6.1). Solo cuando hay a quién: en las
+     clases que ponen al servidor en un puesto salía también sin datos, con
+     cuatro rayas (2026-12-09). --}}
+@if($reemplazo)
     <div class="bloque-titulo">Reemplazo</div>
     <table class="datos">
         <tr>
@@ -701,17 +804,17 @@
 {{-- Una sola firma, centrada: quien toma posesión es el funcionario. La
      validación de Talento Humano ya consta en la primera página, con el
      firmante sellado — repetirla aquí pedía una rúbrica que nadie estampa. --}}
-<div class="firmas">
+<div class="firmas firmas-posesion">
     <table>
         <tr>
-            <td style="width: 30%;">&nbsp;</td>
-            <td style="width: 40%;">
+            <td class="izq" style="width: 30%;">&nbsp;</td>
+            <td class="centro" style="width: 40%;">
                 <div class="firma-rotulo">Toma de posesión</div>
                 <div class="firma-linea"></div>
                 <p class="firma-nombre">{{ trim($apellidosServidor.' '.$nombresServidor) }}</p>
                 <p class="firma-cargo">{{ $rotuloFuncionario }}</p>
             </td>
-            <td style="width: 30%;">&nbsp;</td>
+            <td class="der" style="width: 30%;">&nbsp;</td>
         </tr>
     </table>
 </div>
@@ -741,6 +844,12 @@
     </tr>
 </table>
 @else
+{{-- Sin notificar todavía, la fecha y el «Recibí» quedan en blanco a
+     propósito: la nota lo dice, para que no parezca un dato que falta
+     (2026-12-09). --}}
+@unless($negada || $recibida)
+    <p class="nota-a-mano">Se llena al entregar la acción en persona. Si el servidor se niega a recibirla, se anota la razón y firma un testigo.</p>
+@endunless
 <table class="datos">
     <tr>
         <td class="label">Recibí</td>

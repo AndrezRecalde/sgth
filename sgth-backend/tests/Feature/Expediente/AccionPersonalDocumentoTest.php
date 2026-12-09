@@ -102,8 +102,10 @@ test('la emisión es la de suscripción, el acto de origen sale en su casilla y 
     ]);
     $html = ($this->html)($renuncia);
 
-    expect($html)->toContain('Esmeraldas, 12 de octubre de 2026')
-        ->and($html)->not->toContain('1 de noviembre de 2026')
+    // La fecha de emisión va en el recuadro del encabezado (2026-12-09); la de
+    // vigencia, escrita, en la ficha.
+    expect($html)->toMatch('/<td class="l">Fecha<\/td>\s*<td class="v">12\/10\/2026<\/td>/')
+        ->and($html)->not->toContain('<td class="v">01/11/2026</td>')
         ->and($html)->toContain('RES-GADPE-2026-015')
         ->and($html)->toContain('10/10/2026')
         // La acción de antes de la 6.1, sin base guardada, imprime la de su causal.
@@ -378,4 +380,132 @@ test('la sentencia de la restitución se arma con los datos que hay', function (
     expect($html)->toContain('causa N.º 08371-2026-00456; dictada el 01/09/2026 (LOSEP Art. 46).')
         ->and($html)->not->toContain('ejecutoriada el (')
         ->and($html)->not->toContain(', ;');
+});
+
+// ── El encabezado del formato y los bordes (2026-12-09) ─────────
+
+/*
+| El usuario revisó una acción y eligió, con demostraciones, el encabezado en
+| recuadro y la ficha del servidor de otro formato en uso, con bordes en todo
+| el documento. El recuadro dice «ACCIÓN DE PERSONAL», así que no hay título:
+| el tipo lo marca la rejilla, y la causal va en su casilla. «Reemplazo» sale
+| solo con datos, y la notificación sin registrar dice que se llena a mano.
+*/
+test('el encabezado es un recuadro con el documento, su número y su fecha, en las dos hojas y sin título', function () {
+    UnidadAdministrativa::where('es_unidad_talento_humano', true)
+        ->update(['nombre' => 'Gestión de Talento Humano y Riesgos Laborales']);
+
+    $accion = ($this->accion)(($this->servidor)('Encabezado'), [
+        'tipo_movimiento' => TipoMovimientoPersonal::CESACION_FUNCIONES->value,
+        'subtipo_movimiento' => SubtipoMovimientoPersonal::RENUNCIA->value,
+    ]);
+    $html = ($this->html)($accion);
+
+    expect($html)->toContain('<td class="nombre-ap" colspan="2">ACCIÓN DE PERSONAL</td>')
+        ->and($html)->toMatch('/<td class="l"[^>]*>N\.º<\/td>\s*<td class="v">'.$accion->codigo_registro.'<\/td>/')
+        ->and($html)->toContain('Gestión de Talento Humano y Riesgos Laborales')
+        // Se repite al empezar la segunda hoja.
+        ->and(substr_count($html, 'ACCIÓN DE PERSONAL</td>'))->toBe(2)
+        // El recuadro hace las veces del membrete y del título.
+        ->and($html)->not->toContain('<div class="membrete">')
+        ->and($html)->not->toContain('<h1>')
+        ->and($html)->not->toContain('Comp. de votación');
+});
+
+test('la ficha del servidor dice apellidos, nombres, cédula y desde cuándo rige; la temporal, hasta cuándo', function () {
+    $servidor = ($this->servidor)('Castillo');
+    $html = ($this->html)(($this->accion)($servidor, [
+        'tipo_movimiento' => TipoMovimientoPersonal::CAMBIO_ADMINISTRATIVO->value,
+        'subtipo_movimiento' => SubtipoMovimientoPersonal::COMISION_CON_REMUNERACION->value,
+        'fecha_inicio' => '2026-11-01', 'fecha_fin' => '2027-01-31', 'institucion_destino' => 'Ministerio de Salud Pública',
+    ]));
+
+    expect($html)->toMatch('/<td class="valor" colspan="3">CASTILLO<\/td>\s*<td class="valor" colspan="3">SERVIDOR<\/td>/')
+        ->and($html)->toContain('<td class="rotulo" colspan="3">Apellidos</td>')
+        ->and($html)->toContain('<td class="rotulo" colspan="3">Nombres</td>')
+        ->and($html)->toContain('<td class="valor" colspan="3">'.$servidor->cedula.'</td>')
+        ->and($html)->toContain('<td class="rotulo-sup" colspan="3">Rige a partir de:</td>')
+        ->and($html)->toContain('1 de noviembre de 2026')
+        ->and($html)->toContain('hasta 31 de enero de 2027');
+});
+
+test('el acto de origen vacío sale igual, con sus casillas y sin datos', function () {
+    $html = ($this->html)(($this->accion)(($this->servidor)('SinActo'), [
+        'tipo_movimiento' => TipoMovimientoPersonal::CESACION_FUNCIONES->value,
+        'subtipo_movimiento' => SubtipoMovimientoPersonal::RENUNCIA->value,
+    ]));
+
+    preg_match('/<table class="ficha acto-origen">(.*?)<\/table>/s', $html, $fila);
+
+    expect($fila)->not->toBeEmpty()
+        ->and($fila[1])->toContain('Decreto')
+        ->and($fila[1])->toContain('Acuerdo')
+        ->and($fila[1])->toContain('Resolución')
+        ->and($fila[1])->not->toContain('<span class="caja">X</span>')
+        ->and(substr_count($fila[1], '<span class="vacio">—</span>'))->toBe(2);
+});
+
+test('«Reemplazo» sale solo cuando hay a quién', function () {
+    // Un ingreso a un puesto que nadie ocupó antes: sin cesación previa.
+    $html = ($this->html)(($this->accion)(($this->servidor)('PrimerOcupante', false), [
+        'tipo_movimiento' => TipoMovimientoPersonal::INGRESO->value,
+        'unidad_origen_id' => null, 'puesto_origen_id' => null,
+        'unidad_destino_id' => $this->unidad->id, 'puesto_destino_id' => $this->puesto->id,
+        'tipo_nombramiento_propuesto' => TipoNombramiento::PERMANENTE->value,
+    ]));
+
+    expect($html)->toContain('Posesión del cargo')
+        ->and($html)->not->toContain('<div class="bloque-titulo">Reemplazo</div>')
+        ->and($html)->not->toContain('Reemplaza a');
+});
+
+test('la casilla marcada lleva la causal cuando no la dice', function () {
+    $licencia = ($this->accion)(($this->servidor)('Licenciado'), [
+        'tipo_movimiento' => TipoMovimientoPersonal::LICENCIA_SIN_REMUNERACION->value,
+        'subtipo_movimiento' => SubtipoMovimientoPersonal::ESTUDIOS_POSGRADO->value,
+        'fecha_inicio' => '2026-11-01', 'fecha_fin' => '2027-10-31',
+    ]);
+    expect(($this->marcada)(($this->html)($licencia)))->toBe(['X Licencia: estudios de posgrado']);
+
+    // La renuncia marca «Renuncia»: no se repite.
+    $renuncia = ($this->accion)(($this->servidor)('Renunciante'), [
+        'tipo_movimiento' => TipoMovimientoPersonal::CESACION_FUNCIONES->value,
+        'subtipo_movimiento' => SubtipoMovimientoPersonal::RENUNCIA->value,
+    ]);
+    expect(($this->marcada)(($this->html)($renuncia)))->toBe(['X Renuncia']);
+});
+
+test('sin el id sellado del firmante, el cargo se escribe con el género que dice su cédula', function () {
+    // Hay acciones con el nombre y la cédula sellados y sin el id: su cargo
+    // salía con el «/a» del catálogo.
+    $firmantes = organigramaDeFirmantesDePrueba();
+    $firmantes['autoridad']->update(['genero' => 'femenino']);
+
+    $html = ($this->html)(($this->accion)(($this->servidor)('SinId'), [
+        'tipo_movimiento' => TipoMovimientoPersonal::CESACION_FUNCIONES->value,
+        'subtipo_movimiento' => SubtipoMovimientoPersonal::RENUNCIA->value,
+        'firmante_autoridad_id' => null,
+        'firmante_autoridad_nombre' => 'Quiñónez Marcela', 'firmante_autoridad_cargo' => 'Prefecto/a Provincial',
+        'firmante_autoridad_cedula' => $firmantes['autoridad']->cedula,
+    ]));
+
+    expect($html)->toContain('<p class="firma-cargo">Prefecta Provincial</p>');
+});
+
+test('la notificación en persona sin registrar dice que se llena al entregarla; registrada, ya no', function () {
+    $accion = ($this->accion)(($this->servidor)('Notificado'), [
+        'tipo_movimiento' => TipoMovimientoPersonal::CESACION_FUNCIONES->value,
+        'subtipo_movimiento' => SubtipoMovimientoPersonal::RENUNCIA->value,
+    ]);
+
+    expect(($this->html)($accion))->toContain('Se llena al entregar la acción en persona');
+
+    // Los datos del paso no son asignables en masa.
+    $accion->forceFill([
+        'estado' => EstadoAccionPersonal::NOTIFICADA, 'notificacion_medio' => 'personal',
+        'notificacion_resultado' => 'recibida', 'fecha_notificacion' => '2026-10-14',
+    ])->save();
+
+    expect(($this->html)($accion->fresh()))->not->toContain('Se llena al entregar la acción en persona')
+        ->and(($this->html)($accion->fresh()))->toContain('14/10/2026');
 });

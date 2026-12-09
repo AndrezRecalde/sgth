@@ -407,16 +407,32 @@ class AccionPersonalPdfService
             ];
         }
 
-        $firmanteId = $movimiento->{"{$prefijo}_id"};
-
         return [
             'rotulo' => $rol->rotuloDocumento(),
             'nombre' => $movimiento->{"{$prefijo}_nombre"},
             'cargo'  => CargoSegunGenero::escribir(
                 $movimiento->{"{$prefijo}_cargo"} ?: $rol->cargoPorDefecto(),
-                // Quien firmó sigue firmando aunque su ficha se haya dado de baja.
-                $firmanteId ? Servidor::withTrashed()->whereKey($firmanteId)->value('genero') : null,
+                $this->generoDelFirmante($movimiento, $prefijo),
             ),
         ];
+    }
+
+    /**
+     * El género de quien firmó, por su id sellado. Hay acciones con el nombre
+     * y la cédula sellados y sin el id —en desarrollo, dos de agosto—: ahí se
+     * busca por la cédula, y su cargo salía con el «/a» del catálogo
+     * (2026-12-09). Quien firmó sigue firmando aunque su ficha se haya dado de
+     * baja. Null si no se encuentra.
+     */
+    private function generoDelFirmante(MovimientoPersonal $movimiento, string $prefijo): ?string
+    {
+        $id = $movimiento->{"{$prefijo}_id"};
+        $cedula = $movimiento->{"{$prefijo}_cedula"};
+
+        return match (true) {
+            (bool) $id      => Servidor::withTrashed()->whereKey($id)->value('genero'),
+            filled($cedula) => Servidor::withTrashed()->where('cedula', $cedula)->value('genero'),
+            default         => null,
+        };
     }
 }
