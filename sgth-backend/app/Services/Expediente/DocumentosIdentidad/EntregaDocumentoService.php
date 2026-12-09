@@ -99,7 +99,7 @@ final class EntregaDocumentoService
                         'numero_documento'  => $esCedula ? null : (filled($datos['numero_documento'] ?? null)
                             ? trim((string) $datos['numero_documento']) : null),
                         // Un PDF no pasó por la guía: no hay nada que medir.
-                        'medidas_captura'   => $esPdf ? null : ($datos['medidas_captura'] ?? null),
+                        'medidas_captura'   => $esPdf ? null : $this->medidas($datos['medidas_captura'] ?? null),
                         'estado'            => EstadoEntregaDocumento::POR_VALIDAR,
                         'registrado_por'    => $usuario->id,
                     ])->fresh('campana');
@@ -398,6 +398,27 @@ final class EntregaDocumentoService
         }
 
         return $descripcion;
+    }
+
+    /**
+     * Lo que midió la guía, con sus tipos: por FormData todo llega como texto,
+     * y así se compara en el piloto (T7).
+     *
+     * @param array<string, array<string, mixed>>|null $medidas
+     * @return array<string, array{ancho: int|null, alto: int|null, nitidez: float|null, advertida: bool}>|null
+     */
+    private function medidas(?array $medidas): ?array
+    {
+        if (! $medidas) {
+            return null;
+        }
+
+        return array_map(fn (array $m) => [
+            'ancho'     => isset($m['ancho']) ? (int) $m['ancho'] : null,
+            'alto'      => isset($m['alto']) ? (int) $m['alto'] : null,
+            'nitidez'   => isset($m['nitidez']) ? round((float) $m['nitidez'], 2) : null,
+            'advertida' => filter_var($m['advertida'] ?? false, FILTER_VALIDATE_BOOLEAN),
+        ], $medidas);
     }
 
     private function guardar(UploadedFile $archivo, string $carpeta): string

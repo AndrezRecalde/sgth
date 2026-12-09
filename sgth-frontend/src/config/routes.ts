@@ -212,6 +212,8 @@ export const ROUTES = {
   PORTAL: {
     HOME:            '/portal',
     MI_PERFIL:       '/portal/mi-perfil',
+    /** La pestaña de la cédula y la papeleta: el enlace del aviso de la portada. */
+    MI_PERFIL_DOCUMENTOS: '/portal/mi-perfil?pestana=documentos',
     MIS_PERMISOS:    '/portal/mis-permisos',
     MIS_VACACIONES:  '/portal/mis-vacaciones',
     /** Los permisos y vacaciones de la unidad que dirige, para quien tiene una jefatura. */

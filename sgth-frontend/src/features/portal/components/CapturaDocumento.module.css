@@ -1,0 +1,42 @@
+/* El recortador se posiciona en absoluto: necesita un contenedor con alto. */
+.lienzo {
+  position: relative;
+  height: 320px;
+  overflow: hidden;
+  border-radius: var(--mantine-radius-md);
+  background: var(--sgth-surface-sunken);
+}
+
+@media (max-width: 48em) {
+  .lienzo {
+    height: 260px;
+  }
+}
+
+/* La foto ya recortada, grande para que se lea, sin pasar del ancho. */
+.resultado {
+  display: block;
+  max-width: 100%;
+  max-height: 260px;
+  margin: 0 auto;
+  border: 1px solid var(--sgth-border);
+  border-radius: var(--mantine-radius-sm);
+}
+
+/* Los dibujos de ejemplo: una fila que se parte en el teléfono. */
+.ejemplos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: var(--mantine-spacing-sm);
+}
+
+.ejemplo {
+  margin: 0;
+}
+
+.ejemplo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--mantine-radius-sm);
+}

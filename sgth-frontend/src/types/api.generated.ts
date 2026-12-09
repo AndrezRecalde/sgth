@@ -40189,7 +40189,7 @@ export interface operations {
                     "application/json": {
                         exito: boolean;
                         /** @constant */
-                        mensaje: "Documento enviado. Talento Humano lo revisará y aquí verá el resultado.";
+                        mensaje: "Talento Humano lo revisará y en «Mi perfil» verá el resultado.";
                         datos: components["schemas"]["EntregaDocumentoResource"];
                         meta: null;
                     };

@@ -47727,7 +47727,7 @@
                                         },
                                         "mensaje": {
                                             "type": "string",
-                                            "const": "Documento enviado. Talento Humano lo revisar\u00e1 y aqu\u00ed ver\u00e1 el resultado."
+                                            "const": "Talento Humano lo revisar\u00e1 y en \u00abMi perfil\u00bb ver\u00e1 el resultado."
                                         },
                                         "datos": {
                                             "$ref": "#/components/schemas/EntregaDocumentoResource"

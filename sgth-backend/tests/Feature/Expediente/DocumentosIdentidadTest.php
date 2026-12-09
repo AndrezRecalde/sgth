@@ -290,6 +290,9 @@ it('entrega la cédula en dos fotos y queda por validar, una a la vez', function
 
     $entrega = EntregaDocumento::findOrFail($id);
     Storage::disk('local')->assertExists([$entrega->archivo_ruta, $entrega->reverso_ruta]);
+    // Por FormData llegan como texto; se guardan con su tipo para el piloto (T7).
+    expect($entrega->medidas_captura['archivo'])->toBe(['ancho' => 1200, 'alto' => 760, 'nitidez' => 41.5, 'advertida' => true])
+        ->and($entrega->medidas_captura['reverso']['advertida'])->toBeFalse();
     expect($entrega->archivo_ruta)->toStartWith("expedientes/{$this->titular->cedula}/entregas/")
         // Nada entra al expediente hasta que se valida.
         ->and(DocumentoServidor::where('servidor_id', $this->titular->id)->exists())->toBeFalse();
