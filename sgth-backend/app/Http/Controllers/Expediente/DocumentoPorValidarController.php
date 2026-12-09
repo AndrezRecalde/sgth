@@ -52,7 +52,7 @@ final class DocumentoPorValidarController extends Controller
     {
         return ApiResponse::ok(
             new EntregaDocumentoResource($this->entregas->validar($entrega, $request->user())),
-            'Documento validado: ya está en el expediente.'
+            'Ya está en el expediente del servidor.'
         );
     }
 
@@ -64,7 +64,7 @@ final class DocumentoPorValidarController extends Controller
 
         return ApiResponse::ok(
             new EntregaDocumentoResource($this->entregas->rechazar($entrega, $datos['motivo'], $request->user())),
-            'Documento rechazado. El servidor verá el motivo en el Portal.'
+            'El servidor verá el motivo en el Portal y podrá volver a subirlo.'
         );
     }
 
