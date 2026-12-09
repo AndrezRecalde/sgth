@@ -199,8 +199,9 @@ test('el documento de la amonestación dice su causal', function () {
         'logo'               => public_path('images/logo-gadpe.png'),
     ])->render();
 
-    expect($html)->toContain('Sanción Disciplinaria')
-        ->and($html)->toContain('Amonestación escrita')
+    // La causal va en la casilla «Otro», con el nombre de la acción: el
+    // documento ya no tiene título donde se veía (2026-12-09).
+    expect($html)->toContain('Otro: Sanción Disciplinaria: amonestación escrita')
         ->and($html)->toContain('Situación propuesta');
 });
 

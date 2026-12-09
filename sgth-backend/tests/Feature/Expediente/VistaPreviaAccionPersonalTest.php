@@ -106,9 +106,10 @@ test('el borrador sale con la marca, sin número y con los firmantes que firmar�
     expect($html)->toContain('class="marca-borrador">VISTA PREVIA')
         ->and($html)->toContain('Borrador — vista previa sin validez')
         ->and($html)->toContain('Todavía no se suscribe')
-        ->and($html)->toContain('<span class="codigo">VISTA PREVIA</span>')
-        ->and($html)->not->toContain('N.º S/N')
-        ->and($html)->toContain('la fecha de emisión se fija al suscribir')
+        // En el recuadro del encabezado (2026-12-09).
+        ->and($html)->toContain('<td class="v">VISTA PREVIA</td>')
+        ->and($html)->not->toContain('S/N')
+        ->and($html)->toContain('<td class="v">Al suscribir</td>')
         ->and($html)->toContain('Zambrano')
         ->and($html)->toContain('Valencia')
         ->and(substr_count($html, 'Provisional: se sella al suscribir'))->toBe(2)
@@ -140,7 +141,7 @@ test('la suscrita usa los firmantes sellados y su fecha de suscripción', functi
         ->and($html)->toContain('Suscrita — vista previa sin validez')
         ->and($html)->not->toContain('Borrador — vista previa sin validez')
         ->and($html)->toContain('Roberta Zambrano')
-        ->and($html)->toContain('Esmeraldas, 12 de octubre de 2026')
+        ->and($html)->toContain('<td class="v">12/10/2026</td>')
         ->and($html)->not->toContain('Provisional: se sella al suscribir');
 });
 
