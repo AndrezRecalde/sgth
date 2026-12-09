@@ -415,6 +415,12 @@ it('validar la cédula en fotos la archiva en un PDF y borra las fotos', functio
 
     // Validar dos veces, no.
     ($this->validar)($id)->assertStatus(422);
+
+    // El expediente lo borra de forma suave; de verdad, no mientras exista la
+    // entrega que lo dejó (la validada siempre apunta a su documento).
+    $documento->delete();
+    expect(EntregaDocumento::find($id)->documento_servidor_id)->toBe($documento->id);
+    expect(fn () => $documento->forceDelete())->toThrow(\Illuminate\Database\QueryException::class);
 });
 
 it('validar la papeleta deja su número en la ficha y su tipo en el expediente', function () {
