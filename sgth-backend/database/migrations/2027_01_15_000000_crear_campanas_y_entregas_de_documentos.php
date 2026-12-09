@@ -82,8 +82,11 @@ return new class extends Migration
             $table->timestamp('resuelto_en')->nullable();
             $table->string('motivo_rechazo', 500)->nullable();
             $table->timestamp('retirada_en')->nullable();
-            // El documento del expediente que creó al validarse.
-            $table->foreignId('documento_servidor_id')->nullable()->constrained('documentos_servidor')->nullOnDelete();
+            // El documento del expediente que creó al validarse. Restrict y no
+            // null: una validada sin su documento rompería el CHECK de abajo.
+            // El expediente borra de forma suave, así que esto solo frena el
+            // borrado de verdad de un documento que llegó por el Portal.
+            $table->foreignId('documento_servidor_id')->nullable()->constrained('documentos_servidor')->restrictOnDelete();
             // Cuándo se borraron sus archivos: al validar, porque ya están en
             // el expediente; si se rechazó o se retiró, después del cierre (D8).
             $table->timestamp('archivos_borrados_en')->nullable();
