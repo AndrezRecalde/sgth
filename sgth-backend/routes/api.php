@@ -173,7 +173,9 @@ use App\Http\Controllers\InventarioTi\ReporteUsoPrestamoController;
 use App\Http\Controllers\InventarioTi\UbicacionesBienController;
 use App\Http\Controllers\Nomina\NovedadNominaController;
 use App\Http\Controllers\Pasantias\AsistenciaPasantiaController;
+use App\Http\Controllers\Pasantias\AvanceEstudianteController;
 use App\Http\Controllers\Pasantias\CertificadoPasantiaController;
+use App\Http\Controllers\Pasantias\EnlaceEstudianteController;
 use App\Http\Controllers\Pasantias\CierrePasantiaController;
 use App\Http\Controllers\Pasantias\ConvenioController;
 use App\Http\Controllers\Pasantias\EvaluacionPasantiaController;
@@ -286,6 +288,20 @@ Route::prefix('v1')->group(function () {
         ->where('codigo', '[A-Za-z0-9]{32,64}')
         ->middleware('throttle:10,1')
         ->name('credenciales.verificar');
+
+    // El enlace personal del estudiante de una pasantía
+    // (docs/diseno-pasantias.md, 9.1): su avance y, al cerrar, su certificado
+    // o su constancia. No tiene cuenta, así que no hay sesión que pedirle.
+    // Como la credencial: código aleatorio de 40 caracteres y límite por IP.
+    // Más holgado que el de la verificación, porque los estudiantes lo abren
+    // desde la red de la institución, todos detrás de la misma IP.
+    Route::prefix('pasantias/estudiante/{codigo}')
+        ->where(['codigo' => '[a-f0-9]{40}'])
+        ->middleware('throttle:30,1')
+        ->group(function () {
+            Route::get('/', [AvanceEstudianteController::class, 'show']);
+            Route::get('documento', [AvanceEstudianteController::class, 'documento']);
+        });
 
     // Los logos vigentes y los datos de la institución, sin sesión: los piden
     // el login, la verificación pública y los correos (Comunicación Social,
@@ -1130,6 +1146,10 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
             Route::post('{pasantia}/cerrar', [CierrePasantiaController::class, 'cerrar'])->whereNumber('pasantia');
             Route::post('{pasantia}/terminar', [CierrePasantiaController::class, 'terminar'])->whereNumber('pasantia');
             Route::post('{pasantia}/certificado', [CertificadoPasantiaController::class, 'emitir'])->whereNumber('pasantia');
+            // El enlace personal del estudiante: lo ve y lo maneja solo Talento Humano.
+            Route::get('{pasantia}/enlace', [EnlaceEstudianteController::class, 'show'])->whereNumber('pasantia');
+            Route::post('{pasantia}/enlace', [EnlaceEstudianteController::class, 'generar'])->whereNumber('pasantia');
+            Route::delete('{pasantia}/enlace', [EnlaceEstudianteController::class, 'anular'])->whereNumber('pasantia');
             Route::post('{pasantia}/documentos', [DocumentoPasantiaController::class, 'store'])->whereNumber('pasantia');
             Route::delete('{pasantia}/documentos/{documento}', [DocumentoPasantiaController::class, 'destroy'])
                 ->whereNumber('pasantia')->scopeBindings();

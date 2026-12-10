@@ -19,6 +19,10 @@ export const ROUTES = {
     // La que abre el QR del reverso de la credencial (Comunicación, 6.4). La
     // escribe el backend en el QR; aquí queda para enlazarla desde el Portal.
     VERIFICAR_CREDENCIAL: (codigo: string) => `/verificar/credencial/${codigo}`,
+
+    // El enlace personal del estudiante de una pasantía (diseño de
+    // pasantías, 9.1). También lo escribe el backend: `Pasantia::urlEnlace()`.
+    PASANTIA_ESTUDIANTE: (codigo: string) => `/pasantia/${codigo}`,
   },
 
   // ── SGTH (Talento Humano) ─────────────

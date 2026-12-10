@@ -958,6 +958,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/pasantias/estudiante/{codigo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["avanceEstudiante.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pasantias/estudiante/{codigo}/documento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El certificado o la constancia que se le entregó, con lo que decía al emitirse */
+        get: operations["avanceEstudiante.documento"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/inventario/bajas": {
         parameters: {
             query?: never;
@@ -4535,6 +4568,22 @@ export interface paths {
         put: operations["enfermedades.update"];
         post?: never;
         delete: operations["enfermedades.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pasantias/{pasantia}/enlace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["enlaceEstudiante.show"];
+        put?: never;
+        post: operations["enlaceEstudiante.generar"];
+        delete: operations["enlaceEstudiante.anular"];
         options?: never;
         head?: never;
         patch?: never;
@@ -22810,6 +22859,121 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "avanceEstudiante.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codigo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Avance de la pasantía.";
+                        datos: {
+                            nombre_completo: string;
+                            /** @enum {string} */
+                            modalidad: "Pasantía (Ministerio del Trabajo)" | "Práctica preprofesional laboral" | "Práctica de servicio comunitario" | "Práctica de bachillerato";
+                            institucion: string;
+                            carrera: string;
+                            nivel: string | null;
+                            unidad: string;
+                            tutor: string | null;
+                            desde: string;
+                            hasta: string;
+                            horario: string;
+                            situacion: string;
+                            /** @enum {string} */
+                            situacion_etiqueta: "Por iniciar" | "En curso" | "Por cerrar" | "Finalizada" | "Terminada antes de tiempo" | "Anulada";
+                            horas: number;
+                            horas_requeridas: number | null;
+                            porcentaje: number | null;
+                            /** @constant */
+                            minimo: 80;
+                            meses_total: number;
+                            meses_confirmados: number;
+                            meses: unknown[];
+                            documento: {
+                                tipo: string;
+                                /** @enum {string} */
+                                titulo: "Certificado de culminación" | "Constancia de horas cumplidas";
+                                codigo: string;
+                                emitido_en: string;
+                            } | null;
+                            /** @description Lo que le toca y Talento Humano todavía no emite. */
+                            documento_por_emitir: string | null;
+                        };
+                        meta: null;
+                    };
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Este enlace no abre ninguna pasantía. Si se lo dio Talento Humano, pídale uno nuevo.";
+                        datos: null;
+                        errores: null;
+                    };
+                };
+            };
+        };
+    };
+    "avanceEstudiante.documento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codigo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Talento Humano todavía no emite su certificado ni su constancia.";
+                        datos: null;
+                        errores: null;
+                    } | {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Este enlace no abre ninguna pasantía. Si se lo dio Talento Humano, pídale uno nuevo.";
+                        datos: null;
+                        errores: null;
+                    };
+                };
+            };
+        };
+    };
     "baja.index": {
         parameters: {
             query?: never;
@@ -33177,6 +33341,108 @@ export interface operations {
                         /** @constant */
                         mensaje: "Enfermedad catastrófica eliminada con éxito.";
                         datos: null;
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "enlaceEstudiante.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The pasantia ID */
+                pasantia: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Enlace del estudiante.";
+                        datos: {
+                            url: string | null;
+                            generado_en: string;
+                            generado_por: string | null;
+                        };
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "enlaceEstudiante.generar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The pasantia ID */
+                pasantia: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @enum {string} */
+                        mensaje: "Se generó otro enlace. El anterior ya no abre." | "Enlace generado. Compártalo solo con el estudiante.";
+                        datos: {
+                            url: string | null;
+                            generado_en: string;
+                            generado_por: string | null;
+                        };
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "enlaceEstudiante.anular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The pasantia ID */
+                pasantia: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Enlace anulado. Ya no abre.";
+                        datos: {
+                            url: string | null;
+                            generado_en: string;
+                            generado_por: string | null;
+                        };
                         meta: null;
                     };
                 };

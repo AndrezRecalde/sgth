@@ -14,6 +14,7 @@ import { CorregirEstudianteModal } from '@/features/pasantias/components/Corregi
 import { CorregirPracticaModal } from '@/features/pasantias/components/CorregirPracticaModal'
 import { DesignarTutorModal } from '@/features/pasantias/components/DesignarTutorModal'
 import { DocumentosPasantia } from '@/features/pasantias/components/DocumentosPasantia'
+import { EnlaceEstudiante } from '@/features/pasantias/components/EnlaceEstudiante'
 import { EvaluacionFinal } from '@/features/pasantias/components/EvaluacionFinal'
 import { FichaEstudiante } from '@/features/pasantias/components/FichaEstudiante'
 import { FichaJornada } from '@/features/pasantias/components/FichaJornada'
@@ -90,6 +91,12 @@ export function PasantiaView({ id }: { id: number }) {
             {pasantia.estado !== 'anulada' && (
               <SectionCard title="Certificado" description="Con el 80 % de asistencia, el certificado de culminación; con menos, o si terminó antes de tiempo, la constancia de horas. Lo firma quien dirige Talento Humano.">
                 <CertificadoPasantia pasantiaId={pasantia.id} estado={pasantia.estado} puedeGestionar={puedeGestionar} />
+              </SectionCard>
+            )}
+
+            {puedeGestionar && pasantia.estado !== 'anulada' && (
+              <SectionCard title="Enlace del estudiante" description="Para que vea su asistencia confirmada y, al cerrar, baje su certificado o su constancia, sin usuario ni contraseña. Solo lo ve Talento Humano.">
+                <EnlaceEstudiante pasantiaId={pasantia.id} />
               </SectionCard>
             )}
 

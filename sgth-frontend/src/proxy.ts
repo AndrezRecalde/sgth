@@ -19,12 +19,16 @@ import { destinoSeguro } from '@/lib/destino'
  * mismo `/verificar/credencial`, que abre el QR del reverso de la credencial
  * de un servidor (Comunicación Social, 6.4).
  *
+ * `/pasantia` es el enlace personal de un estudiante de pasantías: su avance y
+ * su certificado. El estudiante no tiene cuenta (diseño de pasantías, DU2); lo
+ * protege el código aleatorio del enlace.
+ *
  * El QR del permiso llegó a estar aquí, cuando se pensaba para que un guardia
  * comprobara la autenticidad del papel. No es ese su uso: lo escanea Talento
  * Humano para confirmar o rechazar el documento, así que va al sistema con
  * sesión como cualquier otra pantalla.
  */
-const RUTAS_ABIERTAS = ['/assist', '/psicosocial', '/organigrama', '/verificar']
+const RUTAS_ABIERTAS = ['/assist', '/psicosocial', '/organigrama', '/verificar', '/pasantia']
 
 /**
  * Rutas de autenticación: se ven sin sesión, y CON sesión sobran.
