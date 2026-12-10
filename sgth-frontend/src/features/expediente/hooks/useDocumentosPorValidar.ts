@@ -8,11 +8,15 @@ import {
 
 const CLAVE = 'documentos-por-validar'
 
-/** Lo que espera a Talento Humano, con los filtros de la bandeja. */
-export function useDocumentosPorValidar(filtros: FiltrosDocumentosPorValidar) {
+/**
+ * Lo que espera a Talento Humano, con los filtros de la bandeja. El aviso del
+ * expediente lo apaga con `habilitado` para quien no valida.
+ */
+export function useDocumentosPorValidar(filtros: FiltrosDocumentosPorValidar, habilitado = true) {
   return useQuery({
     queryKey: [CLAVE, filtros],
     queryFn:  () => documentosPorValidarService.listar(filtros),
+    enabled:  habilitado,
   })
 }
 

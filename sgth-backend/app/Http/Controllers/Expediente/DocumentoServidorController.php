@@ -30,6 +30,10 @@ class DocumentoServidorController extends Controller
             ->orderByDesc('created_at')->orderByDesc('id')
             ->get();
 
+        // La cédula y la papeleta anteriores se quedan, marcadas (diseño de la
+        // actualización de documentos de identidad, 4.7).
+        DocumentoServidor::marcarReemplazados($documentos);
+
         return ApiResponse::ok(
             DocumentoServidorResource::collection($documentos),
             'Documentos del servidor.'

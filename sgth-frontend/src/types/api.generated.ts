@@ -13886,6 +13886,8 @@ export interface components {
             fecha_vencimiento: string;
             descripcion: string | null;
             estado: boolean;
+            /** @description Una cédula o papeleta con otra más nueva en el expediente. */
+            reemplazado: boolean;
             subido_por?: {
                 id: string;
                 usuario_ti: string;
@@ -32312,6 +32314,7 @@ export interface operations {
                 campana_id?: number | null;
                 tipo_documento?: components["schemas"]["DocumentoDeIdentidad"];
                 unidad_id?: number | null;
+                servidor_id?: number | null;
             };
             header?: never;
             path?: never;

@@ -8,6 +8,8 @@ export interface FiltrosDocumentosPorValidar {
   tipo_documento?: DocumentoDeIdentidad | null
   /** Incluye las unidades que dependen de ella. */
   unidad_id?:      number | null
+  /** Las de un servidor: el enlace del aviso de su expediente. */
+  servidor_id?:    number | null
 }
 
 /**
@@ -24,6 +26,7 @@ export const documentosPorValidarService = {
         campana_id:     filtros.campana_id ?? undefined,
         tipo_documento: filtros.tipo_documento ?? undefined,
         unidad_id:      filtros.unidad_id ?? undefined,
+        servidor_id:    filtros.servidor_id ?? undefined,
       },
     }).then((r) => r.data.datos ?? []),
 

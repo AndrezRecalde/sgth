@@ -31,10 +31,12 @@ final class DocumentoPorValidarController extends Controller
             'campana_id'     => ['nullable', 'integer'],
             'tipo_documento' => ['nullable', Rule::enum(DocumentoDeIdentidad::class)],
             'unidad_id'      => ['nullable', 'integer'],
+            'servidor_id'    => ['nullable', 'integer'],
         ], [], [
             'campana_id'     => 'campaña',
             'tipo_documento' => 'documento',
             'unidad_id'      => 'unidad',
+            'servidor_id'    => 'servidor',
         ]);
 
         return ApiResponse::ok(
@@ -43,6 +45,7 @@ final class DocumentoPorValidarController extends Controller
                 'tipo_documento' => $datos['tipo_documento'] ?? null,
                 // Una dirección trae también a sus jefaturas.
                 'unidad_ids'     => isset($datos['unidad_id']) ? ArbolUnidades::conDescendientes((int) $datos['unidad_id']) : null,
+                'servidor_id'    => isset($datos['servidor_id']) ? (int) $datos['servidor_id'] : null,
             ])),
             'Documentos por validar.'
         );

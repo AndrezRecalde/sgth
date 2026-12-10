@@ -28394,6 +28394,16 @@
                                 "null"
                             ]
                         }
+                    },
+                    {
+                        "name": "servidor_id",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        }
                     }
                 ],
                 "responses": {
@@ -84321,6 +84331,10 @@
                     "estado": {
                         "type": "boolean"
                     },
+                    "reemplazado": {
+                        "type": "boolean",
+                        "description": "Una c\u00e9dula o papeleta con otra m\u00e1s nueva en el expediente."
+                    },
                     "subido_por": {
                         "type": "object",
                         "properties": {
@@ -84350,6 +84364,7 @@
                     "fecha_vencimiento",
                     "descripcion",
                     "estado",
+                    "reemplazado",
                     "created_at"
                 ],
                 "title": "DocumentoServidorResource"
