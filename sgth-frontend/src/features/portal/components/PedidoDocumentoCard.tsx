@@ -39,10 +39,16 @@ export function PedidoDocumentoCard({ pedido, onEntregar }: Props) {
           <StatusBadge tone={TONO_PEDIDO[estado]}>{pedido.estado_etiqueta}</StatusBadge>
         </Group>
 
-        <Text size="sm" c="dimmed">
-          {pedido.campana.nombre} · hasta el {formatFecha(pedido.campana.cierra_el)}
-        </Text>
-        {pedido.campana.instrucciones && <Text size="sm">{pedido.campana.instrucciones}</Text>}
+        {pedido.campana
+          ? (
+            <>
+              <Text size="sm" c="dimmed">
+                {pedido.campana.nombre} · hasta el {formatFecha(pedido.campana.cierra_el)}
+              </Text>
+              {pedido.campana.instrucciones && <Text size="sm">{pedido.campana.instrucciones}</Text>}
+            </>
+          )
+          : <CedulaFueraDeCampana pedido={pedido} />}
 
         {estado === 'rechazado' && entrega?.motivo_rechazo && (
           <Alert variant="light" color="red" p="xs">
@@ -57,7 +63,7 @@ export function PedidoDocumentoCard({ pedido, onEntregar }: Props) {
         <Group gap="sm" mt={4}>
           {pedido.puede_entregar && (
             <Button size="xs" leftSection={<IconUpload size={14} />} onClick={() => onEntregar(pedido)}>
-              {estado === 'rechazado' ? 'Volver a subir' : 'Subir'}
+              {estado === 'rechazado' ? 'Volver a subir' : pedido.campana ? 'Subir' : 'Actualizar mi cédula'}
             </Button>
           )}
           {verible && (
@@ -81,5 +87,24 @@ export function PedidoDocumentoCard({ pedido, onEntregar }: Props) {
         </Group>
       </Stack>
     </Paper>
+  )
+}
+
+/**
+ * Sin campaña: por qué puede actualizar su cédula por su cuenta (D2) — le
+ * falta, no tiene fecha, caducó o caduca en 60 días.
+ */
+function CedulaFueraDeCampana({ pedido }: { pedido: PedidoDocumento }) {
+  const fuera = pedido.fuera_de_campana
+  if (!fuera) return null
+
+  return (
+    <Text size="sm">
+      {fuera.mensaje}
+      {fuera.caduca_el && (fuera.motivo === 'caducada'
+        ? ` Caducó el ${formatFecha(fuera.caduca_el)}.`
+        : ` Caduca el ${formatFecha(fuera.caduca_el)}.`)}
+      {pedido.estado === 'pendiente' && ' Puede subir la vigente aquí, sin esperar a que Talento Humano la pida.'}
+    </Text>
   )
 }

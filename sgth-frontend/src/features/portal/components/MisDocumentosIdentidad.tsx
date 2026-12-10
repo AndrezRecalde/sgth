@@ -31,7 +31,8 @@ export function MisDocumentosIdentidad() {
       <DataState loading={isLoading} error={error} errorTitle="No se pudieron cargar sus documentos"
         onRetry={() => void refetch()}>
         <Stack gap="lg">
-          <SectionCard title="Lo que le pide Talento Humano">
+          <SectionCard title="Por entregar"
+            description="Lo que Talento Humano le pide y, si hace falta, su cédula para mantenerla al día.">
             {pedidos.length
               ? (
                 <Stack gap="sm">
@@ -40,7 +41,7 @@ export function MisDocumentosIdentidad() {
                   ))}
                 </Stack>
               )
-              : <Text size="sm" c="dimmed">Talento Humano no le pide ningún documento ahora.</Text>}
+              : <Text size="sm" c="dimmed">Talento Humano no le pide ningún documento ahora, y su cédula está al día.</Text>}
           </SectionCard>
 
           <SectionCard title="En su expediente" description="Su cédula y su papeleta más recientes, tal como las archivó Talento Humano.">

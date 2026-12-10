@@ -150,14 +150,15 @@ it('abre una campaña desde hoy y fija la lista con la unidad, sus dependencias 
 it('una programada no deja entregar ni fija la lista hasta el día que abre', function () {
     $campana = ($this->campana)(['abre_el' => '2027-02-10', 'cierra_el' => '2027-03-10']);
 
-    ($this->entregar)($this->usuarioTitular, ($this->cedula)())
+    // La papeleta: la cédula se ofrece aunque no haya campaña (D2).
+    ($this->entregar)($this->usuarioTitular, ($this->papeleta)())
         ->assertStatus(422)
-        ->assertJsonPath('mensaje', 'Talento Humano no tiene abierto un pedido de cédula.');
+        ->assertJsonPath('mensaje', 'Talento Humano no tiene abierto un pedido de papeleta de votación.');
     expect($campana->fresh()->alcance_fijado_en)->toBeNull();
 
     $this->travelTo(Carbon::parse('2027-02-10 08:00'));
 
-    ($this->entregar)($this->usuarioTitular, ($this->cedula)())->assertCreated();
+    ($this->entregar)($this->usuarioTitular, ($this->papeleta)())->assertCreated();
     expect($campana->fresh()->alcance_fijado_en)->not->toBeNull()
         ->and($campana->alcanzados()->count())->toBe(4);
 });
@@ -263,10 +264,13 @@ it('las campañas son solo de admin-uath; el asistente valida', function () {
 
 // ── El Portal ───────────────────────────────────────────────────
 
-it('sin campaña abierta no hay pedido ni se entrega', function () {
+it('sin campaña abierta, la papeleta no se pide ni se entrega', function () {
+    // Solo la cédula que le falta, fuera de campaña (D2).
     ($this->miPortal)($this->usuarioTitular)
         ->assertOk()
-        ->assertJsonCount(0, 'datos.pedidos');
+        ->assertJsonCount(1, 'datos.pedidos')
+        ->assertJsonPath('datos.pedidos.0.tipo_documento', 'cedula_identidad')
+        ->assertJsonPath('datos.pedidos.0.campana', null);
 
     ($this->entregar)($this->usuarioTitular, ($this->papeleta)())
         ->assertStatus(422)
@@ -354,7 +358,10 @@ it('pide lo que corresponde a cada documento', function () {
 it('pide solo a quien alcanza la campaña, y también a quien ingresa después', function () {
     ($this->campana)(['alcance' => ['unidades' => [$this->direccion->id], 'regimenes' => []]]);
 
-    ($this->miPortal)($this->usuarioObrero)->assertJsonCount(0, 'datos.pedidos');
+    // Al obrero no le llega la campaña: si algo se le ofrece, es su cédula
+    // fuera de campaña (D2).
+    $pedidos = collect(($this->miPortal)($this->usuarioObrero)->json('datos.pedidos'));
+    expect($pedidos->pluck('campana')->filter())->toBeEmpty();
     ($this->entregar)($this->usuarioObrero, ($this->papeleta)())->assertStatus(422);
 
     // Ingresa a la jefatura con la campaña ya abierta.
@@ -684,4 +691,89 @@ it('una campaña cerrada antes de tiempo cuenta los 30 días desde ese día', fu
     $this->artisan('sgth:documentos:limpiar-entregas', ['--fecha' => '2027-03-08'])->assertSuccessful();
 
     expect(EntregaDocumento::find($rechazada)->archivos_borrados_en)->not->toBeNull();
+});
+
+// ── La cédula fuera de campaña (D2, PR 6) ─────────────────────
+
+it('sin campaña, la cédula que falta se entrega igual y queda sin campaña', function () {
+    ($this->miPortal)($this->usuarioTitular)
+        ->assertJsonPath('datos.pedidos.0.fuera_de_campana.motivo', 'falta')
+        ->assertJsonPath('datos.pedidos.0.fuera_de_campana.mensaje', 'Su expediente no tiene una copia de su cédula.')
+        ->assertJsonPath('datos.pedidos.0.puede_entregar', true);
+
+    $id = ($this->entregar)($this->usuarioTitular, ($this->cedula)())->assertCreated()->json('datos.id');
+    expect(EntregaDocumento::find($id)->campana_id)->toBeNull();
+
+    ($this->miPortal)($this->usuarioTitular)->assertJsonPath('datos.pedidos.0.estado', 'por_validar');
+
+    // La bandeja la muestra como fuera de campaña; validada, ya no se ofrece.
+    $this->actingAs($this->talentoHumano, 'sanctum')
+        ->getJson('/api/v1/expediente/documentos-por-validar')
+        ->assertJsonPath('datos.0.campana', null);
+    ($this->validar)($id)->assertOk();
+
+    ($this->miPortal)($this->usuarioTitular)->assertJsonCount(0, 'datos.pedidos');
+    ($this->entregar)($this->usuarioTitular, ($this->cedula)())
+        ->assertStatus(422)
+        ->assertJsonPath('mensaje', 'Talento Humano no tiene abierto un pedido de cédula.');
+});
+
+it('se ofrece cuando la cédula del expediente no tiene fecha, caducó o caduca en 60 días', function () {
+    $cedula = DocumentoServidor::create([
+        'servidor_id' => $this->titular->id, 'tipo_documento' => 'cedula_identidad', 'nombre_archivo' => 'c.pdf',
+        'ruta_archivo' => 'x/c.pdf', 'tamanio_bytes' => 1, 'mime_type' => 'application/pdf', 'estado' => true,
+        'fecha_vencimiento' => '2031-01-01', 'subido_por' => $this->talentoHumano->id,
+    ]);
+    $cedula->forceFill(['created_at' => '2021-01-10 10:00'])->saveQuietly();
+    $pedido = fn () => ($this->miPortal)($this->usuarioTitular)->json('datos.pedidos.0');
+
+    // Al día: no se ofrece.
+    expect($pedido())->toBeNull();
+
+    $cedula->forceFill(['fecha_vencimiento' => '2027-03-15'])->saveQuietly();
+    expect($pedido())->toMatchArray([
+        'fuera_de_campana' => ['motivo' => 'por_caducar', 'mensaje' => 'La cédula de su expediente caduca pronto.', 'caduca_el' => '2027-03-15'],
+    ]);
+
+    $cedula->forceFill(['fecha_vencimiento' => '2027-04-10'])->saveQuietly();
+    expect($pedido())->toBeNull();
+
+    $cedula->forceFill(['fecha_vencimiento' => '2027-01-20'])->saveQuietly();
+    expect($pedido()['fuera_de_campana']['motivo'])->toBe('caducada');
+
+    $cedula->forceFill(['fecha_vencimiento' => null])->saveQuietly();
+    expect($pedido()['fuera_de_campana']['motivo'])->toBe('sin_fecha');
+});
+
+it('si ya la actualizó dentro de los 60 días, no se le vuelve a ofrecer', function () {
+    // Archivada hace una semana, cuando ya le faltaban menos de 60 días.
+    $cedula = DocumentoServidor::create([
+        'servidor_id' => $this->titular->id, 'tipo_documento' => 'cedula_identidad', 'nombre_archivo' => 'c.pdf',
+        'ruta_archivo' => 'x/c.pdf', 'tamanio_bytes' => 1, 'mime_type' => 'application/pdf', 'estado' => true,
+        'fecha_vencimiento' => '2027-03-01', 'subido_por' => $this->talentoHumano->id,
+    ]);
+    $cedula->forceFill(['created_at' => '2027-01-25 10:00'])->saveQuietly();
+
+    ($this->miPortal)($this->usuarioTitular)->assertJsonCount(0, 'datos.pedidos');
+});
+
+it('con una campaña de cédula abierta, manda la campaña', function () {
+    ($this->campana)(['tipos_documento' => ['cedula_identidad']]);
+
+    ($this->miPortal)($this->usuarioTitular)
+        ->assertJsonCount(1, 'datos.pedidos')
+        ->assertJsonPath('datos.pedidos.0.campana.nombre', 'Actualización 2027')
+        ->assertJsonPath('datos.pedidos.0.fuera_de_campana', null);
+});
+
+it('fuera de campaña, el rechazo también deja volver a subirla', function () {
+    $id = ($this->entregar)($this->usuarioTitular, ($this->cedula)())->json('datos.id');
+    ($this->rechazar)($id, 'No se lee')->assertOk();
+
+    ($this->miPortal)($this->usuarioTitular)
+        ->assertJsonPath('datos.pedidos.0.estado', 'rechazado')
+        ->assertJsonPath('datos.pedidos.0.entrega.motivo_rechazo', 'No se lee')
+        ->assertJsonPath('datos.pedidos.0.puede_entregar', true);
+
+    ($this->entregar)($this->usuarioTitular, ($this->cedula)())->assertCreated();
 });

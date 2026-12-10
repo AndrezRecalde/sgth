@@ -15360,6 +15360,18 @@ export interface components {
          */
         MotivoBaja: "obsolescencia" | "dano_irreparable" | "robo_o_perdida" | "siniestro" | "otro";
         /**
+         * MotivoCedulaFueraDeCampana
+         * @description Por qué el servidor puede subir su cédula sin que haya una campaña (docs/diseno-actualizacion-documentos-identidad.md, 4.6; D2, decidida el 2026-12-09): la cédula caduca en una fecha distinta para cada persona, así que no espera a que Talento Humano la pida.
+         *     | |
+         *     |---|
+         *     | `falta` <br/> El expediente no tiene ninguna cédula. |
+         *     | `sin_fecha` <br/> La tiene, pero sin fecha de caducidad (la subió Talento Humano antes). |
+         *     | `caducada` <br/>  |
+         *     | `por_caducar` <br/> Caduca en los próximos 60 días. |
+         * @enum {string}
+         */
+        MotivoCedulaFueraDeCampana: "falta" | "sin_fecha" | "caducada" | "por_caducar";
+        /**
          * MotivoEntregaEpp
          * @enum {string}
          */
@@ -16020,7 +16032,14 @@ export interface components {
                 nombre: string;
                 instrucciones: string | null;
                 cierra_el: string;
-            };
+            } | null;
+            /** @description La cédula sin campaña (D2): por qué se le ofrece. */
+            fuera_de_campana: {
+                motivo: components["schemas"]["MotivoCedulaFueraDeCampana"] | null;
+                /** @enum {string} */
+                mensaje: "Su expediente no tiene una copia de su cédula." | "La cédula de su expediente no tiene registrada la fecha de caducidad." | "La cédula de su expediente ya caducó." | "La cédula de su expediente caduca pronto.";
+                caduca_el: string;
+            } | null;
             estado: components["schemas"]["EstadoPedidoDocumento"];
             /** @enum {string} */
             estado_etiqueta: "Pendiente" | "Por validar" | "Rechazado" | "Entregado";
