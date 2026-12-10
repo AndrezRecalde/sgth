@@ -47,6 +47,9 @@ export const ROUTES = {
     /** La misma bandeja, solo con las de un servidor (el aviso del expediente). */
     CARGAS_POR_VALIDAR_DE: (servidorId: number) =>
       `/sgth/expediente/cargas-por-validar?servidor=${servidorId}`,
+    /** Las campañas con que Talento Humano pide la cédula y la papeleta. */
+    CAMPANAS_DOCUMENTOS: '/sgth/expediente/campanas-documentos',
+    CAMPANA_DOCUMENTOS: (id: number) => `/sgth/expediente/campanas-documentos/${id}`,
     ACCIONES_PERSONAL: '/sgth/expediente/acciones-personal',
     // Los estudiantes de pasantía y prácticas (docs/diseno-pasantias.md): no
     // son servidores, así que no cuelgan del Expediente.

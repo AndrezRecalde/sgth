@@ -154,6 +154,16 @@ export const NAV_SGTH: NavGroup[] = [
             permiso: 'gestionar-cargas-familiares',
           },
           {
+            // Con ellas Talento Humano pide la cédula y la papeleta a los
+            // servidores, que las entregan desde el Portal
+            // (docs/diseno-actualizacion-documentos-identidad.md, 7.2). Solo
+            // admin-uath (D1).
+            label:   'Campañas de documentos',
+            href:    ROUTES.SGTH.CAMPANAS_DOCUMENTOS,
+            icon:    'IconIdBadge2',
+            permiso: 'gestionar-campanas-documentos',
+          },
+          {
             label: 'Subrogaciones y encargos',
             href:  ROUTES.SGTH.SUBROGACIONES,
             icon:  'IconArrowsExchange',

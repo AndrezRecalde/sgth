@@ -1466,6 +1466,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/expediente/campanas-documentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["campanas-documentos.index"];
+        put?: never;
+        post: operations["campanas-documentos.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/expediente/campanas-documentos/vista-previa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lo que el formulario muestra mientras se llena: a cuántos alcanzaría,
+         *     cuántos no tienen cuenta en el Portal y con qué campañas se cruzaría
+         */
+        post: operations["campanas-documentos.vista-previa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/expediente/campanas-documentos/{campana}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["campanas-documentos.show"];
+        put: operations["campanas-documentos.update"];
+        post?: never;
+        delete: operations["campanas-documentos.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/expediente/campanas-documentos/{campana}/prorrogar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["campanas-documentos.prorrogar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/expediente/campanas-documentos/{campana}/cerrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["campanas-documentos.cerrar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/expediente/campanas-documentos/{campana}/avance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cómo va: de los alcanzados, quién entregó qué, por documento y por unidad */
+        get: operations["campanas-documentos.avance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/expediente/campanas-documentos/{campana}/excel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Quienes no entregaron todo lo pedido, en Excel (diseño, 7.2): uno por
+         *     persona y documento, con el motivo del último rechazo
+         */
+        get: operations["campanas-documentos.excel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/inventario/campanias": {
         parameters: {
             query?: never;
@@ -4076,6 +4197,71 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["documentoPasantia.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/expediente/documentos-por-validar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["documentos-por-validar.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/expediente/documentos-por-validar/{entrega}/validar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["documentos-por-validar.validar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/expediente/documentos-por-validar/{entrega}/rechazar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["documentos-por-validar.rechazar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/expediente/documentos-por-validar/{entrega}/{cara}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Una cara de la entrega, para el visor. Queda en la bitácora (T5) */
+        get: operations["documentos-por-validar.archivo"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6890,6 +7076,88 @@ export interface paths {
             cookie?: never;
         };
         get: operations["misComunicados.adjunto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/autoservicio/mis-documentos-identidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["misDocumentosIdentidad.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/autoservicio/mis-documentos-identidad/entregas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["misDocumentosIdentidad.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/autoservicio/mis-documentos-identidad/entregas/{entrega}/retirar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["misDocumentosIdentidad.retirar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/autoservicio/mis-documentos-identidad/entregas/{entrega}/{cara}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Una cara de lo que entregó, para verla antes de que la revisen */
+        get: operations["misDocumentosIdentidad.archivo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/autoservicio/mis-documentos-identidad/documentos/{documento}/descargar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Su cédula o su papeleta del expediente */
+        get: operations["misDocumentosIdentidad.descargar"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12483,6 +12751,38 @@ export interface components {
         CambiarModalidadRequest: {
             activa: boolean;
         };
+        /** CampanaDocumentosResource */
+        CampanaDocumentosResource: {
+            id: number;
+            nombre: string;
+            instrucciones: string | null;
+            tipos_documento: {
+                valor: string;
+                etiqueta: string;
+            }[];
+            alcance: {
+                unidades: {
+                    id: number;
+                    nombre: string;
+                }[];
+                regimenes: {
+                    valor: string;
+                    etiqueta: string;
+                }[];
+            };
+            abre_el: string;
+            cierra_el: string;
+            cerrada_en: string;
+            estado: components["schemas"]["EstadoCampanaDocumentos"];
+            /** @enum {string} */
+            estado_etiqueta: "Programada" | "Abierta" | "Cerrada";
+            creada_por?: string;
+            created_at: string;
+            resumen?: {
+                alcanzados: number;
+                completos: number;
+            } | null;
+        };
         /**
          * CancelarSolicitudCertificacionRequest
          * @description El motivo por el que se retira una solicitud de certificación médica.
@@ -13539,6 +13839,12 @@ export interface components {
             /** Format: date-time */
             deleted_at: string | null;
         };
+        /**
+         * DocumentoDeIdentidad
+         * @description Los dos documentos que el servidor entrega desde el Portal (docs/diseno-actualizacion-documentos-identidad.md). Los valores son los mismos `tipo_documento` del expediente, así que lo validado entra a `documentos_servidor` sin traducir nada.
+         * @enum {string}
+         */
+        DocumentoDeIdentidad: "cedula_identidad" | "papeleta_votacion";
         /** DocumentoInstitucional */
         DocumentoInstitucional: {
             id: number;
@@ -13719,6 +14025,92 @@ export interface components {
             /** Format: date-time */
             deleted_at: string | null;
         };
+        /** EntregaDocumentoResource */
+        EntregaDocumentoResource: {
+            id: number;
+            tipo_documento: components["schemas"]["DocumentoDeIdentidad"];
+            /** @enum {string} */
+            tipo_documento_etiqueta: "Cédula de identidad" | "Papeleta de votación";
+            estado: components["schemas"]["EstadoEntregaDocumento"];
+            /** @enum {string} */
+            estado_etiqueta: "Por validar" | "Validada" | "Rechazada" | "Retirada";
+            campana?: {
+                id: number;
+                nombre: string;
+                cierra_el: string;
+            } | null;
+            servidor?: {
+                id: number;
+                cedula: string;
+                nombre: string;
+                segundo_nombre: string | null;
+                apellido: string;
+                segundo_apellido: string | null;
+                unidad: string;
+            };
+            /** @description Lo de la ficha con que se compara al revisar (diseño, 4.5). */
+            ficha?: {
+                estado_civil: string | null;
+                numero_papeleta_votacion: string | null;
+            };
+            archivo_nombre: string;
+            archivo_mime: string;
+            es_pdf: boolean;
+            tiene_reverso: boolean;
+            reverso_mime: string | null;
+            archivos_disponibles: boolean;
+            fecha_vencimiento: string;
+            tipo_certificado: components["schemas"]["TipoCertificadoVotacion"] | null;
+            tipo_certificado_etiqueta: string;
+            numero_documento: string | null;
+            /**
+             * @description La guía advirtió que una foto parecía borrosa y el servidor la
+             *     envió igual (regla 13).
+             */
+            advertida_por_nitidez: boolean;
+            medidas_captura?: unknown[] | null;
+            motivo_rechazo: string | null;
+            documento_servidor_id: number | null;
+            resuelto_en: string;
+            created_at: string;
+            puede_retirar: boolean;
+        };
+        /**
+         * EntregarDocumentoIdentidadRequest
+         * @description La cédula o la papeleta que el servidor entrega desde el Portal
+         *     (docs/diseno-actualizacion-documentos-identidad.md, 4.5 y 6.3).
+         *
+         *     - Cédula: el frente y el reverso en fotos, o un PDF con las dos caras, y su
+         *       fecha de caducidad, que no puede haber pasado (regla 7).
+         *     - Papeleta: un archivo, qué presenta (votación, exención o multa; D5) y el
+         *       número, si lo tiene.
+         *     - Las fotos, de un tamaño que se lea (regla 12). Lo que midió la guía de
+         *       captura viaja en `medidas_captura` y solo informa (regla 13).
+         *
+         *     Si hay un pedido abierto, si ya entregó o si tiene algo por validar lo mira
+         *     EntregaDocumentoService.
+         */
+        EntregarDocumentoIdentidadRequest: {
+            tipo_documento: components["schemas"]["DocumentoDeIdentidad"];
+            /** Format: binary */
+            archivo: string;
+            /**
+             * Format: binary
+             * @description Solo la cédula en fotos: un PDF trae las dos caras, y la
+             *     papeleta va en un solo archivo.
+             */
+            reverso?: string | null;
+            /** Format: date-time */
+            fecha_vencimiento: string;
+            tipo_certificado: components["schemas"]["TipoCertificadoVotacion"];
+            numero_documento?: string | null;
+            medidas_captura?: {
+                ancho?: number | null;
+                alto?: number | null;
+                nitidez?: number | null;
+                advertida?: boolean | null;
+            }[];
+        };
         /**
          * EntregarPrestamoRequest
          * @description Entregar un préstamo reservado (fase 2.1): la fecha y hora reales y, por
@@ -13857,6 +14249,12 @@ export interface components {
          */
         EstadoActividadPrograma: "pendiente" | "en_proceso" | "ejecutada" | "no_ejecutada";
         /**
+         * EstadoCampanaDocumentos
+         * @description Dónde está una campaña de documentos (diseño, 4.2). No se guarda: se calcula con las fechas y con `cerrada_en`, así que abrir y cerrar no necesitan tarea programada.
+         * @enum {string}
+         */
+        EstadoCampanaDocumentos: "programada" | "abierta" | "cerrada";
+        /**
          * EstadoCoberturaCertificacion
          * @description Cómo está un servidor frente a su evaluación médica ocupacional periódica. `SIN_EVALUACION` es la categoría que motivó el tablero: hasta ahora el sistema solo sabía listar solicitudes, así que quien nunca tuvo una era invisible en las tres pantallas del módulo, y es justo quien importa.
          * @enum {string}
@@ -13878,6 +14276,12 @@ export interface components {
          */
         EstadoCumplimientoNormativa: "cumple" | "no_cumple" | "en_proceso";
         /**
+         * EstadoEntregaDocumento
+         * @description Dónde está un documento que el servidor entregó desde el Portal (docs/diseno-actualizacion-documentos-identidad.md, 4.3). Los nombres son los de los títulos; «por validar» es lo que espera a Talento Humano.
+         * @enum {string}
+         */
+        EstadoEntregaDocumento: "por_validar" | "validada" | "rechazada" | "retirada";
+        /**
          * EstadoFormacion
          * @description Dónde está un título o curso del historial académico. Lo que registra Talento Humano entra validado; lo que registra el servidor desde el portal, por validar.
          * @enum {string}
@@ -13895,6 +14299,12 @@ export interface components {
          * @enum {string}
          */
         EstadoOrdenExamen: "emitida" | "parcial" | "completa" | "anulada";
+        /**
+         * EstadoPedidoDocumento
+         * @description En qué está un servidor frente a un documento que le pide una campaña (docs/diseno-actualizacion-documentos-identidad.md, 6.2 y 7.2). Se calcula; no se guarda. - Entregado: el expediente tiene ese documento desde que abrió la campaña,   sea porque se validó lo que entregó o porque lo subió Talento Humano   (regla 9). - Por validar: entregó y espera a Talento Humano. - Rechazado: lo último que entregó en la campaña se rechazó. - Pendiente: no entregó nada todavía.
+         * @enum {string}
+         */
+        EstadoPedidoDocumento: "pendiente" | "por_validar" | "rechazado" | "entregado";
         /**
          * EstadoPermiso
          * @enum {string}
@@ -14224,6 +14634,28 @@ export interface components {
             descripcion: string;
             categoria: components["schemas"]["CategoriaActividadEnum"];
             producto_entregable?: string | null;
+        };
+        /**
+         * GuardarCampanaDocumentosRequest
+         * @description Una campaña de documentos, al crearla o cambiarla
+         *     (docs/diseno-actualizacion-documentos-identidad.md, 4.2 y 7.2): qué pide,
+         *     a quién y entre qué fechas (D9).
+         *
+         *     Que no abra en el pasado, qué se puede cambiar de una abierta y los cruces
+         *     con otras campañas (T2) los mira CampanaDocumentosService.
+         */
+        GuardarCampanaDocumentosRequest: {
+            nombre: string;
+            instrucciones?: string | null;
+            /** Format: date-time */
+            abre_el: string;
+            /** Format: date-time */
+            cierra_el: string;
+            tipos_documento: components["schemas"]["DocumentoDeIdentidad"][];
+            alcance?: {
+                unidades: number[] | null;
+                regimenes: components["schemas"]["RegimenLaboral"][] | null;
+            };
         };
         /**
          * GuardarClausulaDeLicenciaRequest
@@ -14848,6 +15280,15 @@ export interface components {
             /** @description El QR en data: URL, para no sumar una librería al frontend. */
             qr: string;
             url_verificacion: string;
+        };
+        /** MiDocumentoIdentidadResource */
+        MiDocumentoIdentidadResource: {
+            id: number;
+            tipo_documento: string;
+            tipo_documento_etiqueta: string;
+            nombre_archivo: string;
+            fecha_vencimiento: string;
+            created_at: string;
         };
         /** MiEquipoTicResource */
         MiEquipoTicResource: {
@@ -15566,6 +16007,23 @@ export interface components {
             /** Format: date-time */
             updated_at: string | null;
             disponible: boolean;
+        };
+        /** PedidoDocumentoResource */
+        PedidoDocumentoResource: {
+            tipo_documento: components["schemas"]["DocumentoDeIdentidad"];
+            /** @enum {string} */
+            tipo_documento_etiqueta: "Cédula de identidad" | "Papeleta de votación";
+            campana: {
+                id: number;
+                nombre: string;
+                instrucciones: string | null;
+                cierra_el: string;
+            };
+            estado: components["schemas"]["EstadoPedidoDocumento"];
+            /** @enum {string} */
+            estado_etiqueta: "Pendiente" | "Por validar" | "Rechazado" | "Entregado";
+            puede_entregar: boolean;
+            entrega: components["schemas"]["EntregaDocumentoResource"] | null;
         };
         /** PerfilExamen */
         PerfilExamen: {
@@ -18705,6 +19163,12 @@ export interface components {
                 nombre: string;
             }[];
         };
+        /**
+         * TipoCertificadoVotacion
+         * @description Lo que se acepta como papeleta de votación (decisión D5 de Talento Humano, 2026-12-09): el certificado de votación, el de exención o el comprobante de pago de la multa. Su número pasa igual a la ficha.
+         * @enum {string}
+         */
+        TipoCertificadoVotacion: "votacion" | "exencion" | "multa";
         /**
          * TipoCompetencia
          * @description Las dos partes del diccionario de competencias del Ministerio, que el formato de asignación de responsabilidades (IN-GEP-02-02-FOR-02) pide por separado: las técnicas, que dependen de las actividades del puesto, y las conductuales, que tienen que ver con la manera de trabajar.
@@ -23593,6 +24057,333 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "campanas-documentos.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Campañas de documentos.";
+                        datos: components["schemas"]["CampanaDocumentosResource"][];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "campanas-documentos.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuardarCampanaDocumentosRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        mensaje: string | "Ya está abierta: los servidores ven el pedido en el Portal.";
+                        datos: components["schemas"]["CampanaDocumentosResource"];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "campanas-documentos.vista-previa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** Format: date-time */
+                    abre_el?: string | null;
+                    /** Format: date-time */
+                    cierra_el?: string | null;
+                    excepto_id?: number | null;
+                    tipos_documento?: components["schemas"]["DocumentoDeIdentidad"][] | null;
+                    alcance?: {
+                        unidades: number[] | null;
+                        regimenes: components["schemas"]["RegimenLaboral"][] | null;
+                    };
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "A quién alcanzaría.";
+                        datos: {
+                            alcanzaria: string;
+                            sin_cuenta: string;
+                            cruces: {
+                                id: number;
+                                nombre: string;
+                            }[];
+                        };
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "campanas-documentos.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campana: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Campaña de documentos.";
+                        datos: components["schemas"]["CampanaDocumentosResource"];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "campanas-documentos.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campana: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuardarCampanaDocumentosRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        mensaje: string | "Los servidores ya ven en el Portal el nombre y las instrucciones nuevas.";
+                        datos: components["schemas"]["CampanaDocumentosResource"];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "campanas-documentos.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campana: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Se borró antes de abrir: ningún servidor la vio.";
+                        datos: null;
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "campanas-documentos.prorrogar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campana: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date-time */
+                    cierra_el: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        mensaje: string;
+                        datos: components["schemas"]["CampanaDocumentosResource"];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "campanas-documentos.cerrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campana: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Ya no se entrega nada por el Portal. Lo que está por validar se sigue revisando.";
+                        datos: components["schemas"]["CampanaDocumentosResource"];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "campanas-documentos.avance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campana: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Avance de la campaña.";
+                        datos: {
+                            campana: components["schemas"]["CampanaDocumentosResource"];
+                            avance: {
+                                alcanzados: number;
+                                completos: number;
+                                sin_cuenta: string;
+                                por_documento: unknown[];
+                                por_unidad: {
+                                    unidad_id: string | null;
+                                    unidad: string;
+                                    alcanzados: number;
+                                    por_documento: unknown[];
+                                }[];
+                                rechazos_por_motivo: {
+                                    tipo_documento: string;
+                                    motivo: string;
+                                    cantidad: number;
+                                }[];
+                                papeletas_por_tipo: unknown[];
+                            } | null;
+                        };
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "campanas-documentos.excel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campana: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
     "campaniaMantenimiento.index": {
         parameters: {
             query?: never;
@@ -25977,7 +26768,7 @@ export interface operations {
                             actividades_sugeridas: string;
                             firmante: {
                                 nombre: string | null;
-                                cargo: string | ("PREFECTO/A PROVINCIAL" | "DIRECTOR/A DE TALENTO HUMANO");
+                                cargo: string | null;
                                 /** @enum {string|null} */
                                 motivo: "No hay ninguna unidad marcada para este rol de firma." | "La unidad no tiene un puesto de jefatura ocupado." | null;
                             };
@@ -31513,6 +32304,123 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "documentos-por-validar.index": {
+        parameters: {
+            query?: {
+                campana_id?: number | null;
+                tipo_documento?: components["schemas"]["DocumentoDeIdentidad"];
+                unidad_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Documentos por validar.";
+                        datos: components["schemas"]["EntregaDocumentoResource"][];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "documentos-por-validar.validar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entrega: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Documento validado: ya está en el expediente.";
+                        datos: components["schemas"]["EntregaDocumentoResource"];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "documentos-por-validar.rechazar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entrega: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Documento rechazado. El servidor verá el motivo en el Portal.";
+                        datos: components["schemas"]["EntregaDocumentoResource"];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "documentos-por-validar.archivo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entrega: number;
+                cara: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
         };
     };
     "documentos.index": {
@@ -39224,6 +40132,144 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "misDocumentosIdentidad.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /**
+             * @description Los recursos van sin `resolve()`: así Scramble infiere su forma y
+             *     el Portal tiene los tipos generados.
+             */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Sus documentos de identidad.";
+                        datos: {
+                            pedidos: components["schemas"]["PedidoDocumentoResource"][];
+                            entregas: components["schemas"]["EntregaDocumentoResource"][];
+                            vigentes: components["schemas"]["MiDocumentoIdentidadResource"][];
+                        };
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "misDocumentosIdentidad.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["EntregarDocumentoIdentidadRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Documento enviado. Talento Humano lo revisará y aquí verá el resultado.";
+                        datos: components["schemas"]["EntregaDocumentoResource"];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "misDocumentosIdentidad.retirar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entrega: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Entrega retirada.";
+                        datos: components["schemas"]["EntregaDocumentoResource"];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "misDocumentosIdentidad.archivo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entrega: number;
+                cara: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "misDocumentosIdentidad.descargar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                documento: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
         };
     };
     "misDocumentosLaborales.index": {
