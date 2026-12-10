@@ -1,14 +1,18 @@
 'use client'
 
-import { Alert, Button, Stack } from '@mantine/core'
+import Link from 'next/link'
+import { Alert, Anchor, Button, Stack } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
-import { IconAlertTriangle, IconPaperclip, IconPlus } from '@tabler/icons-react'
+import { IconAlertTriangle, IconId, IconPaperclip, IconPlus } from '@tabler/icons-react'
 import { DataState, SectionCard, SgthTable, notificar } from '@/components/ui'
+import { ROUTES } from '@/config/routes'
 import { guardarArchivo } from '@/lib/archivo'
+import { plural } from '@/lib/plural'
 import { useAuthStore } from '@/store/auth.store'
 import { getApiErrorMessage } from '@/types/api'
 import { useDocumentos } from '../../hooks/useDocumentos'
 import { useDocumentoMutations } from '../../hooks/useDocumentoMutations'
+import { useDocumentosPorValidar } from '../../hooks/useDocumentosPorValidar'
 import { documentoService } from '../../services/documentoService'
 import { getDocumentosColumns } from '../documentos.columns'
 import { documentosQueFaltan } from '../../utils/documentosBasicos'
@@ -28,6 +32,9 @@ export function DocumentosTab({ servidorId }: Props) {
   // a alguien desde Usuarios (docs/revision-permisos-sin-uso.md, D5).
   const puedeSubir = useAuthStore((s) => s.hasPermiso)('cargar-documentos')
   const puedeEliminar = useAuthStore((s) => s.hasRole)('admin-uath')
+  // Lo que entregó desde el Portal y espera validación: solo para quien valida,
+  // que es quien sube (docs/diseno-actualizacion-documentos-identidad.md, 7.4).
+  const { data: porValidar = [] } = useDocumentosPorValidar({ servidor_id: servidorId }, puedeSubir)
 
   const descargar = async (doc: DocumentoServidor) => {
     try {
@@ -60,6 +67,17 @@ export function DocumentosTab({ servidorId }: Props) {
           </Button>
         )}
       >
+        {porValidar.length > 0 && (
+          <Alert variant="light" color="ocean" icon={<IconId size={16} />} mb="md">
+            {porValidar.length === 1
+              ? 'Un documento que el servidor entregó desde el Portal espera validación. '
+              : `${plural(porValidar.length, 'documento', 'documentos')} que el servidor entregó desde el Portal esperan validación. `}
+            <Anchor component={Link} href={ROUTES.SGTH.DOCUMENTOS_POR_VALIDAR_DE(servidorId)} size="sm">
+              Revisar
+            </Anchor>
+          </Alert>
+        )}
+
         {/* Qué falta por anexar: revisarlo a ojo obligaba a conocer de memoria
             la lista de documentos básicos del expediente. */}
         {/* Con la consulta fallida la lista viene vacía: avisaba que faltaban

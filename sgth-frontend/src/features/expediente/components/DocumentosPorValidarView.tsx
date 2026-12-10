@@ -1,8 +1,9 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Select } from '@mantine/core'
+import { Button, Group, Select, Text } from '@mantine/core'
 import { IconIdBadge2 } from '@tabler/icons-react'
 import { DataState, PageHeader, PageShell, SgthTable, Toolbar } from '@/components/ui'
 import { ROUTES } from '@/config/routes'
@@ -11,8 +12,13 @@ import { useContainedInput } from '@/hooks/useContainedInput'
 import { OPCIONES_DOCUMENTO_IDENTIDAD, esDocumentoIdentidad } from '../constants/documentosIdentidad'
 import { useDocumentosPorValidar } from '../hooks/useDocumentosPorValidar'
 import type { FiltrosDocumentosPorValidar } from '../services/documentosPorValidarService'
-import { getDocumentosPorValidarColumns } from './documentosPorValidar.columns'
+import { getDocumentosPorValidarColumns, nombreDelServidor } from './documentosPorValidar.columns'
 import { RevisarEntregaModal } from './RevisarEntregaModal'
+
+interface Props {
+  /** Solo las de un servidor: el enlace del aviso de su expediente. */
+  servidorId: number | null
+}
 
 /**
  * «Documentos por validar» (docs/diseno-actualizacion-documentos-identidad.md,
@@ -20,18 +26,19 @@ import { RevisarEntregaModal } from './RevisarEntregaModal'
  * de lo más viejo a lo más nuevo. Validar las archiva en el expediente;
  * rechazar deja el motivo para el servidor.
  */
-export function DocumentosPorValidarView() {
+export function DocumentosPorValidarView({ servidorId }: Props) {
   const router = useRouter()
   const compacto = useContainedInput('sm')
   const [filtros, setFiltros] = useState<FiltrosDocumentosPorValidar>({})
-  const { data: entregas = [], isLoading, error, refetch } = useDocumentosPorValidar(filtros)
+  const { data: entregas = [], isLoading, error, refetch } = useDocumentosPorValidar({ ...filtros, servidor_id: servidorId })
   // Sin filtros, para ofrecer las campañas que tienen algo por validar.
   const { data: todas = [] } = useDocumentosPorValidar({})
   const { data: unidades = [] } = useTodasUnidades()
   const [revisando, setRevisando] = useState<number | null>(null)
 
   const campanas = [...new Map(todas.flatMap((e) => (e.campana ? [[e.campana.id, e.campana.nombre] as const] : []))).entries()]
-  const filtrado = Boolean(filtros.campana_id || filtros.tipo_documento || filtros.unidad_id)
+  const filtrado = Boolean(filtros.campana_id || filtros.tipo_documento || filtros.unidad_id || servidorId)
+  const delServidor = servidorId ? entregas[0] : null
 
   const columns = getDocumentosPorValidarColumns({
     onRevisar:    (e) => setRevisando(e.id),
@@ -44,6 +51,17 @@ export function DocumentosPorValidarView() {
         title="Documentos por validar"
         description="La cédula y la papeleta que los servidores entregan desde el Portal. No entran al expediente hasta que se validan."
       />
+
+      {servidorId && (
+        <Group gap="sm">
+          <Text size="sm" c="dimmed">
+            {delServidor ? `Solo las de ${nombreDelServidor(delServidor)}.` : 'Solo las de un servidor.'}
+          </Text>
+          <Button component={Link} href={ROUTES.SGTH.DOCUMENTOS_POR_VALIDAR} size="xs" variant="subtle">
+            Ver todas
+          </Button>
+        </Group>
+      )}
 
       <Toolbar>
         <Select label="Campaña" placeholder="Todas" clearable {...compacto} style={{ minWidth: 220 }}

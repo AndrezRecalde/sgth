@@ -21,6 +21,8 @@ class DocumentoServidorResource extends JsonResource
             'fecha_vencimiento' => $this->fecha_vencimiento?->format('Y-m-d'),
             'descripcion'       => $this->descripcion,
             'estado'            => $this->estado,
+            // Una cédula o papeleta con otra más nueva en el expediente.
+            'reemplazado'       => $this->resource->reemplazado,
             'subido_por'        => $this->whenLoaded('subidoPor', fn() => [
                 'id'         => $this->subidoPor?->id,
                 'usuario_ti' => $this->subidoPor?->usuario_ti,

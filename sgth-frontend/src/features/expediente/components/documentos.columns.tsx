@@ -1,4 +1,4 @@
-import { Text } from '@mantine/core'
+import { Group, Text } from '@mantine/core'
 import { IconDownload, IconTrash } from '@tabler/icons-react'
 import type { DataTableColumn } from 'mantine-datatable'
 import { StatusBadge, TableActions, confirmar } from '@/components/ui'
@@ -52,9 +52,14 @@ export const getDocumentosColumns = (
     title: 'Documento',
     render: (doc) => (
       <div>
-        <Text size="sm" fw={500}>
-          {TIPO_DOCUMENTO_LABELS[doc.tipo_documento] ?? doc.tipo_documento}
-        </Text>
+        <Group gap={6} wrap="nowrap">
+          <Text size="sm" fw={500} c={doc.reemplazado ? 'dimmed' : undefined}>
+            {TIPO_DOCUMENTO_LABELS[doc.tipo_documento] ?? doc.tipo_documento}
+          </Text>
+          {/* Hay una más nueva: esta se conserva, pero ya no es la vigente
+              (docs/diseno-actualizacion-documentos-identidad.md, 4.7). */}
+          {doc.reemplazado && <StatusBadge size="xs">Reemplazada</StatusBadge>}
+        </Group>
         <Text size="xs" c="dimmed">
           {doc.nombre_archivo} · {pesoLegible(doc.tamanio_bytes)}
         </Text>
@@ -80,8 +85,10 @@ export const getDocumentosColumns = (
     width: 130,
     render: (doc) => {
       if (!doc.fecha_vencimiento) return <Text size="sm" c="dimmed">—</Text>
-      const tone = toneVencimiento(doc.fecha_vencimiento)
       const texto = formatFecha(doc.fecha_vencimiento)
+      // De una reemplazada ya no importa cuándo vence: la vigente es la otra.
+      if (doc.reemplazado) return <Text size="sm" c="dimmed">{texto}</Text>
+      const tone = toneVencimiento(doc.fecha_vencimiento)
       return tone
         ? <StatusBadge tone={tone} size="xs">{texto}</StatusBadge>
         : <Text size="sm">{texto}</Text>

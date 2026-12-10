@@ -1822,6 +1822,8 @@ export type DocumentoServidor = {
   fecha_vencimiento?: string | null
   descripcion?:      string | null
   estado?:           boolean
+  /** Una cédula o papeleta con otra más nueva en el expediente (se calcula). */
+  reemplazado?:      boolean
   subido_por?: {
     id:         number
     usuario_ti?: string

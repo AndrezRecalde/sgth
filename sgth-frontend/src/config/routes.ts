@@ -49,6 +49,9 @@ export const ROUTES = {
       `/sgth/expediente/cargas-por-validar?servidor=${servidorId}`,
     /** La cédula y la papeleta que los servidores entregan desde el Portal. */
     DOCUMENTOS_POR_VALIDAR: '/sgth/expediente/documentos-por-validar',
+    /** La misma bandeja, solo con las de un servidor (el aviso de su expediente). */
+    DOCUMENTOS_POR_VALIDAR_DE: (servidorId: number) =>
+      `/sgth/expediente/documentos-por-validar?servidor=${servidorId}`,
     /** Las campañas con que Talento Humano pide la cédula y la papeleta. */
     CAMPANAS_DOCUMENTOS: '/sgth/expediente/campanas-documentos',
     CAMPANA_DOCUMENTOS: (id: number) => `/sgth/expediente/campanas-documentos/${id}`,

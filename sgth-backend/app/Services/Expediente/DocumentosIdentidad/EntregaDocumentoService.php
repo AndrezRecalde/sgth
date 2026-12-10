@@ -15,6 +15,7 @@ use App\Services\Expediente\ExpedienteService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -34,6 +35,9 @@ use Throwable;
 final class EntregaDocumentoService
 {
     private const DISCO = 'local';
+
+    /** Lo rechazado o retirado se guarda esto después del cierre (D8). */
+    private const DIAS_CONSERVACION = 30;
 
     public function __construct(
         private readonly PedidoDeDocumentos $pedidos,
@@ -208,7 +212,7 @@ final class EntregaDocumentoService
     /**
      * Lo que espera a Talento Humano, de lo más viejo a lo más nuevo.
      *
-     * @param array{campana_id?: int|null, tipo_documento?: string|null, unidad_ids?: list<int>|null} $filtros
+     * @param array{campana_id?: int|null, tipo_documento?: string|null, unidad_ids?: list<int>|null, servidor_id?: int|null} $filtros
      * @return Collection<int, EntregaDocumento>
      */
     public function porValidar(array $filtros = []): Collection
@@ -223,6 +227,8 @@ final class EntregaDocumentoService
             ->when($filtros['tipo_documento'] ?? null, fn ($q, $tipo) => $q->where('tipo_documento', $tipo))
             ->when($filtros['unidad_ids'] ?? null, fn ($q, $ids) => $q
                 ->whereHas('servidor', fn ($s) => $s->whereIn('unidad_administrativa_id', $ids)))
+            // Las de un servidor: el aviso de su expediente (diseño, 7.4).
+            ->when($filtros['servidor_id'] ?? null, fn ($q, $id) => $q->where('servidor_id', $id))
             ->orderBy('created_at')
             ->orderBy('id')
             ->get();
@@ -335,6 +341,44 @@ final class EntregaDocumentoService
         return Storage::disk(self::DISCO)->response($ruta, $nombre, [
             'Cache-Control' => 'private, no-store',
         ]);
+    }
+
+    // ── Limpieza ─────────────────────────────────────────────────
+
+    /**
+     * Borra del disco las fotos de lo rechazado y lo retirado, 30 días después
+     * del cierre de su campaña (D8). Queda el registro: quién entregó, cuándo,
+     * quién lo rechazó y por qué. Lo validado ya no tiene fotos (se borran al
+     * validar) y lo que espera validación no se toca.
+     *
+     * Sin campaña (la cédula fuera de campaña, D2), cuenta desde que se
+     * rechazó o se retiró.
+     *
+     * Lo corre `sgth:documentos:limpiar-entregas` cada día.
+     */
+    public function borrarArchivosVencidos(?Carbon $hoy = null): int
+    {
+        $limite = ($hoy ?? today())->copy()->subDays(self::DIAS_CONSERVACION)->toDateString();
+        $borradas = 0;
+
+        EntregaDocumento::whereIn('estado', [EstadoEntregaDocumento::RECHAZADA, EstadoEntregaDocumento::RETIRADA])
+            ->whereNull('archivos_borrados_en')
+            ->where(fn ($q) => $q
+                // El cierre es el de la fecha o, si Talento Humano la cerró
+                // antes, ese día.
+                ->whereHas('campana', fn ($c) => $c->whereRaw('COALESCE(cerrada_en::date, cierra_el) < ?', [$limite]))
+                ->orWhere(fn ($q) => $q
+                    ->whereNull('campana_id')
+                    ->whereRaw('COALESCE(resuelto_en, retirada_en)::date < ?', [$limite])))
+            ->chunkById(200, function ($entregas) use (&$borradas) {
+                foreach ($entregas as $entrega) {
+                    Storage::disk(self::DISCO)->delete(array_filter([$entrega->archivo_ruta, $entrega->reverso_ruta]));
+                    $entrega->forceFill(['archivos_borrados_en' => now()])->save();
+                    $borradas++;
+                }
+            });
+
+        return $borradas;
     }
 
     // ── Auxiliares ───────────────────────────────────────────────

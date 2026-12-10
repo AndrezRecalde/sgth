@@ -106,6 +106,14 @@ Schedule::command('sgth:dispensario:cerrar-turnos-vencidos')
     ->dailyAt('00:10')
     ->onOneServer();
 
+// Las fotos de la cédula y la papeleta que se rechazaron o se retiraron se
+// borran 30 días después del cierre de su campaña: es la copia de un documento
+// de identidad y no se guarda más de lo necesario (diseño de la actualización
+// de documentos de identidad, D8). Queda el registro de la entrega.
+Schedule::command('sgth:documentos:limpiar-entregas')
+    ->dailyAt('04:15')
+    ->onOneServer();
+
 // Tarea 8: Backup Automático Diario
 Schedule::command('backup:base-datos')
     ->dailyAt('02:00')

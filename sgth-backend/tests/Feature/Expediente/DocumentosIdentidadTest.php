@@ -595,3 +595,93 @@ it('una campaña programada no tiene Excel', function () {
         ->getJson("/api/v1/expediente/campanas-documentos/{$campana->id}/excel")
         ->assertStatus(422);
 });
+
+// ── El expediente y la limpieza (PR 5) ─────────────────────────
+
+it('en el expediente, la cédula y la papeleta anteriores quedan como reemplazadas', function () {
+    $documento = fn (string $tipo, string $creado) => tap(DocumentoServidor::create([
+        'servidor_id' => $this->titular->id, 'tipo_documento' => $tipo, 'nombre_archivo' => "{$tipo}.pdf",
+        'ruta_archivo' => "x/{$tipo}-{$creado}.pdf", 'tamanio_bytes' => 1, 'mime_type' => 'application/pdf',
+        'estado' => true, 'subido_por' => $this->talentoHumano->id,
+    ]), function (DocumentoServidor $d) use ($creado) {
+        $d->forceFill(['created_at' => $creado])->saveQuietly();
+    });
+
+    $cedulaVieja = $documento('cedula_identidad', '2020-03-01 10:00');
+    $cedulaNueva = $documento('cedula_identidad', '2027-02-01 10:00');
+    $papeleta = $documento('papeleta_votacion', '2025-04-01 10:00');
+    $contratoViejo = $documento('contrato_laboral', '2019-01-01 10:00');
+    $contratoNuevo = $documento('contrato_laboral', '2024-01-01 10:00');
+
+    $reemplazados = collect($this->actingAs($this->talentoHumano, 'sanctum')
+        ->getJson("/api/v1/expediente/servidores/{$this->titular->id}/documentos")
+        ->assertOk()
+        ->json('datos'))
+        ->pluck('reemplazado', 'id');
+
+    // De un contrato pueden quedar varios: solo se marcan la cédula y la papeleta.
+    expect($reemplazados[$cedulaVieja->id])->toBeTrue()
+        ->and($reemplazados[$cedulaNueva->id])->toBeFalse()
+        ->and($reemplazados[$papeleta->id])->toBeFalse()
+        ->and($reemplazados[$contratoViejo->id])->toBeFalse()
+        ->and($reemplazados[$contratoNuevo->id])->toBeFalse();
+});
+
+it('la bandeja filtra por servidor, para el aviso de su expediente', function () {
+    ($this->campana)();
+    $deLaTitular = ($this->entregar)($this->usuarioTitular, ($this->papeleta)())->json('datos.id');
+    ($this->entregar)($this->usuarioObrero, ($this->papeleta)())->assertCreated();
+
+    $this->actingAs($this->talentoHumano, 'sanctum')
+        ->getJson('/api/v1/expediente/documentos-por-validar?servidor_id='.$this->titular->id)
+        ->assertOk()
+        ->assertJsonCount(1, 'datos')
+        ->assertJsonPath('datos.0.id', $deLaTitular);
+});
+
+it('borra las fotos de lo rechazado y lo retirado 30 días después del cierre, y deja el registro', function () {
+    ($this->campana)(['cierra_el' => '2027-02-10']);
+    $rechazada = ($this->entregar)($this->usuarioTitular, ($this->cedula)())->json('datos.id');
+    ($this->rechazar)($rechazada, 'No se lee')->assertOk();
+    $retirada = ($this->entregar)($this->usuarioObrero, ($this->papeleta)())->json('datos.id');
+    $this->actingAs($this->usuarioObrero, 'sanctum')
+        ->postJson("/api/v1/autoservicio/mis-documentos-identidad/entregas/{$retirada}/retirar")->assertOk();
+    $porValidar = ($this->entregar)($this->talentoHumano, ($this->papeleta)())->json('datos.id');
+
+    $rutas = fn (int $id) => array_filter([EntregaDocumento::find($id)->archivo_ruta, EntregaDocumento::find($id)->reverso_ruta]);
+    $fotosRechazada = $rutas($rechazada);
+
+    // A los 30 días del cierre todavía se guardan.
+    $this->artisan('sgth:documentos:limpiar-entregas', ['--fecha' => '2027-03-12'])->assertSuccessful();
+    Storage::disk('local')->assertExists($fotosRechazada);
+
+    $this->artisan('sgth:documentos:limpiar-entregas', ['--fecha' => '2027-03-13'])
+        ->expectsOutputToContain('2 entrega(s)')
+        ->assertSuccessful();
+
+    Storage::disk('local')->assertMissing($fotosRechazada);
+    Storage::disk('local')->assertMissing($rutas($retirada));
+    expect(EntregaDocumento::find($rechazada))
+        ->archivos_borrados_en->not->toBeNull()
+        ->motivo_rechazo->toBe('No se lee');
+
+    // Lo que espera validación se sigue revisando aunque la campaña cerró (D6).
+    Storage::disk('local')->assertExists($rutas($porValidar));
+    expect(EntregaDocumento::find($porValidar)->archivos_borrados_en)->toBeNull();
+
+    // El servidor y Talento Humano ya no pueden abrirlas.
+    $this->actingAs($this->talentoHumano, 'sanctum')
+        ->getJson("/api/v1/expediente/documentos-por-validar/{$rechazada}/archivo")
+        ->assertStatus(422);
+});
+
+it('una campaña cerrada antes de tiempo cuenta los 30 días desde ese día', function () {
+    $campana = ($this->campana)(['cierra_el' => '2027-03-30']);
+    $rechazada = ($this->entregar)($this->usuarioTitular, ($this->papeleta)())->json('datos.id');
+    ($this->rechazar)($rechazada, 'No se lee')->assertOk();
+    $campana->forceFill(['cerrada_en' => '2027-02-05 12:00'])->save();
+
+    $this->artisan('sgth:documentos:limpiar-entregas', ['--fecha' => '2027-03-08'])->assertSuccessful();
+
+    expect(EntregaDocumento::find($rechazada)->archivos_borrados_en)->not->toBeNull();
+});
