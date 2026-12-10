@@ -11,7 +11,8 @@ import classes from './CumpleanosDeHoyCard.module.css'
 
 /**
  * Los cumpleaños de hoy en el inicio del Portal (2026-12-02): los servidores
- * activos de la institución que cumplen años, con su cargo y su unidad.
+ * activos de la institución que cumplen años, con su unidad (el cargo salió
+ * el 2026-12-10, a pedido).
  *
  * Con iniciales y no con foto: la foto de otro servidor solo la ven él,
  * Talento Humano y Comunicación. Y sin edad: el API no la manda.
@@ -57,7 +58,6 @@ export function CumpleanosDeHoyCard() {
 
 function FilaCumpleanero({ cumpleanero: c }: { cumpleanero: Cumpleanero }) {
   const nombre = nombrePropio(c.nombre)
-  const detalle = [c.cargo, c.unidad].filter(Boolean).join(' · ')
 
   return (
     <li className={`${classes.fila} ${c.es_usted ? classes.usted : ''}`}>
@@ -67,7 +67,7 @@ function FilaCumpleanero({ cumpleanero: c }: { cumpleanero: Cumpleanero }) {
           <Text size="sm" fw={600} truncate>{nombre}</Text>
           {c.es_usted && <StatusBadge className={classes.marca}>Usted</StatusBadge>}
         </Group>
-        {detalle && <Text size="xs" c="dimmed" lineClamp={2}>{detalle}</Text>}
+        {c.unidad && <Text size="xs" c="dimmed" lineClamp={2}>{c.unidad}</Text>}
       </div>
     </li>
   )

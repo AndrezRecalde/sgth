@@ -83705,12 +83705,6 @@
                     "nombre": {
                         "type": "string"
                     },
-                    "cargo": {
-                        "type": [
-                            "string",
-                            "null"
-                        ]
-                    },
                     "unidad": {
                         "type": [
                             "string",
@@ -83725,7 +83719,6 @@
                 "required": [
                     "id",
                     "nombre",
-                    "cargo",
                     "unidad",
                     "es_usted"
                 ],

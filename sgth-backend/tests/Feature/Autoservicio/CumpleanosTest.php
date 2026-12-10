@@ -6,7 +6,8 @@
 |
 | Lo que se cuida: solo activos, solo el día y el mes (el año no importa ni sale
 | de la API), el 29 de febrero en los años que no son bisiestos, y que a los
-| demás servidores no les llegue más que nombre, cargo y unidad.
+| demás servidores no les llegue más que nombre y unidad (el cargo salió el
+| 2026-12-10, a pedido).
 */
 
 use App\Enums\RegimenLaboral;
@@ -101,19 +102,16 @@ test('a los demás no los felicita: solo ven la lista', function () {
         ->and(array_column($datos['cumpleaneros'], 'es_usted'))->toBe([false, false]);
 });
 
-test('no expone la fecha de nacimiento, la edad ni la cédula', function () {
+test('no expone la fecha de nacimiento, la edad, la cédula ni el cargo', function () {
     $datos = cumpleanosDeHoy($this->usuarioAna)->assertOk()->json('datos');
 
     expect(array_keys($datos))->toBe(['fecha', 'es_mi_cumpleanos', 'cumpleaneros']);
 
     foreach ($datos['cumpleaneros'] as $cumpleanero) {
-        expect(array_keys($cumpleanero))->toBe(['id', 'nombre', 'cargo', 'unidad', 'es_usted']);
+        expect(array_keys($cumpleanero))->toBe(['id', 'nombre', 'unidad', 'es_usted']);
     }
 
-    expect($datos['cumpleaneros'][0])->toMatchArray([
-        'cargo'  => 'Analista de Talento Humano',
-        'unidad' => 'Dirección de Talento Humano',
-    ]);
+    expect($datos['cumpleaneros'][0]['unidad'])->toBe('Dirección de Talento Humano');
 });
 
 test('quien nació un 29 de febrero los cumple el 28 en los años no bisiestos', function () {
