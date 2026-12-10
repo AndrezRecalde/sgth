@@ -154,6 +154,16 @@ export const NAV_SGTH: NavGroup[] = [
             permiso: 'gestionar-cargas-familiares',
           },
           {
+            // La cédula y la papeleta que los servidores entregan desde el
+            // Portal (docs/diseno-actualizacion-documentos-identidad.md, 7.3).
+            // Validar es archivar en el expediente: el permiso de subir
+            // documentos, que tienen admin-uath y asistente-uath (D1).
+            label:   'Documentos por validar',
+            href:    ROUTES.SGTH.DOCUMENTOS_POR_VALIDAR,
+            icon:    'IconFileCheck',
+            permiso: 'cargar-documentos',
+          },
+          {
             // Con ellas Talento Humano pide la cédula y la papeleta a los
             // servidores, que las entregan desde el Portal
             // (docs/diseno-actualizacion-documentos-identidad.md, 7.2). Solo

@@ -28469,7 +28469,7 @@
                                         },
                                         "mensaje": {
                                             "type": "string",
-                                            "const": "Documento validado: ya est\u00e1 en el expediente."
+                                            "const": "Ya est\u00e1 en el expediente del servidor."
                                         },
                                         "datos": {
                                             "$ref": "#/components/schemas/EntregaDocumentoResource"
@@ -28543,7 +28543,7 @@
                                         },
                                         "mensaje": {
                                             "type": "string",
-                                            "const": "Documento rechazado. El servidor ver\u00e1 el motivo en el Portal."
+                                            "const": "El servidor ver\u00e1 el motivo en el Portal y podr\u00e1 volver a subirlo."
                                         },
                                         "datos": {
                                             "$ref": "#/components/schemas/EntregaDocumentoResource"

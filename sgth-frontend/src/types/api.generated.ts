@@ -32356,7 +32356,7 @@ export interface operations {
                     "application/json": {
                         exito: boolean;
                         /** @constant */
-                        mensaje: "Documento validado: ya está en el expediente.";
+                        mensaje: "Ya está en el expediente del servidor.";
                         datos: components["schemas"]["EntregaDocumentoResource"];
                         meta: null;
                     };
@@ -32390,7 +32390,7 @@ export interface operations {
                     "application/json": {
                         exito: boolean;
                         /** @constant */
-                        mensaje: "Documento rechazado. El servidor verá el motivo en el Portal.";
+                        mensaje: "El servidor verá el motivo en el Portal y podrá volver a subirlo.";
                         datos: components["schemas"]["EntregaDocumentoResource"];
                         meta: null;
                     };
