@@ -55,7 +55,7 @@ final class MisDocumentosIdentidadController extends Controller
 
         return ApiResponse::created(
             new EntregaDocumentoResource($entrega),
-            'Documento enviado. Talento Humano lo revisará y aquí verá el resultado.'
+            'Talento Humano lo revisará y en «Mi perfil» verá el resultado.'
         );
     }
 

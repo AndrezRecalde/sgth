@@ -9,6 +9,7 @@ import type { UsuarioAuth } from '@/store/auth.store'
 import { PerfilServidorCard } from './PerfilServidorCard'
 import { NoticiasCard } from './NoticiasCard'
 import { DocumentosPorAcusarAviso } from './DocumentosPorAcusarAviso'
+import { DocumentosPorEntregarAviso } from './DocumentosPorEntregarAviso'
 import { ComunicadosPorConfirmarAviso } from './ComunicadosPorConfirmarAviso'
 import { CumpleanosDeHoyCard } from './CumpleanosDeHoyCard'
 import { FelicitacionCumpleanos } from './FelicitacionCumpleanos'
@@ -53,6 +54,7 @@ export function PortalHomeView() {
       {esMiCumpleanos && <FelicitacionCumpleanos nombre={usuarioActual.servidor?.nombre} />}
       {/* Solo quien es servidor tiene documentos laborales (fase 6.3a). */}
       {usuarioActual.servidor_id && <DocumentosPorAcusarAviso />}
+      {usuarioActual.servidor_id && <DocumentosPorEntregarAviso />}
       <ComunicadosPorConfirmarAviso />
       <Grid>
         <Grid.Col span={{ base: 12, md: 6 }}>

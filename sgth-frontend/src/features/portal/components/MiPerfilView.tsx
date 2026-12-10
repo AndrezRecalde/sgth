@@ -1,7 +1,7 @@
 'use client'
 
 import { Button, Stack, Tabs, Text } from '@mantine/core'
-import { IconFileDownload, IconSchool, IconUser, IconUsers } from '@tabler/icons-react'
+import { IconFileDownload, IconId, IconSchool, IconUser, IconUsers } from '@tabler/icons-react'
 import { AvisoSinFicha, DataState, PageHeader, PageShell } from '@/components/ui'
 import { DatosPersonalesTab } from '@/features/expediente/components/tabs/DatosPersonalesTab'
 import { useServidor } from '@/features/expediente/hooks/useServidor'
@@ -9,10 +9,17 @@ import { useAuth } from '@/hooks/useAuth'
 import { useDescargarHojaDeVida } from '../hooks/useMiPerfil'
 import { MiFormacionAcademica } from './MiFormacionAcademica'
 import { MisCargasFamiliares } from './MisCargasFamiliares'
+import { MisDocumentosIdentidad } from './MisDocumentosIdentidad'
+import type { PestanaMiPerfil } from '../constants/miPerfil'
 import { MiSituacionLaboral } from './MiSituacionLaboral'
 
 const TITULO      = 'Mi perfil'
-const DESCRIPCION = 'Su ficha del expediente, su formación académica, sus cargas familiares y su hoja de vida.'
+const DESCRIPCION = 'Su ficha del expediente, su formación académica, sus cargas familiares, su cédula y su papeleta, y su hoja de vida.'
+
+interface Props {
+  /** La que se abre primero: el aviso de la portada lleva a «documentos». */
+  pestana?: PestanaMiPerfil
+}
 
 /**
  * «Mi perfil» del Portal del Servidor.
@@ -24,7 +31,7 @@ const DESCRIPCION = 'Su ficha del expediente, su formación académica, sus carg
  * La ficha es la del expediente, que el titular ya podía leer
  * (`ServidorPolicy::ver`); aquí solo se consulta. Lo corrige Talento Humano.
  */
-export function MiPerfilView() {
+export function MiPerfilView({ pestana = 'datos' }: Props) {
   const { usuario } = useAuth()
   const servidorId = usuario?.servidor?.id ?? null
   const { data: servidor, isLoading, error, refetch } = useServidor(servidorId)
@@ -63,7 +70,7 @@ export function MiPerfilView() {
         onRetry={() => void refetch()}
       >
         {servidor && (
-          <Tabs defaultValue="datos" keepMounted={false}>
+          <Tabs defaultValue={pestana} keepMounted={false}>
             <Tabs.List>
               <Tabs.Tab value="datos" leftSection={<IconUser size={14} />}>
                 Datos personales
@@ -73,6 +80,9 @@ export function MiPerfilView() {
               </Tabs.Tab>
               <Tabs.Tab value="cargas" leftSection={<IconUsers size={14} />}>
                 Cargas familiares
+              </Tabs.Tab>
+              <Tabs.Tab value="documentos" leftSection={<IconId size={14} />}>
+                Documentos
               </Tabs.Tab>
             </Tabs.List>
 
@@ -98,6 +108,12 @@ export function MiPerfilView() {
                 Talento Humano (docs/diseno-cargas-familiares-portal.md). */}
             <Tabs.Panel value="cargas" pt="md">
               <MisCargasFamiliares />
+            </Tabs.Panel>
+
+            {/* La cédula y la papeleta que pide Talento Humano; tampoco cuentan
+                hasta que las valida (docs/diseno-actualizacion-documentos-identidad.md). */}
+            <Tabs.Panel value="documentos" pt="md">
+              <MisDocumentosIdentidad />
             </Tabs.Panel>
           </Tabs>
         )}

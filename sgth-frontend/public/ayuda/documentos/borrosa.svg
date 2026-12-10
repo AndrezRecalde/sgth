@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 110" role="img">
+<defs><filter id="b" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.4"/></filter></defs>
+<rect width="160" height="110" fill="#2b3035"/>
+<g filter="url(#b)"><g transform="translate(26 21)"><g>
+  <rect x="0" y="0" width="108" height="68" rx="6" fill="#eef1f4" stroke="#c9d3ce" stroke-width="1"/>
+  <rect x="0" y="0" width="108" height="11" rx="6" fill="#1f6f5c"/>
+  <rect x="0" y="6" width="108" height="5" fill="#1f6f5c"/>
+  <rect x="7" y="17" width="27" height="34" rx="2" fill="#c3ccd4"/>
+  <circle cx="20.5" cy="29" r="6.5" fill="#8f9aa6"/>
+  <path d="M10 51 q10.5 -14 21 0 z" fill="#8f9aa6"/>
+  <rect x="41" y="19" width="56" height="4" rx="2" fill="#5b6670"/>
+  <rect x="41" y="28" width="44" height="3" rx="1.5" fill="#8f9aa6"/>
+  <rect x="41" y="35" width="50" height="3" rx="1.5" fill="#8f9aa6"/>
+  <rect x="41" y="42" width="36" height="3" rx="1.5" fill="#8f9aa6"/>
+  <rect x="7" y="57" width="64" height="4" rx="2" fill="#5b6670"/>
+</g></g></g>
+</svg>
