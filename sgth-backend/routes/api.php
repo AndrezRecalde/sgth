@@ -178,6 +178,7 @@ use App\Http\Controllers\Pasantias\CertificadoPasantiaController;
 use App\Http\Controllers\Pasantias\EnlaceEstudianteController;
 use App\Http\Controllers\Pasantias\CierrePasantiaController;
 use App\Http\Controllers\Pasantias\ConvenioController;
+use App\Http\Controllers\Pasantias\ConvenioOficioPasantiaController;
 use App\Http\Controllers\Pasantias\EvaluacionPasantiaController;
 use App\Http\Controllers\Pasantias\DocumentoPasantiaController;
 use App\Http\Controllers\Pasantias\InstitucionEducativaController;
@@ -1150,6 +1151,11 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
             Route::get('{pasantia}/enlace', [EnlaceEstudianteController::class, 'show'])->whereNumber('pasantia');
             Route::post('{pasantia}/enlace', [EnlaceEstudianteController::class, 'generar'])->whereNumber('pasantia');
             Route::delete('{pasantia}/enlace', [EnlaceEstudianteController::class, 'anular'])->whereNumber('pasantia');
+            // El convenio individual y el oficio de aceptación (diseño, 6.9;
+            // anexos A y B, aprobados por la Procuraduría el 2026-12-10).
+            Route::get('{pasantia}/convenio-y-oficio', [ConvenioOficioPasantiaController::class, 'show'])->whereNumber('pasantia');
+            Route::get('{pasantia}/convenio-individual', [ConvenioOficioPasantiaController::class, 'convenio'])->whereNumber('pasantia');
+            Route::get('{pasantia}/oficio-aceptacion', [ConvenioOficioPasantiaController::class, 'oficio'])->whereNumber('pasantia');
             Route::post('{pasantia}/documentos', [DocumentoPasantiaController::class, 'store'])->whereNumber('pasantia');
             Route::delete('{pasantia}/documentos/{documento}', [DocumentoPasantiaController::class, 'destroy'])
                 ->whereNumber('pasantia')->scopeBindings();

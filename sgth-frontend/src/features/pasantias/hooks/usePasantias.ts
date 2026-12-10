@@ -35,13 +35,18 @@ export function useBuscarPasante() {
   })
 }
 
-/** Deja la ficha nueva en la caché y refresca el listado. */
+/**
+ * Deja la ficha nueva en la caché y refresca el listado, y el convenio y el
+ * oficio de aceptación, que se arman con los datos de la ficha (la clave es la
+ * de `claveConvenioOficio`, escrita aquí para no importar en círculo).
+ */
 export function useActualizarFicha() {
   const qc = useQueryClient()
 
   return (pasantia: Pasantia) => {
     qc.setQueryData([...CLAVE_PASANTIAS, 'ficha', pasantia.id], pasantia)
     qc.invalidateQueries({ queryKey: [...CLAVE_PASANTIAS, 'lista'] })
+    qc.invalidateQueries({ queryKey: [...CLAVE_PASANTIAS, 'convenio-y-oficio', pasantia.id] })
   }
 }
 

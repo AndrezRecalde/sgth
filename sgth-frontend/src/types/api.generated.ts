@@ -3335,6 +3335,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/pasantias/{pasantia}/convenio-y-oficio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El texto del oficio y lo que les falta a los dos documentos */
+        get: operations["convenioOficioPasantia.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pasantias/{pasantia}/convenio-individual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["convenioOficioPasantia.convenio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pasantias/{pasantia}/oficio-aceptacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["convenioOficioPasantia.oficio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/seleccion/convocatorias": {
         parameters: {
             query?: never;
@@ -29650,6 +29699,99 @@ export interface operations {
                 };
                 content: {
                     "application/json": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "convenioOficioPasantia.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The pasantia ID */
+                pasantia: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Convenio individual y oficio de aceptación.";
+                        datos: {
+                            oficio: {
+                                asunto: string;
+                                destinatario: {
+                                    nombre: string;
+                                    cargo: string;
+                                    institucion: string;
+                                };
+                                texto: string;
+                                numero_quipux: string | null;
+                                faltan: unknown[];
+                            };
+                            convenio: {
+                                faltan: unknown[];
+                            };
+                        };
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "convenioOficioPasantia.convenio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The pasantia ID */
+                pasantia: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "convenioOficioPasantia.oficio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The pasantia ID */
+                pasantia: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
                 };
             };
             401: components["responses"]["AuthenticationException"];

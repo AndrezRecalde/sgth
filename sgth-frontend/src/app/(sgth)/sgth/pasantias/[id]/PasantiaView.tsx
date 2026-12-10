@@ -9,6 +9,7 @@ import { AmpliarPlazoModal } from '@/features/pasantias/components/AmpliarPlazoM
 import { AsistenciaMensual } from '@/features/pasantias/components/AsistenciaMensual'
 import { AvisosPasantia } from '@/features/pasantias/components/AvisosPasantia'
 import { CertificadoPasantia } from '@/features/pasantias/components/CertificadoPasantia'
+import { ConvenioOficioPasantia } from '@/features/pasantias/components/ConvenioOficioPasantia'
 import { CerrarPasantiaModal } from '@/features/pasantias/components/CerrarPasantiaModal'
 import { CorregirEstudianteModal } from '@/features/pasantias/components/CorregirEstudianteModal'
 import { CorregirPracticaModal } from '@/features/pasantias/components/CorregirPracticaModal'
@@ -91,6 +92,12 @@ export function PasantiaView({ id }: { id: number }) {
             {pasantia.estado !== 'anulada' && (
               <SectionCard title="Certificado" description="Con el 80 % de asistencia, el certificado de culminación; con menos, o si terminó antes de tiempo, la constancia de horas. Lo firma quien dirige Talento Humano.">
                 <CertificadoPasantia pasantiaId={pasantia.id} estado={pasantia.estado} puedeGestionar={puedeGestionar} />
+              </SectionCard>
+            )}
+
+            {puedeGestionar && pasantia.estado !== 'anulada' && (
+              <SectionCard title="Oficio y convenio" description="Con los modelos que aprobó la Procuraduría Síndica y los datos de esta ficha. Si corrige la ficha, el texto se rehace.">
+                <ConvenioOficioPasantia pasantiaId={pasantia.id} />
               </SectionCard>
             )}
 

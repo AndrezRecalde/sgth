@@ -219,19 +219,31 @@ class CertificadoPasantiaService
      */
     public static function horario(array $datos): string
     {
+        $cuando = self::diasDeLaJornada($datos['dias_jornada'] ?? []);
+
+        return $cuando === '' ? '' : ucfirst($cuando).", de {$datos['hora_entrada']} a {$datos['hora_salida']}";
+    }
+
+    /**
+     * «de lunes a viernes», o con días sueltos «los lunes y miércoles», en
+     * minúscula: así lo usan también el convenio y el oficio de aceptación.
+     *
+     * @param array<int, int|string> $dias
+     */
+    public static function diasDeLaJornada(array $dias): string
+    {
         $nombres = [1 => 'lunes', 2 => 'martes', 3 => 'miércoles', 4 => 'jueves', 5 => 'viernes', 6 => 'sábado', 7 => 'domingo'];
-        $dias = array_values(array_unique(array_map('intval', $datos['dias_jornada'] ?? [])));
+        $dias = array_values(array_unique(array_map('intval', $dias)));
         sort($dias);
         if ($dias === []) {
             return '';
         }
 
         $seguidos = count($dias) >= 3 && $dias === range($dias[0], end($dias));
-        $cuando = $seguidos
+
+        return $seguidos
             ? 'de '.$nombres[$dias[0]].' a '.$nombres[end($dias)]
             : 'los '.CierrePasantiaService::lista(array_map(fn (int $d) => $d >= 6 ? $nombres[$d].'s' : $nombres[$d], $dias));
-
-        return ucfirst($cuando).", de {$datos['hora_entrada']} a {$datos['hora_salida']}";
     }
 
     /**
