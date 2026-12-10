@@ -27,8 +27,8 @@ final class CumpleanosService
         }
 
         return Servidor::query()
-            ->select(['id', 'nombre', 'apellido', 'puesto_id', 'unidad_administrativa_id'])
-            ->with(['puesto:id,cargo_id', 'puesto.cargo:id,nombre', 'unidadAdministrativa:id,nombre'])
+            ->select(['id', 'nombre', 'apellido', 'unidad_administrativa_id'])
+            ->with('unidadAdministrativa:id,nombre')
             ->where('estado', true)
             ->where(function (Builder $q) use ($fechas) {
                 foreach ($fechas as [$mes, $diaDelMes]) {

@@ -9,9 +9,10 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * Quien cumple años hoy, como lo ve cualquier servidor en el Portal.
  *
  * Campo por campo y a propósito poco: el nombre de pila con el primer
- * apellido, el cargo y la unidad. Ni la fecha de nacimiento ni la edad, ni la
- * cédula, ni la foto: la foto de otro servidor solo la ven él, Talento Humano
- * y Comunicación (FotografiaServidorPolicy).
+ * apellido y la unidad. Ni la fecha de nacimiento ni la edad, ni la cédula,
+ * ni la foto: la foto de otro servidor solo la ven él, Talento Humano y
+ * Comunicación (FotografiaServidorPolicy). El cargo salió el 2026-12-10, a
+ * pedido: en la lista basta la unidad.
  *
  * @mixin \App\Models\Expediente\Servidor
  */
@@ -22,8 +23,6 @@ class CumpleaneroResource extends JsonResource
         return [
             'id'       => $this->id,
             'nombre'   => trim("{$this->nombre} {$this->apellido}"),
-            /** @var string|null */
-            'cargo'    => $this->puesto?->cargo?->nombre,
             /** @var string|null */
             'unidad'   => $this->unidadAdministrativa?->nombre,
             /**

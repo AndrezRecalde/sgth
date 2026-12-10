@@ -13413,7 +13413,6 @@ export interface components {
         CumpleaneroResource: {
             id: number;
             nombre: string;
-            cargo: string | null;
             unidad: string | null;
             /** @description Para marcar en la lista al propio servidor. */
             es_usted: boolean;
