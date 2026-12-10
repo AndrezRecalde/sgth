@@ -5475,6 +5475,332 @@
                 }
             }
         },
+        "/v1/pasantias/estudiante/{codigo}": {
+            "get": {
+                "operationId": "avanceEstudiante.show",
+                "tags": [
+                    "AvanceEstudiante"
+                ],
+                "parameters": [
+                    {
+                        "name": "codigo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Avance de la pasant\u00eda."
+                                        },
+                                        "datos": {
+                                            "type": "object",
+                                            "properties": {
+                                                "nombre_completo": {
+                                                    "type": "string"
+                                                },
+                                                "modalidad": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "Pasant\u00eda (Ministerio del Trabajo)",
+                                                        "Pr\u00e1ctica preprofesional laboral",
+                                                        "Pr\u00e1ctica de servicio comunitario",
+                                                        "Pr\u00e1ctica de bachillerato"
+                                                    ]
+                                                },
+                                                "institucion": {
+                                                    "type": "string"
+                                                },
+                                                "carrera": {
+                                                    "type": "string"
+                                                },
+                                                "nivel": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "unidad": {
+                                                    "type": "string"
+                                                },
+                                                "tutor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "desde": {
+                                                    "type": "string"
+                                                },
+                                                "hasta": {
+                                                    "type": "string"
+                                                },
+                                                "horario": {
+                                                    "type": "string"
+                                                },
+                                                "situacion": {
+                                                    "type": "string"
+                                                },
+                                                "situacion_etiqueta": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "Por iniciar",
+                                                        "En curso",
+                                                        "Por cerrar",
+                                                        "Finalizada",
+                                                        "Terminada antes de tiempo",
+                                                        "Anulada"
+                                                    ]
+                                                },
+                                                "horas": {
+                                                    "type": "number"
+                                                },
+                                                "horas_requeridas": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "porcentaje": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "minimo": {
+                                                    "type": "integer",
+                                                    "const": 80
+                                                },
+                                                "meses_total": {
+                                                    "type": "integer"
+                                                },
+                                                "meses_confirmados": {
+                                                    "type": "integer"
+                                                },
+                                                "meses": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "documento": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "tipo": {
+                                                            "type": "string"
+                                                        },
+                                                        "titulo": {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "Certificado de culminaci\u00f3n",
+                                                                "Constancia de horas cumplidas"
+                                                            ]
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "emitido_en": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "tipo",
+                                                        "titulo",
+                                                        "codigo",
+                                                        "emitido_en"
+                                                    ]
+                                                },
+                                                "documento_por_emitir": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Lo que le toca y Talento Humano todav\u00eda no emite."
+                                                }
+                                            },
+                                            "required": [
+                                                "nombre_completo",
+                                                "modalidad",
+                                                "institucion",
+                                                "carrera",
+                                                "nivel",
+                                                "unidad",
+                                                "tutor",
+                                                "desde",
+                                                "hasta",
+                                                "horario",
+                                                "situacion",
+                                                "situacion_etiqueta",
+                                                "horas",
+                                                "horas_requeridas",
+                                                "porcentaje",
+                                                "minimo",
+                                                "meses_total",
+                                                "meses_confirmados",
+                                                "meses",
+                                                "documento",
+                                                "documento_por_emitir"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Este enlace no abre ninguna pasant\u00eda. Si se lo dio Talento Humano, p\u00eddale uno nuevo."
+                                        },
+                                        "datos": {
+                                            "type": "null"
+                                        },
+                                        "errores": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "errores"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/estudiante/{codigo}/documento": {
+            "get": {
+                "operationId": "avanceEstudiante.documento",
+                "summary": "El certificado o la constancia que se le entreg\u00f3, con lo que dec\u00eda al emitirse",
+                "tags": [
+                    "AvanceEstudiante"
+                ],
+                "parameters": [
+                    {
+                        "name": "codigo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "exito": {
+                                                    "type": "boolean"
+                                                },
+                                                "mensaje": {
+                                                    "type": "string",
+                                                    "const": "Talento Humano todav\u00eda no emite su certificado ni su constancia."
+                                                },
+                                                "datos": {
+                                                    "type": "null"
+                                                },
+                                                "errores": {
+                                                    "type": "null"
+                                                }
+                                            },
+                                            "required": [
+                                                "exito",
+                                                "mensaje",
+                                                "datos",
+                                                "errores"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "exito": {
+                                                    "type": "boolean"
+                                                },
+                                                "mensaje": {
+                                                    "type": "string",
+                                                    "const": "Este enlace no abre ninguna pasant\u00eda. Si se lo dio Talento Humano, p\u00eddale uno nuevo."
+                                                },
+                                                "datos": {
+                                                    "type": "null"
+                                                },
+                                                "errores": {
+                                                    "type": "null"
+                                                }
+                                            },
+                                            "required": [
+                                                "exito",
+                                                "mensaje",
+                                                "datos",
+                                                "errores"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/inventario/bajas": {
             "get": {
                 "operationId": "baja.index",
@@ -30183,6 +30509,257 @@
                                         },
                                         "datos": {
                                             "type": "null"
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/{pasantia}/enlace": {
+            "get": {
+                "operationId": "enlaceEstudiante.show",
+                "tags": [
+                    "EnlaceEstudiante"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Enlace del estudiante."
+                                        },
+                                        "datos": {
+                                            "type": "object",
+                                            "properties": {
+                                                "url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "generado_en": {
+                                                    "type": "string"
+                                                },
+                                                "generado_por": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "null"
+                                                        }
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "url",
+                                                "generado_en",
+                                                "generado_por"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "enlaceEstudiante.generar",
+                "tags": [
+                    "EnlaceEstudiante"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "enum": [
+                                                "Se gener\u00f3 otro enlace. El anterior ya no abre.",
+                                                "Enlace generado. Comp\u00e1rtalo solo con el estudiante."
+                                            ]
+                                        },
+                                        "datos": {
+                                            "type": "object",
+                                            "properties": {
+                                                "url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "generado_en": {
+                                                    "type": "string"
+                                                },
+                                                "generado_por": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "null"
+                                                        }
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "url",
+                                                "generado_en",
+                                                "generado_por"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "enlaceEstudiante.anular",
+                "tags": [
+                    "EnlaceEstudiante"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Enlace anulado. Ya no abre."
+                                        },
+                                        "datos": {
+                                            "type": "object",
+                                            "properties": {
+                                                "url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "generado_en": {
+                                                    "type": "string"
+                                                },
+                                                "generado_por": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "null"
+                                                        }
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "url",
+                                                "generado_en",
+                                                "generado_por"
+                                            ]
                                         },
                                         "meta": {
                                             "type": "null"

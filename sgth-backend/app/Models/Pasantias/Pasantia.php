@@ -28,6 +28,8 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property Carbon $fecha_inicio
  * @property Carbon $fecha_fin_prevista
  * @property list<int> $dias_jornada
+ * @property ?string $enlace_codigo
+ * @property ?Carbon $enlace_generado_en
  */
 class Pasantia extends Model
 {
@@ -46,8 +48,12 @@ class Pasantia extends Model
         'reconocimiento_mensual', 'certificacion_presupuestaria', 'iess_entrada', 'iess_salida',
         'estado', 'motivo_anulacion', 'anulada_por', 'anulada_en',
         'fecha_fin_real', 'motivo_terminacion', 'detalle_terminacion', 'cerrada_por', 'cerrada_en',
+        'enlace_codigo', 'enlace_generado_por', 'enlace_generado_en',
         'created_by', 'updated_by',
     ];
+
+    /** El código abre el enlace del estudiante: no viaja si no se pide. */
+    protected $hidden = ['enlace_codigo'];
 
     protected function casts(): array
     {
@@ -67,6 +73,7 @@ class Pasantia extends Model
             'fecha_fin_real'           => 'date',
             'motivo_terminacion'       => \App\Enums\MotivoTerminacionPasantia::class,
             'cerrada_en'               => 'datetime',
+            'enlace_generado_en'       => 'datetime',
         ];
     }
 
@@ -138,6 +145,19 @@ class Pasantia extends Model
     public function cerradaPor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'cerrada_por');
+    }
+
+    public function enlaceGeneradoPor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'enlace_generado_por');
+    }
+
+    /** La dirección del enlace del estudiante, si tiene uno vigente. */
+    public function urlEnlace(): ?string
+    {
+        return $this->enlace_codigo
+            ? rtrim((string) config('app.frontend_url'), '/').'/pasantia/'.$this->enlace_codigo
+            : null;
     }
 
     /**
