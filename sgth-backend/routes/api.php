@@ -27,6 +27,7 @@ use App\Http\Controllers\Autoservicio\EstudiantesDelEquipoController;
 use App\Http\Controllers\Autoservicio\MisRolesDePagoController;
 use App\Http\Controllers\Autoservicio\MisCargasFamiliaresController;
 use App\Http\Controllers\Autoservicio\MisCertificadosMedicosController;
+use App\Http\Controllers\Autoservicio\MisDocumentosIdentidadController;
 use App\Http\Controllers\Autoservicio\MisDocumentosLaboralesController;
 use App\Http\Controllers\Autoservicio\MisSolicitudesAccionController;
 use App\Http\Controllers\Bienestar\EncuestaClimaController;
@@ -110,6 +111,8 @@ use App\Http\Controllers\Expediente\CuentaBancariaServidorController;
 use App\Http\Controllers\Expediente\DeclaracionJuramentadaController;
 use App\Http\Controllers\Expediente\DiscapacidadCargaFamiliarController;
 use App\Http\Controllers\Expediente\DiscapacidadServidorController;
+use App\Http\Controllers\Expediente\CampanaDocumentosController;
+use App\Http\Controllers\Expediente\DocumentoPorValidarController;
 use App\Http\Controllers\Expediente\DocumentoServidorController;
 use App\Http\Controllers\Expediente\EnfermedadCargaFamiliarController;
 use App\Http\Controllers\Expediente\EnfermedadCatastroficaServidorController;
@@ -879,6 +882,46 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
                     ->whereNumber('solicitud')->name('documento');
             });
 
+        // La cédula y la papeleta que los servidores entregan desde el Portal
+        // (docs/diseno-actualizacion-documentos-identidad.md, 7.3). Validar es
+        // archivar en el expediente, así que va con el permiso de subir
+        // documentos (D1); nadie resuelve lo suyo (lo impide el servicio).
+        Route::prefix('documentos-por-validar')
+            ->middleware('permission:cargar-documentos')
+            ->name('documentos-por-validar.')
+            ->group(function () {
+                Route::get('/', [DocumentoPorValidarController::class, 'index'])->name('index');
+                Route::post('{entrega}/validar', [DocumentoPorValidarController::class, 'validar'])
+                    ->whereNumber('entrega')->name('validar');
+                Route::post('{entrega}/rechazar', [DocumentoPorValidarController::class, 'rechazar'])
+                    ->whereNumber('entrega')->name('rechazar');
+                Route::get('{entrega}/{cara}', [DocumentoPorValidarController::class, 'archivo'])
+                    ->whereNumber('entrega')->whereIn('cara', ['archivo', 'reverso'])->name('archivo');
+            });
+
+        // Las campañas con que Talento Humano pide esos documentos (diseño,
+        // 7.2): las abre, prorroga y cierra solo admin-uath (D1).
+        Route::prefix('campanas-documentos')
+            ->middleware('permission:gestionar-campanas-documentos')
+            ->name('campanas-documentos.')
+            ->group(function () {
+                Route::get('/', [CampanaDocumentosController::class, 'index'])->name('index');
+                Route::post('/', [CampanaDocumentosController::class, 'store'])->name('store');
+                Route::post('vista-previa', [CampanaDocumentosController::class, 'vistaPrevia'])->name('vista-previa');
+                Route::get('{campana}', [CampanaDocumentosController::class, 'show'])
+                    ->whereNumber('campana')->name('show');
+                Route::put('{campana}', [CampanaDocumentosController::class, 'update'])
+                    ->whereNumber('campana')->name('update');
+                Route::delete('{campana}', [CampanaDocumentosController::class, 'destroy'])
+                    ->whereNumber('campana')->name('destroy');
+                Route::post('{campana}/prorrogar', [CampanaDocumentosController::class, 'prorrogar'])
+                    ->whereNumber('campana')->name('prorrogar');
+                Route::post('{campana}/cerrar', [CampanaDocumentosController::class, 'cerrar'])
+                    ->whereNumber('campana')->name('cerrar');
+                Route::get('{campana}/avance', [CampanaDocumentosController::class, 'avance'])
+                    ->whereNumber('campana')->name('avance');
+            });
+
         // La bitácora de lo ya emitido. Mismo permiso que emitir: quien no
         // puede entregar un certificado tampoco tiene por qué saber a quién se
         // le entregó uno ni cuándo.
@@ -1449,6 +1492,21 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
                 ->whereNumber('solicitud');
             Route::get('solicitudes/{solicitud}/documento', [MisCargasFamiliaresController::class, 'documento'])
                 ->whereNumber('solicitud');
+        });
+
+        // La cédula y la papeleta que Talento Humano pide con una campaña
+        // (docs/diseno-actualizacion-documentos-identidad.md, 6). El servidor
+        // entrega y Talento Humano archiva: nada cuenta hasta que se valida.
+        // No es `mis-documentos`, que son los documentos laborales por acusar.
+        Route::prefix('mis-documentos-identidad')->middleware('permission:acceso-autoservicio')->group(function () {
+            Route::get('/', [MisDocumentosIdentidadController::class, 'index']);
+            Route::post('entregas', [MisDocumentosIdentidadController::class, 'store']);
+            Route::post('entregas/{entrega}/retirar', [MisDocumentosIdentidadController::class, 'retirar'])
+                ->whereNumber('entrega');
+            Route::get('entregas/{entrega}/{cara}', [MisDocumentosIdentidadController::class, 'archivo'])
+                ->whereNumber('entrega')->whereIn('cara', ['archivo', 'reverso']);
+            Route::get('documentos/{documento}/descargar', [MisDocumentosIdentidadController::class, 'descargar'])
+                ->whereNumber('documento');
         });
     });
 

@@ -14,6 +14,12 @@ interface ExpedienteServiceInterface
 
     public function subirDocumento(int $servidorId, array $datos, UploadedFile $archivo): DocumentoServidor;
 
+    /**
+     * @param array{tipo_documento: string, fecha_vencimiento?: ?string, descripcion?: ?string} $datos
+     * @param array{nombre: string, tamanio: int, mime: string} $archivo
+     */
+    public function archivarDocumento(Servidor $servidor, array $datos, string $ruta, array $archivo, ?int $subidoPor): DocumentoServidor;
+
     public function obtenerExpedienteCompleto(int $servidorId): Servidor;
 
     public function listarServidores(array $filtros): mixed;

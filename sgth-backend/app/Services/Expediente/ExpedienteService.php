@@ -69,24 +69,49 @@ class ExpedienteService implements ExpedienteServiceInterface
         // Con un nombre único, no `time()_nombre-original`: dos subidas del
         // mismo «cedula.pdf» en el mismo segundo compartían ruta y la segunda
         // pisaba a la primera. El nombre original queda en la base.
-        $ruta = $archivo->store("expedientes/{$servidor->cedula}/documentos", 'local');
+        $ruta = $archivo->store(self::carpetaDeDocumentos($servidor), 'local');
 
         if (!$ruta) {
             throw new ReglaNegocioException("Error al almacenar físicamente el archivo en el servidor.");
         }
 
+        return $this->archivarDocumento($servidor, $datos, $ruta, [
+            'nombre'  => $archivo->getClientOriginalName(),
+            'tamanio' => (int) $archivo->getSize(),
+            'mime'    => (string) $archivo->getMimeType(),
+        ], auth()->id());
+    }
+
+    /**
+     * El registro de un archivo que ya está guardado en la carpeta del
+     * expediente. Lo usan la subida de Talento Humano y la validación de lo
+     * que el servidor entregó desde el Portal
+     * (docs/diseno-actualizacion-documentos-identidad.md, 4.1): las dos
+     * archivan igual.
+     *
+     * @param array{tipo_documento: string, fecha_vencimiento?: ?string, descripcion?: ?string} $datos
+     * @param array{nombre: string, tamanio: int, mime: string} $archivo
+     */
+    public function archivarDocumento(Servidor $servidor, array $datos, string $ruta, array $archivo, ?int $subidoPor): DocumentoServidor
+    {
         return DocumentoServidor::create([
             'servidor_id'       => $servidor->id,
             'tipo_documento'    => $datos['tipo_documento'],
-            'nombre_archivo'    => $archivo->getClientOriginalName(),
+            'nombre_archivo'    => $archivo['nombre'],
             'ruta_archivo'      => $ruta,
-            'tamanio_bytes'     => $archivo->getSize(),
-            'mime_type'         => $archivo->getMimeType(),
+            'tamanio_bytes'     => $archivo['tamanio'],
+            'mime_type'         => $archivo['mime'],
             'fecha_vencimiento' => $datos['fecha_vencimiento'] ?? null,
             'descripcion'       => $datos['descripcion'] ?? null,
             'estado'            => true,
-            'subido_por'        => auth()->id(),
+            'subido_por'        => $subidoPor,
         ]);
+    }
+
+    /** Dónde guarda el expediente los documentos de un servidor. */
+    public static function carpetaDeDocumentos(Servidor $servidor): string
+    {
+        return "expedientes/{$servidor->cedula}/documentos";
     }
 
     public function obtenerExpedienteCompleto(int $servidorId): Servidor
