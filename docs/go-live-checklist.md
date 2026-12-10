@@ -39,6 +39,10 @@
 
 ## COLAS Y SCHEDULER
 □ queue-worker corriendo con restart:unless-stopped
+  Sin el worker no salen los avisos por correo de la mesa de ayuda
+  ni del préstamo de equipos: van por la cola (plan de correcciones
+  de Tecnologías, PR 1). Si el worker cae, los avisos esperan en la
+  cola y salen cuando vuelve.
 □ scheduler corriendo con restart:unless-stopped
 □ php artisan queue:restart ejecutado tras deploy
 □ Verificar que jobs de nómina procesan correctamente

@@ -2,8 +2,10 @@
 
 namespace App\Mail\Helpdesk;
 
+use App\Mail\Concerns\AvisoEnCola;
 use App\Models\Helpdesk\Ticket;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -13,11 +15,19 @@ use Illuminate\Queue\SerializesModels;
  * La alerta del SLA a TIC (fase 3.2): el ticket está por vencer —le queda una
  * cuarta parte del plazo— o ya venció y subió de nivel.
  */
-class TicketSlaMail extends Mailable
+class TicketSlaMail extends Mailable implements ShouldQueue
 {
-    use Queueable, SerializesModels;
+    use AvisoEnCola, Queueable, SerializesModels;
 
-    public function __construct(public readonly Ticket $ticket, public readonly string $aviso) {}
+    public function __construct(public readonly Ticket $ticket, public readonly string $aviso)
+    {
+        $this->afterCommit();
+    }
+
+    protected function contextoDelAviso(): array
+    {
+        return ['ticket' => $this->ticket->codigo_ticket, 'aviso' => $this->aviso];
+    }
 
     public function envelope(): Envelope
     {

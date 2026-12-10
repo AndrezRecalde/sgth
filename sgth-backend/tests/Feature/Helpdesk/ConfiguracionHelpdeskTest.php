@@ -104,7 +104,7 @@ test('los correos del trámite: al técnico al asignar y reabrir, al solicitante
     $paso($this->tecnico, 'resolver', ['solucion' => 'Se cambió el tóner y se limpió el rodillo.', 'motivo_sin_equipo' => 'Impresora prestada por otra entidad.']);
     $paso($this->usuarioPaola, 'reabrir', ['motivo' => 'Volvió a salir en blanco.']);
 
-    $avisos = fn (string $correo) => Mail::sent(TicketAvisoMail::class)->filter(fn ($m) => $m->hasTo($correo))->map(fn ($m) => $m->aviso)->values()->all();
+    $avisos = fn (string $correo) => Mail::queued(TicketAvisoMail::class)->filter(fn ($m) => $m->hasTo($correo))->map(fn ($m) => $m->aviso)->values()->all();
     expect($avisos('tecnico@gadpe.gob.ec'))->toBe(['asignado', 'reabierto'])
         ->and($avisos('paola@gadpe.gob.ec'))->toBe(['pendiente', 'resuelto']);
 

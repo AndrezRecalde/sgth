@@ -14,12 +14,13 @@ use Illuminate\Support\Facades\Mail;
  * devolución).
  *
  * La dirección es la de siempre: la institucional de su cuenta y, si no
- * tiene, la personal. Un correo que no sale no deshace el paso: el préstamo
+ * tiene, la personal. Van por la cola (`AvisoEnCola`): el paso no espera al
+ * servidor de correo. Un correo que no sale no deshace el paso: el préstamo
  * ya está registrado y se ve en el Portal.
  */
 final class AvisoPrestamoService
 {
-    /** Al servidor del préstamo. Devuelve si salió. */
+    /** Al servidor del préstamo. Devuelve si quedó en la cola. */
     public function alServidor(PrestamoEquipo $prestamo, string $aviso): bool
     {
         $prestamo->loadMissing('servidor.usuario', 'items.bien.tipo', 'items.bien.marca');
@@ -29,7 +30,7 @@ final class AvisoPrestamoService
         return $direccion ? $this->enviar($direccion, $prestamo, $aviso) : false;
     }
 
-    /** A quienes gestionan préstamos en TIC: el préstamo vencido. Devuelve a cuántos salió. */
+    /** A quienes gestionan préstamos en TIC: el préstamo vencido. Devuelve a cuántos se encoló. */
     public function aTic(PrestamoEquipo $prestamo): int
     {
         $prestamo->loadMissing('servidor', 'items.bien.tipo', 'items.bien.marca');
@@ -46,7 +47,7 @@ final class AvisoPrestamoService
     private function enviar(string $direccion, PrestamoEquipo $prestamo, string $aviso): bool
     {
         try {
-            Mail::to($direccion)->send(new PrestamoEquipoMail($prestamo, $aviso));
+            Mail::to($direccion)->queue(new PrestamoEquipoMail($prestamo, $aviso));
 
             return true;
         } catch (\Throwable $e) {

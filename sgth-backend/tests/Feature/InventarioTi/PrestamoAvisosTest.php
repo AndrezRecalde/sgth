@@ -67,7 +67,7 @@ function entregarParaAvisos(int $id): void
 
 function avisosA(string $correo): array
 {
-    return Mail::sent(PrestamoEquipoMail::class)->filter(fn ($m) => $m->hasTo($correo))->map(fn ($m) => $m->aviso)->values()->all();
+    return Mail::queued(PrestamoEquipoMail::class)->filter(fn ($m) => $m->hasTo($correo))->map(fn ($m) => $m->aviso)->values()->all();
 }
 
 test('el servidor recibe un correo de cada paso que da TIC', function () {
@@ -108,7 +108,7 @@ test('sin dirección de correo el paso se registra igual', function () {
         'fin_previsto' => '2026-10-14 11:00', 'motivo' => 'Reunión con la comunidad.', 'lugar_uso' => 'Auditorio',
     ])->assertCreated()->assertJsonPath('datos.estado', 'en_curso');
 
-    Mail::assertNothingSent();
+    Mail::assertNothingQueued();
 });
 
 test('la reserva no retirada dentro del margen se cierra sola y libera el horario', function () {
