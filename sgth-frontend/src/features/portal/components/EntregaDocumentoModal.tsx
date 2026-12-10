@@ -30,7 +30,7 @@ const CAMPOS = ['archivo', 'reverso', 'fecha_vencimiento', 'tipo_certificado', '
  * confirma que se lee.
  */
 export function EntregaDocumentoModal({ pedido, onClose }: Props) {
-  return pedido ? <Formulario key={`${pedido.tipo_documento}-${pedido.campana.id}`} pedido={pedido} onClose={onClose} /> : null
+  return pedido ? <Formulario key={`${pedido.tipo_documento}-${pedido.campana?.id ?? 'sin-campana'}`} pedido={pedido} onClose={onClose} /> : null
 }
 
 function Formulario({ pedido, onClose }: { pedido: PedidoDocumento; onClose: () => void }) {
@@ -84,8 +84,12 @@ function Formulario({ pedido, onClose }: { pedido: PedidoDocumento; onClose: () 
       closeOnClickOutside={false}>
       <Stack gap="md">
         <Alert variant="light" color="ocean" icon={<IconInfoCircle size={16} />}>
-          {pedido.campana.instrucciones || `Talento Humano la pide en «${pedido.campana.nombre}».`}{' '}
-          Puede subirla hasta el {formatFecha(pedido.campana.cierra_el)}.
+          {pedido.campana
+            ? <>
+              {pedido.campana.instrucciones || `Talento Humano la pide en «${pedido.campana.nombre}».`}{' '}
+              Puede subirla hasta el {formatFecha(pedido.campana.cierra_el)}.
+            </>
+            : `${pedido.fuera_de_campana?.mensaje ?? ''} Súbala aquí y Talento Humano la revisará.`}
         </Alert>
 
         <EjemplosDeFoto abierto={rechazoPorFoto} />

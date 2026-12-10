@@ -89614,6 +89614,17 @@
                 ],
                 "title": "MotivoBaja"
             },
+            "MotivoCedulaFueraDeCampana": {
+                "type": "string",
+                "description": "Por qu\u00e9 el servidor puede subir su c\u00e9dula sin que haya una campa\u00f1a (docs/diseno-actualizacion-documentos-identidad.md, 4.6; D2, decidida el 2026-12-09): la c\u00e9dula caduca en una fecha distinta para cada persona, as\u00ed que no espera a que Talento Humano la pida.\n| |\n|---|\n| `falta` <br/> El expediente no tiene ninguna c\u00e9dula. |\n| `sin_fecha` <br/> La tiene, pero sin fecha de caducidad (la subi\u00f3 Talento Humano antes). |\n| `caducada` <br/>  |\n| `por_caducar` <br/> Caduca en los pr\u00f3ximos 60 d\u00edas. |",
+                "enum": [
+                    "falta",
+                    "sin_fecha",
+                    "caducada",
+                    "por_caducar"
+                ],
+                "title": "MotivoCedulaFueraDeCampana"
+            },
             "MotivoEntregaEpp": {
                 "type": "string",
                 "enum": [
@@ -92128,7 +92139,10 @@
                         ]
                     },
                     "campana": {
-                        "type": "object",
+                        "type": [
+                            "object",
+                            "null"
+                        ],
                         "properties": {
                             "id": {
                                 "type": "integer"
@@ -92151,6 +92165,42 @@
                             "nombre",
                             "instrucciones",
                             "cierra_el"
+                        ]
+                    },
+                    "fuera_de_campana": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "La c\u00e9dula sin campa\u00f1a (D2): por qu\u00e9 se le ofrece.",
+                        "properties": {
+                            "motivo": {
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/components/schemas/MotivoCedulaFueraDeCampana"
+                                    },
+                                    {
+                                        "type": "null"
+                                    }
+                                ]
+                            },
+                            "mensaje": {
+                                "type": "string",
+                                "enum": [
+                                    "Su expediente no tiene una copia de su c\u00e9dula.",
+                                    "La c\u00e9dula de su expediente no tiene registrada la fecha de caducidad.",
+                                    "La c\u00e9dula de su expediente ya caduc\u00f3.",
+                                    "La c\u00e9dula de su expediente caduca pronto."
+                                ]
+                            },
+                            "caduca_el": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "motivo",
+                            "mensaje",
+                            "caduca_el"
                         ]
                     },
                     "estado": {
@@ -92183,6 +92233,7 @@
                     "tipo_documento",
                     "tipo_documento_etiqueta",
                     "campana",
+                    "fuera_de_campana",
                     "estado",
                     "estado_etiqueta",
                     "puede_entregar",

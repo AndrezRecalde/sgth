@@ -7,7 +7,7 @@ import { ROUTES } from '@/config/routes'
 import { useTieneFicha } from '@/hooks/useTieneFicha'
 import { formatFecha } from '@/lib/fecha'
 import { useMisDocumentosIdentidad } from '../hooks/useMisDocumentosIdentidad'
-import type { PedidoDocumento } from '../services/misDocumentosIdentidadService'
+import { esDeCampana, type PedidoDocumento } from '../services/misDocumentosIdentidadService'
 
 const EN_MINUSCULA: Record<PedidoDocumento['tipo_documento'], string> = {
   cedula_identidad:  'cédula',
@@ -18,9 +18,14 @@ const EN_MINUSCULA: Record<PedidoDocumento['tipo_documento'], string> = {
  * En la portada del Portal, lo que Talento Humano le pide y todavía no
  * entregó (docs/diseno-actualizacion-documentos-identidad.md, 6.1). Si le
  * rechazaron algo, lo dice con el motivo. Sin nada que hacer, no se muestra.
+ *
+ * Solo lo que pide una campaña: la cédula que puede actualizar por su cuenta
+ * (D2) se ofrece en la pestaña, no aquí.
  */
 export function DocumentosPorEntregarAviso() {
-  const pedidos = (useMisDocumentosIdentidad(useTieneFicha()).data?.pedidos ?? []).filter((p) => p.puede_entregar)
+  const pedidos = (useMisDocumentosIdentidad(useTieneFicha()).data?.pedidos ?? [])
+    .filter(esDeCampana)
+    .filter((p) => p.puede_entregar)
 
   if (!pedidos.length) return null
 

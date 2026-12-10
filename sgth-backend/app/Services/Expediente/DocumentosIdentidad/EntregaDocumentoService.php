@@ -89,7 +89,8 @@ final class EntregaDocumentoService
 
                 try {
                     return EntregaDocumento::create([
-                        'campana_id'        => $pedido->campana->id,
+                        // Nula en la cédula fuera de campaña (D2).
+                        'campana_id'        => $pedido->campana?->id,
                         'servidor_id'       => $servidor->id,
                         'tipo_documento'    => $documento,
                         'archivo_ruta'      => $rutaArchivo,

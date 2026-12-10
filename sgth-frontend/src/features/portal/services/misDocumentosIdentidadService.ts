@@ -4,6 +4,11 @@ import type { ApiResponse, components } from '@/types/api'
 const BASE = '/autoservicio/mis-documentos-identidad'
 
 export type PedidoDocumento = components['schemas']['PedidoDocumentoResource']
+
+/** El pedido de una campaña; sin campaña es la cédula que se ofrece por D2. */
+export type PedidoDeCampana = PedidoDocumento & { campana: NonNullable<PedidoDocumento['campana']> }
+
+export const esDeCampana = (p: PedidoDocumento): p is PedidoDeCampana => p.campana !== null
 export type EntregaDocumentoPropia = components['schemas']['EntregaDocumentoResource']
 export type MiDocumentoIdentidad = components['schemas']['MiDocumentoIdentidadResource']
 
