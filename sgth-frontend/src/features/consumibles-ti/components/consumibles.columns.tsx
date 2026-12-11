@@ -13,12 +13,16 @@ export const detalleConsumible = (c: Pick<Consumible, 'tipo' | 'color' | 'presen
   [ETIQUETA_TIPO[c.tipo], c.color ? ETIQUETA_COLOR[c.color] : null, ETIQUETA_PRESENTACION[c.presentacion]].filter(Boolean).join(' · ')
 
 /** El saldo: un guion si lo despacha Bodega, y señalado si bajó del mínimo. */
-export function SaldoConsumible({ c }: { c: Pick<Consumible, 'guarda_tic' | 'saldo' | 'stock_minimo' | 'bajo_minimo'> }) {
+/**
+ * El saldo de lo que guarda TIC. `conEtiqueta` dice «Saldo: 4» donde el número
+ * va suelto, fuera de una columna «Saldo» (la entrega en el teléfono).
+ */
+export function SaldoConsumible({ c, conEtiqueta = false }: { c: Pick<Consumible, 'guarda_tic' | 'saldo' | 'stock_minimo' | 'bajo_minimo'>; conEtiqueta?: boolean }) {
   if (!c.guarda_tic) return <Text size="sm" c="dimmed">—</Text>
 
   return (
     <Group gap={6} wrap="nowrap">
-      <Text size="sm" fw={600}>{c.saldo ?? 0}</Text>
+      <Text size="sm" fw={600}>{conEtiqueta ? `Saldo: ${c.saldo ?? 0}` : c.saldo ?? 0}</Text>
       {c.bajo_minimo && <StatusBadge tone="warning" variant="dot">Bajo el mínimo</StatusBadge>}
     </Group>
   )

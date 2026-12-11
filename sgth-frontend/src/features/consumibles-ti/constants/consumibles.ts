@@ -71,3 +71,7 @@ export const ESTADO_SOLICITUD: Record<EstadoSolicitud, { etiqueta: string; tono:
   despachada: { etiqueta: 'Despachada', tono: 'success' },
   anulada:    { etiqueta: 'Anulada', tono: 'danger' },
 }
+
+/** El estado que se muestra: «Despachada en parte» si salió menos de lo pedido (D4). */
+export const estadoDeSolicitud = (s: { estado: EstadoSolicitud; en_parte: boolean }): { etiqueta: string; tono: SemanticTone } =>
+  s.en_parte ? { etiqueta: 'Despachada en parte', tono: 'warning' } : ESTADO_SOLICITUD[s.estado]

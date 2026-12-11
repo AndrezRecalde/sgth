@@ -33,7 +33,7 @@ class BienInformatico extends Model
         'tipo_bien_id', 'subtipo_bien_id', 'marca_id', 'origen_bien_id',
         'modelo', 'numero_serie', 'estado_operativo', 'condicion_fisica',
         'fecha_compra', 'fecha_fin_vida_util', 'caracteristicas_tecnicas',
-        'ubicacion_id', 'unidad_administrativa_id',
+        'ubicacion_id', 'unidad_administrativa_id', 'constatacion_alta_id',
         'nombre_red', 'usuario_dominio', 'direccion_ip',
         'bien_padre_id', 'contrato_vigencia_id', 'prestable', 'observaciones',
         'created_by', 'updated_by',

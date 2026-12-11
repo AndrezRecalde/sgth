@@ -3,6 +3,7 @@
 namespace App\Services\InventarioTi;
 
 use App\Contracts\InventarioTi\MantenimientoServiceInterface;
+use App\Enums\EstadoBaja;
 use App\Enums\EstadoBien;
 use App\Enums\TipoMantenimiento;
 use App\Exceptions\ReglaNegocioException;
@@ -131,8 +132,8 @@ final class CampaniaMantenimientoService
 
     /**
      * Suma equipos a la campaña, de cualquier lugar: los principales que no
-     * están dados de baja (en la del proveedor, solo los de su contrato). Los
-     * que ya estaban no se repiten.
+     * están dados de baja ni tienen una baja en trámite (en la del proveedor,
+     * solo los de su contrato). Los que ya estaban no se repiten.
      *
      * @param  list<int>  $bienIds
      */
@@ -148,6 +149,10 @@ final class CampaniaMantenimientoService
         $deBaja = $bienes->filter(fn (BienInformatico $b) => $b->estado_operativo === EstadoBien::DADO_DE_BAJA);
         if ($deBaja->isNotEmpty()) {
             throw new ReglaNegocioException('Están dados de baja: ' . $deBaja->pluck('codigo_institucional')->join(', ') . '.');
+        }
+        $enTramite = BienInformatico::whereKey($bienes->pluck('id'))->whereHas('bajas', $this->bajaEnTramite(...))->pluck('codigo_institucional');
+        if ($enTramite->isNotEmpty()) {
+            throw new ReglaNegocioException('Tienen una baja en trámite: ' . $enTramite->join(', ') . '. No se les hace preventivo.');
         }
         // El proveedor solo atiende lo que cubre su contrato: lo demás no cuenta contra él.
         $fuera = $c->esDelProveedor()
@@ -320,7 +325,17 @@ final class CampaniaMantenimientoService
     private function esperados(CampaniaMantenimiento $c): Builder
     {
         return $this->ubicaciones->principalesEn($c->ubicacion_id, $c->unidad_administrativa_id)
+            // Un equipo que se va a dar de baja no se mantiene (D3 del plan de
+            // correcciones de Tecnologías): el 001774, con su baja propuesta,
+            // entraba a la campaña. La constatación sí lo cuenta: sigue ahí.
+            ->whereDoesntHave('bajas', $this->bajaEnTramite(...))
             ->when($c->esDelProveedor(), fn (Builder $q) => $q->where('contrato_vigencia_id', $c->contrato_vigencia_id));
+    }
+
+    /** La baja propuesta o aprobada, la misma que `BienInformatico::bajaVigente`. */
+    private function bajaEnTramite(Builder $q): Builder
+    {
+        return $q->whereIn('estado', [EstadoBaja::PROPUESTA->value, EstadoBaja::APROBADA->value]);
     }
 
     /** Hecho de verdad: con su mantenimiento sin anular (lo mismo que `CampaniaEquipo::estadoEfectivo`). */

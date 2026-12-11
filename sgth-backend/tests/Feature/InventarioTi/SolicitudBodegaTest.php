@@ -190,6 +190,8 @@ test('lo despachado es la entrega: sin saldo lo de Bodega y por la solicitud lo 
     despacharSolicitud($id, [$this->toner => 1], '2026-10-15')->assertStatus(422);
     despacharSolicitud($id, [$this->toner => 1, $this->tonerTic => 1])->assertOk()
         ->assertJsonPath('datos.estado', 'despachada')
+        // Salió menos de lo pedido: «Despachada en parte» (D4).
+        ->assertJsonPath('datos.en_parte', true)
         ->assertJsonPath('datos.fecha_despacho', '2026-10-16');
 
     $items = collect($this->getJson("/api/v1/inventario/solicitudes-bodega/{$id}")->json('datos.items'))->keyBy('consumible_id');
@@ -246,6 +248,13 @@ test('resolver a mano un ticket «Consumibles» no deja un mantenimiento en la f
     $this->postJson("/api/v1/helpdesk/tickets/{$ticket}/resolver", ['solucion' => 'Se entregó de lo que guarda TIC.'])->assertOk();
 
     expect(MantenimientoBien::count())->toBe(0);
+});
+
+test('despachada completa no va «en parte»; pendiente tampoco', function () {
+    $id = solicitarABodega(['items' => [['consumible_id' => $this->toner, 'cantidad' => 2]]])->assertCreated()
+        ->assertJsonPath('datos.en_parte', false)->json('datos.id');
+
+    despacharSolicitud($id, [$this->toner => 2])->assertOk()->assertJsonPath('datos.en_parte', false);
 });
 
 test('se anula la pendiente con su motivo', function () {

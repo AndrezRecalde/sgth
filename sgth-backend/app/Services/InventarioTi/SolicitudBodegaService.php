@@ -229,6 +229,11 @@ final class SolicitudBodegaService implements SolicitudBodegaServiceInterface
             'codigo'          => $s->codigo(),
             'fecha'           => $s->fecha->toDateString(),
             'estado'          => $s->estado,
+            // Despachada con menos de lo pedido en algún renglón (D4 del plan
+            // de correcciones de Tecnologías): una marca derivada, no un
+            // estado. Antes decía «Despachada» sin más.
+            'en_parte'        => $s->estado === SolicitudBodega::DESPACHADA
+                && $s->items->contains(fn (SolicitudBodegaItem $i) => (int) $i->cantidad_despachada < (int) $i->cantidad_solicitada),
             'ticket_id'       => $s->ticket_id,
             'ticket'          => $s->ticket?->codigo_ticket,
             'servidor_id'     => $s->servidor_id,

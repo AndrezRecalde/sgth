@@ -5,6 +5,7 @@ import { IconArrowBackUp, IconFileText, IconHandGrab, IconPaperclip, IconSwitchH
 import { DetailList, SectionCard } from '@/components/ui'
 import { formatFecha } from '@/lib/fecha'
 import type { Asignacion, BienInformatico } from '../services/tipos'
+import { motivoNoEntregable } from '../utils/custodia'
 
 interface Props {
   bien: BienInformatico
@@ -23,19 +24,17 @@ interface Props {
  * qué en vez de ofrecer un botón que el backend rechazaría.
  */
 export function CustodiaVigente({ bien, vigente, puedeGestionar, onEntregar, onTraspasar, onDevolver, onMemorando, onActa }: Props) {
-  const motivoNoEntregable = bien.estado_operativo === 'dado_de_baja' || bien.estado_operativo === 'extraviado'
-    ? `El equipo está ${bien.estado_etiqueta.toLowerCase()}: no se entrega.`
-    : bien.prestable ? 'Es un equipo de préstamo: se presta, no se entrega en custodia.' : null
+  const noEntregable = motivoNoEntregable(bien)
 
   if (!vigente) {
     return (
       <SectionCard
         title="Custodia vigente"
-        actions={puedeGestionar && !motivoNoEntregable
+        actions={puedeGestionar && !noEntregable
           ? <Button variant="light" leftSection={<IconHandGrab size={16} />} onClick={onEntregar}>Entregar en custodia</Button>
           : undefined}
       >
-        <Text size="sm" c="dimmed">{motivoNoEntregable ?? 'Nadie tiene este equipo: está en TIC.'}</Text>
+        <Text size="sm" c="dimmed">{noEntregable ?? 'Nadie tiene este equipo: está en TIC.'}</Text>
       </SectionCard>
     )
   }

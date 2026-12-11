@@ -88,6 +88,7 @@ export function NuevoEquipoView({ copiarId, enSitio }: Props) {
           bien={null}
           plantilla={plantilla.data ?? null}
           iniciales={enSitio ? { codigo_institucional: enSitio.codigo, ubicacion_id: enSitio.ubicacionId } : undefined}
+          constatacionAltaId={enSitio?.constatacionId}
           onGuardado={guardado}
           onGuardadoYOtro={enSitio ? undefined : (bien) => setTanda((t) => [...t, bien])}
           onCancelar={() => router.push(volver)}

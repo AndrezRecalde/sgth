@@ -38,7 +38,12 @@ class StoreBienInformaticoRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        return $this->reglas(null, 'required');
+        return [
+            ...$this->reglas(null, 'required'),
+            // Solo al crear: el alta en sitio desde una constatación (D5). Que
+            // esté abierta y sea del mismo lugar lo comprueba el servicio.
+            'constatacion_alta_id' => ['sometimes', 'nullable', 'integer', 'exists:constataciones,id'],
+        ];
     }
 
     /** @return array<string, mixed> */

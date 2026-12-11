@@ -8,6 +8,7 @@ use App\Enums\EstadoPrestamo;
 use App\Exceptions\ReglaNegocioException;
 use App\Models\InventarioTi\AsignacionBien;
 use App\Models\InventarioTi\BienInformatico;
+use App\Models\InventarioTi\Constatacion;
 use App\Models\InventarioTi\MantenimientoBien;
 use App\Models\InventarioTi\OrigenBien;
 use App\Models\InventarioTi\PrestamoItem;
@@ -18,6 +19,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * La ficha de un equipo (docs/diseno-subsistema-tic.md, 4.2; fase 1.1).
@@ -153,6 +155,7 @@ final class BienInformaticoService implements BienInformaticoServiceInterface
         return DB::transaction(function () use ($datos) {
             $this->validarSubtipo($datos['tipo_bien_id'], $datos['subtipo_bien_id'] ?? null);
             $this->validarPadre(null, $datos['bien_padre_id'] ?? null);
+            $this->validarAltaEnSitio($datos);
 
             $estado = isset($datos['estado_operativo'])
                 ? EstadoBien::from($datos['estado_operativo'])
@@ -168,6 +171,25 @@ final class BienInformaticoService implements BienInformaticoServiceInterface
 
             return $this->obtener($bien->id);
         });
+    }
+
+    /**
+     * El alta en sitio (D5) va a una constatación abierta y queda en su lugar:
+     * es lo que después la marca como «Registrado en sitio».
+     */
+    private function validarAltaEnSitio(array $datos): void
+    {
+        if (empty($datos['constatacion_alta_id'])) {
+            return;
+        }
+
+        $c = Constatacion::findOrFail($datos['constatacion_alta_id']);
+        if (! $c->enCurso()) {
+            throw ValidationException::withMessages(['constatacion_alta_id' => 'Esa constatación ya se cerró: registre el equipo como un alta normal.']);
+        }
+        if ((int) ($datos['ubicacion_id'] ?? 0) !== (int) $c->ubicacion_id) {
+            throw ValidationException::withMessages(['ubicacion_id' => 'El equipo registrado en sitio queda en la ubicación de la constatación.']);
+        }
     }
 
     public function actualizar(int $id, array $datos): BienInformatico

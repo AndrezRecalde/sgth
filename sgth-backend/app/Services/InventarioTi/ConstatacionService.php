@@ -255,7 +255,10 @@ final class ConstatacionService
 
         return match (true) {
             $bien->estado_operativo === EstadoBien::DADO_DE_BAJA => 'de_baja',
-            $aqui && $bien->created_at?->gt($c->created_at) => 'nuevo',
+            // Lo dio de alta esta constatación (D5). Antes bastaba con que el
+            // equipo fuera más nuevo que ella: un alta normal de hoy salía
+            // «registrado en sitio» en una constatación abierta desde octubre.
+            $aqui && (int) $bien->constatacion_alta_id === (int) $c->id => 'nuevo',
             $aqui => 'en_su_lugar',
             default => 'otra_ubicacion',
         };
@@ -282,7 +285,9 @@ final class ConstatacionService
             'item_id'              => $item?->id,
             'codigo_institucional' => $b->codigo_institucional,
             'equipo'               => trim(implode(' ', array_filter([$b->tipo?->nombre, $b->marca?->nombre, $b->modelo]))),
-            'custodio'             => $b->asignacionVigente?->servidor?->nombre_completo,
+            // Apellido y nombre, como en la ficha y el historial del equipo:
+            // antes la constatación lo decía al revés.
+            'custodio'             => ($s = $b->asignacionVigente?->servidor) ? trim("{$s->apellido} {$s->nombre}") : null,
             'ubicacion_actual'     => $b->ubicacion?->nombre,
             'esperado'             => $esperado,
             'resultado'            => $item?->resultado ?? 'pendiente',

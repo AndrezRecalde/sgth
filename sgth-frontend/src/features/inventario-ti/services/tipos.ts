@@ -59,6 +59,8 @@ export type BienInformatico = {
 
 /** Lo que se envía al registrar o corregir un equipo. */
 export type GuardarBienData = {
+  /** Solo al registrar desde una constatación: la marca como «Registrado en sitio» (D5). */
+  constatacion_alta_id?: number
   codigo_institucional: string
   codigo_anterior: string | null
   numero_serie: string | null
