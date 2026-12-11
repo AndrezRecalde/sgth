@@ -17,14 +17,10 @@
             padding: 0;
         }
 
-        /* Un ejemplar. En la hoja compartida cada uno ocupa su media hoja: el
-           alto mínimo deja el corte cerca de la mitad aunque el texto sea
-           corto (dos ejemplares de 134,4 mm y el corte de 10 mm caben en los
-           281 mm útiles). Cuando va un ejemplar por hoja, el segundo empieza
-           en otra. */
-        .copia { border: 0.8px solid #cfdad4; padding: 4mm 5mm; }
-        .media-hoja { min-height: 126mm; }
-        .hoja-nueva { page-break-before: always; }
+        /* Un ejemplar: cada uno ocupa su media hoja. El alto mínimo deja el
+           corte cerca de la mitad aunque el texto sea corto (dos ejemplares de
+           134,4 mm y el corte de 10 mm caben en los 281 mm útiles). */
+        .copia { border: 0.8px solid #cfdad4; padding: 4mm 5mm; min-height: 126mm; }
 
         .cab { width: 100%; border-collapse: collapse; }
         .cab td { vertical-align: middle; padding: 0; }
@@ -55,25 +51,14 @@
         .datos { width: 100%; border-collapse: collapse; }
         .datos td { border: 0.6px solid #dfe7e2; padding: 3px 5px; vertical-align: top; }
         .datos .r { width: 17%; background: #f3f6f4; color: #5b6b63; font-size: 6.6px; text-transform: uppercase; letter-spacing: 0.2px; }
-        /* Lo que reportó y la solución van completos; si no caben, se achica
-           esta letra (ConstanciaTicketService). */
-        .datos .texto { font-size: {{ $letraTexto }}; }
+        /* Lo que reportó y la solución, con sus saltos de línea. Si no caben,
+           ConstanciaTicketService achica esta letra y, si ni así, los recorta. */
+        .datos .texto { white-space: pre-line; font-size: {{ $letraTexto }}; }
         .datos .solucion { background: #fbfcfb; }
-        /* Cada renglón del texto va en su fila, para que dompdf pueda pasar a
-           la hoja siguiente entre renglones: una celda más alta que la hoja la
-           recorta. Las filas de un mismo texto se ven como una sola celda: sin
-           borde ni relleno entre ellas. */
-        .datos tr.parte td { border-bottom: 0; padding-bottom: 0; }
-        .datos tr.sigue td { border-top: 0; padding-top: 0; }
-
-        /* El cierre: el último renglón de la solución, «Atendido por» y las
-           firmas, en un bloque que no se parte entre hojas. Su tabla continúa la de
-           arriba: sin borde superior, para que no se vea una línea doble. */
-        .cierre { page-break-inside: avoid; }
-        .datos tr.primera td { border-top: 0; }
+        .datos .recorte { color: #5b6b63; font-style: italic; }
 
         /* Las firmas en recuadro: el rótulo arriba y el espacio para firmar. */
-        .firmas { width: 100%; border-collapse: collapse; margin-top: 3mm; page-break-inside: avoid; }
+        .firmas { width: 100%; border-collapse: collapse; margin-top: 3mm; }
         .firmas td { width: 50%; border: 0.6px solid #dfe7e2; text-align: center; }
         .firmas .r { background: #f3f6f4; color: #5b6b63; font-size: 6.6px; text-transform: uppercase; letter-spacing: 0.2px; padding: 3px 5px; }
         .firmas .espacio { height: 19mm; vertical-align: bottom; padding: 0 6mm 2mm; font-size: 7.4px; }
@@ -89,44 +74,21 @@
 
 {{-- La constancia de atención técnica de un ticket (2026-12-11): respaldo
      físico interno de TIC, con la firma del técnico y del servidor atendido.
-     Imprimirla no cambia el ticket. Dos ejemplares iguales, uno para TIC y
-     otro para el servidor: en una hoja con línea de corte o, si el texto no
-     cabe en media hoja, uno por hoja ($hojaCompleta). --}}
+     Imprimirla no cambia el ticket. Siempre una hoja con dos ejemplares
+     iguales, uno para TIC y otro para el servidor, y la línea para cortarla.
+     $reporte y $solucion llegan de ConstanciaTicketService, ya recortados si
+     hizo falta: ['texto' => ..., 'recortado' => bool]. --}}
 @php
     $fecha   = fn ($f) => $f ? $f->locale('es')->isoFormat('DD [de] MMMM [del] YYYY') : '—';
     $momento = fn ($f) => $f ? $f->format('d/m/Y H:i') : '—';
-    // Los renglones del texto, uno por fila: se respetan los saltos de línea,
-    // pero no más de un renglón en blanco seguido.
-    $renglones = function (?string $s, string $siVacio): array {
-        $s = preg_replace("/\n{3,}/", "\n\n", str_replace(["\r\n", "\r"], "\n", trim((string) $s)));
-
-        return $s === '' ? [$siVacio] : explode("\n", $s);
-    };
+    // Un texto recortado dice dónde está completo. Va pegado al texto: con
+    // pre-line, un salto de línea en la plantilla se vería en el PDF.
+    $referencia = fn (array $t) => $t['recortado']
+        ? ' <span class="recorte">(texto completo en el ticket ' . e($ticket->codigo_ticket) . ' del SGTH)</span>'
+        : '';
     $s    = $ticket->solicitante;
     $bien = $ticket->bien;
 
-    // Las filas de lo que reportó y de la solución. Las de un mismo texto se
-    // unen (parte/sigue) para verse como una sola celda.
-    $filas = [];
-    foreach ([
-        ['Lo que reportó', $renglones($ticket->descripcion, $ticket->problemaFrecuente?->nombre ?? '—'), ''],
-        ['Solución aplicada', $renglones($ticket->solucion, '—'), 'solucion'],
-    ] as [$rotulo, $lineas, $clase]) {
-        foreach ($lineas as $k => $linea) {
-            $filas[] = [
-                'rotulo' => $k === 0 ? $rotulo : '',
-                'texto'  => trim($linea) === '' ? null : $linea,
-                'fila'   => trim(($k > 0 ? 'sigue ' : '') . ($k < count($lineas) - 1 ? 'parte' : '')),
-                'celda'  => trim("texto {$clase}"),
-            ];
-        }
-    }
-    // El último renglón de la solución pasa de hoja junto con «Atendido por» y
-    // las firmas: las firmas nunca quedan solas en una hoja. Solo ese renglón:
-    // aun con los 5.000 caracteres seguidos que admite la solución, el bloque
-    // mide menos que una hoja y dompdf no tiene que recortarlo. Nunca está en
-    // blanco: el texto viene sin espacios al final.
-    $ultima = array_pop($filas);
     $categoria  = collect([
         $ticket->categoria?->nombre,
         $ticket->prioridad ? 'Prioridad ' . mb_strtolower($ticket->prioridad->etiqueta()) : null,
@@ -136,19 +98,20 @@
         : null;
     $atendioPor = collect([$tecnico['nombre'] ?? null, $ticket->unidadTic?->nombre])->filter()->implode(' · ') ?: '—';
     $servidor   = collect([$atendido['nombre'] ?? null, ! empty($atendido['cedula']) ? 'C.C. ' . $atendido['cedula'] : null])->filter()->implode(' · ') ?: '—';
-    $tieneLogo  = ($logo ?? '') !== '' && file_exists($logo);
-    $tieneLogo2 = ($logoSecundario ?? '') !== '' && file_exists($logoSecundario);
+    // Los logos llegan ya comprobados (y reducidos, en memoria) del servicio.
+    $tieneLogo  = ($logo ?? '') !== '';
+    $tieneLogo2 = ($logoSecundario ?? '') !== '';
 @endphp
 
 @foreach (['Ejemplar para TIC', 'Ejemplar para el servidor'] as $i => $ejemplar)
-    @if ($i > 0 && ! $hojaCompleta)
+    @if ($i > 0)
         <div class="corte">
             <div class="linea"></div>
             <div class="aviso">cortar por aquí</div>
         </div>
     @endif
 
-    <div class="copia {{ $hojaCompleta ? ($i > 0 ? 'hoja-nueva' : '') : 'media-hoja' }}">
+    <div class="copia">
         <table class="cab">
             <tr>
                 <td class="logo">
@@ -199,50 +162,42 @@
                 <td class="r">Resuelto</td>
                 <td>{{ $momento($ticket->resuelto_en) }}</td>
             </tr>
-            @foreach ($filas as $f)
-                <tr class="{{ $f['fila'] }}">
-                    <td class="r">{{ $f['rotulo'] }}</td>
-                    {{-- Un renglón en blanco conserva su alto. --}}
-                    <td colspan="3" class="{{ $f['celda'] }}">{!! $f['texto'] === null ? '&nbsp;' : e($f['texto']) !!}</td>
-                </tr>
-            @endforeach
+            <tr>
+                <td class="r">Lo que reportó</td>
+                <td colspan="3" class="texto">{{ $reporte['texto'] }}{!! $referencia($reporte) !!}</td>
+            </tr>
+            <tr>
+                <td class="r">Solución aplicada</td>
+                <td colspan="3" class="texto solucion">{{ $solucion['texto'] }}{!! $referencia($solucion) !!}</td>
+            </tr>
+            <tr>
+                <td class="r">Atendido por</td>
+                <td colspan="3">{{ $atendioPor }}</td>
+            </tr>
         </table>
 
-        <div class="cierre">
-            <table class="datos">
-                <tr class="{{ $ultima['fila'] }} primera">
-                    <td class="r">{{ $ultima['rotulo'] }}</td>
-                    <td colspan="3" class="{{ $ultima['celda'] }}">{{ $ultima['texto'] }}</td>
-                </tr>
-                <tr>
-                    <td class="r">Atendido por</td>
-                    <td colspan="3">{{ $atendioPor }}</td>
-                </tr>
-            </table>
-
-            <table class="firmas">
-                <tr>
-                    <td class="r">Atendido por</td>
-                    <td class="r">Recibí conforme</td>
-                </tr>
-                <tr>
-                    <td class="espacio">
-                        <div class="linea"></div>
-                        <b>{{ $tecnico['nombre'] ?? '—' }}</b>
-                        @if (! empty($tecnico['cedula']))
-                            <br><span class="pie-firma">C.C. {{ $tecnico['cedula'] }}</span>
-                        @endif
-                    </td>
-                    <td class="espacio">
-                        <div class="linea"></div>
-                        <b>{{ $atendido['nombre'] ?? '—' }}</b>
-                        @if (! empty($atendido['cedula']))
-                            <br><span class="pie-firma">C.C. {{ $atendido['cedula'] }}</span>
-                        @endif
-                    </td>
-                </tr>
-            </table>
-        </div>
+        <table class="firmas">
+            <tr>
+                <td class="r">Atendido por</td>
+                <td class="r">Recibí conforme</td>
+            </tr>
+            <tr>
+                <td class="espacio">
+                    <div class="linea"></div>
+                    <b>{{ $tecnico['nombre'] ?? '—' }}</b>
+                    @if (! empty($tecnico['cedula']))
+                        <br><span class="pie-firma">C.C. {{ $tecnico['cedula'] }}</span>
+                    @endif
+                </td>
+                <td class="espacio">
+                    <div class="linea"></div>
+                    <b>{{ $atendido['nombre'] ?? '—' }}</b>
+                    @if (! empty($atendido['cedula']))
+                        <br><span class="pie-firma">C.C. {{ $atendido['cedula'] }}</span>
+                    @endif
+                </td>
+            </tr>
+        </table>
     </div>
 @endforeach
 

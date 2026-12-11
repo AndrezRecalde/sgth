@@ -14,8 +14,9 @@ use Illuminate\Support\Str;
 /*
 | La constancia de atención técnica de un ticket (2026-12-11): un PDF para
 | imprimir y firmar, respaldo físico interno de TIC. Se imprime desde que el
-| ticket está resuelto, solo TIC, y no cambia el ticket. Lleva dos ejemplares
-| en una hoja; si el texto no cabe, se achica la letra o va uno por hoja.
+| ticket está resuelto, solo TIC, y no cambia el ticket. Siempre una hoja con
+| dos ejemplares: si el texto no cabe, se achica la letra y, si ni así, se
+| recorta con la referencia al ticket.
 */
 
 uses(Tests\TestCase::class, RefreshDatabase::class);
@@ -61,6 +62,30 @@ function paginasDeLaConstancia(\Illuminate\Testing\TestResponse $respuesta): int
     return preg_match_all('#/Type\s*/Page\b#', $respuesta->assertOk()->getContent());
 }
 
+/**
+ * Pide la constancia, comprueba que salió en una hoja y devuelve lo que se
+ * dibujó al final: la letra, los dos textos (recortados o no) y el HTML.
+ *
+ * @return array{letra: string, reporte: array{texto: string, recortado: bool}, solucion: array{texto: string, recortado: bool}, html: string}
+ */
+function loQueDibujoLaConstancia(): array
+{
+    $t = test();
+    $datos = null;
+    // El último dibujo es el que se entrega; los anteriores son las pruebas de si cabe.
+    View::composer('pdf.helpdesk.constancia-atencion', function ($vista) use (&$datos) {
+        $datos = $vista->getData();
+    });
+    expect(paginasDeLaConstancia(constanciaDe($t->tecnico, $t->ticketId)))->toBe(1);
+
+    return [
+        'letra'    => $datos['letraTexto'],
+        'reporte'  => $datos['reporte'],
+        'solucion' => $datos['solucion'],
+        'html'     => view('pdf.helpdesk.constancia-atencion', $datos)->render(),
+    ];
+}
+
 test('se imprime desde que el ticket está resuelto, en PDF', function () {
     constanciaDe($this->tecnico, $this->ticketId)->assertStatus(422);
 
@@ -90,41 +115,59 @@ test('imprimirla no cambia el ticket: sigue esperando la confirmación del servi
     expect(Ticket::findOrFail($this->ticketId)->only(['estado', 'resuelto_en', 'fecha_cierre', 'updated_at']))->toEqual($antes);
 });
 
-test('los dos ejemplares van en una hoja; si el texto es largo se achica la letra y, si ni así cabe, va uno por hoja', function () {
+test('siempre una hoja: si el texto es largo se achica la letra y, si ni así cabe, se recorta con la referencia al ticket', function () {
     $frase = 'Se cambió el cable de red del punto y se configuró de nuevo la tarjeta de red del equipo. ';
-    $largo = fn (int $n) => mb_substr(str_repeat($frase, 60), 0, $n);
+    $largo = fn (int $n) => trim(mb_substr(str_repeat($frase, 60), 0, $n));
+    $codigo = Ticket::findOrFail($this->ticketId)->codigo_ticket;
 
     resolverParaConstancia();
-    expect(paginasDeLaConstancia(constanciaDe($this->tecnico, $this->ticketId)))->toBe(1);
+    $c = loQueDibujoLaConstancia();
+    expect($c['letra'])->toBe('8.6px')->and($c['solucion']['recortado'])->toBeFalse();
 
     // Con estos datos, la letra normal deja de alcanzar entre 1.300 y 1.430
     // caracteres (con logo o sin él) y la mínima alcanza hasta 1.800 o 2.100:
-    // 1.600 caben en la hoja compartida solo porque se achica la letra.
+    // 1.600 caben completos solo porque se achica la letra.
     Ticket::whereKey($this->ticketId)->update(['solucion' => $largo(1600)]);
-    expect(paginasDeLaConstancia(constanciaDe($this->tecnico, $this->ticketId)))->toBe(1);
+    $c = loQueDibujoLaConstancia();
+    expect($c['letra'])->not->toBe('8.6px')->and($c['solucion'])->toBe(['texto' => $largo(1600), 'recortado' => false]);
 
-    // Ni con la letra mínima: un ejemplar por hoja, completo, sin recortar nada.
+    // 4.000 no caben ni con la letra mínima: se recortan al final de una
+    // palabra, con «…» y la referencia al ticket en los dos ejemplares, y
+    // queda todo lo que cabe.
     Ticket::whereKey($this->ticketId)->update(['solucion' => $largo(4000)]);
-    expect(paginasDeLaConstancia(constanciaDe($this->tecnico, $this->ticketId)))->toBe(2);
+    $c = loQueDibujoLaConstancia();
+    $queda = Str::beforeLast($c['solucion']['texto'], '…');
+    expect($c['letra'])->toBe('7.4px')
+        ->and($c['solucion']['recortado'])->toBeTrue()
+        ->and($c['solucion']['texto'])->toEndWith('…')
+        ->and($largo(4000))->toStartWith($queda)
+        ->and(mb_substr($largo(4000), mb_strlen($queda), 1))->toMatch('/^[\s,;:.]$/u')
+        ->and(mb_strlen($queda))->toBeGreaterThan(1500)
+        ->and(substr_count($c['html'], "(texto completo en el ticket {$codigo} del SGTH)"))->toBe(2);
+
+    // Una lista, con un renglón por paso, también cabe: recortada.
+    Ticket::whereKey($this->ticketId)->update(['solucion' => collect(range(1, 110))->map(fn (int $i) => "{$i}. Se revisó el paso {$i}.")->implode("\n")]);
+    $c = loQueDibujoLaConstancia();
+    expect($c['solucion']['recortado'])->toBeTrue()->and($c['solucion']['texto'])->toStartWith("1. Se revisó el paso 1.\n2.");
 });
 
-test('el texto largo va renglón por renglón, para pasar de hoja sin recortarse, y el último va con las firmas', function () {
-    // Una lista de 110 pasos (unos 4.800 caracteres) ocupa más de una hoja por
-    // ejemplar. En una sola celda, dompdf la recortaba al pie de la hoja.
-    resolverParaConstancia(collect(range(1, 110))->map(fn (int $i) => "{$i}. Se revisó el paso número {$i} del equipo.")->implode("\n"));
-    $datos = null;
-    View::composer('pdf.helpdesk.constancia-atencion', function ($vista) use (&$datos) {
-        $datos = $vista->getData();
-    });
+test('lo que reportó el servidor se recorta antes que la solución, hasta 200 caracteres', function () {
+    $frase = 'La computadora no navega desde la mañana y el cable de red del puesto parece dañado. ';
+    $largo = fn (int $n) => trim(mb_substr(str_repeat($frase, 70), 0, $n));
+    resolverParaConstancia();
 
-    constanciaDe($this->tecnico, $this->ticketId)->assertOk();
-    $html = view('pdf.helpdesk.constancia-atencion', $datos)->render();
+    Ticket::whereKey($this->ticketId)->update(['descripcion' => $largo(4000)]);
+    $c = loQueDibujoLaConstancia();
+    expect($c['reporte']['recortado'])->toBeTrue()
+        ->and(mb_strlen($c['reporte']['texto']))->toBeGreaterThan(201)
+        ->and($c['solucion']['recortado'])->toBeFalse();
 
-    // Cada paso empieza su propia celda, en los dos ejemplares.
-    expect(preg_match_all('#">\d+\. Se revisó el paso#', $html))->toBe(220);
-    // El último pasa de hoja junto con las firmas; el anterior no hace falta.
-    collect(explode('class="cierre"', $html))->skip(1)->each(fn (string $cierre) => expect(Str::before($cierre, 'class="firmas"'))
-        ->toContain('110. Se revisó')->not->toContain('109. Se revisó'));
+    // Con los dos largos, lo que reportó queda en el mínimo y se recorta la solución.
+    Ticket::whereKey($this->ticketId)->update(['solucion' => $largo(5000)]);
+    $c = loQueDibujoLaConstancia();
+    expect($c['reporte']['recortado'])->toBeTrue()
+        ->and(mb_strlen($c['reporte']['texto']))->toBeLessThanOrEqual(201)
+        ->and($c['solucion']['recortado'])->toBeTrue();
 });
 
 test('un ticket anulado no tiene constancia', function () {
