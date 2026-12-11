@@ -1,11 +1,16 @@
 'use client'
 
-import { Stack } from '@mantine/core'
+import { useState } from 'react'
+import { Button, Stack } from '@mantine/core'
+import { IconHandGrab, IconHistory } from '@tabler/icons-react'
 import { DetailList, SectionCard, StatusBadge } from '@/components/ui'
+import { useAuth } from '@/hooks/useAuth'
 import { formatFecha } from '@/lib/fecha'
 import { CONDICION_LABELS, TONO_CONDICION } from '../constants/estados'
 import { CAMPOS_CARACTERISTICA, CAMPOS_POR_FICHA, valorCaracteristica, type CampoRed, type ClaveCaracteristica } from '../constants/fichas'
 import type { BienInformatico } from '../services/tipos'
+import { motivoNoEntregable } from '../utils/custodia'
+import { EntregaModal } from './EntregaModal'
 
 const RED: Record<CampoRed, string> = {
   nombre_red: 'Nombre en la red',
@@ -13,8 +18,21 @@ const RED: Record<CampoRed, string> = {
   direccion_ip: 'Dirección IP',
 }
 
-/** La ficha del equipo en tres bloques, como el formulario. */
-export function BienDatos({ bien }: { bien: BienInformatico }) {
+/**
+ * La ficha del equipo en tres bloques, como el formulario. La custodia se
+ * entrega desde aquí: antes solo estaba en la pestaña Historial y nadie la
+ * encontraba (prueba funcional de Tecnologías). `onVerHistorial` lleva a esa
+ * pestaña, donde están el traspaso, la devolución y las actas.
+ */
+export function BienDatos({ bien, onVerHistorial }: { bien: BienInformatico; onVerHistorial?: () => void }) {
+  const { hasPermiso } = useAuth()
+  const [entregando, setEntregando] = useState(false)
+  const entregable = hasPermiso('gestionar-inventario-ti') && !bien.custodio && !motivoNoEntregable(bien)
+  const accionCustodia = entregable
+    ? <Button variant="light" leftSection={<IconHandGrab size={16} />} onClick={() => setEntregando(true)}>Entregar en custodia</Button>
+    : bien.custodio && onVerHistorial
+      ? <Button variant="subtle" leftSection={<IconHistory size={16} />} onClick={onVerHistorial}>Ver historial</Button>
+      : undefined
   const c = bien.caracteristicas_tecnicas ?? {}
   const campos = CAMPOS_POR_FICHA[bien.tipo?.ficha ?? 'general']
   // Las de su ficha, y cualquier otra que tenga guardada (de cuando era de otro tipo).
@@ -41,7 +59,7 @@ export function BienDatos({ bien }: { bien: BienInformatico }) {
         ]} />
       </SectionCard>
 
-      <SectionCard title="Custodia y ubicación">
+      <SectionCard title="Custodia y ubicación" actions={accionCustodia}>
         <DetailList columnas={3} items={[
           { label: 'Custodio', value: bien.custodio ? `${bien.custodio.nombre} (${bien.custodio.cedula})` : 'Sin custodio' },
           { label: 'Desde', value: bien.custodio?.desde ? formatFecha(bien.custodio.desde) : null },
@@ -65,6 +83,8 @@ export function BienDatos({ bien }: { bien: BienInformatico }) {
           { label: 'Observaciones', value: bien.observaciones, ancho: true },
         ]} />
       </SectionCard>
+
+      <EntregaModal opened={entregando} onClose={() => setEntregando(false)} bien={bien} />
     </Stack>
   )
 }

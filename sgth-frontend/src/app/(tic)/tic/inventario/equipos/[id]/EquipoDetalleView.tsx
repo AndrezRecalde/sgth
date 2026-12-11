@@ -98,7 +98,7 @@ export function EquipoDetalleView({ id }: { id: number }) {
           <Tabs.Tab value="consumibles" leftSection={<IconDroplet size={14} />}>Consumibles</Tabs.Tab>
         </Tabs.List>
 
-        <Tabs.Panel value="datos" pt="lg"><BienDatos bien={bien} /></Tabs.Panel>
+        <Tabs.Panel value="datos" pt="lg"><BienDatos bien={bien} onVerHistorial={() => setPestana('historial')} /></Tabs.Panel>
         <Tabs.Panel value="historial" pt="lg"><BienHistorial bien={bien} /></Tabs.Panel>
         <Tabs.Panel value="componentes" pt="lg"><BienComponentes bien={bien} /></Tabs.Panel>
         <Tabs.Panel value="consumibles" pt="lg">

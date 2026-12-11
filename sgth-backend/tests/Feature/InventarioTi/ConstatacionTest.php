@@ -125,9 +125,34 @@ test('el recorrido: en su lugar, de otra ubicación movida aquí, de baja, repet
 test('lo registrado en sitio durante la constatación cuenta como nuevo', function () {
     $id = abrirConstatacion();
     $this->travel(10)->minutes();
-    $nuevo = equipoConstatado();
+    $codigo = $this->postJson('/api/v1/inventario/bienes', [
+        'codigo_institucional' => '9590', 'tipo_bien_id' => $this->computador->id, 'marca_id' => $this->hp->id,
+        'ubicacion_id' => $this->piso2->id, 'constatacion_alta_id' => $id,
+    ])->assertCreated()->json('datos.codigo_institucional');
 
-    escanearEn($id, $nuevo->codigo_institucional)->assertJsonPath('datos.fila.resultado', 'nuevo');
+    escanearEn($id, $codigo)->assertJsonPath('datos.fila.resultado', 'nuevo');
+});
+
+test('un alta normal posterior a la apertura no cuenta como registrada en sitio', function () {
+    // Antes bastaba con que el equipo fuera más nuevo que la constatación (D5).
+    $id = abrirConstatacion();
+    $this->travel(10)->minutes();
+    $normal = equipoConstatado();
+
+    escanearEn($id, $normal->codigo_institucional)->assertJsonPath('datos.fila.resultado', 'en_su_lugar');
+});
+
+test('el alta en sitio va a una constatación abierta y en su ubicación', function () {
+    $id = abrirConstatacion();
+    $alta = fn (array $datos) => $this->postJson('/api/v1/inventario/bienes', [
+        'codigo_institucional' => (string) random_int(9600, 9699), 'tipo_bien_id' => $this->computador->id, 'marca_id' => $this->hp->id,
+        'ubicacion_id' => $this->piso2->id, 'constatacion_alta_id' => $id, ...$datos,
+    ]);
+
+    $alta(['ubicacion_id' => null])->assertStatus(422)->assertJsonValidationErrors(['ubicacion_id'], 'errores');
+
+    $this->postJson("/api/v1/inventario/constataciones/{$id}/cerrar", ['observaciones' => null])->assertOk();
+    $alta([])->assertStatus(422)->assertJsonValidationErrors(['constatacion_alta_id'], 'errores');
 });
 
 test('con unidad, solo se espera lo de esa unidad: la de quien lo tiene o, sin custodio, la del equipo', function () {

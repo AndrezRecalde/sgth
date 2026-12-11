@@ -65,6 +65,10 @@ function Formulario({ onClose, bien }: Omit<Props, 'opened'>) {
   const opcionNumero = (lista: { id: number; nombre?: string; proceso?: string }[]) =>
     lista.map((x) => ({ value: String(x.id), label: x.nombre ?? x.proceso ?? '' }))
 
+  // Mientras cargan los catálogos el campo ya ocupa su lugar: aparecía
+  // después y movía el formulario (prueba funcional de Tecnologías).
+  const conSoporte = !catalogos || catalogos.acepta_soporte_anterior
+
   return (
     <FormModal opened onClose={onClose} title="Registrar mantenimiento" onSubmit={handleSubmit(enviar)}
       submitLabel="Registrar mantenimiento" submitting={registrar.isPending} size="lg">
@@ -73,7 +77,7 @@ function Formulario({ onClose, bien }: Omit<Props, 'opened'>) {
           <Text size="sm">Equipo <b>{bien.codigo_institucional}</b> · {[bien.tipo?.nombre, bien.marca?.nombre, bien.modelo].filter(Boolean).join(' ')}</Text>
         ) : (
           <Controller name="bien_informatico_id" control={control} render={({ field }) => (
-            <BuscarEquipoSelect label="Equipo" soloPrincipales={false} placeholder="Código, serie o modelo"
+            <BuscarEquipoSelect label="Equipo" required soloPrincipales={false} placeholder="Código, serie o modelo"
               value={Number.isNaN(field.value) ? null : field.value} onChange={(id) => field.onChange(id ?? Number.NaN)}
               error={errors.bien_informatico_id?.message} />
           )} />
@@ -120,15 +124,15 @@ function Formulario({ onClose, bien }: Omit<Props, 'opened'>) {
             <Textarea label="Qué se hizo" placeholder="Ej.: Cambio de la fuente de poder y limpieza interna." withAsterisk
               autosize minRows={2} error={errors.descripcion?.message} {...contained} {...register('descripcion')} />
           </Grid.Col>
-          <Grid.Col span={{ base: 12, sm: catalogos?.acepta_soporte_anterior ? 6 : 12 }}>
+          <Grid.Col span={{ base: 12, sm: conSoporte ? 6 : 12 }}>
             <Controller name="estado_equipo" control={control} render={({ field }) => (
               <Select label="El equipo queda" placeholder="Sin cambios en su estado" data={ESTADOS} clearable
                 error={errors.estado_equipo?.message} {...contained} value={field.value} onChange={(v) => field.onChange(v)} />
             )} />
           </Grid.Col>
-          {catalogos?.acepta_soporte_anterior && (
+          {conSoporte && (
             <Grid.Col span={{ base: 12, sm: 6 }}>
-              <TextInput label="Soporte (sistema anterior)" placeholder="Ej.: 48700"
+              <TextInput label="Soporte (sistema anterior)" placeholder="Ej.: 48700" disabled={!catalogos}
                 error={errors.soporte_anterior?.message} {...contained} {...register('soporte_anterior')} />
             </Grid.Col>
           )}

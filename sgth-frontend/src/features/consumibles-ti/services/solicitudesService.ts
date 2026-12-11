@@ -11,6 +11,8 @@ export type SolicitudBodega = {
   codigo: string
   fecha: string
   estado: EstadoSolicitud
+  /** Despachada con menos de lo pedido en algún renglón (D4). */
+  en_parte: boolean
   ticket_id: number | null
   ticket: string | null
   servidor_id: number

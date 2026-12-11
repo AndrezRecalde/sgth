@@ -28,7 +28,7 @@ export const columnasEntrega = ({ onCantidad, onQuitar }: {
           <Text size="sm" fw={500}>{c.descripcion}</Text>
           <Text size="xs" c="dimmed">{detalleConsumible(c)}</Text>
         </Stack>
-        {c.guarda_tic ? <SaldoConsumible c={c} /> : <StatusBadge>Lo despacha Bodega</StatusBadge>}
+        {c.guarda_tic ? <SaldoConsumible c={c} conEtiqueta /> : <StatusBadge>Lo despacha Bodega</StatusBadge>}
       </Stack>
     ),
   },

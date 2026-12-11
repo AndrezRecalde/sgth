@@ -6,7 +6,7 @@ import { IconFileInvoice, IconFileTypePdf, IconTruckDelivery } from '@tabler/ico
 import { MotivoModal, SectionCard, StatusBadge } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { formatFecha } from '@/lib/fecha'
-import { ESTADO_SOLICITUD } from '../constants/consumibles'
+import { estadoDeSolicitud } from '../constants/consumibles'
 import { useSolicitudMutations, useSolicitudes } from '../hooks/useSolicitudes'
 import type { SolicitudBodega } from '../services/solicitudesService'
 import { DespacharSolicitudModal } from './DespacharSolicitudModal'
@@ -52,7 +52,7 @@ export function SolicitudesDelTicket({ ticket, final }: Props) {
             <Stack key={s.id} gap={4}>
               <Group justify="space-between" wrap="nowrap">
                 <Text size="sm" fw={500}>{s.codigo} · {formatFecha(s.fecha)}</Text>
-                <StatusBadge tone={ESTADO_SOLICITUD[s.estado].tono}>{ESTADO_SOLICITUD[s.estado].etiqueta}</StatusBadge>
+                <StatusBadge tone={estadoDeSolicitud(s).tono}>{estadoDeSolicitud(s).etiqueta}</StatusBadge>
               </Group>
               <Text size="xs" c="dimmed">
                 {s.items.map((i) => `${i.cantidad_despachada ?? i.cantidad_solicitada} × ${i.descripcion ?? ''}`).join('; ')}

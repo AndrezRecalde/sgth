@@ -23,6 +23,8 @@ interface Props {
   plantilla?: BienInformatico | null
   /** Al registrar: valores puestos de antemano (el alta en sitio trae el código y la ubicación). */
   iniciales?: Partial<BienFormData>
+  /** El alta en sitio: la constatación desde la que se registra (D5). */
+  constatacionAltaId?: number
   onGuardado: (bien: BienInformatico) => void
   /**
    * Al registrar en serie: el que se acaba de guardar. El formulario se queda
@@ -37,7 +39,7 @@ interface Props {
  * características son las de la ficha de su tipo (5.3). Los catálogos llegan
  * en una sola consulta (`/inventario/catalogos`).
  */
-export function BienForm({ bien, plantilla = null, iniciales, onGuardado, onGuardadoYOtro, onCancelar }: Props) {
+export function BienForm({ bien, plantilla = null, iniciales, constatacionAltaId, onGuardado, onGuardadoYOtro, onCancelar }: Props) {
   const catalogos = useCatalogosFormulario()
   const unidades = useTodasUnidades()
   const guardar = useGuardarBien()
@@ -57,7 +59,8 @@ export function BienForm({ bien, plantilla = null, iniciales, onGuardado, onGuar
     const nativo = e?.nativeEvent
     const enSerie = nativo instanceof SubmitEvent && nativo.submitter?.dataset.serie === 'si'
 
-    return guardar.mutateAsync({ id: bien?.id, data: aDatosDeBien(v, bien !== null, ficha) })
+    const data = aDatosDeBien(v, bien !== null, ficha)
+    return guardar.mutateAsync({ id: bien?.id, data: !bien && constatacionAltaId ? { ...data, constatacion_alta_id: constatacionAltaId } : data })
       .then((guardado) => {
         if (enSerie && onGuardadoYOtro) {
           form.reset(valoresParaOtro(v))

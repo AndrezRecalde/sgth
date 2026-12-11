@@ -99,7 +99,9 @@ export function CampaniaView({ id }: { id: number }) {
         actions={gestiona ? (
           <Group gap="xs">
             <Button variant="subtle" leftSection={<IconEdit size={16} />} onClick={() => setEditando(true)}>Editar</Button>
-            <Button variant="light" leftSection={<IconLock size={16} />} loading={cerrar.isPending} onClick={preguntarCierre}>Cerrar</Button>
+            {/* Con pendientes, cerrar no es lo que toca: secundario hasta que esté todo atendido. */}
+            <Button variant={r.pendientes > 0 ? 'subtle' : 'light'} leftSection={<IconLock size={16} />} loading={cerrar.isPending}
+              onClick={preguntarCierre}>Cerrar la campaña</Button>
           </Group>
         ) : undefined}
       />

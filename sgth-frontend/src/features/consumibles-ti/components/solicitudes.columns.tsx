@@ -5,11 +5,20 @@ import type { DataTableColumn } from 'mantine-datatable'
 import { StatusBadge, TableActions } from '@/components/ui'
 import { ROUTES } from '@/config/routes'
 import { formatFecha } from '@/lib/fecha'
-import { ESTADO_SOLICITUD } from '../constants/consumibles'
+import { estadoDeSolicitud } from '../constants/consumibles'
 import type { SolicitudBodega } from '../services/solicitudesService'
 
-const resumenItems = (s: SolicitudBodega) =>
-  s.items.map((i) => `${i.cantidad_despachada ?? i.cantidad_solicitada} × ${i.descripcion ?? ''}`).join('; ')
+/**
+ * Lo pedido y, ya despachada, cuánto salió: «2 × Teclado» y luego «1 de 2 ×
+ * Teclado». Antes mostraba solo lo despachado bajo «Qué se pidió».
+ */
+export const resumenItems = (s: Pick<SolicitudBodega, 'items'>) =>
+  s.items.map((i) => {
+    const cantidad = i.cantidad_despachada === null || i.cantidad_despachada === i.cantidad_solicitada
+      ? String(i.cantidad_solicitada)
+      : `${i.cantidad_despachada} de ${i.cantidad_solicitada}`
+    return `${cantidad} × ${i.descripcion ?? ''}`
+  }).join('; ')
 
 interface Acciones {
   onPdf: (s: SolicitudBodega) => void
@@ -55,7 +64,7 @@ export const columnasSolicitudes = ({ onPdf, onDespachar, onAnular }: Acciones):
     width: 130,
     render: (s) => (
       <Stack gap={2} align="flex-start">
-        <StatusBadge tone={ESTADO_SOLICITUD[s.estado].tono}>{ESTADO_SOLICITUD[s.estado].etiqueta}</StatusBadge>
+        <StatusBadge tone={estadoDeSolicitud(s).tono}>{estadoDeSolicitud(s).etiqueta}</StatusBadge>
         {s.fecha_despacho && <Text size="xs" c="dimmed">{formatFecha(s.fecha_despacho)}</Text>}
       </Stack>
     ),

@@ -144,6 +144,26 @@ test('la fecha va desde el inicio de la campaña y hasta hoy', function () {
         ->assertStatus(422)->assertJsonValidationErrors('fecha', 'errores');
 });
 
+test('un equipo con la baja en trámite no entra a la campaña ni se le agrega', function () {
+    // El 001774, con su baja propuesta, entraba al preventivo (D3 del plan de
+    // correcciones de Tecnologías). Una baja rechazada ya no cuenta.
+    $pc = equipoDePreventivo();
+    $propuesta = equipoDePreventivo();
+    $rechazada = equipoDePreventivo();
+    $baja = fn (BienInformatico $b, string $estado) => \App\Models\InventarioTi\BajaBien::create([
+        'bien_informatico_id' => $b->id, 'estado' => $estado, 'motivo' => 'obsolescencia',
+        'diagnostico' => 'No enciende y la placa ya no se consigue.', 'fecha_informe' => '2026-10-10', 'informado_por' => $this->tecnico->id,
+    ]);
+    $baja($propuesta, 'propuesta');
+    $baja($rechazada, 'rechazada');
+
+    $id = crearCampania();
+    expect(collect(campania($id)['filas'])->pluck('bien_id')->sort()->values()->all())->toBe([$pc->id, $rechazada->id]);
+
+    $this->postJson("/api/v1/inventario/campanias/{$id}/equipos", ['bienes' => [$propuesta->id]])->assertStatus(422)
+        ->assertJsonPath('mensaje', "Tienen una baja en trámite: {$propuesta->codigo_institucional}. No se les hace preventivo.");
+});
+
 test('omitir con motivo, agregar de otro lugar y quitar lo no atendido', function () {
     $pc = equipoDePreventivo();
     $prestado = equipoDePreventivo();
