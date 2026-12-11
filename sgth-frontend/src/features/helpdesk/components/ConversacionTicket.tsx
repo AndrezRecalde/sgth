@@ -48,7 +48,9 @@ export function ConversacionTicket({ ticket, usuarioId, puedeEscribir, conNotasI
 
   return (
     <Stack gap="sm">
-      {mensajes.length === 0 && <Text size="sm" c="dimmed">Todavía no hay mensajes.</Text>}
+      {mensajes.length === 0 && (
+        <Text size="sm" c="dimmed">{['cerrado', 'anulado'].includes(ticket.estado) ? 'No hubo mensajes.' : 'Todavía no hay mensajes.'}</Text>
+      )}
       {mensajes.map((m) => {
         const propio = m.autor_id === usuarioId
         return (
@@ -82,7 +84,7 @@ export function ConversacionTicket({ ticket, usuarioId, puedeEscribir, conNotasI
             </Grid.Col>
             <Grid.Col span={{ base: 12, sm: 6 }}>
               <Controller name="archivo" control={control} render={({ field }) => (
-                <FileInput label="Adjunto" placeholder={ADJUNTOS_TICKET.formatos} clearable {...contained}
+                <FileInput label="Adjunto" placeholder="Elija un archivo" description={ADJUNTOS_TICKET.formatos} clearable {...contained}
                   accept={ADJUNTOS_TICKET.mimes.join(',')} error={errors.archivo?.message}
                   value={field.value} onChange={field.onChange} />
               )} />

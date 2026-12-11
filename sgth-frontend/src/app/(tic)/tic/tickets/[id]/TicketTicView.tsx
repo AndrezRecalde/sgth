@@ -53,7 +53,7 @@ export function TicketTicView({ id }: { id: number }) {
         estado={(
           <Group gap={6}>
             <StatusBadge tone={TONO_ESTADO_TICKET[t.estado]}>{t.estado_etiqueta}</StatusBadge>
-            <StatusBadge tone={TONO_PRIORIDAD[t.prioridad]} variant="outline">{t.prioridad_etiqueta}</StatusBadge>
+            <StatusBadge tone={TONO_PRIORIDAD[t.prioridad]}>Prioridad {t.prioridad_etiqueta.toLowerCase()}</StatusBadge>
           </Group>
         )}
         onBack={() => router.back()}

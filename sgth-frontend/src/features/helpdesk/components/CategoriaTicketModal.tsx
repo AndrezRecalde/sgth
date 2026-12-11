@@ -74,7 +74,7 @@ function Formulario({ onClose, categoria }: Omit<Props, 'opened'>) {
         </Grid.Col>
         <Grid.Col span={12}>
           <Controller name="es_hardware" control={control} render={({ field }) => (
-            <Switch label="Se trata de un equipo" description="El usuario indica cuál de sus equipos falla."
+            <Switch label="Se trata de un equipo" description="Al resolver, TIC indica el equipo atendido y el mantenimiento queda en su ficha."
               checked={field.value} onChange={(e) => field.onChange(e.currentTarget.checked)} />
           )} />
         </Grid.Col>

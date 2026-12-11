@@ -16,6 +16,7 @@ import {
   conProblemaSchema, nuevoTicketSchema, type ConProblemaFormData, type NuevoTicketFormData,
 } from '../schemas/ticket.schema'
 import type { ProblemaOfrecido, Ticket } from '../services/tipos'
+import { ordenarProblemas } from '../utils/problemas'
 import { ProblemasFrecuentesGrid } from './ProblemasFrecuentesGrid'
 
 const FORM_PROBLEMA = 'ticket-con-problema'
@@ -46,7 +47,8 @@ function Asistente({ propuesta, onClose, onCreado }: Props & { propuesta: Propue
   const { data: catalogos, isLoading, error } = useCatalogosHelpdesk()
   const { crear } = useTicketSolicitanteMutations()
   const [elegido, setElegido] = useState<Paso | null>(null)
-  const problemas = catalogos?.problemas ?? []
+  // Desde un equipo de «Mis bienes», los problemas de hardware primero.
+  const problemas = ordenarProblemas(catalogos, propuesta.bienId !== undefined)
   // Sin problemas frecuentes cargados, directo al formulario libre.
   const paso: Paso = elegido ?? (catalogos && !problemas.length ? { tipo: 'libre' } : { tipo: 'elegir' })
   const volver = problemas.length ? () => setElegido({ tipo: 'elegir' }) : undefined
@@ -89,14 +91,18 @@ interface PasoProps {
 const Atras = ({ onVolver }: { onVolver?: () => void }) =>
   onVolver ? <Button variant="default" leftSection={<IconArrowLeft size={16} />} onClick={onVolver}>Atrás</Button> : null
 
-/** El equipo, si es uno de los suyos. Sin equipos a su cargo, no se pregunta. */
+/**
+ * El equipo, si es uno de los suyos. Sin equipos a su cargo, no se pregunta.
+ * Mientras carga, el campo ya ocupa su lugar: antes aparecía un segundo
+ * después y empujaba «Enviar» bajo el cursor.
+ */
 function SelectorEquipo({ value, onChange, error }: { value: number | null; onChange: (id: number | null) => void; error?: string }) {
   const contained = useContainedInput()
-  const { data: equipos = [] } = useMisEquipos()
-  if (!equipos.length) return null
+  const { data: equipos = [], isLoading } = useMisEquipos()
+  if (!isLoading && !equipos.length) return null
 
   return (
-    <Select label="Equipo" placeholder="Ninguno en particular" clearable {...contained}
+    <Select label="Equipo" placeholder={isLoading ? 'Buscando sus equipos…' : 'Ninguno en particular'} clearable disabled={isLoading} {...contained}
       description="Opcional. Si no es uno de los suyos, cuéntelo en el comentario."
       data={equipos.filter((a) => a.bien).map((a) => ({
         value: String(a.bien?.id), label: `${a.bien?.codigo_institucional} · ${[a.bien?.tipo, a.bien?.marca, a.bien?.modelo].filter(Boolean).join(' ')}`,

@@ -39,9 +39,9 @@ interface TicketServiceInterface
 
     /**
      * Lo que necesitan los formularios: categorías, prioridades, subunidades
-     * de TIC y técnicos.
+     * de TIC y técnicos. A quien reparte, con lo que cada técnico tiene en curso.
      *
      * @return array<string, mixed>
      */
-    public function catalogos(): array;
+    public function catalogos(?User $usuario = null): array;
 }
