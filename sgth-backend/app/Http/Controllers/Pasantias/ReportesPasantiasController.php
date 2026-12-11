@@ -7,6 +7,7 @@ use App\Enums\SituacionPasantia;
 use App\Exports\Pasantias\LibroPasantiasExport;
 use App\Exports\Pasantias\TablaPasantiasExport as Tabla;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Pasantias\FiltrosPasantiasRequest;
 use App\Http\Responses\ApiResponse;
 use App\Models\Estructura\UnidadAdministrativa;
 use App\Models\Pasantias\ConvenioInstitucionEducativa;
@@ -55,9 +56,9 @@ class ReportesPasantiasController extends Controller
     }
 
     /** El listado, con los filtros de la pantalla y sin paginar. */
-    public function listado(Request $request): BinaryFileResponse
+    public function listado(FiltrosPasantiasRequest $request): BinaryFileResponse
     {
-        $filtros = $request->validate(PasantiaController::reglasDeLosFiltros());
+        $filtros = $request->validated();
         $pasantias = $this->pasantias->consulta($filtros)->get();
 
         return Excel::download(new Tabla(

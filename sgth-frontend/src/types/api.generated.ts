@@ -42959,6 +42959,14 @@ export interface operations {
     "pasantia.index": {
         parameters: {
             query?: {
+                buscar?: string | null;
+                situacion?: components["schemas"]["SituacionPasantia"];
+                modalidad?: components["schemas"]["ModalidadPasantia"];
+                institucion_educativa_id?: number | null;
+                convenio_id?: number | null;
+                unidad_administrativa_id?: number | null;
+                desde?: string | null;
+                hasta?: string | null;
                 per_page?: number | null;
             };
             header?: never;
@@ -47912,6 +47920,7 @@ export interface operations {
                 unidad_administrativa_id?: number | null;
                 desde?: string | null;
                 hasta?: string | null;
+                per_page?: number | null;
             };
             header?: never;
             path?: never;
