@@ -2,7 +2,7 @@
 
 import { Tooltip } from '@mantine/core'
 import type { BloqueOcupado } from '../services/tipos'
-import { fraccionDeHora, hora, horaEnBarra, horasDeAtencion, posicionEnDia } from '../utils/agenda'
+import { diaLargo, fraccionDeHora, hora, horaEnBarra, horasDeAtencion, posicionEnDia } from '../utils/agenda'
 import classes from './BarraHorario.module.css'
 
 interface Props {
@@ -44,7 +44,7 @@ export function BarraHorario({ dia, bloques, apertura, cierre, compacta, inerte,
       className={[classes.barra, compacta && classes.compacta, pedible && classes.pedible, inerte && classes.inerte].filter(Boolean).join(' ')}
       onClick={elegir}
       role={pedible ? 'button' : undefined}
-      aria-label={pedible ? `Pedir el ${dia} desde la hora en que haga clic` : undefined}
+      aria-label={pedible ? `Pedir el ${diaLargo(dia)} desde la hora en que haga clic` : undefined}
     >
       {!compacta && horasDeAtencion(apertura, cierre).map((h) => (
         <span key={h} className={classes.marca} style={{ left: `${fraccionDeHora(h, apertura, cierre) * 100}%` }} />
@@ -54,8 +54,12 @@ export function BarraHorario({ dia, bloques, apertura, cierre, compacta, inerte,
         if (!pos) return null
         const vencido = hayVencido === true && b.estado === 'en_curso'
         return (
-          <Tooltip key={`${b.inicio}-${b.fin}`} label={vencido ? `${textoBloque(b)} (vencido)` : textoBloque(b)} withArrow>
+          // En el teléfono no hay cursor: el detalle también sale al tocar o al llegar con el teclado.
+          <Tooltip key={`${b.inicio}-${b.fin}`} label={vencido ? `${textoBloque(b)} (vencido)` : textoBloque(b)} withArrow
+            events={{ hover: true, focus: true, touch: true }}>
             <span
+              tabIndex={0}
+              aria-label={vencido ? `${textoBloque(b)} (vencido)` : textoBloque(b)}
               className={[classes.bloque, vencido && classes.bloqueVencido].filter(Boolean).join(' ')}
               style={{ left: `${pos.izquierda}%`, width: `${pos.ancho}%` }}
               onClick={(e) => e.stopPropagation()}

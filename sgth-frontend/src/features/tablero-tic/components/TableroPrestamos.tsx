@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { Anchor, Button, Group, SimpleGrid, Stack, Text } from '@mantine/core'
-import { IconCalendarCheck, IconClipboardCheck, IconClockExclamation, IconPresentation } from '@tabler/icons-react'
+import { IconCalendarCheck, IconCalendarX, IconClipboardCheck, IconClockExclamation, IconPresentation } from '@tabler/icons-react'
 import { SectionCard, StatCard } from '@/components/ui'
 import { ROUTES } from '@/config/routes'
 import { formatFechaHora } from '@/lib/fecha'
@@ -35,11 +35,14 @@ function ListaPrestamos({ filas, vacio, cuando }: { filas: Fila[]; vacio: string
 export function TableroPrestamos({ datos }: { datos: Datos }) {
   return (
     <Stack gap="md">
-      <SimpleGrid cols={{ base: 1, xs: 2, lg: 4 }} spacing="md">
+      <SimpleGrid cols={{ base: 1, xs: 2, md: 3, xl: 5 }} spacing="md">
         <StatCard label="Por aprobar" value={datos.por_aprobar} icon={IconClipboardCheck} tone={datos.por_aprobar ? 'warning' : undefined}
           hint="Solicitudes del Portal" />
         <StatCard label="Por entregar hoy" value={datos.por_entregar_hoy} icon={IconCalendarCheck}
           hint={datos.reservados === 1 ? '1 reservado en total' : `${datos.reservados} reservados en total`} />
+        {/* Aparte de las de hoy (D2 del plan de correcciones): antes se sumaban a «Por entregar hoy». */}
+        <StatCard label="Sin retirar" value={datos.sin_retirar} icon={IconCalendarX} tone={datos.sin_retirar ? 'warning' : undefined}
+          hint="Reservas de días anteriores" />
         <StatCard label="En curso" value={datos.en_curso} icon={IconPresentation} hint="Equipos fuera de TIC" />
         <StatCard label="Vencidos" value={datos.vencidos} icon={IconClockExclamation} tone={datos.vencidos ? 'danger' : undefined}
           hint="Pasó la hora de devolución" />

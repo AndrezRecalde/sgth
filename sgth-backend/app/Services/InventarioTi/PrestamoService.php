@@ -103,12 +103,24 @@ final class PrestamoService implements PrestamoServiceInterface
         ])->findOrFail($id);
     }
 
+    /**
+     * Los contadores de la bandeja y del tablero. «Por entregar hoy» son las
+     * reservas que empiezan hoy; las de días anteriores que nadie retiró van
+     * aparte, en «sin retirar». Antes se sumaban a las de hoy y el tablero
+     * decía «1 por entregar hoy» con la lista de hoy vacía (prueba funcional
+     * de Tecnologías, 2026-12-10). En producción el seguimiento las pasa a «no
+     * retirado» tras el margen; esto cubre el rato intermedio o un
+     * planificador caído.
+     */
     public function resumen(): array
     {
+        $reservas = fn () => PrestamoEquipo::where('estado', EstadoPrestamo::RESERVADO);
+
         return [
             'por_aprobar'      => PrestamoEquipo::where('estado', EstadoPrestamo::SOLICITADO)->count(),
-            'reservados'       => PrestamoEquipo::where('estado', EstadoPrestamo::RESERVADO)->count(),
-            'por_entregar_hoy' => PrestamoEquipo::where('estado', EstadoPrestamo::RESERVADO)->where('inicio_previsto', '<', now()->endOfDay())->count(),
+            'reservados'       => $reservas()->count(),
+            'por_entregar_hoy' => $reservas()->whereBetween('inicio_previsto', [today(), today()->endOfDay()])->count(),
+            'sin_retirar'      => $reservas()->where('inicio_previsto', '<', today())->count(),
             'en_curso'         => PrestamoEquipo::where('estado', EstadoPrestamo::EN_CURSO)->count(),
             'vencidos'         => PrestamoEquipo::vencidos()->count(),
         ];
