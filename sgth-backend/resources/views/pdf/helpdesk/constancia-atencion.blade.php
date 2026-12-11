@@ -3,154 +3,204 @@
 <head>
     <meta charset="UTF-8">
     <title>Constancia de atención técnica {{ $ticket->codigo_ticket }}</title>
-    @include('pdf.inventario._estilos')
     <style>
-        /* El texto que contó el servidor y la solución, con sus saltos de línea. */
-        .texto { white-space: pre-line; }
-        /* Las firmas en un solo bloque, que no queda solo en otra hoja, y las
-           dos líneas a la misma altura aunque una lleve más renglones. */
-        .firmas { page-break-inside: avoid; }
-        .firmas td { vertical-align: top; }
+        /* dompdf no soporta flexbox ni grid: toda la maquetación va con tablas
+           y bordes, que es lo que renderiza de forma predecible. */
+        @page { margin: 8mm; }
+
+        body {
+            font-family: "DejaVu Sans", Arial, sans-serif;
+            font-size: 8.6px;
+            line-height: 1.4;
+            color: #1c2321;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Un ejemplar. En la hoja compartida cada uno ocupa su media hoja: el
+           alto mínimo deja el corte cerca de la mitad aunque el texto sea
+           corto (dos ejemplares de 134,4 mm y el corte de 10 mm caben en los
+           281 mm útiles). Cuando va un ejemplar por hoja, el segundo empieza
+           en otra. */
+        .copia { border: 0.8px solid #cfdad4; padding: 4mm 5mm; }
+        .media-hoja { min-height: 126mm; }
+        .hoja-nueva { page-break-before: always; }
+
+        .cab { width: 100%; border-collapse: collapse; }
+        .cab td { vertical-align: middle; padding: 0; }
+        .cab .logo { width: 26%; }
+        .cab .logo img { max-height: 10mm; max-width: 42mm; }
+        .cab .secundario { width: 14%; text-align: right; padding-right: 2mm; }
+        .cab .secundario img { max-height: 10mm; max-width: 24mm; }
+        .cab .inst { text-align: center; font-size: 6.8px; color: #5b6b63; text-transform: uppercase; letter-spacing: 0.2px; }
+        .cab .inst strong { display: block; font-size: 8.2px; color: #17593f; letter-spacing: 0; }
+        .cab .ejemplar { width: 24%; text-align: right; }
+        .cab .ejemplar span {
+            display: inline-block;
+            border: 0.8px solid #17593f;
+            color: #17593f;
+            font-weight: bold;
+            font-size: 6.6px;
+            letter-spacing: 0.4px;
+            padding: 2px 5px;
+            text-transform: uppercase;
+        }
+
+        .tit { width: 100%; border-collapse: collapse; margin: 3mm 0 2mm; border-top: 0.8px solid #cfdad4; border-bottom: 0.8px solid #cfdad4; }
+        .tit td { padding: 2px 0; vertical-align: middle; }
+        .tit .doc { font-size: 10px; font-weight: bold; color: #17593f; letter-spacing: 1px; text-transform: uppercase; }
+        .tit .der { text-align: right; font-size: 7.2px; color: #3d4d46; }
+        .tit .der b { color: #17593f; letter-spacing: 0.4px; }
+
+        .datos { width: 100%; border-collapse: collapse; }
+        .datos td { border: 0.6px solid #dfe7e2; padding: 3px 5px; vertical-align: top; }
+        .datos .r { width: 17%; background: #f3f6f4; color: #5b6b63; font-size: 6.6px; text-transform: uppercase; letter-spacing: 0.2px; }
+        /* Lo que reportó y la solución van completos, con sus saltos de línea;
+           si no caben, se achica esta letra (ConstanciaTicketService). */
+        .datos .texto { white-space: pre-line; font-size: {{ $letraTexto }}; }
+        .datos .solucion { background: #fbfcfb; }
+
+        /* Las firmas en recuadro: el rótulo arriba y el espacio para firmar,
+           en un solo bloque que no se parte entre hojas. */
+        .firmas { width: 100%; border-collapse: collapse; margin-top: 3mm; page-break-inside: avoid; }
+        .firmas td { width: 50%; border: 0.6px solid #dfe7e2; text-align: center; }
+        .firmas .r { background: #f3f6f4; color: #5b6b63; font-size: 6.6px; text-transform: uppercase; letter-spacing: 0.2px; padding: 3px 5px; }
+        .firmas .espacio { height: 19mm; vertical-align: bottom; padding: 0 6mm 2mm; font-size: 7.4px; }
+        .firmas .linea { border-top: 0.8px solid #1c2321; margin: 0 auto 2px; width: 62mm; }
+        .firmas .pie-firma { font-size: 6.6px; color: #5b6b63; }
+
+        .corte { height: 5mm; padding-top: 5mm; }
+        .corte .linea { border-top: 0.8px dashed #8a9a92; }
+        .corte .aviso { text-align: center; color: #8a9a92; font-size: 6.5px; letter-spacing: 0.3px; }
     </style>
 </head>
 <body>
 
-{{-- La constancia de atención técnica de un ticket (2026-12-11): respaldo físico interno de TIC, con la firma del técnico y del servidor atendido. Imprimirla no cambia el ticket. --}}
+{{-- La constancia de atención técnica de un ticket (2026-12-11): respaldo
+     físico interno de TIC, con la firma del técnico y del servidor atendido.
+     Imprimirla no cambia el ticket. Dos ejemplares iguales, uno para TIC y
+     otro para el servidor: en una hoja con línea de corte o, si el texto no
+     cabe en media hoja, uno por hoja ($hojaCompleta). --}}
 @php
     $fecha   = fn ($f) => $f ? $f->locale('es')->isoFormat('DD [de] MMMM [del] YYYY') : '—';
-    $momento = fn ($f) => $f ? $f->locale('es')->isoFormat('DD [de] MMMM [del] YYYY, HH:mm') : '—';
+    $momento = fn ($f) => $f ? $f->format('d/m/Y H:i') : '—';
+    // Los saltos de línea se respetan, pero no más de una línea en blanco seguida.
+    $texto   = fn (?string $s) => preg_replace("/\n{3,}/", "\n\n", str_replace("\r\n", "\n", trim((string) $s)));
     $s       = $ticket->solicitante;
     $bien    = $ticket->bien;
+
+    $reporto    = $texto($ticket->descripcion) ?: ($ticket->problemaFrecuente?->nombre ?? '—');
+    $solucion   = $texto($ticket->solucion) ?: '—';
+    $categoria  = collect([
+        $ticket->categoria?->nombre,
+        $ticket->prioridad ? 'Prioridad ' . mb_strtolower($ticket->prioridad->etiqueta()) : null,
+    ])->filter()->implode(' · ') ?: '—';
+    $equipo     = $bien
+        ? collect([$bien->codigo_institucional, $bien->tipo?->nombre, $bien->marca?->nombre, $bien->modelo, $bien->numero_serie ? 'S/N ' . $bien->numero_serie : null])->filter()->implode(' · ')
+        : null;
+    $atendioPor = collect([$tecnico['nombre'] ?? null, $ticket->unidadTic?->nombre])->filter()->implode(' · ') ?: '—';
+    $servidor   = collect([$atendido['nombre'] ?? null, ! empty($atendido['cedula']) ? 'C.C. ' . $atendido['cedula'] : null])->filter()->implode(' · ') ?: '—';
+    $tieneLogo  = ($logo ?? '') !== '' && file_exists($logo);
+    $tieneLogo2 = ($logoSecundario ?? '') !== '' && file_exists($logoSecundario);
 @endphp
 
-@include('pdf.inventario._membrete')
+@foreach (['Ejemplar para TIC', 'Ejemplar para el servidor'] as $i => $ejemplar)
+    @if ($i > 0 && ! $hojaCompleta)
+        <div class="corte">
+            <div class="linea"></div>
+            <div class="aviso">cortar por aquí</div>
+        </div>
+    @endif
 
-<table class="cintillo">
-    <tr>
-        <td style="width: 50%;"><span class="codigo">SOPORTE N.º {{ $ticket->codigo_ticket }}</span></td>
-        <td class="lugar-fecha">Esmeraldas, {{ $fecha($ticket->resuelto_en) }}</td>
-    </tr>
-</table>
-
-<div class="titulo">
-    <div class="supra">Mesa de ayuda de TIC</div>
-    <h1>Constancia de Atención Técnica</h1>
-</div>
-
-<p class="parrafo">
-    La Dirección de Tecnologías de la Información y Comunicación del Gobierno Autónomo Descentralizado
-    Provincial de Esmeraldas deja constancia de la atención técnica brindada al servidor que se detalla,
-    con el incidente reportado y la solución aplicada.
-</p>
-
-<div class="seccion">
-    <h2>Servidor atendido</h2>
-    <table class="datos">
-        <tr>
-            <td class="rotulo">Nombres y apellidos</td>
-            <td>{{ $atendido['nombre'] ?? '—' }}</td>
-            <td class="rotulo">Cédula</td>
-            <td>{{ $atendido['cedula'] ?? '—' }}</td>
-        </tr>
-        <tr>
-            <td class="rotulo">Unidad</td>
-            <td colspan="3">{{ $s?->unidadAdministrativa?->nombre ?? '—' }}</td>
-        </tr>
-        @if (! empty($atendido['cargo']))
+    <div class="copia {{ $hojaCompleta ? ($i > 0 ? 'hoja-nueva' : '') : 'media-hoja' }}">
+        <table class="cab">
             <tr>
-                <td class="rotulo">Cargo</td>
-                <td colspan="3">{{ $atendido['cargo'] }}</td>
+                <td class="logo">
+                    @if ($tieneLogo)
+                        <img src="{{ $logo }}" alt="Logo {{ $identidad['siglas'] ?? '' }}">
+                    @endif
+                </td>
+                <td class="inst">
+                    <strong>{{ $identidad['nombre_oficial'] ?? '' }}</strong>
+                    Dirección de Tecnologías de la Información y Comunicación
+                </td>
+                @if ($tieneLogo2)
+                    <td class="secundario"><img src="{{ $logoSecundario }}" alt=""></td>
+                @endif
+                <td class="ejemplar"><span>{{ $ejemplar }}</span></td>
             </tr>
-        @endif
-    </table>
-</div>
+        </table>
 
-<div class="seccion">
-    <h2>Incidente</h2>
-    <table class="datos">
-        <tr>
-            <td class="rotulo">Asunto</td>
-            <td colspan="3">{{ $ticket->asunto }}</td>
-        </tr>
-        <tr>
-            <td class="rotulo">Categoría</td>
-            <td>{{ $ticket->categoria?->nombre ?? '—' }}</td>
-            <td class="rotulo">Prioridad</td>
-            <td>{{ $ticket->prioridad?->etiqueta() ?? '—' }}</td>
-        </tr>
-        @if ($ticket->problemaFrecuente)
+        <table class="tit">
             <tr>
-                <td class="rotulo">Problema</td>
-                <td colspan="3">{{ $ticket->problemaFrecuente->nombre }}</td>
+                <td><span class="doc">Constancia de atención técnica</span></td>
+                <td class="der"><b>SOPORTE N.º {{ $ticket->codigo_ticket }}</b><br>Esmeraldas, {{ $fecha($ticket->resuelto_en) }}</td>
             </tr>
-        @endif
-        <tr>
-            <td class="rotulo">Lo que reportó</td>
-            <td colspan="3" class="texto">{{ $ticket->descripcion }}</td>
-        </tr>
-        @if ($bien)
+        </table>
+
+        <table class="datos">
             <tr>
-                <td class="rotulo">Equipo</td>
-                <td colspan="3">
-                    {{ $bien->codigo_institucional }} ·
-                    {{ collect([$bien->tipo?->nombre, $bien->marca?->nombre, $bien->modelo, $bien->numero_serie ? 'S/N ' . $bien->numero_serie : null])->filter()->implode(' · ') }}
+                <td class="r">Servidor atendido</td>
+                <td>{{ $servidor }}</td>
+                <td class="r">Unidad</td>
+                <td>{{ $s?->unidadAdministrativa?->nombre ?? '—' }}</td>
+            </tr>
+            <tr>
+                <td class="r">Asunto</td>
+                <td>{{ $ticket->asunto }}</td>
+                <td class="r">Categoría</td>
+                <td>{{ $categoria }}</td>
+            </tr>
+            @if ($equipo)
+                <tr>
+                    <td class="r">Equipo</td>
+                    <td colspan="3">{{ $equipo }}</td>
+                </tr>
+            @endif
+            <tr>
+                <td class="r">Reportado</td>
+                <td>{{ $momento($ticket->created_at) }}</td>
+                <td class="r">Resuelto</td>
+                <td>{{ $momento($ticket->resuelto_en) }}</td>
+            </tr>
+            <tr>
+                <td class="r">Lo que reportó</td>
+                <td colspan="3" class="texto">{{ $reporto }}</td>
+            </tr>
+            <tr>
+                <td class="r">Solución aplicada</td>
+                <td colspan="3" class="texto solucion">{{ $solucion }}</td>
+            </tr>
+            <tr>
+                <td class="r">Atendido por</td>
+                <td colspan="3">{{ $atendioPor }}</td>
+            </tr>
+        </table>
+
+        <table class="firmas">
+            <tr>
+                <td class="r">Atendido por</td>
+                <td class="r">Recibí conforme</td>
+            </tr>
+            <tr>
+                <td class="espacio">
+                    <div class="linea"></div>
+                    <b>{{ $tecnico['nombre'] ?? '—' }}</b>
+                    @if (! empty($tecnico['cedula']))
+                        <br><span class="pie-firma">C.C. {{ $tecnico['cedula'] }}</span>
+                    @endif
+                </td>
+                <td class="espacio">
+                    <div class="linea"></div>
+                    <b>{{ $atendido['nombre'] ?? '—' }}</b>
+                    @if (! empty($atendido['cedula']))
+                        <br><span class="pie-firma">C.C. {{ $atendido['cedula'] }}</span>
+                    @endif
                 </td>
             </tr>
-        @endif
-        <tr>
-            <td class="rotulo">Reportado</td>
-            <td>{{ $momento($ticket->created_at) }}</td>
-            <td class="rotulo">Resuelto</td>
-            <td>{{ $momento($ticket->resuelto_en) }}</td>
-        </tr>
-    </table>
-</div>
-
-<div class="seccion">
-    <h2>Solución aplicada</h2>
-    <table class="datos">
-        <tr>
-            <td class="texto">{{ $ticket->solucion }}</td>
-        </tr>
-    </table>
-</div>
-
-<div class="seccion">
-    <h2>Atendido por</h2>
-    <table class="datos">
-        <tr>
-            <td class="rotulo">Técnico</td>
-            <td>{{ $tecnico['nombre'] ?? '—' }}</td>
-            <td class="rotulo">Área de TIC</td>
-            <td>{{ $ticket->unidadTic?->nombre ?? '—' }}</td>
-        </tr>
-    </table>
-</div>
-
-<div class="firmas">
-    <table>
-        <tr>
-            <td style="width: 50%;">
-                <div class="firma-rotulo">Atendido por</div>
-                <div class="firma-linea"></div>
-                <p class="firma-nombre">{{ $tecnico['nombre'] ?? '—' }}</p>
-                <p class="firma-cargo">{{ $tecnico['cargo'] ?? 'Dirección de Tecnologías de la Información y Comunicación' }}</p>
-                @if (! empty($tecnico['cedula']))
-                    <p class="firma-cargo">C.C. {{ $tecnico['cedula'] }}</p>
-                @endif
-            </td>
-            <td style="width: 50%;">
-                <div class="firma-rotulo">Recibí conforme</div>
-                <div class="firma-linea"></div>
-                <p class="firma-nombre">{{ $atendido['nombre'] ?? '—' }}</p>
-                @if (! empty($atendido['cargo']))
-                    <p class="firma-cargo">{{ $atendido['cargo'] }}</p>
-                @endif
-                <p class="firma-cargo">C.C. {{ $atendido['cedula'] ?? '—' }}</p>
-            </td>
-        </tr>
-    </table>
-</div>
+        </table>
+    </div>
+@endforeach
 
 </body>
 </html>

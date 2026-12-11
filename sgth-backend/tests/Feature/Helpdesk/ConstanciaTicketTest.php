@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\Mail;
 /*
 | La constancia de atención técnica de un ticket (2026-12-11): un PDF para
 | imprimir y firmar, respaldo físico interno de TIC. Se imprime desde que el
-| ticket está resuelto, solo TIC, y no cambia el ticket.
+| ticket está resuelto, solo TIC, y no cambia el ticket. Lleva dos ejemplares
+| en una hoja; si el texto no cabe, se achica la letra o va uno por hoja.
 */
 
 uses(Tests\TestCase::class, RefreshDatabase::class);
@@ -44,13 +45,18 @@ function constanciaDe(User $quien, int $id): \Illuminate\Testing\TestResponse
     return test()->actingAs($quien, 'sanctum')->get("/api/v1/helpdesk/tickets/{$id}/constancia");
 }
 
-function resolverParaConstancia(): void
+function resolverParaConstancia(string $solucion = 'Se reemplazó el patch cord dañado del punto de red.'): void
 {
     $t = test();
     $t->actingAs($t->tecnico, 'sanctum')->postJson("/api/v1/helpdesk/tickets/{$t->ticketId}/tomar")->assertOk();
     $t->actingAs($t->tecnico, 'sanctum')->postJson("/api/v1/helpdesk/tickets/{$t->ticketId}/resolver", [
-        'solucion' => 'Se reemplazó el patch cord dañado del punto de red.',
+        'solucion' => $solucion,
     ])->assertOk();
+}
+
+function paginasDeLaConstancia(\Illuminate\Testing\TestResponse $respuesta): int
+{
+    return preg_match_all('#/Type\s*/Page\b#', $respuesta->assertOk()->getContent());
 }
 
 test('se imprime desde que el ticket está resuelto, en PDF', function () {
@@ -80,6 +86,24 @@ test('imprimirla no cambia el ticket: sigue esperando la confirmación del servi
     constanciaDe($this->tecnico, $this->ticketId)->assertOk();
 
     expect(Ticket::findOrFail($this->ticketId)->only(['estado', 'resuelto_en', 'fecha_cierre', 'updated_at']))->toEqual($antes);
+});
+
+test('los dos ejemplares van en una hoja; si el texto es largo se achica la letra y, si ni así cabe, va uno por hoja', function () {
+    $frase = 'Se cambió el cable de red del punto y se configuró de nuevo la tarjeta de red del equipo. ';
+    $largo = fn (int $n) => mb_substr(str_repeat($frase, 60), 0, $n);
+
+    resolverParaConstancia();
+    expect(paginasDeLaConstancia(constanciaDe($this->tecnico, $this->ticketId)))->toBe(1);
+
+    // Con estos datos, la letra normal deja de alcanzar entre 1.300 y 1.430
+    // caracteres (con logo o sin él) y la mínima alcanza hasta 1.800 o 2.100:
+    // 1.600 caben en la hoja compartida solo porque se achica la letra.
+    Ticket::whereKey($this->ticketId)->update(['solucion' => $largo(1600)]);
+    expect(paginasDeLaConstancia(constanciaDe($this->tecnico, $this->ticketId)))->toBe(1);
+
+    // Ni con la letra mínima: un ejemplar por hoja, completo, sin recortar nada.
+    Ticket::whereKey($this->ticketId)->update(['solucion' => $largo(4000)]);
+    expect(paginasDeLaConstancia(constanciaDe($this->tecnico, $this->ticketId)))->toBe(2);
 });
 
 test('un ticket anulado no tiene constancia', function () {
