@@ -10,7 +10,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { formatFechaHora } from '@/lib/fecha'
 import { ConfirmarTicketModal } from '@/features/helpdesk/components/ConfirmarTicketModal'
 import { ConversacionTicket } from '@/features/helpdesk/components/ConversacionTicket'
-import { ESTADO_PARA_EL_SOLICITANTE, TONO_ESTADO_TICKET } from '@/features/helpdesk/constants/estados'
+import { ESTADO_PARA_EL_SOLICITANTE, ETAPA_PARA_EL_SOLICITANTE, TONO_ESTADO_TICKET } from '@/features/helpdesk/constants/estados'
 import { useTicket, useTicketSolicitanteMutations } from '@/features/helpdesk/hooks/useTickets'
 
 /**
@@ -70,15 +70,23 @@ export function MiTicketView({ id }: { id: number }) {
 
       <Grid>
         <Grid.Col span={{ base: 12, md: 8 }}>
-          <SectionCard title="Conversación">
-            <Stack gap="md">
-              <div>
-                <Text size="xs" c="dimmed">Lo que contó al abrirlo, el {formatFechaHora(t.created_at)}</Text>
-                <Text size="sm" style={{ whiteSpace: 'pre-line' }}>{t.descripcion}</Text>
-              </div>
-              <ConversacionTicket ticket={t} usuarioId={usuario?.id ?? null} puedeEscribir={!final && t.estado !== 'resuelto'} />
-            </Stack>
-          </SectionCard>
+          <Stack gap="md">
+            {/* Ya cerrado, la solución se sigue leyendo: antes solo salía mientras esperaba la confirmación. */}
+            {t.estado === 'cerrado' && t.solucion && (
+              <SectionCard title="Lo que hizo TIC">
+                <Text size="sm" style={{ whiteSpace: 'pre-line' }}>{t.solucion}</Text>
+              </SectionCard>
+            )}
+            <SectionCard title="Conversación">
+              <Stack gap="md">
+                <div>
+                  <Text size="xs" c="dimmed">Lo que contó al abrirlo, el {formatFechaHora(t.created_at)}</Text>
+                  <Text size="sm" style={{ whiteSpace: 'pre-line' }}>{t.descripcion}</Text>
+                </div>
+                <ConversacionTicket ticket={t} usuarioId={usuario?.id ?? null} puedeEscribir={!final && t.estado !== 'resuelto'} />
+              </Stack>
+            </SectionCard>
+          </Stack>
         </Grid.Col>
         <Grid.Col span={{ base: 12, md: 4 }}>
           <Stack gap="md">
@@ -94,7 +102,7 @@ export function MiTicketView({ id }: { id: number }) {
             <SectionCard title="Seguimiento">
               <Timeline bulletSize={12} lineWidth={2} active={(t.historial ?? []).length - 1}>
                 {(t.historial ?? []).map((h, n) => (
-                  <Timeline.Item key={n} title={ESTADO_PARA_EL_SOLICITANTE[h.estado_nuevo]}>
+                  <Timeline.Item key={n} title={ETAPA_PARA_EL_SOLICITANTE[h.estado_nuevo]}>
                     <Text size="xs" c="dimmed">{formatFechaHora(h.fecha)}</Text>
                   </Timeline.Item>
                 ))}

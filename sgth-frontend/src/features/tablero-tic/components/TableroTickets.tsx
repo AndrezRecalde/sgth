@@ -24,7 +24,8 @@ export function TableroTickets({ datos }: { datos: Datos }) {
 
   return (
     <Stack gap="md">
-      <SimpleGrid cols={{ base: 1, xs: 2, lg: 4 }} spacing="md">
+      {/* El técnico tiene tres tarjetas: en dos columnas, «Vencidos» quedaba sola en otra fila. */}
+      <SimpleGrid cols={datos.alcance === 'todos' ? { base: 1, xs: 2, lg: 4 } : { base: 1, sm: 3 }} spacing="md">
         {/* Lo sin asignar lo reparte quien ve toda la mesa (2026-11-06): al técnico no le llega. */}
         {datos.alcance === 'todos' && (
           <StatCard label="Sin asignar" value={datos.sin_asignar} icon={IconInbox} hint="Esperan que se los reparta" />

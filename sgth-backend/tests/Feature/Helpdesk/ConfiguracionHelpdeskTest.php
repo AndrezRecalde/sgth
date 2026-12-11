@@ -89,6 +89,27 @@ test('los técnicos van por subunidad de TIC y tienen que atender tickets', func
     expect(collect($this->getJson('/api/v1/helpdesk/tickets/catalogos')->json('datos.tecnicos'))->pluck('id'))->not->toContain($this->tecnico->id);
 });
 
+test('quien reparte ve lo que cada técnico tiene en curso; el Portal no', function () {
+    $categoria = CategoriaTicket::where('nombre', 'Hardware')->sole();
+    $abrir = fn (string $asunto) => $this->actingAs($this->usuarioPaola, 'sanctum')->postJson('/api/v1/helpdesk/tickets', [
+        'categoria_id' => $categoria->id, 'asunto' => $asunto, 'descripcion' => 'La computadora no enciende desde ayer.',
+    ])->assertCreated()->json('datos.id');
+    $uno = $abrir('No enciende');
+    $dos = $abrir('Tampoco la otra');
+    $abrir('Sin técnico todavía');
+    asignarTicketA($uno, $this->tecnico);
+    asignarTicketA($dos, $this->tecnico);
+    // Lo cerrado ya no es carga.
+    Ticket::whereKey($dos)->update(['estado' => 'cerrado']);
+
+    $delJefe = collect($this->actingAs($this->jefe, 'sanctum')->getJson('/api/v1/helpdesk/tickets/catalogos')->json('datos.tecnicos'))->keyBy('id');
+    expect($delJefe[$this->tecnico->id]['en_curso'])->toBe(1)
+        ->and($delJefe[$this->jefe->id]['en_curso'])->toBe(0);
+
+    $delPortal = $this->actingAs($this->usuarioPaola, 'sanctum')->getJson('/api/v1/helpdesk/tickets/catalogos')->json('datos.tecnicos');
+    expect(collect($delPortal)->every(fn (array $t) => ! array_key_exists('en_curso', $t)))->toBeTrue();
+});
+
 test('los correos del trámite: al técnico al asignar y reabrir, al solicitante al preguntar y resolver', function () {
     $categoria = CategoriaTicket::where('nombre', 'Hardware')->sole();
     $id = $this->actingAs($this->usuarioPaola, 'sanctum')->postJson('/api/v1/helpdesk/tickets', [

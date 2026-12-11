@@ -1,7 +1,7 @@
 'use client'
 
 import { Grid, Select, Text } from '@mantine/core'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
@@ -28,6 +28,9 @@ export function AsignarTicketModal({ ticket, onClose }: { ticket: Ticket; onClos
     },
   })
 
+  // El área elegida ordena la lista de técnicos: sus técnicos van primero.
+  const area = useWatch({ control, name: 'unidad_tic_id' }) ?? null
+
   const enviar = (v: AsignarFormData) =>
     asignar.mutateAsync({ id: ticket.id, data: v }).then(onClose)
       .catch((e) => erroresAlFormulario(e, setError, ['tecnico_id', 'unidad_tic_id', 'prioridad'], 'No se pudo asignar el ticket'))
@@ -46,7 +49,7 @@ export function AsignarTicketModal({ ticket, onClose }: { ticket: Ticket; onClos
       submitLabel="Asignar" submitting={asignar.isPending}>
       <Grid>
         <Grid.Col span={12}><Text size="sm">{ticket.asunto}</Text></Grid.Col>
-        <Grid.Col span={12}>{numero('tecnico_id', 'Técnico', tecnicosPorSubunidad(catalogos))}</Grid.Col>
+        <Grid.Col span={12}>{numero('tecnico_id', 'Técnico', tecnicosPorSubunidad(catalogos, area))}</Grid.Col>
         <Grid.Col span={{ base: 12, sm: 7 }}>{numero('unidad_tic_id', 'Área de TIC', (catalogos?.subunidades ?? []).map((u) => ({ value: String(u.id), label: u.nombre })))}</Grid.Col>
         <Grid.Col span={{ base: 12, sm: 5 }}>
           <Controller name="prioridad" control={control} render={({ field }) => (

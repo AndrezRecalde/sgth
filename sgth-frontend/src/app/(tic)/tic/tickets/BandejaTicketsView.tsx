@@ -24,6 +24,9 @@ const PESTANAS: { value: VistaBandejaTickets; label: string; tono?: 'warning' | 
   { value: 'cerrados', label: 'Cerrados' },
 ]
 
+/** En «Mis tickets» quien los atiende es uno mismo: sin la columna «Lo atiende». */
+const COLUMNAS_MIOS = columnasBandejaTickets.filter((c) => c.accessor !== 'tecnico')
+
 /**
  * La bandeja de la mesa de ayuda: lo que nadie tiene, lo propio, lo que ya
  * tiene técnico y sigue en curso (sin repetir lo sin asignar, 2026-11-06), lo
@@ -93,7 +96,7 @@ export function BandejaTicketsView() {
         page={page}
         emptyProps={{ icon: IconHeadset, title: 'No hay tickets aquí', description: 'Pruebe otra pestaña o quite los filtros.' }}
       >
-        <SgthTable {...PAGINACION_ES} records={data?.data ?? []} columns={columnasBandejaTickets}
+        <SgthTable {...PAGINACION_ES} records={data?.data ?? []} columns={vista === 'mios' ? COLUMNAS_MIOS : columnasBandejaTickets}
           totalRecords={data?.total ?? 0} recordsPerPage={15} page={page} onPageChange={setPage} minHeight={200}
           onRowClick={({ record }) => router.push(ROUTES.TIC.TICKET(record.id))} />
       </DataState>

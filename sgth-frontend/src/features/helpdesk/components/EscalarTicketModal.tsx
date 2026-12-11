@@ -55,7 +55,7 @@ export function EscalarTicketModal({ ticket, onClose }: { ticket: Ticket; onClos
         {reparte ? (
           <Controller name="tecnico_id" control={control} render={({ field }) => (
             <Select label="A quién" placeholder="De vuelta a la cola" clearable searchable {...contained} error={errors.tecnico_id?.message}
-              data={tecnicosPorSubunidad(catalogos)}
+              data={tecnicosPorSubunidad(catalogos, ticket.unidad_tic?.id ?? null)}
               value={field.value ? String(field.value) : null} onChange={(v) => field.onChange(v ? Number(v) : null)} />
           )} />
         ) : (

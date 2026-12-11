@@ -28,7 +28,7 @@ export const columnasCategorias = (accionesDe: Acciones<CategoriaTicketConfig>):
     ),
   },
   { accessor: 'unidad_tic', title: 'La atiende', width: 220, render: (c) => c.unidad_tic ?? <Text size="sm" c="dimmed">Sin definir</Text> },
-  { accessor: 'es_hardware', title: 'Equipo', width: 110, render: (c) => (c.es_hardware ? 'Lo pide' : '—') },
+  { accessor: 'es_hardware', title: 'Equipo', width: 110, render: (c) => (c.es_hardware ? 'Al resolver' : '—') },
   { accessor: 'tickets_count', title: 'Tickets', width: 100, render: (c) => <CountBadge>{c.tickets_count}</CountBadge> },
   {
     accessor: 'activa',

@@ -27,6 +27,16 @@ export const ESTADO_PARA_EL_SOLICITANTE: Record<EstadoTicket, string> = {
   anulado:           'Anulado',
 }
 
+/**
+ * Los pasos del «Seguimiento» del Portal. Como el estado de hoy, salvo
+ * «resuelto»: el paso pasado no le pide nada («Resuelto: confírmelo» quedaba
+ * escrito en un ticket ya cerrado).
+ */
+export const ETAPA_PARA_EL_SOLICITANTE: Record<EstadoTicket, string> = {
+  ...ESTADO_PARA_EL_SOLICITANTE,
+  resuelto: 'Resuelto',
+}
+
 export const ETIQUETA_PRIORIDAD: Record<PrioridadTicket, string> = {
   urgente: 'Urgente', alta: 'Alta', media: 'Media', baja: 'Baja',
 }

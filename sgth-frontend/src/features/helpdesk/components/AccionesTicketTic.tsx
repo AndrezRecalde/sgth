@@ -38,9 +38,14 @@ export function AccionesTicketTic({ ticket: t }: { ticket: Ticket }) {
   // coordinador, que también puede tomarlo para resolverlo él (2026-11-06).
   const puedeTomar = atiende && ['abierto', 'asignado'].includes(t.estado) && (esMio || reparte)
   const trabajando = atiende && ['en_proceso', 'pendiente_usuario'].includes(t.estado) && (esMio || reparte)
+  // Sin técnico, quien reparte lo que hace es asignar: ese es el botón, y
+  // tomarlo él pasa al menú. Con técnico, «Tomar» sigue siendo «empecé a
+  // trabajarlo» (respuesta 5 de TIC, 2026-11-06).
+  const asignarPrimero = reparte && !t.tecnico_id && t.estado === 'abierto'
 
   const secundarias = [
-    { key: 'asignar', label: t.tecnico_id ? 'Reasignar' : 'Asignar', icon: IconUserShare, visible: reparte && enCurso && t.estado !== 'pendiente_usuario' },
+    { key: 'tomar', label: 'Tomarlo yo', icon: IconHandGrab, visible: puedeTomar && asignarPrimero },
+    { key: 'asignar', label: t.tecnico_id ? 'Reasignar' : 'Asignar', icon: IconUserShare, visible: reparte && enCurso && t.estado !== 'pendiente_usuario' && !asignarPrimero },
     { key: 'preguntar', label: 'Pedir información', icon: IconMessageQuestion, visible: trabajando && t.estado === 'en_proceso' },
     { key: 'escalar', label: 'Escalar', icon: IconArrowUpRight, visible: atiende && ['asignado', 'en_proceso'].includes(t.estado) && t.nivel < 3 && (esMio || reparte) },
     { key: 'equipo', label: t.bien ? 'Cambiar el equipo' : 'Vincular un equipo', icon: IconDevices, visible: atiende && enCurso },
@@ -52,7 +57,8 @@ export function AccionesTicketTic({ ticket: t }: { ticket: Ticket }) {
   return (
     <>
       <Group gap="xs">
-        {puedeTomar && <Button variant="light" leftSection={<IconHandGrab size={16} />} loading={tomar.isPending} onClick={() => tomar.mutate(t.id)}>Tomar</Button>}
+        {asignarPrimero && <Button variant="light" leftSection={<IconUserShare size={16} />} onClick={() => setAccion('asignar')}>Asignar</Button>}
+        {puedeTomar && !asignarPrimero && <Button variant="light" leftSection={<IconHandGrab size={16} />} loading={tomar.isPending} onClick={() => tomar.mutate(t.id)}>Tomar</Button>}
         {trabajando && <Button variant="light" leftSection={<IconCircleCheck size={16} />} onClick={() => setAccion('resolver')}>Resolver</Button>}
         {secundarias.length > 0 && (
           <Menu position="bottom-end">
@@ -62,7 +68,7 @@ export function AccionesTicketTic({ ticket: t }: { ticket: Ticket }) {
             <Menu.Dropdown>
               {secundarias.map((a) => (
                 <Menu.Item key={a.key} leftSection={<a.icon size={14} />} color={a.key === 'anular' ? 'red' : undefined}
-                  onClick={() => setAccion(a.key as Accion)}>
+                  onClick={() => (a.key === 'tomar' ? tomar.mutate(t.id) : setAccion(a.key as Accion))}>
                   {a.label}
                 </Menu.Item>
               ))}

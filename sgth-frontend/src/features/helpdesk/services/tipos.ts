@@ -90,8 +90,11 @@ export type CatalogosHelpdesk = {
   problemas: ProblemaOfrecido[]
   prioridades: { valor: PrioridadTicket; etiqueta: string }[]
   subunidades: { id: number; nombre: string }[]
-  /** Los usuarios que atienden tickets, con su ficha de técnico si la tienen (D6). */
-  tecnicos: { id: number; nombre: string; unidad_tic_id: number | null; nivel: number | null }[]
+  /**
+   * Los usuarios que atienden tickets, con su ficha de técnico si la tienen
+   * (D6). `en_curso` solo llega a quien reparte.
+   */
+  tecnicos: { id: number; nombre: string; unidad_tic_id: number | null; nivel: number | null; en_curso?: number }[]
 }
 
 /** `GET helpdesk/categorias` (fase 3.5): también las desactivadas. */

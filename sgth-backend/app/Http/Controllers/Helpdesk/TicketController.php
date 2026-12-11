@@ -61,9 +61,9 @@ final class TicketController extends Controller
     }
 
     /** Las categorías, prioridades, subunidades de TIC y técnicos para los formularios. */
-    public function catalogos(): JsonResponse
+    public function catalogos(Request $request): JsonResponse
     {
-        return ApiResponse::ok($this->tickets->catalogos(), 'Catálogos de la mesa de ayuda.');
+        return ApiResponse::ok($this->tickets->catalogos($request->user()), 'Catálogos de la mesa de ayuda.');
     }
 
     public function asignar(Request $request, Ticket $ticket): JsonResponse
