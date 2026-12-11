@@ -1,0 +1,47 @@
+import api from '@/lib/axios'
+import type { ApiResponse } from '@/types/api'
+
+/** Lo que el sistema registró al hacer el trabajo (`ActividadesSoporteService::TIPOS`). */
+export type TipoActividadSoporte = 'ticket' | 'mantenimiento' | 'entrega' | 'recepcion' | 'consumible' | 'baja' | 'constatacion'
+
+export type ActividadSoporte = {
+  tipo: TipoActividadSoporte
+  tipo_etiqueta: string
+  /** `YYYY-MM-DD`. Sin hora: el informe va por días (2026-12-11). */
+  fecha: string
+  /** Folio del ticket o del préstamo, código del equipo, número de la baja o nombre de la constatación. */
+  referencia: string
+  /** Del ticket, el equipo, el préstamo o la constatación, para enlazarlo. */
+  id: number | null
+  descripcion: string
+  detalle: string
+}
+
+/** `GET tic/actividades-soporte`. */
+export type InformeActividadesSoporte = {
+  tecnico: { id: number; nombre: string }
+  desde: string
+  hasta: string
+  resumen: Record<TipoActividadSoporte, number>
+  actividades: ActividadSoporte[]
+}
+
+export type FiltrosActividadesSoporte = { desde: string; hasta: string; tecnico_id: number | null }
+export type FormatoInforme = 'excel' | 'pdf'
+
+const URL = '/tic/actividades-soporte'
+
+/** Sin `tecnico_id` vacío: sin él, el backend devuelve las propias. */
+const parametros = ({ tecnico_id, ...rango }: FiltrosActividadesSoporte) => (tecnico_id ? { ...rango, tecnico_id } : rango)
+
+/** Las actividades de soporte técnico (`ActividadesSoporteController`, 2026-12-11). */
+export const actividadesSoporteService = {
+  obtener: (filtros: FiltrosActividadesSoporte) =>
+    api.get<ApiResponse<InformeActividadesSoporte>>(URL, { params: parametros(filtros) }).then((r) => r.data.datos),
+
+  archivo: (filtros: FiltrosActividadesSoporte, formato: FormatoInforme) =>
+    api.get<Blob>(URL, { params: { ...parametros(filtros), formato }, responseType: 'blob' }).then((r) => r.data),
+
+  /** De quién se elige el informe: solo con `ver-actividades-soporte-todos`. */
+  tecnicos: () => api.get<ApiResponse<{ id: number; nombre: string }[]>>(`${URL}/tecnicos`).then((r) => r.data.datos),
+}

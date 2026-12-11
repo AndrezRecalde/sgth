@@ -195,6 +195,8 @@ export const ROUTES = {
     BAJAS:          '/tic/inventario/bajas',
     /** Reportes del inventario y de la mesa de ayuda (fase 4.2). */
     REPORTES:       '/tic/reportes',
+    /** Lo que cada técnico hizo en un rango de fechas, en Excel o PDF (2026-12-11). */
+    ACTIVIDADES_SOPORTE: '/tic/actividades-soporte',
     /** Catálogos del inventario: tipos, marcas, ubicaciones y contratos. */
     CONFIGURACION: '/tic/configuracion',
     /** Las cuentas de acceso al sistema, sus roles y permisos (estuvo en el SGTH). */

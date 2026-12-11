@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Estructura\FirmanteOrganigramaService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -85,19 +86,33 @@ class MisActividadesService
      */
     public function paraInforme(User $usuario, array $filtros): array
     {
+        return [
+            ...$this->encabezado($usuario, 'Su cuenta no está vinculada a un servidor: no hay actividades que exportar.'),
+            'actividades' => $this->consulta($usuario, $filtros)->orderBy('fecha')->orderBy('id')->get(),
+            'periodo'     => self::periodo(Carbon::parse($filtros['desde']), Carbon::parse($filtros['hasta'])),
+        ];
+    }
+
+    /**
+     * Quién firma el informe y a quién va: el servidor de la cuenta, su cargo y
+     * unidad vigentes y su jefe inmediato. También lo usa el informe de
+     * actividades de soporte de TIC (2026-12-11).
+     *
+     * @return array{servidor: Servidor, cargo: ?string, unidad: ?string, jefe: array{nombre: ?string, cargo: string}}
+     */
+    public function encabezado(User $usuario, string $sinServidor): array
+    {
         $servidor = Servidor::with(['contratoVigente', 'puesto.cargo', 'unidadAdministrativa'])
             ->find($usuario->servidor_id ?? 0)
-            ?? throw new ReglaNegocioException('Su cuenta no está vinculada a un servidor: no hay actividades que exportar.');
+            ?? throw new ReglaNegocioException($sinServidor);
 
         $contrato = $servidor->contratoVigente;
 
         return [
-            'servidor'    => $servidor,
-            'cargo'       => $contrato?->puesto?->cargo?->nombre ?? $servidor->puesto?->cargo?->nombre,
-            'unidad'      => $contrato?->unidadAdministrativa?->nombre ?? $servidor->unidadAdministrativa?->nombre,
-            'actividades' => $this->consulta($usuario, $filtros)->orderBy('fecha')->orderBy('id')->get(),
-            'jefe'        => $this->jefeInmediato($servidor, $contrato?->unidad_administrativa_id ?? $servidor->unidad_administrativa_id),
-            'periodo'     => self::periodo(Carbon::parse($filtros['desde']), Carbon::parse($filtros['hasta'])),
+            'servidor' => $servidor,
+            'cargo'    => $contrato?->puesto?->cargo?->nombre ?? $servidor->puesto?->cargo?->nombre,
+            'unidad'   => $contrato?->unidadAdministrativa?->nombre ?? $servidor->unidadAdministrativa?->nombre,
+            'jefe'     => $this->jefeInmediato($servidor, $contrato?->unidad_administrativa_id ?? $servidor->unidad_administrativa_id),
         ];
     }
 
@@ -174,20 +189,35 @@ class MisActividadesService
      */
     private function jefeInmediato(Servidor $servidor, ?int $unidadId): array
     {
+        // Sin la cédula: este informe no la muestra.
+        return Arr::except($this->firmaDeJefatura($servidor, $unidadId, 'Jefe inmediato'), 'cedula');
+    }
+
+    /**
+     * El jefe de una unidad, para firmar lo que le entrega el servidor. Lo usa
+     * también el informe de soporte de TIC, que va al jefe de la Unidad de TIC
+     * y no al de la unidad del técnico (pedido del 2026-12-11). La cédula la
+     * lleva la firma de ese informe; el del Portal no la muestra.
+     *
+     * @return array{nombre: ?string, cargo: string, cedula: ?string}
+     */
+    public function firmaDeJefatura(Servidor $servidor, ?int $unidadId, string $cargoPorDefecto): array
+    {
         $hoy = now()->toDateString();
-        $firma = $this->organigrama->jefeDeUnidadEn($unidadId, $hoy, 'Jefe inmediato');
+        $firma = $this->organigrama->jefeDeUnidadEn($unidadId, $hoy, $cargoPorDefecto);
 
         if ($firma['servidor']?->id === $servidor->id) {
             $padre = UnidadAdministrativa::whereKey($unidadId)->value('unidad_padre_id');
             $firma = $padre
-                ? $this->organigrama->jefeDeUnidadEn($padre, $hoy, 'Jefe inmediato')
-                : ['servidor' => null, 'cargo' => 'Jefe inmediato', 'subrogado' => false, 'encargo' => false];
+                ? $this->organigrama->jefeDeUnidadEn($padre, $hoy, $cargoPorDefecto)
+                : ['servidor' => null, 'cargo' => $cargoPorDefecto, 'subrogado' => false, 'encargo' => false];
         }
 
         return [
             'nombre' => $firma['servidor'] ? $this->organigrama->nombreCompleto($firma['servidor']) : null,
+            'cedula' => $firma['servidor']?->cedula,
             // Quien lo ejerce sin ser titular: (E) por encargo, (S) por subrogación.
-            'cargo'  => ($firma['cargo'] ?? 'Jefe inmediato').match (true) {
+            'cargo'  => ($firma['cargo'] ?? $cargoPorDefecto).match (true) {
                 $firma['encargo']   => ' (E)',
                 $firma['subrogado'] => ' (S)',
                 default             => '',

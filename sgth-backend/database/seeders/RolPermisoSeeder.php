@@ -35,6 +35,7 @@ class RolPermisoSeeder extends Seeder
         Permiso::CONFIGURAR_SLA,
         Permiso::GESTIONAR_PROBLEMAS_FRECUENTES,
         Permiso::DAR_BAJA_BIEN,
+        Permiso::VER_ACTIVIDADES_SOPORTE_TODOS,
     ];
 
     /**
@@ -84,6 +85,8 @@ class RolPermisoSeeder extends Seeder
         Permiso::REGISTRAR_MANTENIMIENTO,
         // A quién se le registra un ticket.
         Permiso::BUSCAR_SERVIDORES,
+        // El informe de actividades de cada técnico (2026-12-11).
+        Permiso::VER_ACTIVIDADES_SOPORTE_TODOS,
     ];
 
     /**

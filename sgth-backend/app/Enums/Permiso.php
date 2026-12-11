@@ -285,6 +285,9 @@ enum Permiso: string
     // El catálogo de problemas frecuentes de «Pedir ayuda a TIC»: el jefe de
     // TIC y los técnicos que él designe (respuestas de TIC del 2026-11-05).
     case GESTIONAR_PROBLEMAS_FRECUENTES = 'gestionar-problemas-frecuentes';
+    // Ver las actividades de soporte de cualquier técnico, no solo las
+    // propias: el jefe de TIC y el coordinador (pedido del 2026-12-11).
+    case VER_ACTIVIDADES_SOPORTE_TODOS = 'ver-actividades-soporte-todos';
     // Módulo futuro: la base de conocimiento es la fase 5.5 de
     // docs/diseno-subsistema-tic.md, con tickets reales. `tic/base-conocimiento`
     // devuelve una lista vacía y no la pide ninguna pantalla (D7).

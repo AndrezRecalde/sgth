@@ -610,6 +610,14 @@ export const NAV_TIC: NavGroup[] = [
         icon:     'IconHome',
         permisos: ['gestionar-tickets', 'ver-tickets-todos', 'ver-inventario-ti', 'gestionar-inventario-ti', 'gestionar-prestamos'],
       },
+      {
+        // Lo que cada uno hizo, para su informe (2026-12-11): quien trabaja
+        // en soporte ve lo suyo; el jefe y el coordinador, a cualquiera.
+        label:    'Actividades de soporte',
+        href:     ROUTES.TIC.ACTIVIDADES_SOPORTE,
+        icon:     'IconListCheck',
+        permisos: ['gestionar-tickets', 'registrar-mantenimiento', 'gestionar-inventario-ti', 'gestionar-prestamos', 'ver-actividades-soporte-todos'],
+      },
     ],
   },
   {

@@ -232,9 +232,10 @@ test('la migracion crea el jefe de tic y deja los roles como el seeder', functio
 
     // Lo que dan las migraciones posteriores (gestionar-prestamos, 2.1; el
     // buscador de servidores, 2026-10-26; el directorio telefónico,
-    // 2026-10-27; los problemas frecuentes, 2026-11-05) no lo recrea esta: el
-    // jefe de TIC lo recibe al correr la suya.
-    $posteriores = ['gestionar-prestamos', 'buscar-servidores', 'gestionar-directorio', 'gestionar-problemas-frecuentes', 'registrar-ticket-a-nombre'];
+    // 2026-10-27; los problemas frecuentes, 2026-11-05; las actividades de
+    // soporte de todos, 2026-12-11) no lo recrea esta: el jefe de TIC lo
+    // recibe al correr la suya.
+    $posteriores = ['gestionar-prestamos', 'buscar-servidores', 'gestionar-directorio', 'gestionar-problemas-frecuentes', 'registrar-ticket-a-nombre', 'ver-actividades-soporte-todos'];
     foreach ($delSeeder as $rol => $esperados) {
         $tiene = $permisos($rol);
         expect(array_values(array_diff($tiene, $posteriores)))->toBe(array_values(array_diff($esperados, $posteriores)));
