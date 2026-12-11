@@ -64,22 +64,40 @@ final class ReportesTicExcel
         ]);
     }
 
-    /** @param  array<string, mixed>  $r  `ReporteTicketsService::generar` */
+    /**
+     * Los indicadores del período con su fórmula, cuenta y meta (2026-12-11),
+     * y las cifras por subárea de TIC, técnico, categoría y problema.
+     *
+     * @param  array<string, mixed>  $r  `ReporteTicketsService::generar`
+     */
     public static function tickets(array $r): LibroReporteTic
     {
         $encabezados = fn (string $primero) => [
-            $primero, 'Recibidos', 'Resueltos', 'Dentro del plazo (%)', 'Hasta la asignación (h hábiles)', 'Tiempo de resolución (h hábiles)', 'Reabiertos', 'Satisfacción (1-5)', 'Encuestas',
+            $primero, 'Recibidos', 'Resueltos', 'Reabiertos', 'Eficacia (%)', 'Eficiencia: dentro del plazo (%)', 'Efectividad (%)',
+            'Satisfacción (1-5)', 'Notas 4 y 5 (%)', 'Encuestas', 'Hasta la asignación (h hábiles)', 'Tiempo de resolución (h hábiles)',
         ];
         $fila = fn (string $nombre, array $c) => [
-            $nombre, $c['abiertos'], $c['resueltos'], $c['cumplimiento_sla'], $c['horas_asignacion'], $c['horas_resolucion'], $c['reabiertos'], $c['satisfaccion'], $c['encuestas'],
+            $nombre, $c['abiertos'], $c['resueltos'], $c['reabiertos'], $c['eficacia'], $c['cumplimiento_sla'], $c['efectividad'],
+            $c['satisfaccion'], $c['satisfaccion_alta'], $c['encuestas'], $c['horas_asignacion'], $c['horas_resolucion'],
         ];
+        $indicadores = array_map(fn (array $i) => [
+            $i['nombre'], $i['formula'], $i['numerador'], $i['denominador'], $i['valor'], $i['meta'],
+            match ($i['cumple']) { true => 'Cumple', false => 'No cumple', null => 'Sin datos' },
+        ], $r['indicadores']);
+        // Cada caso tiene una subárea o va a «Sin subárea»: suman el total.
+        $areas = array_map(fn (array $a) => $fila($a['area'], $a), $r['por_area']);
+        $areas[] = $fila('Total', $r['totales']);
         $tecnicos = array_map(fn (array $t) => [...$fila($t['tecnico'], $t), $t['en_curso']], $r['por_tecnico']);
         $categorias = array_map(fn (array $c) => $fila($c['categoria'], $c), $r['por_categoria']);
         $categorias[] = $fila('Total', $r['totales']);
         $problemas = array_map(fn (array $p) => $fila($p['problema'], $p), $r['por_problema']);
 
         return new LibroReporteTic([
-            new HojaReporteTic('Por técnico', [...$encabezados('Técnico'), 'En curso hoy'], $tecnicos),
+            new HojaReporteTic('Indicadores', [
+                'Indicador', 'Fórmula', 'Numerador', 'Denominador', 'Resultado (% o promedio de 1 a 5)', 'Meta (igual o mayor)', 'Estado',
+            ], $indicadores),
+            new HojaReporteTic('Por subárea', $encabezados('Subárea de TIC'), $areas),
+            new HojaReporteTic('Por técnico', [...$encabezados('Técnico asignado'), 'En curso hoy'], $tecnicos),
             new HojaReporteTic('Por categoría', $encabezados('Categoría'), $categorias),
             new HojaReporteTic('Por problema', $encabezados('Problema'), $problemas),
         ]);

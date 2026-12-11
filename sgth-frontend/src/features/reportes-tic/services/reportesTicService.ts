@@ -52,24 +52,63 @@ export type ReporteObsolescencia = {
   totales: { en_servicio: number; cumplida: number; proxima: number; sin_fecha: number }
 }
 
-/** Las cifras de un grupo de tickets en el rango (`MetricasTickets` y los reabiertos). */
+/**
+ * Las cifras de un grupo de tickets en el rango (`MetricasTickets`, los
+ * reabiertos y los indicadores del 2026-12-11). La eficiencia del desempeño es
+ * `cumplimiento_sla`.
+ */
 export type CifrasTickets = {
   abiertos: number
   resueltos: number
   cumplimiento_sla: number | null
+  /** Las dos partes de `cumplimiento_sla`. */
+  en_plazo: number
+  con_plazo: number
   horas_resolucion: number | null
   /** Horas hábiles desde que se abrió hasta que tuvo técnico (2026-11-06). */
   horas_asignacion: number | null
   satisfaccion: number | null
   encuestas: number
+  /** Encuestas con nota 4 o 5. */
+  satisfechos: number
   reabiertos: number
+  /** Los recibidos sin los anulados, y de ellos los resueltos al cierre del rango. */
+  recibidos_validos: number
+  resueltos_al_cierre: number
+  /** En porcentaje; `null` si no hubo casos con qué calcularlo. */
+  eficacia: number | null
+  efectividad: number | null
+  satisfaccion_alta: number | null
+}
+
+export type ClaveIndicador = 'eficacia' | 'eficiencia' | 'efectividad' | 'satisfaccion' | 'satisfaccion_alta'
+
+/** Un indicador del período con su fórmula, su cuenta y su meta. */
+export type IndicadorTickets = {
+  clave: ClaveIndicador
+  nombre: string
+  formula: string
+  /** `null` en la satisfacción, que es un promedio. */
+  numerador: number | null
+  denominador: number
+  valor: number | null
+  unidad: '%' | '/ 5'
+  meta: number | null
+  /** `null` si no hubo datos. */
+  cumple: boolean | null
 }
 
 /** `ReporteTicketsService`. */
 export type ReporteTickets = {
   desde: string
   hasta: string
+  /** Las metas de `config/helpdesk.php`: en porcentaje, salvo la satisfacción (de 1 a 5). */
+  metas: Record<ClaveIndicador, number>
   totales: CifrasTickets
+  indicadores: IndicadorTickets[]
+  /** Las subáreas de TIC que atienden, aunque no hayan tenido casos, y al final «Sin subárea» si hubo. */
+  por_area: (CifrasTickets & { area: string })[]
+  /** Por técnico asignado (`tecnico_id`), no por quien lo resolvió. */
   por_tecnico: (CifrasTickets & { tecnico: string; en_curso: number })[]
   por_categoria: (CifrasTickets & { categoria: string })[]
   /** Los problemas frecuentes usados o activos, y al final «Otro problema (formulario libre)». */

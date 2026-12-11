@@ -72,8 +72,10 @@ final class ReporteTicController extends Controller
 
         return $this->responder($request, $reporte, [
             'archivo'   => "mesa-de-ayuda-{$reporte['desde']}-a-{$reporte['hasta']}",
-            'titulo'    => 'Mesa de ayuda por técnico, categoría y problema',
-            'subtitulo' => 'Del ' . $desde->format('d/m/Y') . ' al ' . $hasta->format('d/m/Y'),
+            // Con los indicadores del 2026-12-11: eficacia, eficiencia,
+            // efectividad y satisfacción, por subárea de TIC y por técnico.
+            'titulo'    => 'Indicadores de la mesa de ayuda',
+            'subtitulo' => 'Del ' . $desde->format('d/m/Y') . ' al ' . $hasta->format('d/m/Y') . ' · por subárea de TIC, técnico, categoría y problema frecuente',
             'vista'     => 'pdf.tic.tickets',
             'excel'     => fn () => ReportesTicExcel::tickets($reporte),
         ]);

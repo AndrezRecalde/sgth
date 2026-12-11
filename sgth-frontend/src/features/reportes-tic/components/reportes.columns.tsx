@@ -4,9 +4,7 @@ import type { DataTableColumn } from 'mantine-datatable'
 import { StatusBadge } from '@/components/ui'
 import { ROUTES } from '@/config/routes'
 import { formatFecha, formatFechaHora } from '@/lib/fecha'
-import type { CifrasTickets, EquipoInventario, ReporteObsolescencia, ReporteSatisfaccion } from '../services/reportesTicService'
-
-const numero = (v: number | null, sufijo = '') => (v === null ? '—' : `${v.toLocaleString('es-EC', { maximumFractionDigits: 1 })}${sufijo}`)
+import type { EquipoInventario, ReporteObsolescencia, ReporteSatisfaccion } from '../services/reportesTicService'
 
 const codigo = <T extends { id: number; codigo_institucional: string }>(): DataTableColumn<T> => ({
   accessor: 'codigo_institucional',
@@ -69,33 +67,6 @@ export const columnasObsolescencia: DataTableColumn<EquipoObsoleto>[] = [
       </Stack>
     ),
   },
-]
-
-/** Las columnas de cifras, para técnicos y categorías. */
-const cifras = <T extends CifrasTickets>(): DataTableColumn<T>[] => [
-  { accessor: 'abiertos', title: 'Recibidos', width: 100 },
-  { accessor: 'resueltos', title: 'Resueltos', width: 100 },
-  { accessor: 'cumplimiento_sla', title: 'En plazo', width: 100, render: (c) => numero(c.cumplimiento_sla, ' %') },
-  { accessor: 'horas_asignacion', title: 'Hasta asignar', width: 120, render: (c) => numero(c.horas_asignacion, ' h') },
-  { accessor: 'horas_resolucion', title: 'Tiempo', width: 100, render: (c) => numero(c.horas_resolucion, ' h') },
-  { accessor: 'reabiertos', title: 'Reabiertos', width: 100 },
-  { accessor: 'satisfaccion', title: 'Satisfacción', width: 120, render: (c) => (c.encuestas ? `${numero(c.satisfaccion)} (${c.encuestas})` : '—') },
-]
-
-export const columnasPorTecnico: DataTableColumn<CifrasTickets & { tecnico: string; en_curso: number }>[] = [
-  { accessor: 'tecnico', title: 'Técnico' },
-  ...cifras<CifrasTickets & { tecnico: string; en_curso: number }>(),
-  { accessor: 'en_curso', title: 'En curso hoy', width: 120 },
-]
-
-export const columnasPorCategoria: DataTableColumn<CifrasTickets & { categoria: string }>[] = [
-  { accessor: 'categoria', title: 'Categoría' },
-  ...cifras<CifrasTickets & { categoria: string }>(),
-]
-
-export const columnasPorProblema: DataTableColumn<CifrasTickets & { problema: string }>[] = [
-  { accessor: 'problema', title: 'Problema' },
-  ...cifras<CifrasTickets & { problema: string }>(),
 ]
 
 type Comentario = ReporteSatisfaccion['comentarios'][number]
