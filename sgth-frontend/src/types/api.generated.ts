@@ -10121,6 +10121,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/pasantias/reportes/tarjetas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reportesPasantias.tarjetas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pasantias/reportes/listado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El listado, con los filtros de la pantalla y sin paginar */
+        get: operations["reportesPasantias.listado"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pasantias/reportes/ministerio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El listado para el Ministerio del Trabajo (anexo C): «Pasantes» y «Resumen» */
+        get: operations["reportesPasantias.ministerio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pasantias/reportes/indicadores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cuántos estudiantes hay por modalidad, institución, unidad y carrera, y
+         *     por género, discapacidad y autoidentificación étnica (LOSEP, art. 59)
+         */
+        get: operations["reportesPasantias.indicadores"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sso/assist/{codigo}/cuestionario": {
         parameters: {
             query?: never;
@@ -47801,6 +47871,126 @@ export interface operations {
                 };
                 content: {
                     "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "reportesPasantias.tarjetas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Pasantías en cifras.";
+                        datos: {
+                            en_curso: number;
+                            por_iniciar: number;
+                            por_cerrar: number;
+                            sin_tutor: number;
+                            /** @description Son pocos: la regla de «por vencer» vive en el modelo y se usa tal cual. */
+                            convenios_por_vencer: number;
+                        };
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "reportesPasantias.listado": {
+        parameters: {
+            query?: {
+                buscar?: string | null;
+                situacion?: components["schemas"]["SituacionPasantia"];
+                modalidad?: components["schemas"]["ModalidadPasantia"];
+                institucion_educativa_id?: number | null;
+                convenio_id?: number | null;
+                unidad_administrativa_id?: number | null;
+                desde?: string | null;
+                hasta?: string | null;
+                per_page?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "reportesPasantias.ministerio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "reportesPasantias.indicadores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Indicadores de pasantías.";
+                        datos: {
+                            desde: string;
+                            hasta: string;
+                            pasantias: number;
+                            estudiantes: number;
+                            grupos: {
+                                clave: string;
+                                titulo: string;
+                                filas: string;
+                            }[];
+                        };
+                        meta: null;
+                    };
                 };
             };
             401: components["responses"]["AuthenticationException"];

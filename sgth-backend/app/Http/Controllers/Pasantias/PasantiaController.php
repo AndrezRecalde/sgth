@@ -2,13 +2,12 @@
 
 namespace App\Http\Controllers\Pasantias;
 
-use App\Enums\ModalidadPasantia;
-use App\Enums\SituacionPasantia;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pasantias\AmpliarPasantiaRequest;
 use App\Http\Requests\Pasantias\AnularPasantiaRequest;
 use App\Http\Requests\Pasantias\CorregirPasanteRequest;
 use App\Http\Requests\Pasantias\CorregirPasantiaRequest;
+use App\Http\Requests\Pasantias\FiltrosPasantiasRequest;
 use App\Http\Requests\Pasantias\RegistrarPasantiaRequest;
 use App\Http\Resources\Pasantias\PasanteResource;
 use App\Http\Resources\Pasantias\PasantiaDetalleResource;
@@ -20,7 +19,6 @@ use App\Models\Pasantias\Pasantia;
 use App\Services\Pasantias\PasantiaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 /** Las pasantías y sus estudiantes (docs/diseno-pasantias.md, 6.3 y 6.4). */
 class PasantiaController extends Controller
@@ -29,19 +27,9 @@ class PasantiaController extends Controller
     {
     }
 
-    public function index(Request $request): JsonResponse
+    public function index(FiltrosPasantiasRequest $request): JsonResponse
     {
-        $filtros = $request->validate([
-            'buscar'                   => ['nullable', 'string', 'max:100'],
-            'situacion'                => ['nullable', Rule::enum(SituacionPasantia::class)],
-            'modalidad'                => ['nullable', Rule::enum(ModalidadPasantia::class)],
-            'institucion_educativa_id' => ['nullable', 'integer'],
-            'convenio_id'              => ['nullable', 'integer'],
-            'unidad_administrativa_id' => ['nullable', 'integer'],
-            'desde'                    => ['nullable', 'date'],
-            'hasta'                    => ['nullable', 'date'],
-            'per_page'                 => ['nullable', 'integer', 'between:1,100'],
-        ]);
+        $filtros = $request->validated();
 
         $pagina = $this->pasantias->listar($filtros);
 

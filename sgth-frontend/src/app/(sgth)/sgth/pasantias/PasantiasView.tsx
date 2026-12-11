@@ -3,15 +3,17 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Button } from '@mantine/core'
+import { Button, Group } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
-import { IconPlus, IconSchool } from '@tabler/icons-react'
+import { IconFileSpreadsheet, IconPlus, IconSchool } from '@tabler/icons-react'
 import { DataState, PAGINACION_ES, PageHeader, PageShell, SgthTable } from '@/components/ui'
 import { ROUTES } from '@/config/routes'
 import { COLUMNAS_PASANTIAS } from '@/features/pasantias/components/pasantias.columns'
 import { PasantiasFiltros } from '@/features/pasantias/components/PasantiasFiltros'
+import { TarjetasPasantias } from '@/features/pasantias/components/TarjetasPasantias'
 import { usePasantias } from '@/features/pasantias/hooks/usePasantias'
 import { usePuedeGestionarPasantias } from '@/features/pasantias/hooks/usePuedeGestionarPasantias'
+import { useExcelListadoPasantias } from '@/features/pasantias/hooks/useReportesPasantias'
 import { POR_PAGINA } from '@/features/pasantias/services/pasantiasService'
 import type { FiltrosPasantias } from '@/features/pasantias/services/tiposPasantia'
 
@@ -32,6 +34,7 @@ export function PasantiasView() {
 
   const consulta = { ...filtros, buscar: buscarConRetardo || undefined }
   const { data, isLoading, error, refetch } = usePasantias(consulta, page)
+  const excel = useExcelListadoPasantias()
   const hayFiltros = Boolean(buscarConRetardo || Object.values(filtros).some(Boolean))
 
   const cambiar = (cambio: Partial<FiltrosPasantias>) => {
@@ -50,8 +53,23 @@ export function PasantiasView() {
       <PageHeader
         title="Pasantías"
         description="Los estudiantes de pasantía y prácticas preprofesionales: de dónde vienen, dónde están y hasta cuándo."
-        actions={registrar}
+        actions={(
+          <Group gap="xs">
+            {/* Lo mismo que se ve, con estos filtros y sin paginar. */}
+            <Button
+              variant="default"
+              leftSection={<IconFileSpreadsheet size={16} />}
+              loading={excel.isPending}
+              onClick={() => excel.mutate(consulta)}
+            >
+              Excel
+            </Button>
+            {registrar}
+          </Group>
+        )}
       />
+
+      <TarjetasPasantias />
 
       <PasantiasFiltros
         buscar={buscar}

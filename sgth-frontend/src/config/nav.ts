@@ -223,6 +223,14 @@ export const NAV_SGTH: NavGroup[] = [
             icon:    'IconBuildingBank',
             permiso: 'ver-pasantias',
           },
+          {
+            // El Excel del Ministerio del Trabajo, los indicadores y el
+            // historial por cédula (docs/diseno-pasantias.md, 6.10).
+            label:   'Reportes',
+            href:    ROUTES.SGTH.PASANTIAS_REPORTES,
+            icon:    'IconReportAnalytics',
+            permiso: 'ver-pasantias',
+          },
         ],
       },
       {

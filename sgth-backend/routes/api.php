@@ -184,6 +184,7 @@ use App\Http\Controllers\Pasantias\DocumentoPasantiaController;
 use App\Http\Controllers\Pasantias\InstitucionEducativaController;
 use App\Http\Controllers\Pasantias\ModalidadPasantiaController;
 use App\Http\Controllers\Pasantias\PasantiaController;
+use App\Http\Controllers\Pasantias\ReportesPasantiasController;
 use App\Http\Controllers\Reporte\ReporteSiithSutController;
 use App\Http\Controllers\Reporteria\DashboardController;
 use App\Http\Controllers\Reporteria\ReporteController;
@@ -1124,6 +1125,11 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
         Route::middleware('permission:ver-pasantias')->group(function () {
             Route::get('/', [PasantiaController::class, 'index']);
             Route::get('pasantes/buscar', [PasantiaController::class, 'buscarPasante']);
+            // Los reportes (diseño, 6.10 y anexo C). El historial por cédula es `pasantes/buscar`.
+            Route::get('reportes/tarjetas', [ReportesPasantiasController::class, 'tarjetas']);
+            Route::get('reportes/listado', [ReportesPasantiasController::class, 'listado']);
+            Route::get('reportes/ministerio', [ReportesPasantiasController::class, 'ministerio']);
+            Route::get('reportes/indicadores', [ReportesPasantiasController::class, 'indicadores']);
             Route::get('{pasantia}', [PasantiaController::class, 'show'])->whereNumber('pasantia');
             Route::get('{pasantia}/documentos/{documento}', [DocumentoPasantiaController::class, 'descargar'])
                 ->whereNumber('pasantia')->scopeBindings();

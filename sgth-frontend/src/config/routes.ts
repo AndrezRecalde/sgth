@@ -67,6 +67,7 @@ export const ROUTES = {
     PASANTIA:                (id: number) => `/sgth/pasantias/${id}`,
     PASANTIAS_CONVENIOS:     '/sgth/pasantias/convenios',
     PASANTIAS_INSTITUCIONES: '/sgth/pasantias/instituciones',
+    PASANTIAS_REPORTES:      '/sgth/pasantias/reportes',
     NOMINA:           '/sgth/nomina',
     ASISTENCIA:       '/sgth/asistencia',
     ASISTENCIA_PERMISOS:    '/sgth/asistencia/permisos',
