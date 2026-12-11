@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Button } from '@mantine/core'
 import { useDebouncedValue, useDisclosure } from '@mantine/hooks'
-import { IconCubePlus } from '@tabler/icons-react'
+import { IconPhonePlus } from '@tabler/icons-react'
 import { PageHeader, PageShell, confirmar } from '@/components/ui'
 import { DirectorioTable } from '@/features/estructura/components/DirectorioTable'
 import { DirectorioToolbar } from '@/features/estructura/components/DirectorioToolbar'
@@ -55,7 +55,7 @@ export function DirectorioTicView() {
         description="Extensiones por unidad administrativa. El personal ve las activas desde el Portal."
         actions={
           <Button
-            leftSection={<IconCubePlus size={16} />}
+            leftSection={<IconPhonePlus size={16} />}
             variant="light"
             onClick={modal.open}
           >
@@ -65,9 +65,11 @@ export function DirectorioTicView() {
       />
 
       <DirectorioToolbar
-        onSearch={setSearch}
-        onUnidadChange={setUnidadId}
-        onClear={() => {
+        busqueda={search}
+        unidadId={unidadId}
+        onBusqueda={setSearch}
+        onUnidad={setUnidadId}
+        onLimpiar={() => {
           setSearch('')
           setUnidadId(null)
         }}

@@ -616,8 +616,9 @@ export const NAV_TIC: NavGroup[] = [
     label: 'Mesa de ayuda',
     items: [
       {
-        // El técnico ve su cola y lo sin asignar; el jefe, todo.
-        label:    'Bandeja',
+        // El técnico ve su cola y lo sin asignar; el jefe, todo. Con su nombre
+        // completo: había dos «Bandeja» en el menú y en la miga de pan (D6).
+        label:    'Bandeja de tickets',
         href:     ROUTES.TIC.TICKETS,
         icon:     'IconHeadset',
         permisos: ['gestionar-tickets', 'ver-tickets-todos'],
@@ -693,7 +694,7 @@ export const NAV_TIC: NavGroup[] = [
       {
         // El auditor consulta con `ver-inventario-ti`; el trámite es de quien
         // gestiona préstamos.
-        label:    'Bandeja',
+        label:    'Bandeja de préstamos',
         href:     ROUTES.TIC.PRESTAMOS,
         icon:     'IconPresentation',
         permisos: ['ver-inventario-ti', 'gestionar-inventario-ti', 'gestionar-prestamos'],
@@ -824,7 +825,7 @@ export const NAV_PORTAL: NavGroup[] = [
         // La ficha, la formación académica y la hoja de vida en PDF. «Mi CV»
         // y «Formación académica» eran entradas aparte, sin página detrás:
         // son los mismos datos, así que viven aquí (decisión del 2026-10-17).
-        label: 'Mi Perfil',
+        label: 'Mi perfil',
         href:  ROUTES.PORTAL.MI_PERFIL,
         icon:  'IconUser',
         // Su propio permiso, que estaba en todos los roles y no lo miraba
@@ -843,7 +844,7 @@ export const NAV_PORTAL: NavGroup[] = [
         label: 'Mis documentos laborales',
         href:  ROUTES.PORTAL.DOCUMENTOS,
         icon:  'IconFolder',
-        // Los documentos de su expediente, como «Mi Perfil» (PR 16).
+        // Los documentos de su expediente, como «Mi perfil» (PR 16).
         permiso: 'ver-expediente-propio',
       },
       {
@@ -955,7 +956,7 @@ export const NAV_PORTAL: NavGroup[] = [
     label: 'Soporte',
     items: [
       {
-        label: 'Mis Tickets',
+        label: 'Mis tickets',
         href:  ROUTES.PORTAL.MIS_TICKETS,
         icon:  'IconHeadset',
         permiso: 'ver-ticket-propio',

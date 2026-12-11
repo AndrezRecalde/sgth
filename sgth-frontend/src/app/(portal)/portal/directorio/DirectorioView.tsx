@@ -33,9 +33,11 @@ export function DirectorioView() {
       />
 
       <DirectorioToolbar
-        onSearch={setSearch}
-        onUnidadChange={setUnidadId}
-        onClear={() => {
+        busqueda={search}
+        unidadId={unidadId}
+        onBusqueda={setSearch}
+        onUnidad={setUnidadId}
+        onLimpiar={() => {
           setSearch('')
           setUnidadId(null)
         }}

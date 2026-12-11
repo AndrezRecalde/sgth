@@ -147,7 +147,7 @@ export function UsuariosView() {
   return (
     <PageShell>
       <PageHeader
-        title="Gestión de Usuarios"
+        title="Gestión de usuarios"
         description="Administración de accesos al sistema SGTH"
       />
 
