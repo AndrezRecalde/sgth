@@ -34,8 +34,13 @@ final class InventarioTiService implements InventarioTiServiceInterface
             'bien' => $bien,
             // De la más reciente a la más antigua: lo que interesa de un
             // historial es dónde está el bien ahora y de dónde viene.
+            // Con la unidad del custodio: sin ella, la tarjeta «Custodia
+            // vigente» decía siempre «Unidad: —» (prueba funcional de
+            // Tecnologías, 2026-12-10).
             'asignaciones' => AsignacionBien::with([
-                'servidor:id,nombre,apellido,cedula', 'usuario:id,nombre,apellido,cedula',
+                'servidor:id,nombre,apellido,cedula,unidad_administrativa_id',
+                'servidor.unidadAdministrativa:id,nombre,acronimo',
+                'usuario:id,nombre,apellido,cedula',
                 'anterior:id,servidor_id', 'anterior.servidor:id,nombre,apellido,cedula',
                 'registradaPor:id,usuario_ti,email,servidor_id', 'registradaPor.servidor:id,nombre,apellido',
             ])

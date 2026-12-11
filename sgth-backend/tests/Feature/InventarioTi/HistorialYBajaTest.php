@@ -98,6 +98,23 @@ test('el_historial_del_bien_ya_no_revienta_y_trae_su_vida', function () {
     expect($respuesta->json('datos.mantenimientos'))->toHaveCount(1);
 });
 
+test('el_historial_trae_la_unidad_del_custodio', function () {
+    // La tarjeta «Custodia vigente» de la ficha decía siempre «Unidad: —»:
+    // el historial cargaba al custodio sin su unidad.
+    AsignacionBien::create([
+        'bien_informatico_id' => $this->bien->id,
+        'servidor_id'         => $this->servidor->id,
+        'fecha_asignacion'    => now()->subMonth(),
+        'estado'              => 'activa',
+    ]);
+
+    $this->actingAs($this->admin, 'sanctum')
+        ->getJson("/api/v1/inventario/bienes/{$this->bien->id}/historial")
+        ->assertOk()
+        ->assertJsonPath('datos.asignaciones.0.vigente', true)
+        ->assertJsonPath('datos.asignaciones.0.unidad.nombre', 'Direccion DTIC');
+});
+
 test('el_historial_de_un_bien_que_no_existe_da_404', function () {
     $this->actingAs($this->admin, 'sanctum')
         ->getJson('/api/v1/inventario/bienes/999999/historial')
