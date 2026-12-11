@@ -70,7 +70,6 @@
   .detalle td { padding: 6px 8px; border: 1px solid #ccc; vertical-align: top; background: #fff; }
   .detalle tr:nth-child(even) td { background: #f1f1f1; }
   .detalle .fecha { width: 17%; text-align: center; white-space: nowrap; }
-  .detalle .hora { display: block; font-size: 8px; color: #666; margin-top: 2px; }
   .detalle .tipo { font-weight: bold; }
   .detalle .ref { color: #555; }
   .detalle .extra { display: block; font-size: 8.5px; font-style: italic; color: #555; margin-top: 3px; }
@@ -164,9 +163,6 @@
       <tr>
         <td class="fecha">
           {{ \Carbon\Carbon::parse($a['fecha'])->format('d/m/Y') }}
-          @if ($a['hora'])
-            <span class="hora">{{ $a['hora'] }}</span>
-          @endif
         </td>
         <td>
           <span class="tipo">{{ $a['tipo_etiqueta'] }}</span>

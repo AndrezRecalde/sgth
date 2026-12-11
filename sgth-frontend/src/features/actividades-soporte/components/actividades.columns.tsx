@@ -29,12 +29,7 @@ export const columnasActividades: DataTableColumn<FilaActividad>[] = [
     accessor: 'fecha',
     title: 'Fecha',
     width: 110,
-    render: (a) => (
-      <Stack gap={0}>
-        <Text size="sm">{formatFecha(a.fecha)}</Text>
-        {a.hora && <Text size="xs" c="dimmed">{a.hora}</Text>}
-      </Stack>
-    ),
+    render: (a) => <Text size="sm">{formatFecha(a.fecha)}</Text>,
   },
   {
     accessor: 'tipo',

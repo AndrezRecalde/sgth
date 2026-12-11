@@ -7,10 +7,8 @@ export type TipoActividadSoporte = 'ticket' | 'mantenimiento' | 'entrega' | 'rec
 export type ActividadSoporte = {
   tipo: TipoActividadSoporte
   tipo_etiqueta: string
-  /** `YYYY-MM-DD`. */
+  /** `YYYY-MM-DD`. Sin hora: el informe va por días (2026-12-11). */
   fecha: string
-  /** `HH:mm`, o null si el trabajo se registra por día (mantenimientos, consumibles, bajas, constataciones). */
-  hora: string | null
   /** Folio del ticket o del préstamo, código del equipo, número de la baja o nombre de la constatación. */
   referencia: string
   /** Del ticket, el equipo, el préstamo o la constatación, para enlazarlo. */

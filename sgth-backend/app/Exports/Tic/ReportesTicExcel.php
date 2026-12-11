@@ -200,12 +200,12 @@ final class ReportesTicExcel
         );
         $resumen[] = ['Total', count($r['actividades'])];
         $detalle = array_map(fn (array $a) => [
-            Carbon::parse($a['fecha'])->format('d/m/Y'), $a['hora'] ?? '', $a['tipo_etiqueta'], $a['referencia'], $a['descripcion'], $a['detalle'],
+            Carbon::parse($a['fecha'])->format('d/m/Y'), $a['tipo_etiqueta'], $a['referencia'], $a['descripcion'], $a['detalle'],
         ], $r['actividades']);
 
         return new LibroReporteTic([
             new HojaReporteTic('Resumen', ['Actividad', 'Cantidad'], $resumen),
-            new HojaReporteTic('Detalle', ['Fecha', 'Hora', 'Actividad', 'Referencia', 'Descripción', 'Detalle'], $detalle),
+            new HojaReporteTic('Detalle', ['Fecha', 'Actividad', 'Referencia', 'Descripción', 'Detalle'], $detalle),
         ]);
     }
 }

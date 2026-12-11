@@ -6,6 +6,7 @@ use App\Enums\Permiso;
 use App\Exports\Tic\ReportesTicExcel;
 use App\Http\Controllers\Controller;
 use App\Http\Responses\ApiResponse;
+use App\Models\Estructura\UnidadAdministrativa;
 use App\Models\User;
 use App\Services\Actividades\MisActividadesService;
 use App\Services\Tic\ActividadesSoporteService;
@@ -74,14 +75,18 @@ final class ActividadesSoporteController extends Controller
     }
 
     /**
-     * El informe firmado, en la hoja membretada y con la firma del jefe
-     * inmediato, como el informe de actividades del Portal.
+     * El informe firmado, en la hoja membretada del informe de actividades del
+     * Portal. Va al jefe de la Unidad de TIC y lo firman él y el técnico, no
+     * el jefe de la unidad del técnico (pedido del 2026-12-11). Si el técnico
+     * es el jefe de TIC, lo recibe el de la unidad de arriba.
      *
      * @param  array<string, mixed>  $reporte
      */
     private function pdf(MisActividadesService $informe, User $tecnico, array $reporte, Carbon $desde, Carbon $hasta, string $archivo): Response
     {
         $encabezado = $informe->encabezado($tecnico, 'La cuenta no está vinculada a un servidor: el informe firmado necesita su nombre y su cargo. Descárguelo en Excel.');
+        $unidadTic = UnidadAdministrativa::where('codigo', (string) config('helpdesk.unidad_tic_codigo'))->value('id');
+        $encabezado['jefe'] = $informe->firmaDeJefatura($encabezado['servidor'], $unidadTic, 'Jefe de la Unidad de TIC');
 
         $pdf = Pdf::loadView('pdf.tic.actividades-soporte', [
             ...$encabezado,

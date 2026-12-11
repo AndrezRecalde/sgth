@@ -188,20 +188,32 @@ class MisActividadesService
      */
     private function jefeInmediato(Servidor $servidor, ?int $unidadId): array
     {
+        return $this->firmaDeJefatura($servidor, $unidadId, 'Jefe inmediato');
+    }
+
+    /**
+     * El jefe de una unidad, para firmar lo que le entrega el servidor. Lo usa
+     * también el informe de soporte de TIC, que va al jefe de la Unidad de TIC
+     * y no al de la unidad del técnico (pedido del 2026-12-11).
+     *
+     * @return array{nombre: ?string, cargo: string}
+     */
+    public function firmaDeJefatura(Servidor $servidor, ?int $unidadId, string $cargoPorDefecto): array
+    {
         $hoy = now()->toDateString();
-        $firma = $this->organigrama->jefeDeUnidadEn($unidadId, $hoy, 'Jefe inmediato');
+        $firma = $this->organigrama->jefeDeUnidadEn($unidadId, $hoy, $cargoPorDefecto);
 
         if ($firma['servidor']?->id === $servidor->id) {
             $padre = UnidadAdministrativa::whereKey($unidadId)->value('unidad_padre_id');
             $firma = $padre
-                ? $this->organigrama->jefeDeUnidadEn($padre, $hoy, 'Jefe inmediato')
-                : ['servidor' => null, 'cargo' => 'Jefe inmediato', 'subrogado' => false, 'encargo' => false];
+                ? $this->organigrama->jefeDeUnidadEn($padre, $hoy, $cargoPorDefecto)
+                : ['servidor' => null, 'cargo' => $cargoPorDefecto, 'subrogado' => false, 'encargo' => false];
         }
 
         return [
             'nombre' => $firma['servidor'] ? $this->organigrama->nombreCompleto($firma['servidor']) : null,
             // Quien lo ejerce sin ser titular: (E) por encargo, (S) por subrogación.
-            'cargo'  => ($firma['cargo'] ?? 'Jefe inmediato').match (true) {
+            'cargo'  => ($firma['cargo'] ?? $cargoPorDefecto).match (true) {
                 $firma['encargo']   => ' (E)',
                 $firma['subrogado'] => ' (S)',
                 default             => '',

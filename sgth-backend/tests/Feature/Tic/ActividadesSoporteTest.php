@@ -120,7 +120,9 @@ test('el técnico ve lo que hizo en el rango, sin lo anulado ni lo de otros', fu
     ])
         ->and(collect($datos['actividades'])->pluck('tipo')->all())
         ->toBe(['ticket', 'mantenimiento', 'entrega', 'recepcion', 'consumible', 'baja', 'constatacion'])
-        ->and($datos['actividades'][0])->toMatchArray(['fecha' => '2026-12-03', 'hora' => '10:15', 'descripcion' => 'El equipo no enciende'])
+        ->and($datos['actividades'][0])->toMatchArray(['fecha' => '2026-12-03', 'descripcion' => 'El equipo no enciende'])
+        // La hora solo ordena: el informe no la muestra.
+        ->and($datos['actividades'][0])->not->toHaveKey('hora')
         ->and($datos['actividades'][0]['detalle'])->toContain('Solicitante: Cortez Rosa')
         ->and($datos['actividades'][2])->toMatchArray(['referencia' => 'PRE-2026-00777', 'descripcion' => 'Entregó en préstamo a Cortez Rosa'])
         ->and($datos['actividades'][4]['descripcion'])->toBe('Entregó 1 × Tóner HP 85A')

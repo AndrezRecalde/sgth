@@ -3,7 +3,7 @@ import type { ActividadSoporte, TipoActividadSoporte } from '../services/activid
 import { enlaceDeActividad } from './actividades.columns'
 
 const actividad = (tipo: TipoActividadSoporte, id: number | null): ActividadSoporte => ({
-  tipo, tipo_etiqueta: '', fecha: '2026-12-10', hora: null, referencia: 'X', id, descripcion: '', detalle: '',
+  tipo, tipo_etiqueta: '', fecha: '2026-12-10', referencia: 'X', id, descripcion: '', detalle: '',
 })
 
 describe('enlaceDeActividad', () => {

@@ -13,6 +13,7 @@ use App\Models\InventarioTi\MovimientoConsumible;
 use App\Models\InventarioTi\PrestamoEquipo;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
 /**
@@ -70,8 +71,11 @@ final class ActividadesSoporteService
             ->concat($this->consumibles($tecnico, $desde, $hasta))
             ->concat($this->bajas($tecnico, $desde, $hasta))
             ->concat($this->constataciones($tecnico, $desde, $hasta))
-            // Por día y hora; lo que no tiene hora va al principio de su día.
+            // Por día y, dentro del día, por hora; lo que no tiene hora va al
+            // principio. La hora solo ordena: el informe no la muestra (pedido
+            // del 2026-12-11).
             ->sortBy(fn (array $a) => $a['fecha'] . ' ' . ($a['hora'] ?? '00:00') . ' ' . $a['tipo'] . ' ' . $a['referencia'])
+            ->map(fn (array $a) => Arr::except($a, 'hora'))
             ->values();
 
         return [
