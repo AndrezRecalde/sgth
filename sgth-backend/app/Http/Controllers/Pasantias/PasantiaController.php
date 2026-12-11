@@ -32,15 +32,8 @@ class PasantiaController extends Controller
     public function index(Request $request): JsonResponse
     {
         $filtros = $request->validate([
-            'buscar'                   => ['nullable', 'string', 'max:100'],
-            'situacion'                => ['nullable', Rule::enum(SituacionPasantia::class)],
-            'modalidad'                => ['nullable', Rule::enum(ModalidadPasantia::class)],
-            'institucion_educativa_id' => ['nullable', 'integer'],
-            'convenio_id'              => ['nullable', 'integer'],
-            'unidad_administrativa_id' => ['nullable', 'integer'],
-            'desde'                    => ['nullable', 'date'],
-            'hasta'                    => ['nullable', 'date'],
-            'per_page'                 => ['nullable', 'integer', 'between:1,100'],
+            ...self::reglasDeLosFiltros(),
+            'per_page' => ['nullable', 'integer', 'between:1,100'],
         ]);
 
         $pagina = $this->pasantias->listar($filtros);
@@ -50,6 +43,26 @@ class PasantiaController extends Controller
             PasantiaResource::collection($pagina->getCollection())->resolve($request),
             'Pasantías.',
         );
+    }
+
+    /**
+     * Los filtros del listado. Los usa también su Excel
+     * (ReportesPasantiasController), para que salga lo mismo que se ve.
+     *
+     * @return array<string, mixed>
+     */
+    public static function reglasDeLosFiltros(): array
+    {
+        return [
+            'buscar'                   => ['nullable', 'string', 'max:100'],
+            'situacion'                => ['nullable', Rule::enum(SituacionPasantia::class)],
+            'modalidad'                => ['nullable', Rule::enum(ModalidadPasantia::class)],
+            'institucion_educativa_id' => ['nullable', 'integer'],
+            'convenio_id'              => ['nullable', 'integer'],
+            'unidad_administrativa_id' => ['nullable', 'integer'],
+            'desde'                    => ['nullable', 'date'],
+            'hasta'                    => ['nullable', 'date'],
+        ];
     }
 
     /**

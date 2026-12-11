@@ -53568,83 +53568,6 @@
                 ],
                 "parameters": [
                     {
-                        "name": "buscar",
-                        "in": "query",
-                        "schema": {
-                            "type": [
-                                "string",
-                                "null"
-                            ],
-                            "maxLength": 100
-                        }
-                    },
-                    {
-                        "name": "situacion",
-                        "in": "query",
-                        "schema": {
-                            "$ref": "#/components/schemas/SituacionPasantia"
-                        }
-                    },
-                    {
-                        "name": "modalidad",
-                        "in": "query",
-                        "schema": {
-                            "$ref": "#/components/schemas/ModalidadPasantia"
-                        }
-                    },
-                    {
-                        "name": "institucion_educativa_id",
-                        "in": "query",
-                        "schema": {
-                            "type": [
-                                "integer",
-                                "null"
-                            ]
-                        }
-                    },
-                    {
-                        "name": "convenio_id",
-                        "in": "query",
-                        "schema": {
-                            "type": [
-                                "integer",
-                                "null"
-                            ]
-                        }
-                    },
-                    {
-                        "name": "unidad_administrativa_id",
-                        "in": "query",
-                        "schema": {
-                            "type": [
-                                "integer",
-                                "null"
-                            ]
-                        }
-                    },
-                    {
-                        "name": "desde",
-                        "in": "query",
-                        "schema": {
-                            "type": [
-                                "string",
-                                "null"
-                            ],
-                            "format": "date-time"
-                        }
-                    },
-                    {
-                        "name": "hasta",
-                        "in": "query",
-                        "schema": {
-                            "type": [
-                                "string",
-                                "null"
-                            ],
-                            "format": "date-time"
-                        }
-                    },
-                    {
                         "name": "per_page",
                         "in": "query",
                         "schema": {
@@ -64724,6 +64647,300 @@
                             "application/json": {
                                 "schema": {
                                     "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/reportes/tarjetas": {
+            "get": {
+                "operationId": "reportesPasantias.tarjetas",
+                "tags": [
+                    "ReportesPasantias"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Pasant\u00edas en cifras."
+                                        },
+                                        "datos": {
+                                            "type": "object",
+                                            "properties": {
+                                                "en_curso": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "por_iniciar": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "por_cerrar": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "sin_tutor": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "convenios_por_vencer": {
+                                                    "type": "integer",
+                                                    "description": "Son pocos: la regla de \u00abpor vencer\u00bb vive en el modelo y se usa tal cual.",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "en_curso",
+                                                "por_iniciar",
+                                                "por_cerrar",
+                                                "sin_tutor",
+                                                "convenios_por_vencer"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/reportes/listado": {
+            "get": {
+                "operationId": "reportesPasantias.listado",
+                "summary": "El listado, con los filtros de la pantalla y sin paginar",
+                "tags": [
+                    "ReportesPasantias"
+                ],
+                "parameters": [
+                    {
+                        "name": "buscar",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 100
+                        }
+                    },
+                    {
+                        "name": "situacion",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/SituacionPasantia"
+                        }
+                    },
+                    {
+                        "name": "modalidad",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/ModalidadPasantia"
+                        }
+                    },
+                    {
+                        "name": "institucion_educativa_id",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "convenio_id",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "unidad_administrativa_id",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "desde",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "hasta",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date-time"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/reportes/ministerio": {
+            "get": {
+                "operationId": "reportesPasantias.ministerio",
+                "summary": "El listado para el Ministerio del Trabajo (anexo C): \u00abPasantes\u00bb y \u00abResumen\u00bb",
+                "tags": [
+                    "ReportesPasantias"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/reportes/indicadores": {
+            "get": {
+                "operationId": "reportesPasantias.indicadores",
+                "summary": "Cu\u00e1ntos estudiantes hay por modalidad, instituci\u00f3n, unidad y carrera, y\npor g\u00e9nero, discapacidad y autoidentificaci\u00f3n \u00e9tnica (LOSEP, art. 59)",
+                "tags": [
+                    "ReportesPasantias"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Indicadores de pasant\u00edas."
+                                        },
+                                        "datos": {
+                                            "type": "object",
+                                            "properties": {
+                                                "desde": {
+                                                    "type": "string"
+                                                },
+                                                "hasta": {
+                                                    "type": "string"
+                                                },
+                                                "pasantias": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "estudiantes": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "grupos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "clave": {
+                                                                "type": "string"
+                                                            },
+                                                            "titulo": {
+                                                                "type": "string"
+                                                            },
+                                                            "filas": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "clave",
+                                                            "titulo",
+                                                            "filas"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "desde",
+                                                "hasta",
+                                                "pasantias",
+                                                "estudiantes",
+                                                "grupos"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
                                 }
                             }
                         }

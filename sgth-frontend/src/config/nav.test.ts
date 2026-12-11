@@ -146,11 +146,13 @@ describe('buildNav', () => {
       expect(pantallas('sgth', rol), rol).toContain(ROUTES.SGTH.PASANTIAS)
       expect(pantallas('sgth', rol), rol).toContain(ROUTES.SGTH.PASANTIAS_CONVENIOS)
       expect(pantallas('sgth', rol), rol).toContain(ROUTES.SGTH.PASANTIAS_INSTITUCIONES)
+      expect(pantallas('sgth', rol), rol).toContain(ROUTES.SGTH.PASANTIAS_REPORTES)
     }
 
     for (const rol of ROLES.filter((r) => !['admin-uath', 'asistente-uath', 'auditor'].includes(r))) {
       expect(pantallas('sgth', rol), rol).not.toContain(ROUTES.SGTH.PASANTIAS)
       expect(pantallas('sgth', rol), rol).not.toContain(ROUTES.SGTH.PASANTIAS_CONVENIOS)
+      expect(pantallas('sgth', rol), rol).not.toContain(ROUTES.SGTH.PASANTIAS_REPORTES)
     }
   })
 

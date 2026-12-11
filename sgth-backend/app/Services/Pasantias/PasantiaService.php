@@ -96,6 +96,17 @@ class PasantiaService
      */
     public function listar(array $filtros): LengthAwarePaginator
     {
+        return $this->consulta($filtros)->paginate(min((int) ($filtros['per_page'] ?? 15), 100));
+    }
+
+    /**
+     * La consulta del listado, sin paginar: la usa también su Excel, para que
+     * salgan las mismas filas que se ven con esos filtros.
+     *
+     * @param  array<string, mixed>  $filtros
+     */
+    public function consulta(array $filtros): Builder
+    {
         $situacion = SituacionPasantia::tryFrom((string) ($filtros['situacion'] ?? ''));
 
         return Pasantia::query()
@@ -119,8 +130,7 @@ class PasantiaService
                     ->orWhereRaw("LOWER(nombres || ' ' || apellidos) LIKE ?", [$texto])));
             })
             ->orderByDesc('fecha_inicio')
-            ->orderByDesc('id')
-            ->paginate(min((int) ($filtros['per_page'] ?? 15), 100));
+            ->orderByDesc('id');
     }
 
     /**
