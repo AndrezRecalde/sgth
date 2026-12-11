@@ -1,0 +1,223 @@
+<?php
+
+namespace App\Services\Tic;
+
+use App\Enums\Permiso;
+use App\Enums\TipoMovimientoConsumible;
+use App\Models\Helpdesk\Ticket;
+use App\Models\InventarioTi\BajaBien;
+use App\Models\InventarioTi\BienInformatico;
+use App\Models\InventarioTi\ConstatacionItem;
+use App\Models\InventarioTi\MantenimientoBien;
+use App\Models\InventarioTi\MovimientoConsumible;
+use App\Models\InventarioTi\PrestamoEquipo;
+use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Support\Collection;
+
+/**
+ * Las actividades de soporte técnico de una persona de TIC en un rango de
+ * fechas (pedido del 2026-12-11): lo que ya registró el sistema al hacer el
+ * trabajo, sin anotarlo dos veces.
+ *
+ * - Tickets que resolvió (`resuelto_por`, `resuelto_en`).
+ * - Mantenimientos a su nombre, sin los anulados.
+ * - Préstamos que entregó y que recibió de vuelta.
+ * - Consumibles que entregó, sin las entregas anuladas.
+ * - Bajas que propuso con su informe técnico.
+ * - Constataciones: una fila por recorrido y día, con cuántos equipos
+ *   escaneó; equipo por equipo llenaban el informe.
+ */
+final class ActividadesSoporteService
+{
+    public const TIPOS = [
+        'ticket'        => 'Ticket resuelto',
+        'mantenimiento' => 'Mantenimiento',
+        'entrega'       => 'Préstamo entregado',
+        'recepcion'     => 'Préstamo recibido',
+        'consumible'    => 'Consumible entregado',
+        'baja'          => 'Baja propuesta',
+        'constatacion'  => 'Constatación física',
+    ];
+
+    /** Los mismos, como encabezado de un total («Tickets resueltos: 3»). */
+    public const TOTALES = [
+        'ticket'        => 'Tickets resueltos',
+        'mantenimiento' => 'Mantenimientos',
+        'entrega'       => 'Préstamos entregados',
+        'recepcion'     => 'Préstamos recibidos',
+        'consumible'    => 'Consumibles entregados',
+        'baja'          => 'Bajas propuestas',
+        'constatacion'  => 'Constataciones físicas',
+    ];
+
+    /** Los permisos del trabajo de soporte: quien tiene alguno, tiene actividades que ver. */
+    public const PERMISOS_DE_SOPORTE = [
+        Permiso::GESTIONAR_TICKETS, Permiso::REGISTRAR_MANTENIMIENTO,
+        Permiso::GESTIONAR_INVENTARIO_TI, Permiso::GESTIONAR_PRESTAMOS,
+    ];
+
+    /**
+     * @return array{tecnico: array{id: int, nombre: string}, desde: string, hasta: string,
+     *               resumen: array<string, int>, actividades: list<array<string, mixed>>}
+     */
+    public function generar(User $tecnico, Carbon $desde, Carbon $hasta): array
+    {
+        $actividades = collect()
+            ->concat($this->tickets($tecnico, $desde, $hasta))
+            ->concat($this->mantenimientos($tecnico, $desde, $hasta))
+            ->concat($this->prestamos($tecnico, $desde, $hasta))
+            ->concat($this->consumibles($tecnico, $desde, $hasta))
+            ->concat($this->bajas($tecnico, $desde, $hasta))
+            ->concat($this->constataciones($tecnico, $desde, $hasta))
+            // Por día y hora; lo que no tiene hora va al principio de su día.
+            ->sortBy(fn (array $a) => $a['fecha'] . ' ' . ($a['hora'] ?? '00:00') . ' ' . $a['tipo'] . ' ' . $a['referencia'])
+            ->values();
+
+        return [
+            'tecnico'     => ['id' => $tecnico->id, 'nombre' => $tecnico->nombre_completo],
+            'desde'       => $desde->toDateString(),
+            'hasta'       => $hasta->toDateString(),
+            'resumen'     => collect(self::TIPOS)->map(fn ($etiqueta, string $tipo) => $actividades->where('tipo', $tipo)->count())->all(),
+            'actividades' => $actividades->all(),
+        ];
+    }
+
+    /**
+     * Quienes hacen trabajo de soporte, para elegir de quién se ve el
+     * informe. Activos y por nombre.
+     *
+     * @return list<array{id: int, nombre: string}>
+     */
+    public function tecnicos(): array
+    {
+        return User::permission(array_map(fn (Permiso $p) => $p->value, self::PERMISOS_DE_SOPORTE))
+            ->where('activo', true)
+            ->with('servidor:id,nombre,apellido')
+            ->get()
+            ->map(fn (User $u) => ['id' => $u->id, 'nombre' => $u->nombre_completo])
+            ->sortBy('nombre', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values()
+            ->all();
+    }
+
+    /** @return Collection<int, array<string, mixed>> */
+    private function tickets(User $tecnico, Carbon $desde, Carbon $hasta): Collection
+    {
+        return Ticket::with('categoria:id,nombre', 'solicitante:id,nombre,apellido', 'bien:id,codigo_institucional')
+            ->where('resuelto_por', $tecnico->id)
+            ->whereBetween('resuelto_en', [$desde, $hasta])
+            ->get()
+            ->map(fn (Ticket $t) => $this->fila('ticket', $t->resuelto_en, true, $t->codigo_ticket, $t->id,
+                $t->asunto,
+                collect([
+                    $t->categoria?->nombre,
+                    $t->solicitante ? "Solicitante: {$t->solicitante->apellido} {$t->solicitante->nombre}" : null,
+                    $t->bien ? "Equipo {$t->bien->codigo_institucional}" : null,
+                    $t->solucion ? "Solución: {$t->solucion}" : null,
+                ])->filter()->join(' · ')));
+    }
+
+    /** @return Collection<int, array<string, mixed>> */
+    private function mantenimientos(User $tecnico, Carbon $desde, Carbon $hasta): Collection
+    {
+        return MantenimientoBien::with('bien:id,codigo_institucional,modelo,tipo_bien_id', 'bien.tipo:id,nombre')
+            ->where('tecnico_id', $tecnico->id)
+            ->whereNull('anulado_en')
+            ->whereBetween('fecha_mantenimiento', [$desde->toDateString(), $hasta->toDateString()])
+            ->get()
+            ->map(fn (MantenimientoBien $m) => $this->fila('mantenimiento', $m->fecha_mantenimiento, false,
+                (string) $m->bien?->codigo_institucional, $m->bien_informatico_id,
+                "{$m->tipo_mantenimiento->etiqueta()}: {$m->descripcion}",
+                $this->equipo($m->bien)));
+    }
+
+    /** @return Collection<int, array<string, mixed>> */
+    private function prestamos(User $tecnico, Carbon $desde, Carbon $hasta): Collection
+    {
+        $relaciones = ['servidor:id,nombre,apellido', 'items.bien:id,codigo_institucional,modelo,tipo_bien_id', 'items.bien.tipo:id,nombre'];
+        $equipos = fn (PrestamoEquipo $p) => $p->items->map(fn ($i) => $this->equipo($i->bien))->filter()->join('; ');
+        $quien = fn (PrestamoEquipo $p) => $p->servidor ? "{$p->servidor->apellido} {$p->servidor->nombre}" : '';
+
+        $entregados = PrestamoEquipo::with($relaciones)
+            ->where('entregado_por', $tecnico->id)->whereBetween('entregado_en', [$desde, $hasta])->get()
+            ->map(fn (PrestamoEquipo $p) => $this->fila('entrega', $p->entregado_en, true, $p->folio, $p->id,
+                "Entregó en préstamo a {$quien($p)}", $equipos($p)));
+        $recibidos = PrestamoEquipo::with($relaciones)
+            ->where('recibido_por', $tecnico->id)->whereBetween('devuelto_en', [$desde, $hasta])->get()
+            ->map(fn (PrestamoEquipo $p) => $this->fila('recepcion', $p->devuelto_en, true, $p->folio, $p->id,
+                "Recibió la devolución de {$quien($p)}", $equipos($p)));
+
+        return $entregados->concat($recibidos);
+    }
+
+    /** @return Collection<int, array<string, mixed>> */
+    private function consumibles(User $tecnico, Carbon $desde, Carbon $hasta): Collection
+    {
+        return MovimientoConsumible::with('consumible:id,descripcion', 'bien:id,codigo_institucional', 'retira:id,nombre,apellido', 'ticket:id,codigo_ticket')
+            ->where('tipo', TipoMovimientoConsumible::ENTREGA->value)
+            ->where('registrado_por', $tecnico->id)
+            ->whereNull('anulado_en')
+            ->whereBetween('fecha', [$desde->toDateString(), $hasta->toDateString()])
+            ->get()
+            ->map(fn (MovimientoConsumible $m) => $this->fila('consumible', $m->fecha, false,
+                (string) $m->consumible?->descripcion, $m->consumible_id,
+                // La entrega se guarda en negativo, porque resta del saldo.
+                'Entregó ' . abs($m->cantidad) . " × {$m->consumible?->descripcion}",
+                collect([
+                    $m->bien ? "Equipo {$m->bien->codigo_institucional}" : null,
+                    $m->retira ? "Retiró: {$m->retira->apellido} {$m->retira->nombre}" : null,
+                    $m->ticket ? "Ticket {$m->ticket->codigo_ticket}" : null,
+                ])->filter()->join(' · ')));
+    }
+
+    /** @return Collection<int, array<string, mixed>> */
+    private function bajas(User $tecnico, Carbon $desde, Carbon $hasta): Collection
+    {
+        return BajaBien::with('bien:id,codigo_institucional,modelo,tipo_bien_id', 'bien.tipo:id,nombre')
+            ->where('informado_por', $tecnico->id)
+            ->whereBetween('fecha_informe', [$desde->toDateString(), $hasta->toDateString()])
+            ->get()
+            ->map(fn (BajaBien $b) => $this->fila('baja', $b->fecha_informe, false, $b->numero(), $b->bien_informatico_id,
+                "Propuso la baja por {$b->motivo->etiqueta()}", $this->equipo($b->bien)));
+    }
+
+    /** Una fila por constatación y día: equipo por equipo llenaban el informe. */
+    private function constataciones(User $tecnico, Carbon $desde, Carbon $hasta): Collection
+    {
+        return ConstatacionItem::with('constatacion:id,nombre')
+            ->where('escaneado_por', $tecnico->id)
+            ->whereBetween('escaneado_en', [$desde, $hasta])
+            ->get()
+            ->groupBy(fn (ConstatacionItem $i) => $i->constatacion_id . '|' . $i->escaneado_en->toDateString())
+            ->map(function (Collection $items) {
+                $primero = $items->sortBy('escaneado_en')->first();
+                $n = $items->count();
+
+                return $this->fila('constatacion', $primero->escaneado_en, false,
+                    (string) $primero->constatacion?->nombre, $primero->constatacion_id,
+                    "Escaneó {$n} " . ($n === 1 ? 'equipo' : 'equipos') . ' en la constatación física', '');
+            })
+            ->values();
+    }
+
+    /** @return array<string, mixed> */
+    private function fila(string $tipo, Carbon $cuando, bool $conHora, string $referencia, ?int $id, string $descripcion, string $detalle): array
+    {
+        return [
+            'tipo'          => $tipo,
+            'tipo_etiqueta' => self::TIPOS[$tipo],
+            'fecha'         => $cuando->toDateString(),
+            'hora'          => $conHora ? $cuando->format('H:i') : null,
+            'referencia'    => $referencia,
+            'id'            => $id,
+            'descripcion'   => $descripcion,
+            'detalle'       => $detalle,
+        ];
+    }
+
+    private function equipo(?BienInformatico $bien): string
+    {
+        return $bien ? trim("{$bien->codigo_institucional} · " . implode(' ', array_filter([$bien->tipo?->nombre, $bien->modelo])), ' ·') : '';
+    }
+}

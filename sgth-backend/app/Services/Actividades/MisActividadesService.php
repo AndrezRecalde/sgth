@@ -85,19 +85,33 @@ class MisActividadesService
      */
     public function paraInforme(User $usuario, array $filtros): array
     {
+        return [
+            ...$this->encabezado($usuario, 'Su cuenta no está vinculada a un servidor: no hay actividades que exportar.'),
+            'actividades' => $this->consulta($usuario, $filtros)->orderBy('fecha')->orderBy('id')->get(),
+            'periodo'     => self::periodo(Carbon::parse($filtros['desde']), Carbon::parse($filtros['hasta'])),
+        ];
+    }
+
+    /**
+     * Quién firma el informe y a quién va: el servidor de la cuenta, su cargo y
+     * unidad vigentes y su jefe inmediato. También lo usa el informe de
+     * actividades de soporte de TIC (2026-12-11).
+     *
+     * @return array{servidor: Servidor, cargo: ?string, unidad: ?string, jefe: array{nombre: ?string, cargo: string}}
+     */
+    public function encabezado(User $usuario, string $sinServidor): array
+    {
         $servidor = Servidor::with(['contratoVigente', 'puesto.cargo', 'unidadAdministrativa'])
             ->find($usuario->servidor_id ?? 0)
-            ?? throw new ReglaNegocioException('Su cuenta no está vinculada a un servidor: no hay actividades que exportar.');
+            ?? throw new ReglaNegocioException($sinServidor);
 
         $contrato = $servidor->contratoVigente;
 
         return [
-            'servidor'    => $servidor,
-            'cargo'       => $contrato?->puesto?->cargo?->nombre ?? $servidor->puesto?->cargo?->nombre,
-            'unidad'      => $contrato?->unidadAdministrativa?->nombre ?? $servidor->unidadAdministrativa?->nombre,
-            'actividades' => $this->consulta($usuario, $filtros)->orderBy('fecha')->orderBy('id')->get(),
-            'jefe'        => $this->jefeInmediato($servidor, $contrato?->unidad_administrativa_id ?? $servidor->unidad_administrativa_id),
-            'periodo'     => self::periodo(Carbon::parse($filtros['desde']), Carbon::parse($filtros['hasta'])),
+            'servidor' => $servidor,
+            'cargo'    => $contrato?->puesto?->cargo?->nombre ?? $servidor->puesto?->cargo?->nombre,
+            'unidad'   => $contrato?->unidadAdministrativa?->nombre ?? $servidor->unidadAdministrativa?->nombre,
+            'jefe'     => $this->jefeInmediato($servidor, $contrato?->unidad_administrativa_id ?? $servidor->unidad_administrativa_id),
         ];
     }
 

@@ -142,6 +142,7 @@ use App\Http\Controllers\Helpdesk\ComentarioTicketController;
 use App\Http\Controllers\Helpdesk\EncuestaSatisfaccionController;
 use App\Http\Controllers\Helpdesk\SlaController;
 use App\Http\Controllers\Helpdesk\TecnicoDticController;
+use App\Http\Controllers\Tic\ActividadesSoporteController;
 use App\Http\Controllers\Tic\ReporteTicController;
 use App\Http\Controllers\Tic\TableroTicController;
 use App\Http\Controllers\Helpdesk\TicketController;
@@ -1630,6 +1631,14 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
         Route::get('tickets', [ReporteTicController::class, 'tickets'])->middleware('permission:ver-tickets-todos');
         Route::get('satisfaccion', [ReporteTicController::class, 'satisfaccion'])->middleware('permission:ver-tickets-todos');
     });
+
+    // Las actividades de soporte técnico de cada persona de TIC (2026-12-11):
+    // las propias, con el permiso con que trabaja; las de otro técnico, con
+    // `ver-actividades-soporte-todos`, que el controlador vuelve a mirar.
+    Route::get('tic/actividades-soporte', [ActividadesSoporteController::class, 'index'])
+        ->middleware('permission:gestionar-tickets|registrar-mantenimiento|gestionar-inventario-ti|gestionar-prestamos|ver-actividades-soporte-todos');
+    Route::get('tic/actividades-soporte/tecnicos', [ActividadesSoporteController::class, 'tecnicos'])
+        ->middleware('permission:ver-actividades-soporte-todos');
 
     // Módulo 12 — Inventario de Bienes Informáticos
     //

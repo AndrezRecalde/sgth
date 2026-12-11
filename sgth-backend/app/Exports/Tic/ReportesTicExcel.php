@@ -4,6 +4,8 @@ namespace App\Exports\Tic;
 
 use App\Enums\DocumentoIngresoConsumible;
 use App\Enums\MotivoAjusteConsumible;
+use App\Services\Tic\ActividadesSoporteService;
+use Carbon\Carbon;
 
 /**
  * Las hojas de cada reporte de TIC (fase 4.2), a partir de lo que devuelve su
@@ -186,5 +188,24 @@ final class ReportesTicExcel
             'ajuste'  => trim(($m['motivo_ajuste'] ? MotivoAjusteConsumible::from($m['motivo_ajuste'])->etiqueta() . ': ' : '') . ($m['observacion'] ?? '')),
             default   => (string) ($m['observacion'] ?? ''),
         };
+    }
+
+    /** @param  array<string, mixed>  $r  `ActividadesSoporteService::generar` */
+    public static function actividadesSoporte(array $r): LibroReporteTic
+    {
+        $resumen = array_map(
+            fn (string $tipo, string $etiqueta) => [$etiqueta, $r['resumen'][$tipo] ?? 0],
+            array_keys(ActividadesSoporteService::TOTALES),
+            ActividadesSoporteService::TOTALES,
+        );
+        $resumen[] = ['Total', count($r['actividades'])];
+        $detalle = array_map(fn (array $a) => [
+            Carbon::parse($a['fecha'])->format('d/m/Y'), $a['hora'] ?? '', $a['tipo_etiqueta'], $a['referencia'], $a['descripcion'], $a['detalle'],
+        ], $r['actividades']);
+
+        return new LibroReporteTic([
+            new HojaReporteTic('Resumen', ['Actividad', 'Cantidad'], $resumen),
+            new HojaReporteTic('Detalle', ['Fecha', 'Hora', 'Actividad', 'Referencia', 'Descripción', 'Detalle'], $detalle),
+        ]);
     }
 }
