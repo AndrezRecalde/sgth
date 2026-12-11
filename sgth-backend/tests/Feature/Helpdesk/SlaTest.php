@@ -57,7 +57,7 @@ function pasoSla(User $quien, Ticket $t, string $paso, array $datos = []): \Illu
 
 function correosSla(string $correo): array
 {
-    return Mail::sent(TicketSlaMail::class)->filter(fn ($m) => $m->hasTo($correo))->map(fn ($m) => $m->aviso)->values()->all();
+    return Mail::queued(TicketSlaMail::class)->filter(fn ($m) => $m->hasTo($correo))->map(fn ($m) => $m->aviso)->values()->all();
 }
 
 test('las horas hábiles saltan la noche, el fin de semana y los feriados', function () {

@@ -2,8 +2,10 @@
 
 namespace App\Mail\Helpdesk;
 
+use App\Mail\Concerns\AvisoEnCola;
 use App\Models\Helpdesk\Ticket;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -15,9 +17,9 @@ use Illuminate\Queue\SerializesModels;
  * solicitante cuando TIC le pregunta algo o le resuelve el ticket. Las
  * alertas del SLA van aparte, en `TicketSlaMail`.
  */
-class TicketAvisoMail extends Mailable
+class TicketAvisoMail extends Mailable implements ShouldQueue
 {
-    use Queueable, SerializesModels;
+    use AvisoEnCola, Queueable, SerializesModels;
 
     public const AVISOS = [
         'asignado'  => 'Le asignaron un ticket',
@@ -26,7 +28,15 @@ class TicketAvisoMail extends Mailable
         'resuelto'  => 'Su ticket está resuelto',
     ];
 
-    public function __construct(public readonly Ticket $ticket, public readonly string $aviso) {}
+    public function __construct(public readonly Ticket $ticket, public readonly string $aviso)
+    {
+        $this->afterCommit();
+    }
+
+    protected function contextoDelAviso(): array
+    {
+        return ['ticket' => $this->ticket->codigo_ticket, 'aviso' => $this->aviso];
+    }
 
     /** Al técnico, o al solicitante. */
     public function paraTic(): bool

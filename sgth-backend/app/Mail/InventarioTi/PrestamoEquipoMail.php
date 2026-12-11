@@ -2,8 +2,10 @@
 
 namespace App\Mail\InventarioTi;
 
+use App\Mail\Concerns\AvisoEnCola;
 use App\Models\InventarioTi\PrestamoEquipo;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -15,9 +17,9 @@ use Illuminate\Queue\SerializesModels;
  * entrega y recibe, antes de la hora de devolución, cuando vence y cuando la
  * reserva no se retiró. A TIC, cuando un préstamo vence.
  */
-class PrestamoEquipoMail extends Mailable
+class PrestamoEquipoMail extends Mailable implements ShouldQueue
 {
-    use Queueable, SerializesModels;
+    use AvisoEnCola, Queueable, SerializesModels;
 
     public const AVISOS = [
         'aprobado'     => 'Su préstamo está aprobado',
@@ -31,7 +33,15 @@ class PrestamoEquipoMail extends Mailable
         'vencido_tic'  => 'Préstamo vencido sin devolver',
     ];
 
-    public function __construct(public readonly PrestamoEquipo $prestamo, public readonly string $aviso) {}
+    public function __construct(public readonly PrestamoEquipo $prestamo, public readonly string $aviso)
+    {
+        $this->afterCommit();
+    }
+
+    protected function contextoDelAviso(): array
+    {
+        return ['prestamo' => $this->prestamo->folio, 'aviso' => $this->aviso];
+    }
 
     public function envelope(): Envelope
     {
