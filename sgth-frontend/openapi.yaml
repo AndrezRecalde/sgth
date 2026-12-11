@@ -21479,6 +21479,204 @@
                 }
             }
         },
+        "/v1/pasantias/{pasantia}/convenio-y-oficio": {
+            "get": {
+                "operationId": "convenioOficioPasantia.show",
+                "summary": "El texto del oficio y lo que les falta a los dos documentos",
+                "tags": [
+                    "ConvenioOficioPasantia"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Convenio individual y oficio de aceptaci\u00f3n."
+                                        },
+                                        "datos": {
+                                            "type": "object",
+                                            "properties": {
+                                                "oficio": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "asunto": {
+                                                            "type": "string"
+                                                        },
+                                                        "destinatario": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "nombre": {
+                                                                    "type": "string"
+                                                                },
+                                                                "cargo": {
+                                                                    "type": "string"
+                                                                },
+                                                                "institucion": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "nombre",
+                                                                "cargo",
+                                                                "institucion"
+                                                            ]
+                                                        },
+                                                        "texto": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero_quipux": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "faltan": {
+                                                            "type": "array",
+                                                            "items": {}
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "asunto",
+                                                        "destinatario",
+                                                        "texto",
+                                                        "numero_quipux",
+                                                        "faltan"
+                                                    ]
+                                                },
+                                                "convenio": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "faltan": {
+                                                            "type": "array",
+                                                            "items": {}
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "faltan"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "oficio",
+                                                "convenio"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/{pasantia}/convenio-individual": {
+            "get": {
+                "operationId": "convenioOficioPasantia.convenio",
+                "tags": [
+                    "ConvenioOficioPasantia"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/pasantias/{pasantia}/oficio-aceptacion": {
+            "get": {
+                "operationId": "convenioOficioPasantia.oficio",
+                "tags": [
+                    "ConvenioOficioPasantia"
+                ],
+                "parameters": [
+                    {
+                        "name": "pasantia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pasantia ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/seleccion/convocatorias": {
             "get": {
                 "operationId": "convocatoria.index",
