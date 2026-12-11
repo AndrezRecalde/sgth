@@ -130,6 +130,32 @@ test('el técnico ve lo que hizo en el rango, sin lo anulado ni lo de otros', fu
         ->and($datos['actividades'][6])->toMatchArray(['referencia' => 'Piso 2, diciembre', 'descripcion' => 'Escaneó 3 equipos en la constatación física']);
 });
 
+test('los indicadores de calidad son de los tickets que resolvió en el rango', function () {
+    // Jueves y viernes, dentro de la jornada de 08:00 a 17:00.
+    $ticket = fn (string $creado, string $resuelto, string $vence, int $reabierto) => DB::table('tickets')->insertGetId([
+        'codigo_ticket' => 'TIC-2026-' . random_int(10000, 99999), 'solicitante_id' => $this->solicitante->id, 'tipo_ticket' => 'incidente',
+        'asunto' => 'Prueba', 'descripcion' => 'Prueba.', 'estado' => 'cerrado', 'tecnico_id' => $this->tecnico->id,
+        'resuelto_por' => $this->tecnico->id, 'resuelto_en' => $resuelto, 'fecha_vencimiento_sla' => $vence,
+        'reabierto_veces' => $reabierto, 'created_at' => $creado, 'updated_at' => $resuelto,
+    ]);
+    $enPlazo = $ticket('2026-12-03 08:00:00', '2026-12-03 10:00:00', '2026-12-03 12:00:00', 0);
+    $ticket('2026-12-04 08:00:00', '2026-12-04 12:00:00', '2026-12-04 10:00:00', 1);
+    DB::table('encuestas_satisfaccion')->insert(['ticket_id' => $enPlazo, 'calificacion' => 4, 'created_at' => '2026-12-05 09:00:00']);
+    // Resuelto por otro: no cuenta.
+    ticketResueltoPor($this->otroTecnico, '2026-12-03 11:00:00', 'De otro técnico');
+
+    $this->actingAs($this->tecnico, 'sanctum')->getJson(URL_ACTIVIDADES_SOPORTE . '?desde=2026-12-01&hasta=2026-12-31')
+        ->assertOk()
+        ->assertJsonPath('datos.indicadores', [
+            'resueltos' => 2, 'cumplimiento_sla' => 50, 'horas_resolucion' => 3, 'satisfaccion' => 4, 'encuestas' => 1, 'reabiertos' => 1,
+        ]);
+
+    // Sin tickets resueltos: los indicadores vacíos y el PDF lo dice en una línea.
+    $this->actingAs($this->tecnico, 'sanctum')->getJson(URL_ACTIVIDADES_SOPORTE . '?desde=2026-11-01&hasta=2026-11-30')
+        ->assertOk()->assertJsonPath('datos.indicadores.resueltos', 0)->assertJsonPath('datos.indicadores.cumplimiento_sla', null);
+    $this->actingAs($this->tecnico, 'sanctum')->get(URL_ACTIVIDADES_SOPORTE . '?desde=2026-11-01&hasta=2026-11-30&formato=pdf')->assertOk();
+});
+
 test('cada técnico ve solo lo suyo; el jefe y el coordinador eligen a cualquiera', function () {
     trabajoDeDiciembre();
     $rango = '?desde=2026-12-01&hasta=2026-12-31&tecnico_id=';

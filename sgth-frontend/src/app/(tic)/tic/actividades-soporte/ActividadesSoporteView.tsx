@@ -7,6 +7,7 @@ import { DataState, PAGINACION_ES, PageHeader, PageShell, SgthTable, StatCard, T
 import { useAuth } from '@/hooks/useAuth'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { hoyIso } from '@/lib/fecha'
+import { IndicadoresCalidad } from '@/features/actividades-soporte/components/IndicadoresCalidad'
 import { columnasActividades } from '@/features/actividades-soporte/components/actividades.columns'
 import { TIPOS_ACTIVIDAD } from '@/features/actividades-soporte/constants/actividades'
 import { useActividadesSoporte, useDescargaActividades, useTecnicosActividades } from '@/features/actividades-soporte/hooks/useActividadesSoporte'
@@ -77,6 +78,8 @@ export function ActividadesSoporteView() {
         <StatCard label="Préstamos, consumibles y más" value={otros} icon={IconPackages} loading={isLoading}
           hint={desglose || undefined} />
       </SimpleGrid>
+
+      <IndicadoresCalidad datos={data?.indicadores} loading={isLoading} />
 
       <DataState loading={isLoading} error={error} empty={filas.length === 0} page={page}
         emptyProps={{ icon: IconListCheck, title: 'Sin actividades en el rango', description: 'Elija otro rango de fechas.' }}>
