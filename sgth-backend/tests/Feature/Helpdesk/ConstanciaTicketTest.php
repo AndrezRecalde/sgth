@@ -8,6 +8,8 @@ use App\Models\User;
 use Database\Seeders\RolPermisoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\Str;
 
 /*
 | La constancia de atención técnica de un ticket (2026-12-11): un PDF para
@@ -104,6 +106,25 @@ test('los dos ejemplares van en una hoja; si el texto es largo se achica la letr
     // Ni con la letra mínima: un ejemplar por hoja, completo, sin recortar nada.
     Ticket::whereKey($this->ticketId)->update(['solucion' => $largo(4000)]);
     expect(paginasDeLaConstancia(constanciaDe($this->tecnico, $this->ticketId)))->toBe(2);
+});
+
+test('el texto largo va renglón por renglón, para pasar de hoja sin recortarse, y el último va con las firmas', function () {
+    // Una lista de 110 pasos (unos 4.800 caracteres) ocupa más de una hoja por
+    // ejemplar. En una sola celda, dompdf la recortaba al pie de la hoja.
+    resolverParaConstancia(collect(range(1, 110))->map(fn (int $i) => "{$i}. Se revisó el paso número {$i} del equipo.")->implode("\n"));
+    $datos = null;
+    View::composer('pdf.helpdesk.constancia-atencion', function ($vista) use (&$datos) {
+        $datos = $vista->getData();
+    });
+
+    constanciaDe($this->tecnico, $this->ticketId)->assertOk();
+    $html = view('pdf.helpdesk.constancia-atencion', $datos)->render();
+
+    // Cada paso empieza su propia celda, en los dos ejemplares.
+    expect(preg_match_all('#">\d+\. Se revisó el paso#', $html))->toBe(220);
+    // El último pasa de hoja junto con las firmas; el anterior no hace falta.
+    collect(explode('class="cierre"', $html))->skip(1)->each(fn (string $cierre) => expect(Str::before($cierre, 'class="firmas"'))
+        ->toContain('110. Se revisó')->not->toContain('109. Se revisó'));
 });
 
 test('un ticket anulado no tiene constancia', function () {
