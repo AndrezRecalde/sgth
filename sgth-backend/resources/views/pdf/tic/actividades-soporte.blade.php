@@ -1,7 +1,9 @@
 @php
-  // El informe de actividades de soporte técnico (2026-12-11): la misma hoja
-  // membretada, encabezado y firmas que el informe de actividades del Portal
-  // (pdf/actividades/informe-actividades), con lo que registró el sistema.
+  // El informe de actividades de soporte técnico (2026-12-11): la hoja
+  // membretada de Comunicación y el encabezado DE/PARA del informe de
+  // actividades del Portal (pdf/actividades/informe-actividades), con lo que
+  // registró el sistema. El detalle va por día, con N.º, tipo y actividad, y
+  // lo firman el técnico y el jefe de la Unidad de TIC.
   $fondoPath = $hojaMembretada ?? '';
   $fondoSrc  = $fondoPath !== '' && file_exists($fondoPath)
     ? 'data:'.(mime_content_type($fondoPath) ?: 'image/jpeg').';base64,'.base64_encode(file_get_contents($fondoPath))
@@ -13,15 +15,13 @@
   $nombre = $mayus(implode(' ', array_filter([
     $servidor->apellido, $servidor->segundo_apellido, $servidor->nombre, $servidor->segundo_nombre,
   ])));
-  $actividades   = $reporte['actividades'];
-  $total         = count($actividades);
   $cargoServidor = $mayus($cargo ?? 'Servidor');
   $nombreJefe    = $jefe['nombre'] ? $mayus($jefe['nombre']) : null;
   $cargoJefe     = $mayus($jefe['cargo']);
   $enElPeriodo   = str_starts_with($periodo, 'DEL ') ? 'en el período comprendido ' : '';
-  // Solo los tipos con algo: una fila en cero por cada tipo alargaba el resumen.
-  $resumen = collect($tipos)->map(fn ($etiqueta, $tipo) => ['etiqueta' => $etiqueta, 'total' => $reporte['resumen'][$tipo] ?? 0])
-    ->filter(fn ($r) => $r['total'] > 0);
+  $porDia   = collect($reporte['actividades'])->groupBy('fecha');
+  $diaLargo = fn (string $f) => $mayus(\Carbon\Carbon::parse($f)->locale('es')->translatedFormat('l d \d\e F \d\e Y'));
+  $n = 0;
 @endphp
 <!DOCTYPE html>
 <html lang="es">
@@ -57,28 +57,38 @@
   p { text-align: justify; margin: 0 0 10px; }
   h3 { font-size: 11px; margin: 14px 0 6px; letter-spacing: 0.3px; }
 
-  .resumen { width: 60%; border-collapse: collapse; }
-  .resumen td { padding: 4px 8px; border: 1px solid #ccc; }
-  .resumen .n { width: 22%; text-align: right; font-weight: bold; }
-  .resumen .total td { background: #8a8a8a; color: #fff; font-weight: bold; }
-
+  /* El detalle: una banda por día y debajo sus actividades. La banda va en un
+     bloque con la primera actividad, que no se parte: nunca queda suelta al
+     pie de una hoja. El resto del día sigue en otra tabla, que sí puede pasar
+     a la hoja siguiente; si no, quedaba media hoja en blanco. Los anchos van
+     en cada celda: dompdf ignora `colgroup`. */
   .detalle { width: 100%; border-collapse: collapse; }
+  .bloque-dia { page-break-inside: avoid; }
+  .detalle + .detalle td, .bloque-dia + .detalle td { border-top: 0; }
   .detalle th {
-    background: #8a8a8a; color: #fff; font-size: 9px; padding: 5px 8px;
-    text-align: center; border: 1px solid #fff;
+    background: #8a8a8a; color: #fff; font-size: 8.5px; padding: 5px 6px;
+    text-align: center; border: 1px solid #fff; letter-spacing: 0.3px;
   }
-  .detalle td { padding: 6px 8px; border: 1px solid #ccc; vertical-align: top; background: #fff; }
-  .detalle tr:nth-child(even) td { background: #f1f1f1; }
-  .detalle .fecha { width: 17%; text-align: center; white-space: nowrap; }
-  .detalle .tipo { font-weight: bold; }
-  .detalle .ref { color: #555; }
-  .detalle .extra { display: block; font-size: 8.5px; font-style: italic; color: #555; margin-top: 3px; }
+  .detalle td { padding: 5px 6px; border: 1px solid #d4d4d4; vertical-align: top; background: #fff; }
+  .detalle .dia td {
+    background: #ececec; font-weight: bold; font-size: 8.5px; letter-spacing: 0.3px; color: #333; padding: 4px 6px;
+  }
+  .detalle .dia .cuenta { font-weight: normal; color: #666; }
+  .detalle .num { width: 6%; text-align: center; color: #666; }
+  .detalle .tipo { width: 21%; color: #444; font-size: 9px; }
+  .detalle th.num, .detalle th.tipo { color: #fff; font-size: 8.5px; }
+  .detalle .ref { display: block; font-size: 8px; color: #777; margin-top: 1px; }
+  .detalle .extra { display: block; font-size: 8.5px; font-style: italic; color: #666; margin-top: 2px; }
   .vacio { text-align: center; color: #777; padding: 14px; }
 
-  .firmas { width: 100%; margin-top: 60px; border-collapse: collapse; }
+  /* Conclusión y firmas en un solo bloque: si no caben, pasan juntas. */
+  .cierre { page-break-inside: avoid; }
+  .firmas { width: 100%; margin-top: 46px; border-collapse: collapse; }
   .firmas td { width: 50%; text-align: center; vertical-align: top; padding: 0 16px; }
+  .firmas .funcion { font-size: 8.5px; color: #555; text-align: left; margin: 0 auto 34px; width: 210px; }
   .firmas .linea { border-top: 1px solid #222; width: 210px; margin: 0 auto 4px; }
   .firmas .cargo { font-size: 8.5px; color: #444; }
+  .firmas .ci { font-size: 8px; color: #666; }
 </style>
 </head>
 <body>
@@ -102,34 +112,21 @@
 <table class="memo">
   <tr>
     <td class="et">DE</td><td class="dos">:</td>
-    <td class="valor">
-      {{ $nombre }}
-      <br><span class="sub">{{ $cargoServidor }}</span>
-    </td>
+    <td class="valor">{{ $nombre }}<br><span class="sub">{{ $cargoServidor }}</span></td>
   </tr>
   <tr>
     <td class="et">PARA</td><td class="dos">:</td>
     <td class="valor">
       @if ($nombreJefe)
-        {{ $nombreJefe }}
-        <br><span class="sub">{{ $cargoJefe }}</span>
+        {{ $nombreJefe }}<br><span class="sub">{{ $cargoJefe }}</span>
       @else
         {{ $cargoJefe }}
       @endif
     </td>
   </tr>
-  <tr>
-    <td class="et">PERÍODO</td><td class="dos">:</td>
-    <td>{{ $periodo }}</td>
-  </tr>
-  <tr>
-    <td class="et">ASUNTO</td><td class="dos">:</td>
-    <td class="valor">INFORME DE ACTIVIDADES DE SOPORTE TÉCNICO</td>
-  </tr>
-  <tr>
-    <td class="et">FECHA</td><td class="dos">:</td>
-    <td>ESMERALDAS, {{ $mayus(now()->locale('es')->translatedFormat('d \d\e F \d\e Y')) }}</td>
-  </tr>
+  <tr><td class="et">PERÍODO</td><td class="dos">:</td><td>{{ $periodo }}</td></tr>
+  <tr><td class="et">ASUNTO</td><td class="dos">:</td><td class="valor">INFORME DE ACTIVIDADES DE SOPORTE TÉCNICO</td></tr>
+  <tr><td class="et">FECHA</td><td class="dos">:</td><td>ESMERALDAS, {{ $mayus(now()->locale('es')->translatedFormat('d \d\e F \d\e Y')) }}</td></tr>
 </table>
 
 <hr class="separador">
@@ -142,68 +139,64 @@
   mantenimientos, préstamos de equipos, entregas de consumibles, bajas y constataciones físicas.
 </p>
 
-<h3>RESUMEN</h3>
-<table class="resumen">
-  @foreach ($resumen as $r)
-    <tr><td>{{ $r['etiqueta'] }}</td><td class="n">{{ $r['total'] }}</td></tr>
-  @endforeach
-  <tr class="total"><td>Total de actividades</td><td class="n">{{ $total }}</td></tr>
-</table>
-
 <h3>DETALLE DE ACTIVIDADES REALIZADAS</h3>
-<table class="detalle">
-  <thead>
-    <tr>
-      <th>FECHA</th>
-      <th>ACTIVIDAD</th>
-    </tr>
-  </thead>
-  <tbody>
-    @forelse ($actividades as $a)
-      <tr>
-        <td class="fecha">
-          {{ \Carbon\Carbon::parse($a['fecha'])->format('d/m/Y') }}
-        </td>
-        <td>
-          <span class="tipo">{{ $a['tipo_etiqueta'] }}</span>
-          @if ($a['referencia'] !== '')
-            <span class="ref">· {{ $a['referencia'] }}</span>
-          @endif
-          <br>{{ $a['descripcion'] }}
-          @if ($a['detalle'] !== '')
-            <span class="extra">{{ $a['detalle'] }}</span>
-          @endif
+@forelse ($porDia as $fecha => $delDia)
+  <div class="bloque-dia">
+    <table class="detalle">
+      @if ($loop->first)
+        <tr><th class="num">N.º</th><th class="tipo">TIPO</th><th>ACTIVIDAD</th></tr>
+      @endif
+      <tr class="dia">
+        <td colspan="3">
+          {{ $diaLargo($fecha) }}
+          <span class="cuenta">· {{ $delDia->count() }} {{ $delDia->count() === 1 ? 'actividad' : 'actividades' }}</span>
         </td>
       </tr>
-    @empty
-      <tr><td colspan="2" class="vacio">No hay actividades de soporte registradas en el período.</td></tr>
-    @endforelse
-  </tbody>
-</table>
+      @include('pdf.tic._fila-actividad-soporte', ['a' => $delDia->first(), 'n' => ++$n])
+    </table>
+  </div>
+  @if ($delDia->count() > 1)
+    <table class="detalle">
+      @foreach ($delDia->slice(1) as $a)
+        @include('pdf.tic._fila-actividad-soporte', ['a' => $a, 'n' => ++$n])
+      @endforeach
+    </table>
+  @endif
+@empty
+  <table class="detalle"><tr><td class="vacio">No hay actividades de soporte registradas en el período.</td></tr></table>
+@endforelse
 
-<h3>CONCLUSIÓN</h3>
-<p>
-  Las actividades detalladas corresponden a las funciones de mi puesto y se realizaron
-  {{ $enElPeriodo }}<b>{{ $periodo }}</b>. Quedo a su disposición para cualquier aclaración o información
-  adicional que considere necesaria.
-</p>
+<div class="cierre">
+  <h3>CONCLUSIÓN</h3>
+  <p>
+    Las actividades detalladas corresponden a las funciones de mi puesto y se realizaron
+    {{ $enElPeriodo }}<b>{{ $periodo }}</b>. Quedo a su disposición para cualquier aclaración o información
+    adicional que considere necesaria.
+  </p>
 
-<p>Atentamente,</p>
+  <p>Atentamente,</p>
 
-<table class="firmas">
-  <tr>
-    <td>
-      <div class="linea"></div>
-      <div><b>{{ $nombre }}</b></div>
-      <div class="cargo">{{ $cargoServidor }}</div>
-    </td>
-    <td>
-      <div class="linea"></div>
-      <div><b>{{ $nombreJefe ?? ' ' }}</b></div>
-      <div class="cargo">{{ $cargoJefe }}</div>
-    </td>
-  </tr>
-</table>
+  <table class="firmas">
+    <tr>
+      <td>
+        <div class="funcion">Elaborado por:</div>
+        <div class="linea"></div>
+        <div><b>{{ $nombre }}</b></div>
+        <div class="cargo">{{ $cargoServidor }}</div>
+        <div class="ci">C.I. {{ $servidor->cedula }}</div>
+      </td>
+      <td>
+        <div class="funcion">Revisado y aprobado por:</div>
+        <div class="linea"></div>
+        <div><b>{{ $nombreJefe ?? ' ' }}</b></div>
+        <div class="cargo">{{ $cargoJefe }}</div>
+        @if (! empty($jefe['cedula']))
+          <div class="ci">C.I. {{ $jefe['cedula'] }}</div>
+        @endif
+      </td>
+    </tr>
+  </table>
+</div>
 
 </body>
 </html>

@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Estructura\FirmanteOrganigramaService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -188,15 +189,17 @@ class MisActividadesService
      */
     private function jefeInmediato(Servidor $servidor, ?int $unidadId): array
     {
-        return $this->firmaDeJefatura($servidor, $unidadId, 'Jefe inmediato');
+        // Sin la cédula: este informe no la muestra.
+        return Arr::except($this->firmaDeJefatura($servidor, $unidadId, 'Jefe inmediato'), 'cedula');
     }
 
     /**
      * El jefe de una unidad, para firmar lo que le entrega el servidor. Lo usa
      * también el informe de soporte de TIC, que va al jefe de la Unidad de TIC
-     * y no al de la unidad del técnico (pedido del 2026-12-11).
+     * y no al de la unidad del técnico (pedido del 2026-12-11). La cédula la
+     * lleva la firma de ese informe; el del Portal no la muestra.
      *
-     * @return array{nombre: ?string, cargo: string}
+     * @return array{nombre: ?string, cargo: string, cedula: ?string}
      */
     public function firmaDeJefatura(Servidor $servidor, ?int $unidadId, string $cargoPorDefecto): array
     {
@@ -212,6 +215,7 @@ class MisActividadesService
 
         return [
             'nombre' => $firma['servidor'] ? $this->organigrama->nombreCompleto($firma['servidor']) : null,
+            'cedula' => $firma['servidor']?->cedula,
             // Quien lo ejerce sin ser titular: (E) por encargo, (S) por subrogación.
             'cargo'  => ($firma['cargo'] ?? $cargoPorDefecto).match (true) {
                 $firma['encargo']   => ' (E)',
