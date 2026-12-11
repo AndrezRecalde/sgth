@@ -1,13 +1,15 @@
 /**
  * La barra del horario de atención de un día: el fondo es libre, los bloques
- * ocupados se pintan encima con su posición en porcentaje.
+ * ocupados se pintan encima con su posición en porcentaje. El fondo libre es
+ * la superficie, no el gris hundido: vacía, la barra gris se leía como un
+ * esqueleto de carga (prueba funcional de Tecnologías).
  */
 
 .barra {
   position: relative;
   height: 28px;
   border-radius: var(--mantine-radius-sm);
-  background-color: var(--sgth-surface-sunken);
+  background-color: var(--sgth-surface);
   border: 1px solid var(--sgth-border);
   overflow: hidden;
 }

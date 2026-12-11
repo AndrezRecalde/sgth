@@ -51,6 +51,8 @@ export type TableroPrestamos = {
   por_aprobar: number
   reservados: number
   por_entregar_hoy: number
+  /** Reservas de días anteriores que nadie retiró. */
+  sin_retirar: number
   en_curso: number
   vencidos: number
   lista_vencidos: FilaPrestamo[]

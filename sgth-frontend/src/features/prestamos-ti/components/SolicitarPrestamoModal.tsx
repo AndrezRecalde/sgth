@@ -2,7 +2,7 @@
 
 import { Checkbox, Grid, MultiSelect, Stack, Text, TextInput, Textarea } from '@mantine/core'
 import { DateTimePicker } from '@mantine/dates'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
@@ -12,6 +12,7 @@ import { plural } from '@/lib/plural'
 import { useMisPrestamoMutations } from '../hooks/useMisPrestamos'
 import { solicitudSchema, type SolicitudFormData } from '../schemas/solicitud.schema'
 import type { EquipoPrestable, ReglasPrestamo } from '../services/tipos'
+import { esFinDeSemana } from '../utils/agenda'
 
 const SELECTOR_HORA = { withDropdown: true, popoverProps: { withinPortal: false }, format: '24h' as const }
 const CAMPOS = ['bienes', 'inicio_previsto', 'fin_previsto', 'motivo', 'lugar_uso', 'fuera_del_edificio'] as const
@@ -45,6 +46,13 @@ function Formulario({ propuesta, equipos, reglas, onClose, onEnviada }: Props & 
     },
   })
 
+  const inicio = useWatch({ control, name: 'inicio_previsto' })
+  // El calendario ofrece solo lo que TIC presta: antes dejaba elegir un
+  // domingo, las 23:00 o una devolución anterior al retiro, y el error
+  // llegaba al enviar. Los feriados los sigue avisando el backend.
+  const horario = reglas ? { min: `${reglas.hora_apertura}:00`, max: `${reglas.hora_cierre}:00` } : {}
+  const excluir = reglas && !reglas.presta_fines_de_semana ? esFinDeSemana : undefined
+
   const opciones = equipos
     .filter((e) => e.ahora.estado !== 'no_disponible')
     .map((e) => ({ value: String(e.id), label: `${e.codigo_institucional} · ${[e.tipo, e.marca, e.modelo].filter(Boolean).join(' ')}` }))
@@ -56,8 +64,9 @@ function Formulario({ propuesta, equipos, reglas, onClose, onEnviada }: Props & 
 
   const fecha = (name: 'inicio_previsto' | 'fin_previsto', label: string) => (
     <Controller name={name} control={control} render={({ field }) => (
-      <DateTimePicker label={label} placeholder="Fecha y hora" valueFormat="DD/MM/YYYY HH:mm" withAsterisk timePickerProps={SELECTOR_HORA}
-        minDate={new Date()} error={errors[name]?.message} {...contained}
+      <DateTimePicker label={label} placeholder="Fecha y hora" valueFormat="DD/MM/YYYY HH:mm" withAsterisk
+        timePickerProps={{ ...SELECTOR_HORA, ...horario }} excludeDate={excluir}
+        minDate={name === 'fin_previsto' && inicio ? new Date(inicio) : new Date()} error={errors[name]?.message} {...contained}
         value={field.value ? new Date(field.value) : null} onChange={(d) => field.onChange(fromDateTimeValue(d))} />
     )} />
   )

@@ -32,9 +32,31 @@ export function semanaDe(dia: string, conFinDeSemana: boolean): string[] {
   return Array.from({ length: conFinDeSemana ? 7 : 5 }, (_, i) => sumarDiasIso(lunes, i))
 }
 
+/** Acepta `YYYY-MM-DD` con o sin hora: el calendario de Mantine puede pasar las dos. */
 export function esFinDeSemana(dia: string): boolean {
-  const n = aFecha(dia).getDay()
+  const n = aFecha(dia.slice(0, 10)).getDay()
   return n === 0 || n === 6
+}
+
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
+
+/**
+ * «Del 7 al 11 de diciembre», o con los dos meses si la semana los cruza. El
+ * selector decía «Semana de 10/12» con el día elegido, no la semana que se veía.
+ */
+export function etiquetaSemana(dias: string[]): string {
+  if (!dias.length) return ''
+  const [a, b] = [aFecha(dias[0]), aFecha(dias[dias.length - 1])]
+  return a.getMonth() === b.getMonth()
+    ? `Del ${a.getDate()} al ${b.getDate()} de ${MESES[b.getMonth()]}`
+    : `Del ${a.getDate()} de ${MESES[a.getMonth()]} al ${b.getDate()} de ${MESES[b.getMonth()]}`
+}
+
+/** «jueves 10 de diciembre», para leerlo en voz alta: el lector de pantalla decía la fecha ISO. */
+export function diaLargo(dia: string): string {
+  const d = aFecha(dia)
+  return `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`
 }
 
 /** El instante `dia` a la hora `HH:mm`. */

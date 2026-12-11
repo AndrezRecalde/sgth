@@ -15,7 +15,7 @@ import { AgendaEquipos } from '@/features/prestamos-ti/components/AgendaEquipos'
 import { SolicitarPrestamoModal, type PropuestaSolicitud } from '@/features/prestamos-ti/components/SolicitarPrestamoModal'
 import { useDisponibilidadPortal, useReglasPrestamoPortal } from '@/features/prestamos-ti/hooks/useMisPrestamos'
 import type { EquipoPrestable } from '@/features/prestamos-ti/services/tipos'
-import { esFinDeSemana, isoDia, semanaDe, sumarDiasIso } from '@/features/prestamos-ti/utils/agenda'
+import { esFinDeSemana, etiquetaSemana, isoDia, semanaDe, sumarDiasIso } from '@/features/prestamos-ti/utils/agenda'
 
 type Vista = 'dia' | 'semana'
 
@@ -80,7 +80,7 @@ export function DisponibilidadView() {
             </Button>
             <Button variant="light" leftSection={<IconPresentation size={16} />} disabled={seleccion.length === 0}
               onClick={() => setPropuesta({ bienes: seleccion })}>
-              Pedir {seleccion.length > 0 ? `los ${seleccion.length} elegidos` : 'equipos'}
+              {seleccion.length === 0 ? 'Pedir equipos' : seleccion.length === 1 ? 'Pedir el elegido' : `Pedir los ${seleccion.length} elegidos`}
             </Button>
           </Group>
         )}
@@ -95,7 +95,8 @@ export function DisponibilidadView() {
           data={[{ value: 'dia', label: 'Día' }, { value: 'semana', label: 'Semana' }]} />
         <Group gap={4} wrap="nowrap">
           <ActionIcon variant="subtle" onClick={() => mover(-1)} aria-label="Anterior"><IconChevronLeft size={16} /></ActionIcon>
-          <DatePickerInput label={vista === 'dia' ? 'Día' : 'Semana de'} valueFormat="DD/MM/YYYY" {...compacto}
+          <DatePickerInput label={vista === 'dia' ? 'Día' : 'Semana'} valueFormat="DD/MM/YYYY" {...compacto}
+            valueFormatter={vista === 'semana' ? () => etiquetaSemana(dias) : undefined}
             value={toDateValue(dia)} onChange={(d) => setDia(fromDateValueOrNull(d) ?? dia)} />
           <ActionIcon variant="subtle" onClick={() => mover(1)} aria-label="Siguiente"><IconChevronRight size={16} /></ActionIcon>
         </Group>

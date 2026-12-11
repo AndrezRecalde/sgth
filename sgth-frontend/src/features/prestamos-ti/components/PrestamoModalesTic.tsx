@@ -29,7 +29,9 @@ export function accionesPrestamo(p: PrestamoEquipo, { puedeGestionar, abrir, apr
     { label: 'Entregar', icon: <IconPackageExport size={14} />, hidden: !g || p.estado !== 'reservado', onClick: () => abrir({ tipo: 'entregar', prestamo: p }) },
     { label: 'Recibir', icon: <IconPackageImport size={14} />, hidden: !g || p.estado !== 'en_curso', onClick: () => abrir({ tipo: 'recibir', prestamo: p }) },
     { label: 'Acta', icon: <IconFileText size={14} />, hidden: !p.entregado_en, onClick: () => acta(p) },
-    { label: 'Cancelar', icon: <IconBan size={14} />, color: 'red', hidden: !g || !p.cancelable, onClick: () => abrir({ tipo: 'cancelar', prestamo: p }) },
+    // Una solicitud por aprobar se rechaza; cancelar es para lo ya aprobado.
+    // Antes salían las dos, en rojo, sobre la misma solicitud.
+    { label: 'Cancelar', icon: <IconBan size={14} />, color: 'red', hidden: !g || !p.cancelable || p.estado === 'solicitado', onClick: () => abrir({ tipo: 'cancelar', prestamo: p }) },
   ]
 }
 
@@ -40,7 +42,8 @@ export function useAprobarConConfirmacion() {
     title: `Aprobar ${p.folio}`,
     message: <>El horario queda reservado para <b>{p.servidor?.nombre}</b>. Las demás solicitudes de esos equipos a esa hora ya no se podrán aprobar.</>,
     confirmLabel: 'Aprobar',
-    onConfirm: () => aprobar.mutate(p.id),
+    // La promesa deja el botón cargando hasta que el servidor responde.
+    onConfirm: () => aprobar.mutateAsync(p.id),
   })
 }
 

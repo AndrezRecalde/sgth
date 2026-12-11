@@ -33,6 +33,21 @@ const VACIOS: Record<VistaBandeja, string> = {
 }
 
 /**
+ * Lo que hay que entregar: las reservas de hoy y, aparte, las de días
+ * anteriores que nadie retiró. Antes se sumaban y decía «Hoy se retira 1»
+ * por una reserva atrasada.
+ */
+function descripcionBandeja(resumen: ResumenBandeja | undefined): string {
+  const partes = [
+    resumen?.por_entregar_hoy ? `Hoy se ${resumen.por_entregar_hoy === 1 ? 'retira' : 'retiran'} ${plural(resumen.por_entregar_hoy, 'préstamo', 'préstamos')}` : null,
+    resumen?.sin_retirar ? `${plural(resumen.sin_retirar, 'reserva', 'reservas')} de días anteriores sin retirar` : null,
+  ].filter(Boolean)
+  return partes.length
+    ? `${partes.join(' y ')}: están en «Reservados».`
+    : 'Proyectores, parlantes y demás equipos que TIC presta: aprobar, entregar y recibir'
+}
+
+/**
  * La bandeja de préstamos de TIC: lo que espera aprobación, lo que se retira
  * hoy, lo que está fuera y lo vencido. Desde aquí se aprueba, se entrega, se
  * recibe y se registra el préstamo directo del mostrador.
@@ -68,9 +83,7 @@ export function BandejaPrestamosView() {
     <PageShell>
       <PageHeader
         title="Préstamos"
-        description={resumen && resumen.por_entregar_hoy > 0
-          ? `Hoy se ${resumen.por_entregar_hoy === 1 ? 'retira' : 'retiran'} ${plural(resumen.por_entregar_hoy, 'préstamo', 'préstamos')}: están en «Reservados».`
-          : 'Proyectores, parlantes y demás equipos que TIC presta: aprobar, entregar y recibir'}
+        description={descripcionBandeja(resumen)}
         actions={(
           <Group gap="xs">
             <Button variant="subtle" leftSection={<IconCalendarEvent size={16} />} onClick={() => router.push(ROUTES.TIC.PRESTAMOS_AGENDA)}>

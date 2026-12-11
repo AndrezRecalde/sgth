@@ -116,7 +116,8 @@ export type FiltrosBandeja = {
   search?: string
 }
 
-export type ResumenBandeja = { por_aprobar: number; reservados: number; por_entregar_hoy: number; en_curso: number; vencidos: number }
+/** `sin_retirar`: reservas de días anteriores que nadie retiró; no cuentan como entregas de hoy. */
+export type ResumenBandeja = { por_aprobar: number; reservados: number; por_entregar_hoy: number; sin_retirar: number; en_curso: number; vencidos: number }
 
 export type EntregaData = {
   entregado_en: string

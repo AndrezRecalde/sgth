@@ -10,7 +10,7 @@ import { useContainedInput } from '@/hooks/useContainedInput'
 import { fromDateValueOrNull, toDateValue } from '@/lib/fecha'
 import { AgendaEquipos } from '@/features/prestamos-ti/components/AgendaEquipos'
 import { useAgendaTic, useReglasPrestamoTic } from '@/features/prestamos-ti/hooks/usePrestamosTic'
-import { isoDia, semanaDe, sumarDiasIso } from '@/features/prestamos-ti/utils/agenda'
+import { etiquetaSemana, isoDia, semanaDe, sumarDiasIso } from '@/features/prestamos-ti/utils/agenda'
 
 /**
  * La agenda de TIC: la ocupación de cada equipo prestable por día o por
@@ -34,7 +34,8 @@ export function AgendaPrestamosView() {
           data={[{ value: 'dia', label: 'Día' }, { value: 'semana', label: 'Semana' }]} />
         <Group gap={4} wrap="nowrap">
           <ActionIcon variant="subtle" onClick={() => mover(-1)} aria-label="Anterior"><IconChevronLeft size={16} /></ActionIcon>
-          <DatePickerInput label={vista === 'dia' ? 'Día' : 'Semana de'} valueFormat="DD/MM/YYYY" {...compacto}
+          <DatePickerInput label={vista === 'dia' ? 'Día' : 'Semana'} valueFormat="DD/MM/YYYY" {...compacto}
+            valueFormatter={vista === 'semana' ? () => etiquetaSemana(dias) : undefined}
             value={toDateValue(dia)} onChange={(d) => setDia(fromDateValueOrNull(d) ?? dia)} />
           <ActionIcon variant="subtle" onClick={() => mover(1)} aria-label="Siguiente"><IconChevronRight size={16} /></ActionIcon>
         </Group>
@@ -51,7 +52,7 @@ export function AgendaPrestamosView() {
       >
         {reglas && (
           <SectionCard title={vista === 'dia' ? 'Horario del día' : 'Horario de la semana'}>
-            <Text size="xs" c="dimmed" mb="sm">Pase el cursor sobre lo ocupado para ver el folio y quién lo tiene.</Text>
+            <Text size="xs" c="dimmed" mb="sm">Pase el cursor o toque lo ocupado para ver el folio y quién lo tiene.</Text>
             <AgendaEquipos equipos={equipos} dias={dias} reglas={reglas} />
           </SectionCard>
         )}

@@ -344,7 +344,23 @@ test('el resumen cuenta lo que pide atención en cada pestaña', function () {
     pasoPrestamo($otro, 'aprobar')->assertOk();
 
     expect($this->actingAs($this->tecnico, 'sanctum')->getJson('/api/v1/inventario/prestamos/resumen')->assertOk()->json('datos'))
-        ->toBe(['por_aprobar' => 1, 'reservados' => 1, 'por_entregar_hoy' => 1, 'en_curso' => 0, 'vencidos' => 0]);
+        ->toBe(['por_aprobar' => 1, 'reservados' => 1, 'por_entregar_hoy' => 1, 'sin_retirar' => 0, 'en_curso' => 0, 'vencidos' => 0]);
+});
+
+test('una reserva de un día anterior que nadie retiró no cuenta como entrega de hoy', function () {
+    // El tablero decía «1 por entregar hoy» con la lista de hoy vacía: sumaba
+    // una reserva atrasada (prueba funcional de Tecnologías, 2026-12-10).
+    $hoy = pedirPrestamo($this->usuarioPaola)->json('datos.id');
+    pasoPrestamo($hoy, 'aprobar')->assertOk();
+    Carbon::setTestNow(Carbon::parse('2026-10-13 09:00'));
+    $ayer = pedirPrestamo($this->usuarioDiego, [
+        'bienes' => [$this->parlante->id], 'inicio_previsto' => '2026-10-13 10:00', 'fin_previsto' => '2026-10-13 12:00',
+    ])->json('datos.id');
+    pasoPrestamo($ayer, 'aprobar')->assertOk();
+    Carbon::setTestNow(Carbon::parse('2026-10-14 09:00'));
+
+    expect($this->actingAs($this->tecnico, 'sanctum')->getJson('/api/v1/inventario/prestamos/resumen')->assertOk()->json('datos'))
+        ->toMatchArray(['reservados' => 2, 'por_entregar_hoy' => 1, 'sin_retirar' => 1]);
 });
 
 test('el acta del préstamo sale desde la entrega', function () {
