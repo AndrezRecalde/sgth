@@ -119,7 +119,7 @@ final class SeguimientoTicketService
     {
         foreach ($destinatarios->pluck('email')->filter()->unique() as $correo) {
             try {
-                Mail::to($correo)->send(new TicketSlaMail($ticket, $aviso));
+                Mail::to($correo)->queue(new TicketSlaMail($ticket, $aviso));
             } catch (\Throwable $e) {
                 Log::warning('No salió la alerta del SLA', ['ticket' => $ticket->codigo_ticket, 'aviso' => $aviso, 'motivo' => $e->getMessage()]);
             }

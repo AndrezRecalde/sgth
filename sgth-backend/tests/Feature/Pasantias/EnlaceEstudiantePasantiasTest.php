@@ -241,7 +241,7 @@ it('cambiado por otro, anulado o con la pasantía anulada, deja de abrir', funct
     $this->getJson('/api/v1/pasantias/estudiante/'.str_repeat('a', 40))->assertNotFound();
 
     expect(Activity::where('subject_id', $this->pasantia->id)->where('subject_type', Pasantia::class)
-        ->where('description', 'like', 'Enlace del estudiante%')->pluck('description')->all())
+        ->where('description', 'like', 'Enlace del estudiante%')->orderBy('id')->pluck('description')->all())
         ->toBe([
             'Enlace del estudiante generado',
             'Enlace del estudiante cambiado por otro',
