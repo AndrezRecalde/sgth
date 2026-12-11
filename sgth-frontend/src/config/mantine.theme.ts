@@ -78,7 +78,8 @@ export const theme = createTheme({
     // El alto y el radio de TODOS los inputs se define aquí una sola vez.
     // Los componentes nunca fijan `size` ni `radius` en cada input.
     TextInput:      { defaultProps: { size: 'md' } },
-    PasswordInput:  { defaultProps: { size: 'md' } },
+    // El botón del ojo se anunciaba en inglés («Toggle password visibility»).
+    PasswordInput:  { defaultProps: { size: 'md', visibilityToggleButtonProps: { 'aria-label': 'Mostrar u ocultar la contraseña' } } },
     NumberInput:    { defaultProps: { size: 'md' } },
     Textarea:       { defaultProps: { size: 'md' } },
     Select:         { defaultProps: { size: 'md', checkIconPosition: 'right' } },

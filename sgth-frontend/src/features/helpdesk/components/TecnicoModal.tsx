@@ -59,7 +59,8 @@ function Formulario({ onClose, tecnico, registrados }: Omit<Props, 'opened'>) {
             <Controller name="user_id" control={control} render={({ field }) => (
               <Select label="Usuario" withAsterisk searchable {...contained}
                 description="Solo los usuarios con un rol que atiende tickets."
-                placeholder={candidatos.length ? 'Elija quién atiende' : 'Nadie más con un rol de TIC'}
+                // Mientras carga no dice «Nadie más»: lo decía antes de saberlo.
+                placeholder={!catalogos ? 'Cargando…' : candidatos.length ? 'Elija quién atiende' : 'Nadie más con un rol de TIC'}
                 nothingFoundMessage="Sin coincidencias" error={errors.user_id?.message}
                 data={candidatos.map((u) => ({ value: String(u.id), label: u.nombre }))}
                 value={field.value ? String(field.value) : null} onChange={(v) => field.onChange(v ? Number(v) : undefined)} />

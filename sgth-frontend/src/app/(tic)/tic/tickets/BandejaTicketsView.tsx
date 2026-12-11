@@ -2,18 +2,18 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Button, Select, Tabs, TextInput } from '@mantine/core'
+import { Button, Tabs } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { IconHeadset, IconPlus } from '@tabler/icons-react'
-import { CountBadge, DataState, PAGINACION_ES, PageHeader, PageShell, SgthTable, Toolbar } from '@/components/ui'
+import { CountBadge, DataState, PAGINACION_ES, PageHeader, PageShell, SgthTable } from '@/components/ui'
 import { ROUTES } from '@/config/routes'
 import { useAuth } from '@/hooks/useAuth'
-import { useContainedInput } from '@/hooks/useContainedInput'
+import { BandejaTicketsFiltros } from '@/features/helpdesk/components/BandejaTicketsFiltros'
 import { RegistrarTicketModal } from '@/features/helpdesk/components/RegistrarTicketModal'
 import { columnasBandejaTickets } from '@/features/helpdesk/components/ticketsTic.columns'
-import { useCatalogosHelpdesk, useTickets } from '@/features/helpdesk/hooks/useTickets'
+import { useTickets } from '@/features/helpdesk/hooks/useTickets'
 import { useResumenTickets } from '@/features/helpdesk/hooks/useTicketsTic'
-import type { FiltrosTickets, PrioridadTicket, ResumenTickets, VistaBandejaTickets } from '@/features/helpdesk/services/tipos'
+import type { FiltrosTickets, ResumenTickets, VistaBandejaTickets } from '@/features/helpdesk/services/tipos'
 
 const PESTANAS: { value: VistaBandejaTickets; label: string; tono?: 'warning' | 'danger' }[] = [
   { value: 'sin_asignar', label: 'Sin asignar', tono: 'warning' },
@@ -36,11 +36,9 @@ const COLUMNAS_MIOS = columnasBandejaTickets.filter((c) => c.accessor !== 'tecni
  */
 export function BandejaTicketsView() {
   const router = useRouter()
-  const compacto = useContainedInput('sm')
   const { hasPermiso } = useAuth()
   const reparte = hasPermiso('asignar-ticket')
   const pestanas = PESTANAS.filter((p) => reparte || p.value !== 'sin_asignar')
-  const { data: catalogos } = useCatalogosHelpdesk()
   const { data: resumen } = useResumenTickets()
   const [vista, setVista] = useState<VistaBandejaTickets>(reparte ? 'sin_asignar' : 'mios')
   const [filtros, setFiltros] = useState<Omit<FiltrosTickets, 'vista' | 'search'>>({})
@@ -52,7 +50,6 @@ export function BandejaTicketsView() {
   const { data, isLoading, error } = useTickets({ ...filtros, vista, ...(search.length >= 2 ? { search } : {}) }, page)
   const cambiar = (c: Partial<FiltrosTickets>) => { setFiltros((f) => ({ ...f, ...c })); setPage(1) }
   const contador = (v: VistaBandejaTickets) => (v !== 'cerrados' && resumen ? resumen[v as keyof ResumenTickets] : 0)
-  const opciones = (lista: { id: number; nombre: string }[]) => lista.map((x) => ({ value: String(x.id), label: x.nombre }))
 
   return (
     <PageShell>
@@ -73,22 +70,7 @@ export function BandejaTicketsView() {
           ))}
         </Tabs.List>
       </Tabs>
-      <Toolbar>
-        <TextInput label="Buscar" placeholder="Folio, asunto o servidor" {...compacto}
-          value={busqueda} onChange={(e) => { setBusqueda(e.currentTarget.value); setPage(1) }} />
-        <Select label="Área de TIC" placeholder="Todas" clearable data={opciones(catalogos?.subunidades ?? [])} {...compacto}
-          value={filtros.unidad_tic_id ? String(filtros.unidad_tic_id) : null} onChange={(v) => cambiar({ unidad_tic_id: v ? Number(v) : undefined })} />
-        <Select label="Categoría" placeholder="Todas" clearable data={opciones(catalogos?.categorias ?? [])} {...compacto}
-          value={filtros.categoria_id ? String(filtros.categoria_id) : null} onChange={(v) => cambiar({ categoria_id: v ? Number(v) : undefined })} />
-        <Select label="Prioridad" placeholder="Todas" clearable {...compacto}
-          data={(catalogos?.prioridades ?? []).map((p) => ({ value: p.valor, label: p.etiqueta }))}
-          value={filtros.prioridad ?? null}
-          onChange={(v) => cambiar({ prioridad: catalogos?.prioridades.find((p) => p.valor === v)?.valor as PrioridadTicket | undefined })} />
-        {hasPermiso('ver-tickets-todos') && (
-          <Select label="Técnico" placeholder="Todos" clearable searchable data={opciones(catalogos?.tecnicos ?? [])} {...compacto}
-            value={filtros.tecnico_id ? String(filtros.tecnico_id) : null} onChange={(v) => cambiar({ tecnico_id: v ? Number(v) : undefined })} />
-        )}
-      </Toolbar>
+      <BandejaTicketsFiltros busqueda={busqueda} onBusqueda={(v) => { setBusqueda(v); setPage(1) }} filtros={filtros} onCambiar={cambiar} />
       <DataState
         loading={isLoading}
         error={error}

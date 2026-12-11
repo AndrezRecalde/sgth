@@ -1,71 +1,53 @@
-"use client";
+'use client'
 
-import { TextInput, Select, ActionIcon, Stack, Group } from "@mantine/core";
-import { IconX } from "@tabler/icons-react";
-import { useTodasUnidades } from "../hooks/useUnidades";
-import { useContainedInput } from "@/hooks/useContainedInput";
-import { useMobileBreakpoint } from "@/hooks/useMobileBreakpoint";
+import { Button, Select, TextInput } from '@mantine/core'
+import { IconSearch } from '@tabler/icons-react'
+import { Toolbar } from '@/components/ui'
+import { useContainedInput } from '@/hooks/useContainedInput'
+import { useTodasUnidades } from '../hooks/useUnidades'
 
 interface Props {
-  onSearch: (value: string) => void;
-  onUnidadChange: (value: string | null) => void;
-  onClear: () => void;
+  busqueda: string
+  unidadId: string | null
+  onBusqueda: (value: string) => void
+  onUnidad: (value: string | null) => void
+  onLimpiar: () => void
 }
 
-export function DirectorioToolbar({
-  onSearch,
-  onUnidadChange,
-  onClear,
-}: Props) {
+/**
+ * Los filtros del directorio telefónico, del Portal y de TIC, con la barra
+ * común (`Toolbar`). Antes tenía la suya: otra altura, una X sin texto y un
+ * buscador que no se vaciaba al limpiar, porque no estaba controlado (prueba
+ * funcional de Tecnologías).
+ */
+export function DirectorioToolbar({ busqueda, unidadId, onBusqueda, onUnidad, onLimpiar }: Props) {
   // `todas` y no el listado de Estructura: ese pide `ver-estructura`, que no
   // tienen ni el personal del Portal ni TIC, y pagina de 15 en 15, así que el
   // filtro solo ofrecía las primeras quince direcciones.
-  const { data: unidades = [] } = useTodasUnidades({ nivel: 2 });
-  const { isMobile } = useMobileBreakpoint();
-  const contained = useContainedInput();
+  const { data: unidades = [] } = useTodasUnidades({ nivel: 2 })
+  const compacto = useContainedInput('sm')
+  const hayFiltros = busqueda !== '' || unidadId !== null
 
-  const unidadOptions = unidades.map((u) => ({
-    value: String(u.id),
-    label: u.nombre ?? `Unidad ${u.id}`,
-  }));
-
-  const content = (
-    <>
+  return (
+    <Toolbar actions={hayFiltros ? <Button variant="subtle" onClick={onLimpiar}>Quitar los filtros</Button> : undefined}>
       <TextInput
-        label="Buscar en directorio"
-        placeholder="Buscar por responsable, extensión o unidad"
-        onChange={(e) => onSearch(e.currentTarget.value)}
-        {...contained}
-        style={{ flex: 1 }}
+        label="Buscar"
+        placeholder="Responsable, extensión o unidad"
+        leftSection={<IconSearch size={14} />}
+        value={busqueda}
+        onChange={(e) => onBusqueda(e.currentTarget.value)}
+        {...compacto}
       />
       <Select
-        label="Filtrar por unidad"
-        placeholder="Filtrar por gestión"
-        data={unidadOptions}
-        onChange={onUnidadChange}
+        label="Unidad"
+        placeholder="Todas las unidades"
+        data={unidades.map((u) => ({ value: String(u.id), label: u.nombre ?? `Unidad ${u.id}` }))}
         searchable
         clearable
-        {...contained}
-        style={{ minWidth: 240 }}
+        value={unidadId}
+        onChange={onUnidad}
+        {...compacto}
       />
-      <ActionIcon
-        variant="light"
-        size="lg"
-        onClick={onClear}
-        title="Limpiar filtros"
-      >
-        <IconX size={16} />
-      </ActionIcon>
-    </>
-  );
-
-  return isMobile ? (
-    <Stack gap="sm" mb="md">
-      {content}
-    </Stack>
-  ) : (
-    <Group gap="sm" mb="md" wrap="nowrap">
-      {content}
-    </Group>
-  );
+    </Toolbar>
+  )
 }

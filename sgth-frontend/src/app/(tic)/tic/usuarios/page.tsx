@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { UsuariosView } from './UsuariosView'
 
 export const metadata: Metadata = {
-  title: 'Gestión de Usuarios',
+  title: 'Gestión de usuarios',
   description: 'Administración de accesos y roles del sistema',
 }
 
