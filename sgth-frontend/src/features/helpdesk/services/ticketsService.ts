@@ -58,6 +58,10 @@ export const ticketsService = {
   tomar: (id: number) =>
     api.post<ApiResponse<Ticket>>(`${URL}/${id}/tomar`).then((r) => r.data.datos),
 
+  /** La constancia de atención técnica en PDF, para imprimir y firmar (2026-12-11). */
+  constancia: (id: number) =>
+    api.get<Blob>(`${URL}/${id}/constancia`, { responseType: 'blob' }).then((r) => r.data),
+
   pedirInformacion: (id: number, pregunta: string) =>
     api.post<ApiResponse<Ticket>>(`${URL}/${id}/pedir-informacion`, { pregunta }).then((r) => r.data.datos),
 

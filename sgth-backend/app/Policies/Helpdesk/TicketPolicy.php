@@ -49,6 +49,21 @@ class TicketPolicy
         return $user->can(Permiso::VER_TICKET_PROPIO->value) && $this->esSolicitante($user, $ticket);
     }
 
+    /**
+     * La constancia de atención técnica (2026-12-11): es de TIC, no del
+     * solicitante, aunque él vea su ticket. Quien ve toda la mesa de ayuda, o
+     * el técnico que lo tiene o lo resolvió.
+     */
+    public function imprimirConstancia(User $user, Ticket $ticket): bool
+    {
+        if ($user->can(Permiso::VER_TICKETS_TODOS->value)) {
+            return true;
+        }
+
+        return $user->can(Permiso::GESTIONAR_TICKETS->value)
+            && ((int) $ticket->tecnico_id === (int) $user->id || (int) $ticket->resuelto_por === (int) $user->id);
+    }
+
     public function create(User $user): bool
     {
         return $user->can(Permiso::CREAR_TICKET->value);

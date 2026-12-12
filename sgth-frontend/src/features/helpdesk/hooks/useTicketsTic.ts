@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { notificar } from '@/components/ui'
+import { abrirOGuardarArchivo } from '@/lib/archivo'
 import { clavesHelpdesk } from '../constants/claves'
 import { ticketsService } from '../services/ticketsService'
 import type { AsignarTicketData, NuevoTicketData, ResolverTicketData } from '../services/tipos'
@@ -72,4 +73,17 @@ export function useTicketTicMutations() {
   })
 
   return { registrar, asignar, tomar, pedirInformacion, resolver, escalar, anular, vincularBien, cambiarCategoria }
+}
+
+/**
+ * La constancia de atención técnica de un ticket resuelto, para que el técnico
+ * la lleve y el servidor la firme. Es un respaldo físico interno de TIC: no
+ * cambia el ticket.
+ */
+export function useConstanciaTicket() {
+  return useMutation({
+    mutationFn: async ({ id, folio }: { id: number; folio: string }) =>
+      abrirOGuardarArchivo(await ticketsService.constancia(id), `constancia-${folio}.pdf`),
+    onError: notificar.alFallar('No se pudo abrir la constancia'),
+  })
 }

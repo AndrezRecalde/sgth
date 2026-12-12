@@ -1893,6 +1893,10 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
             Route::get('tickets', [TicketController::class, 'index'])->middleware($verTickets);
             Route::post('tickets', [TicketController::class, 'store'])->middleware('permission:crear-ticket|gestionar-tickets');
             Route::get('tickets/{id}', [TicketController::class, 'show'])->whereNumber('id')->middleware($verTickets);
+            // La constancia de atención técnica (2026-12-11): de TIC, no del
+            // solicitante. Quién, en `TicketPolicy::imprimirConstancia`.
+            Route::get('tickets/{id}/constancia', [TicketController::class, 'constancia'])->whereNumber('id')
+                ->middleware('permission:gestionar-tickets|ver-tickets-todos');
             Route::post('tickets/{ticket}/asignar', [TicketController::class, 'asignar'])->middleware('permission:asignar-ticket');
             Route::middleware('permission:gestionar-tickets')->group(function () {
                 foreach (['tomar' => 'tomar', 'pedir-informacion' => 'pedirInformacion', 'resolver' => 'resolver',

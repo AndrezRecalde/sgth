@@ -12,8 +12,10 @@ use App\Http\Requests\Helpdesk\CrearTicketRequest;
 use App\Http\Resources\Helpdesk\TicketResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Helpdesk\Ticket;
+use App\Services\Helpdesk\Tickets\ConstanciaTicketService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -44,6 +46,19 @@ final class TicketController extends Controller
         $this->authorize('view', $ticket);
 
         return ApiResponse::ok($this->paraQuienMira($request, $ticket), 'Detalle del ticket.');
+    }
+
+    /** La constancia de atención técnica, para imprimir y firmar (2026-12-11). */
+    public function constancia(int $id, ConstanciaTicketService $constancias): Response
+    {
+        $ticket = Ticket::findOrFail($id);
+        $this->authorize('imprimirConstancia', $ticket);
+        $pdf = $constancias->generar($ticket);
+
+        return response($pdf['content'], 200, [
+            'Content-Type'        => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="' . $pdf['filename'] . '"',
+        ]);
     }
 
     public function store(CrearTicketRequest $request): JsonResponse

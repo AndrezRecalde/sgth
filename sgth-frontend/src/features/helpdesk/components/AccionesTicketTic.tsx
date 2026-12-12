@@ -3,12 +3,12 @@
 import { useState } from 'react'
 import { Button, Group, Menu } from '@mantine/core'
 import {
-  IconArrowUpRight, IconBan, IconCategory, IconChevronDown, IconCircleCheck, IconDevices, IconHandGrab, IconMessageQuestion, IconUserShare,
+  IconArrowUpRight, IconBan, IconCategory, IconChevronDown, IconCircleCheck, IconDevices, IconHandGrab, IconMessageQuestion, IconPrinter, IconUserShare,
 } from '@tabler/icons-react'
 import { FormModal, MotivoModal } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { BuscarEquipoSelect } from '@/features/inventario-ti/components/BuscarEquipoSelect'
-import { useTicketTicMutations } from '../hooks/useTicketsTic'
+import { useConstanciaTicket, useTicketTicMutations } from '../hooks/useTicketsTic'
 import type { Ticket } from '../services/tipos'
 import { AsignarTicketModal } from './AsignarTicketModal'
 import { CambiarCategoriaModal } from './CambiarCategoriaModal'
@@ -25,6 +25,7 @@ type Accion = 'asignar' | 'preguntar' | 'resolver' | 'escalar' | 'anular' | 'equ
 export function AccionesTicketTic({ ticket: t }: { ticket: Ticket }) {
   const { usuario, hasPermiso } = useAuth()
   const { tomar, pedirInformacion, anular, vincularBien } = useTicketTicMutations()
+  const constancia = useConstanciaTicket()
   const [accion, setAccion] = useState<Accion>(null)
   const [equipo, setEquipo] = useState<number | null>(t.bien?.id ?? null)
 
@@ -43,6 +44,11 @@ export function AccionesTicketTic({ ticket: t }: { ticket: Ticket }) {
   // trabajarlo» (respuesta 5 de TIC, 2026-11-06).
   const asignarPrimero = reparte && !t.tecnico_id && t.estado === 'abierto'
 
+  // La constancia física desde que está resuelto: el técnico la lleva y el
+  // servidor firma en el sitio (2026-12-11). Del técnico del ticket o de quien
+  // ve toda la mesa; el backend lo vuelve a mirar.
+  const imprime = ['resuelto', 'cerrado'].includes(t.estado) && (hasPermiso('ver-tickets-todos') || (atiende && esMio))
+
   const secundarias = [
     { key: 'tomar', label: 'Tomarlo yo', icon: IconHandGrab, visible: puedeTomar && asignarPrimero },
     { key: 'asignar', label: t.tecnico_id ? 'Reasignar' : 'Asignar', icon: IconUserShare, visible: reparte && enCurso && t.estado !== 'pendiente_usuario' && !asignarPrimero },
@@ -57,6 +63,12 @@ export function AccionesTicketTic({ ticket: t }: { ticket: Ticket }) {
   return (
     <>
       <Group gap="xs">
+        {imprime && (
+          <Button variant="subtle" leftSection={<IconPrinter size={16} />} loading={constancia.isPending}
+            onClick={() => constancia.mutate({ id: t.id, folio: t.folio })}>
+            Constancia
+          </Button>
+        )}
         {asignarPrimero && <Button variant="light" leftSection={<IconUserShare size={16} />} onClick={() => setAccion('asignar')}>Asignar</Button>}
         {puedeTomar && !asignarPrimero && <Button variant="light" leftSection={<IconHandGrab size={16} />} loading={tomar.isPending} onClick={() => tomar.mutate(t.id)}>Tomar</Button>}
         {trabajando && <Button variant="light" leftSection={<IconCircleCheck size={16} />} onClick={() => setAccion('resolver')}>Resolver</Button>}
