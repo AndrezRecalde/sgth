@@ -185,6 +185,14 @@ test('se descarga en Excel y en PDF firmado; el PDF pide la cuenta vinculada a u
 
     $excel = $this->actingAs($this->tecnico, 'sanctum')->get("{$rango}&formato=excel")->assertOk();
     expect($excel->headers->get('content-disposition'))->toContain('.xlsx');
+    // La referencia es un código: va como texto, o Excel se come los ceros de
+    // adelante. Las cantidades del resumen siguen siendo números.
+    $libro = PhpOffice\PhpSpreadsheet\IOFactory::load($excel->getFile()->getPathname());
+    $detalle = $libro->getSheetByName('Detalle');
+    expect($detalle->getCell('B3')->getValue())->toBe('Mantenimiento')
+        ->and($detalle->getCell('C3')->getValue())->toBe('904001')
+        ->and($detalle->getCell('C3')->getDataType())->toBe(PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING)
+        ->and($libro->getSheetByName('Resumen')->getCell('B2')->getDataType())->toBe(PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_NUMERIC);
 
     $pdf = $this->actingAs($this->tecnico, 'sanctum')->get("{$rango}&formato=pdf")->assertOk();
     expect($pdf->headers->get('content-type'))->toBe('application/pdf')

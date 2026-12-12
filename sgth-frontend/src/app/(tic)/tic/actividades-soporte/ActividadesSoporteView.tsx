@@ -9,14 +9,12 @@ import { useContainedInput } from '@/hooks/useContainedInput'
 import { hoyIso } from '@/lib/fecha'
 import { IndicadoresCalidad } from '@/features/actividades-soporte/components/IndicadoresCalidad'
 import { columnasActividades } from '@/features/actividades-soporte/components/actividades.columns'
-import { TIPOS_ACTIVIDAD } from '@/features/actividades-soporte/constants/actividades'
 import { useActividadesSoporte, useDescargaActividades, useTecnicosActividades } from '@/features/actividades-soporte/hooks/useActividadesSoporte'
-import type { FiltrosActividadesSoporte, TipoActividadSoporte } from '@/features/actividades-soporte/services/actividadesSoporteService'
+import type { FiltrosActividadesSoporte } from '@/features/actividades-soporte/services/actividadesSoporteService'
+import { otrasActividades } from '@/features/actividades-soporte/utils/otrasActividades'
 import { RangoFechas } from '@/features/reportes-tic/components/RangoFechas'
 
 const POR_PAGINA = 25
-/** Lo que no es ticket ni mantenimiento, en una sola tarjeta con su desglose. */
-const OTROS: TipoActividadSoporte[] = ['entrega', 'recepcion', 'consumible', 'baja', 'constatacion']
 
 /**
  * Las actividades de soporte técnico en un rango de fechas (2026-12-11): lo
@@ -38,9 +36,7 @@ export function ActividadesSoporteView() {
   const cambiar = (c: Partial<FiltrosActividadesSoporte>) => { setFiltros((f) => ({ ...f, ...c })); setPage(1) }
   const filas = (data?.actividades ?? []).map((a, clave) => ({ ...a, clave }))
   const r = data?.resumen
-  const otros = OTROS.reduce((n, t) => n + (r?.[t] ?? 0), 0)
-  const desglose = TIPOS_ACTIVIDAD.filter((t) => OTROS.includes(t.tipo) && (r?.[t.tipo] ?? 0) > 0)
-    .map((t) => `${r?.[t.tipo]} ${t.etiqueta.toLowerCase()}`).join(' · ')
+  const otros = otrasActividades(r)
   const propio = !filtros.tecnico_id || filtros.tecnico_id === usuario?.id
 
   return (
@@ -75,8 +71,8 @@ export function ActividadesSoporteView() {
           hint={propio ? 'Las suyas en el rango' : data?.tecnico.nombre} />
         <StatCard label="Tickets resueltos" value={r?.ticket ?? 0} icon={IconHeadset} loading={isLoading} />
         <StatCard label="Mantenimientos" value={r?.mantenimiento ?? 0} icon={IconTool} loading={isLoading} />
-        <StatCard label="Préstamos, consumibles y más" value={otros} icon={IconPackages} loading={isLoading}
-          hint={desglose || undefined} />
+        <StatCard label="Préstamos, consumibles y más" value={otros.total} icon={IconPackages} loading={isLoading}
+          hint={otros.desglose || undefined} />
       </SimpleGrid>
 
       <IndicadoresCalidad datos={data?.indicadores} loading={isLoading} />

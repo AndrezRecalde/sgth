@@ -97,7 +97,7 @@
         ? collect([$bien->codigo_institucional, $bien->tipo?->nombre, $bien->marca?->nombre, $bien->modelo, $bien->numero_serie ? 'S/N ' . $bien->numero_serie : null])->filter()->implode(' · ')
         : null;
     $atendioPor = collect([$tecnico['nombre'] ?? null, $ticket->unidadTic?->nombre])->filter()->implode(' · ') ?: '—';
-    $servidor   = collect([$atendido['nombre'] ?? null, ! empty($atendido['cedula']) ? 'C.C. ' . $atendido['cedula'] : null])->filter()->implode(' · ') ?: '—';
+    $servidor   = collect([$atendido['nombre'] ?? null, ! empty($atendido['cedula']) ? 'C.I. ' . $atendido['cedula'] : null])->filter()->implode(' · ') ?: '—';
     // Los logos llegan ya comprobados (y reducidos, en memoria) del servicio.
     $tieneLogo  = ($logo ?? '') !== '';
     $tieneLogo2 = ($logoSecundario ?? '') !== '';
@@ -186,14 +186,14 @@
                     <div class="linea"></div>
                     <b>{{ $tecnico['nombre'] ?? '—' }}</b>
                     @if (! empty($tecnico['cedula']))
-                        <br><span class="pie-firma">C.C. {{ $tecnico['cedula'] }}</span>
+                        <br><span class="pie-firma">C.I. {{ $tecnico['cedula'] }}</span>
                     @endif
                 </td>
                 <td class="espacio">
                     <div class="linea"></div>
                     <b>{{ $atendido['nombre'] ?? '—' }}</b>
                     @if (! empty($atendido['cedula']))
-                        <br><span class="pie-firma">C.C. {{ $atendido['cedula'] }}</span>
+                        <br><span class="pie-firma">C.I. {{ $atendido['cedula'] }}</span>
                     @endif
                 </td>
             </tr>

@@ -14,7 +14,7 @@ export function EstadoPrestamoBadge({ prestamo: p }: { prestamo: PrestamoEquipo 
 /** Quién hizo cada paso, solo en TIC. */
 function responsables(p: PrestamoEquipo): DetailItem[] {
   return [
-    { label: 'Solicitante', value: p.servidor ? `${p.servidor.nombre} (C.C. ${p.servidor.cedula})` : '—' },
+    { label: 'Solicitante', value: p.servidor ? `${p.servidor.nombre} (C.I. ${p.servidor.cedula})` : '—' },
     { label: 'Unidad', value: p.unidad?.nombre ?? '—' },
     { label: 'Registrado por', value: p.registrado_por ?? '—' },
     { label: p.rechazado_por ? 'Rechazado por' : 'Aprobado por', value: p.rechazado_por ?? p.aprobado_por ?? '—' },
