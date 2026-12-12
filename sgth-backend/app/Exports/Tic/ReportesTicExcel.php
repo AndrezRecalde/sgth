@@ -234,7 +234,8 @@ final class ReportesTicExcel
 
         return new LibroReporteTic([
             new HojaReporteTic('Resumen', ['Actividad', 'Cantidad'], $resumen),
-            new HojaReporteTic('Detalle', ['Fecha', 'Actividad', 'Referencia', 'Descripción', 'Detalle'], $detalle),
+            // La referencia es un código (equipo, ticket, consumible): como texto.
+            new HojaReporteTic('Detalle', ['Fecha', 'Actividad', 'Referencia', 'Descripción', 'Detalle'], $detalle, ['C']),
         ]);
     }
 }

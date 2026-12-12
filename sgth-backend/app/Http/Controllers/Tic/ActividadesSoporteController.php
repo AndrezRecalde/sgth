@@ -95,12 +95,13 @@ final class ActividadesSoporteController extends Controller
             ...app(\App\Contracts\Comunicacion\IdentidadInstitucionalServiceInterface::class)->paraDocumento(),
         ])->setPaper('a4');
 
-        // Sobre la línea del pie: de dónde salió y cuándo, a la izquierda, y la
-        // página a la derecha, como en el informe del Portal.
+        // Sobre la línea del pie: de dónde salió y qué día, a la izquierda, y la
+        // página a la derecha, como en el informe del Portal. Sin hora: el
+        // informe no muestra horas en ninguna parte (pedido del 2026-12-11).
         $pdf->render();
         $dompdf = $pdf->getDomPDF();
         $fuente = $dompdf->getFontMetrics()->getFont('helvetica');
-        $dompdf->getCanvas()->page_text(57, 774, 'Generado en el SGTH el ' . now()->format('d/m/Y \a \l\a\s H:i'), $fuente, 7.5, [0.4, 0.4, 0.4]);
+        $dompdf->getCanvas()->page_text(57, 774, 'Generado en el SGTH el ' . now()->format('d/m/Y'), $fuente, 7.5, [0.4, 0.4, 0.4]);
         $dompdf->getCanvas()->page_text(495, 774, 'Página {PAGE_NUM} de {PAGE_COUNT}', $fuente, 7.5, [0.4, 0.4, 0.4]);
 
         return $pdf->download("{$archivo}.pdf");
