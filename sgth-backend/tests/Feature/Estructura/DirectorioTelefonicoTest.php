@@ -58,24 +58,27 @@ it('lo consulta cualquier servidor, solo con las extensiones activas', function 
 });
 
 it('las inactivas solo las ve quien mantiene el directorio, y si las pide', function () {
-    $tecnico = ($this->conRol)('tecnico-dtic');
+    $jefe = ($this->conRol)('jefe-tic');
 
-    $this->actingAs($tecnico, 'sanctum')
+    $this->actingAs($jefe, 'sanctum')
         ->getJson('/api/v1/estructura/directorio-telefonico?incluir_inactivas=1')
         ->assertOk()
         ->assertJsonCount(2, 'datos')
         ->assertJsonPath('datos.1.estado', false);
 
-    $this->actingAs($tecnico, 'sanctum')
+    $this->actingAs($jefe, 'sanctum')
         ->getJson('/api/v1/estructura/directorio-telefonico')
         ->assertJsonCount(1, 'datos');
 
-    $this->actingAs(($this->conRol)('servidor'), 'sanctum')
-        ->getJson('/api/v1/estructura/directorio-telefonico?incluir_inactivas=1')
-        ->assertJsonCount(1, 'datos');
+    // Ni el servidor ni, desde el 2026-12-12, el técnico de TIC sin el permiso.
+    foreach (['servidor', 'tecnico-dtic'] as $rol) {
+        $this->actingAs(($this->conRol)($rol), 'sanctum')
+            ->getJson('/api/v1/estructura/directorio-telefonico?incluir_inactivas=1')
+            ->assertJsonCount(1, 'datos');
+    }
 });
 
-it('lo mantienen el técnico y el jefe de TIC y admin-ti', function (string $rol) {
+it('lo mantienen el jefe de TIC y admin-ti', function (string $rol) {
     $this->actingAs(($this->conRol)($rol), 'sanctum');
 
     $id = $this->postJson('/api/v1/estructura/extensiones', $this->datos)
@@ -89,7 +92,16 @@ it('lo mantienen el técnico y el jefe de TIC y admin-ti', function (string $rol
     $this->deleteJson("/api/v1/estructura/extensiones/{$id}")->assertOk();
 
     expect(ExtensionTelefonica::find($id))->toBeNull();
-})->with(['tecnico-dtic', 'jefe-tic', 'admin-ti']);
+})->with(['jefe-tic', 'admin-ti']);
+
+it('un técnico de TIC lo mantiene solo si TI le da el permiso desde Usuarios', function () {
+    // Desde el 2026-12-12 el rol no lo trae.
+    $tecnico = ($this->conRol)('tecnico-dtic');
+    $this->actingAs($tecnico, 'sanctum')->postJson('/api/v1/estructura/extensiones', $this->datos)->assertForbidden();
+
+    $tecnico->givePermissionTo('gestionar-directorio');
+    $this->actingAs($tecnico->fresh(), 'sanctum')->postJson('/api/v1/estructura/extensiones', $this->datos)->assertCreated();
+});
 
 it('al resto le responde 403, también a Talento Humano', function (string $rol) {
     $this->actingAs(($this->conRol)($rol), 'sanctum');
@@ -99,4 +111,4 @@ it('al resto le responde 403, también a Talento Humano', function (string $rol)
     $this->deleteJson("/api/v1/estructura/extensiones/{$this->activa->id}")->assertForbidden();
 
     expect($this->activa->fresh()->numero_extension)->toBe('1201');
-})->with(['admin-uath', 'asistente-uath', 'servidor', 'auditor', 'comunicacion-social']);
+})->with(['admin-uath', 'asistente-uath', 'servidor', 'auditor', 'comunicacion-social', 'tecnico-dtic', 'coordinador-mesa-ayuda']);

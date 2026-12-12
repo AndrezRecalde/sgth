@@ -25,6 +25,9 @@ import { TecnicosPanel } from '@/features/helpdesk/components/TecnicosPanel'
 export function ConfiguracionTicView() {
   const { hasPermiso } = useAuth()
   const inventario = hasPermiso('gestionar-inventario-ti')
+  // Las reglas del préstamo, solo para quien ve los préstamos (2026-12-12): el
+  // técnico de TIC gestiona el inventario, pero ya no los préstamos.
+  const prestamos = hasPermiso('ver-prestamos') || hasPermiso('gestionar-prestamos')
   const sla = hasPermiso('configurar-sla')
   const tecnicos = hasPermiso('gestionar-tecnicos')
   const problemas = hasPermiso('gestionar-problemas-frecuentes')
@@ -46,7 +49,7 @@ export function ConfiguracionTicView() {
               <Tabs.Tab value="marcas" leftSection={<IconTag size={14} />}>Marcas</Tabs.Tab>
               <Tabs.Tab value="ubicaciones" leftSection={<IconBuilding size={14} />}>Ubicaciones</Tabs.Tab>
               <Tabs.Tab value="contratos" leftSection={<IconFileCertificate size={14} />}>Contratos de vigencia</Tabs.Tab>
-              <Tabs.Tab value="prestamos" leftSection={<IconPresentation size={14} />}>Préstamos</Tabs.Tab>
+              {prestamos && <Tabs.Tab value="prestamos" leftSection={<IconPresentation size={14} />}>Préstamos</Tabs.Tab>}
             </>
           )}
           {sla && (
@@ -69,7 +72,7 @@ export function ConfiguracionTicView() {
               </Stack>
             </Tabs.Panel>
             <Tabs.Panel value="contratos" pt="lg"><ContratosPanel /></Tabs.Panel>
-            <Tabs.Panel value="prestamos" pt="lg"><ReglasPrestamoPanel puedeEditar={hasPermiso('gestionar-prestamos')} /></Tabs.Panel>
+            {prestamos && <Tabs.Panel value="prestamos" pt="lg"><ReglasPrestamoPanel puedeEditar={hasPermiso('gestionar-prestamos')} /></Tabs.Panel>}
           </>
         )}
         {sla && (

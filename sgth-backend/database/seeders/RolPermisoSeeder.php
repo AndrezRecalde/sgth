@@ -10,24 +10,27 @@ use Spatie\Permission\Models\Role;
 
 class RolPermisoSeeder extends Seeder
 {
-    /** Lo que hace el técnico de TIC (docs/diseno-subsistema-tic.md, 4.4). */
+    /**
+     * Lo que hace el técnico de TIC (docs/diseno-subsistema-tic.md, 4.4). Sin
+     * préstamos ni el directorio desde el 2026-12-12: TI se los da desde
+     * Usuarios al técnico que los lleve.
+     */
     public const PERMISOS_TECNICO_TIC = [
         Permiso::GESTIONAR_TICKETS,
         Permiso::GESTIONAR_BASE_CONOCIMIENTO,
         Permiso::VER_INVENTARIO_TI,
         Permiso::GESTIONAR_INVENTARIO_TI,
         Permiso::REGISTRAR_MANTENIMIENTO,
-        Permiso::GESTIONAR_PRESTAMOS,
-        // A quién se le registra un ticket, se le entrega un equipo o se le
-        // presta uno.
+        // A quién se le registra un ticket o se le entrega un equipo.
         Permiso::BUSCAR_SERVIDORES,
-        // Las extensiones son de la central telefónica, que lleva TIC.
-        Permiso::GESTIONAR_DIRECTORIO,
     ];
 
-    /** El jefe de TIC: lo del técnico, más asignar, registrar, configurar y dar de baja. */
+    /** El jefe de TIC: lo del técnico, más asignar, registrar, configurar, dar de baja, préstamos y el directorio. */
     public const PERMISOS_JEFE_TIC = [
         ...self::PERMISOS_TECNICO_TIC,
+        Permiso::GESTIONAR_PRESTAMOS,
+        // Las extensiones son de la central telefónica, que lleva TIC.
+        Permiso::GESTIONAR_DIRECTORIO,
         Permiso::VER_TICKETS_TODOS,
         Permiso::ASIGNAR_TICKET,
         Permiso::REGISTRAR_TICKET_A_NOMBRE,
@@ -71,8 +74,9 @@ class RolPermisoSeeder extends Seeder
     /**
      * El coordinador de la mesa de ayuda (decisión de TIC del 2026-11-06):
      * recibe todo, reparte, registra a nombre de otros y resuelve lo simple;
-     * se encarga del inventario —propone bajas, no las aprueba—. Préstamos,
-     * el directorio y lo demás, solo con permisos adicionales desde Usuarios.
+     * se encarga del inventario —propone bajas, no las aprueba—. Los préstamos
+     * los consulta (2026-12-12); tramitarlos, el directorio y lo demás, solo con
+     * permisos adicionales desde Usuarios.
      */
     public const PERMISOS_COORDINADOR_MESA_AYUDA = [
         Permiso::GESTIONAR_TICKETS,
@@ -87,6 +91,8 @@ class RolPermisoSeeder extends Seeder
         Permiso::BUSCAR_SERVIDORES,
         // El informe de actividades de cada técnico (2026-12-11).
         Permiso::VER_ACTIVIDADES_SOPORTE_TODOS,
+        // Los préstamos, solo para consultarlos (2026-12-12).
+        Permiso::VER_PRESTAMOS,
     ];
 
     /**
@@ -519,6 +525,8 @@ class RolPermisoSeeder extends Seeder
             Permiso::VER_REPORTES_SSO,
             // El inventario de equipos, solo para consultarlo.
             Permiso::VER_INVENTARIO_TI,
+            // Los préstamos de equipos, solo para consultarlos (2026-12-12).
+            Permiso::VER_PRESTAMOS,
             // Las credenciales, solo para consultarlas.
             Permiso::VER_CREDENCIALES,
             // Quién leyó y confirmó cada comunicado, solo para consultarlo.

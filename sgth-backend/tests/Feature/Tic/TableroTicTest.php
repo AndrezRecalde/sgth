@@ -91,7 +91,16 @@ test('cada bloque sale con su permiso', function () {
 
     $jefe = tablero($this->jefe)->assertOk();
     expect($jefe->json('datos.tickets.alcance'))->toBe('todos')
-        ->and($jefe->json('datos.equipos.bajas_por_resolver'))->toBe(0);
+        ->and($jefe->json('datos.equipos.bajas_por_resolver'))->toBe(0)
+        ->and($jefe->json('datos.prestamos'))->not->toBeNull();
+
+    // El técnico ve el inventario, pero los préstamos solo con el permiso que
+    // le da TI desde Usuarios (2026-12-12).
+    $tecnico = tablero($this->tecnico)->assertOk();
+    expect($tecnico->json('datos.equipos'))->not->toBeNull()
+        ->and($tecnico->json('datos.prestamos'))->toBeNull();
+    $this->tecnico->givePermissionTo('gestionar-prestamos');
+    expect(tablero($this->tecnico->fresh())->assertOk()->json('datos.prestamos'))->not->toBeNull();
 });
 
 test('la mesa de ayuda: lo que hay en curso, la cola del técnico y las cifras del mes', function () {

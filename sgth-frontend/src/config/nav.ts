@@ -608,7 +608,7 @@ export const NAV_TIC: NavGroup[] = [
         label:    'Inicio',
         href:     ROUTES.TIC.HOME,
         icon:     'IconHome',
-        permisos: ['gestionar-tickets', 'ver-tickets-todos', 'ver-inventario-ti', 'gestionar-inventario-ti', 'gestionar-prestamos'],
+        permisos: ['gestionar-tickets', 'ver-tickets-todos', 'ver-inventario-ti', 'gestionar-inventario-ti', 'ver-prestamos', 'gestionar-prestamos'],
       },
       {
         // Lo que cada uno hizo, para su informe (2026-12-11): quien trabaja
@@ -697,27 +697,29 @@ export const NAV_TIC: NavGroup[] = [
     ],
   },
   {
+    // Desde el 2026-12-12 los permisos de inventario ya no abren Préstamos:
+    // los tiene todo técnico de TIC. Consultan el auditor y el coordinador
+    // (`ver-prestamos`); el trámite es del jefe, de admin-ti y del técnico al
+    // que TI se lo dé desde Usuarios (`gestionar-prestamos`).
     label: 'Préstamos',
     items: [
       {
-        // El auditor consulta con `ver-inventario-ti`; el trámite es de quien
-        // gestiona préstamos.
         label:    'Bandeja de préstamos',
         href:     ROUTES.TIC.PRESTAMOS,
         icon:     'IconPresentation',
-        permisos: ['ver-inventario-ti', 'gestionar-inventario-ti', 'gestionar-prestamos'],
+        permisos: ['ver-prestamos', 'gestionar-prestamos'],
       },
       {
         label:    'Agenda',
         href:     ROUTES.TIC.PRESTAMOS_AGENDA,
         icon:     'IconCalendarEvent',
-        permisos: ['ver-inventario-ti', 'gestionar-inventario-ti', 'gestionar-prestamos'],
+        permisos: ['ver-prestamos', 'gestionar-prestamos'],
       },
       {
         label:    'Reporte de uso',
         href:     ROUTES.TIC.PRESTAMOS_REPORTE,
         icon:     'IconReportAnalytics',
-        permisos: ['ver-inventario-ti', 'gestionar-inventario-ti', 'gestionar-prestamos'],
+        permisos: ['ver-prestamos', 'gestionar-prestamos'],
       },
     ],
   },
@@ -751,6 +753,8 @@ export const NAV_TIC: NavGroup[] = [
       {
         // Las extensiones son de la central telefónica, que lleva TIC
         // (decisión 8 del 2026-10-25). El personal las consulta en el Portal.
+        // Desde el 2026-12-12 el técnico no lo trae por su rol: el jefe,
+        // admin-ti y el técnico al que TI se lo dé desde Usuarios.
         label:   'Directorio telefónico',
         href:    ROUTES.TIC.DIRECTORIO,
         icon:    'IconPhone',
