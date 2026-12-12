@@ -8,6 +8,7 @@ import { hoyIso } from '@/lib/fecha'
 import { useReporteTic } from '../hooks/useReportesTic'
 import { valorIndicador } from '../utils/indicadores'
 import { DescargasReporte } from './DescargasReporte'
+import { ResumenGraficoTickets } from './graficos/ResumenGraficoTickets'
 import { IndicadorCard } from './IndicadorCard'
 import { RangoFechas, type Rango } from './RangoFechas'
 import { columnasPorArea, columnasPorCategoria, columnasPorProblema, columnasPorTecnico } from './tickets.columns'
@@ -16,9 +17,9 @@ const horas = (v: number | null | undefined) => (v === null || v === undefined ?
 
 /**
  * El trabajo de la mesa de ayuda en un rango: los indicadores con su meta
- * (2026-12-11) y las cifras por subárea de TIC, técnico asignado, categoría y
- * problema frecuente. Recibidos son los abiertos en el rango; resueltos, los
- * resueltos en él.
+ * (2026-12-11), sus cuatro gráficos (2026-12-12) y las cifras por subárea de
+ * TIC, técnico asignado, categoría y problema frecuente. Recibidos son los
+ * abiertos en el rango; resueltos, los resueltos en él.
  */
 export function ReporteTicketsPanel() {
   const [rango, setRango] = useState<Rango>(() => ({ desde: `${hoyIso().slice(0, 8)}01`, hasta: hoyIso() }))
@@ -54,6 +55,7 @@ export function ReporteTicketsPanel() {
               {data?.indicadores.map((i) => <IndicadorCard key={i.clave} indicador={i} />)}
             </SimpleGrid>
           </SectionCard>
+          {data && <ResumenGraficoTickets reporte={data} />}
           <SectionCard title="Por subárea de TIC"
             description="Las subáreas que atienden, aunque no hayan tenido casos. En rojo, lo que no alcanza su meta.">
             <SgthTable idAccessor="area" records={data?.por_area ?? []} columns={columnasPorArea(metas)} />

@@ -178,6 +178,36 @@ test('el reporte lo ven el jefe de TIC y el coordinador; el técnico y el servid
         ->and(collect($datos['por_area'])->pluck('area')->all())->toContain('Soporte Técnico');
 });
 
+test('el PDF abre con el resumen gráfico: indicadores, técnicos, subáreas y Pareto', function () {
+    $reporte = app(ReporteTicketsService::class)->generar(Carbon::parse('2026-11-01')->startOfDay(), Carbon::parse('2026-11-11')->endOfDay());
+    $html = view('pdf.tic.tickets', ['reporte' => $reporte, 'titulo' => 'Indicadores de la mesa de ayuda', 'subtitulo' => '', 'logo' => ''])->render();
+    $texto = preg_replace('/\s+/', ' ', strip_tags($html));
+
+    expect($html)->toContain('Resumen gráfico')
+        // 1. La eficacia (67 %) no llega a 90: barra roja y la meta punteada en el 90 %.
+        ->and($html)->toMatch('#Eficacia</td>\s*<td style="width: 44%;">\s*<div class="pista">\s*<div class="relleno" style="width: 67%; background: \#E03131;"></div>\s*<div class="marca" style="left: 90%;"></div>#')
+        ->and($texto)->toContain('✗ No cumple · 90 %')
+        ->and($texto)->toContain('✓ Cumple · 4,0')
+        // 2. Ana: 2 dentro del plazo y 1 fuera; Bruno: 2 dentro y 1 en curso hoy.
+        // Sin casos sin plazo, la leyenda no lo nombra.
+        ->and($texto)->toContain('Dentro del plazo Fuera del plazo En curso hoy')
+        ->and($texto)->not->toContain('Sin plazo')
+        ->and($html)->toMatch('#Ana Quiñónez</td>.*?background: \#2563EB;">2</td>\s*<td [^>]*background: \#D97706;">1</td>#s')
+        ->and($html)->toMatch('#Bruno Cortez</td>.*?background: \#2563EB;">2</td>\s*<td [^>]*background: \#7C3AED;">1</td>#s')
+        // 3. Solo las subáreas con casos: Desarrollo de Software no tuvo ninguno.
+        ->and($texto)->toContain('Eficacia · meta 90 %')
+        ->and(substr_count($html, '<td class="et" style="width: 25%; white-space: nowrap;">'))->toBe(3)
+        ->and($html)->not->toContain('white-space: nowrap;">Desarrollo de Software</td>')
+        // 4. Pareto: los 7 recibidos, todos sin problema frecuente.
+        ->and($texto)->toContain('Otro problema (formulario libre)')
+        ->and($texto)->toContain('100 % acum. 100 %');
+
+    // Sin tickets en el rango no hay nada que dibujar.
+    $vacio = app(ReporteTicketsService::class)->generar(Carbon::parse('2026-09-01')->startOfDay(), Carbon::parse('2026-09-30')->endOfDay());
+    expect(view('pdf.tic.tickets', ['reporte' => $vacio, 'titulo' => 'x', 'subtitulo' => '', 'logo' => ''])->render())
+        ->not->toContain('Resumen gráfico');
+});
+
 test('el PDF y el Excel llevan los indicadores y la subárea', function () {
     $pdf = reporteDeIndicadores($this->jefe, ['formato' => 'pdf'])->assertOk();
     expect($pdf->headers->get('content-type'))->toBe('application/pdf');

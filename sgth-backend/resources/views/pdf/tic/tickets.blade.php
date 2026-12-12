@@ -1,7 +1,8 @@
 @extends('pdf.tic._base')
 
 {{-- Los indicadores de la mesa de ayuda (2026-12-11) y las cifras por subárea
-     de TIC, técnico, categoría y problema. dompdf no respeta los anchos de un
+     de TIC, técnico, categoría y problema, con el resumen gráfico arriba
+     (2026-12-12, `_graficos-indicadores`). dompdf no respeta los anchos de un
      colgroup: van en cada celda. --}}
 @php
     $t = $reporte['totales'];
@@ -53,6 +54,8 @@
         </tr>
     </table>
     <p class="nota">Recibidos: abiertos en el período. Resueltos: resueltos en el período. Hasta la asignación: promedio en horas hábiles desde que se abrió hasta que tuvo técnico. Tiempo de resolución: promedio en horas hábiles, sin contar la espera del usuario.</p>
+
+    @include('pdf.tic._graficos-indicadores')
 
     <div class="junto">
         <div class="grupo">Indicadores del período</div>
