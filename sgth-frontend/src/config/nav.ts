@@ -685,6 +685,13 @@ export const NAV_TIC: NavGroup[] = [
         icon:     'IconScan',
         permisos: ['ver-inventario-ti', 'gestionar-inventario-ti'],
       },
+    ],
+  },
+  {
+    // Lo que se lee del sistema de bienes Olympo, aparte del inventario de TIC
+    // (pedido del 2026-12-12). La ruta no cambió: sigue bajo `inventario`.
+    label: 'Olympo',
+    items: [
       {
         // Todos los bienes de Olympo, no solo los informáticos
         // (docs/diseno-bienes-olympo.md, 5.2). El permiso es individual: TI
