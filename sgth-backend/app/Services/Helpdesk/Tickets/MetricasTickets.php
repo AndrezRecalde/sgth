@@ -24,8 +24,12 @@ final class MetricasTickets
     public function __construct(private readonly CalendarioHabil $calendario) {}
 
     /**
+     * `en_plazo` y `con_plazo` son las dos partes de `cumplimiento_sla`, y
+     * `satisfechos`, las encuestas con nota 4 o 5 (2026-12-11): con ellas el
+     * reporte de indicadores muestra la cuenta, no solo el porcentaje.
+     *
      * @param  Builder<Ticket>  $base
-     * @return array{abiertos: int, resueltos: int, cumplimiento_sla: ?int, horas_resolucion: ?float, horas_asignacion: ?float, satisfaccion: ?float, encuestas: int}
+     * @return array{abiertos: int, resueltos: int, cumplimiento_sla: ?int, en_plazo: int, con_plazo: int, horas_resolucion: ?float, horas_asignacion: ?float, satisfaccion: ?float, encuestas: int, satisfechos: int}
      */
     public function delPeriodo(Builder $base, CarbonInterface $desde, CarbonInterface $hasta): array
     {
@@ -48,10 +52,13 @@ final class MetricasTickets
             'abiertos'         => (clone $base)->whereBetween('created_at', [$desde, $hasta])->count(),
             'resueltos'        => $resueltos->count(),
             'cumplimiento_sla' => $conPlazo->isEmpty() ? null : (int) round(100 * $enPlazo / $conPlazo->count()),
+            'en_plazo'         => $enPlazo,
+            'con_plazo'        => $conPlazo->count(),
             'horas_resolucion' => $horas->isEmpty() ? null : round($horas->avg(), 1),
             'horas_asignacion' => $asignacion->isEmpty() ? null : round($asignacion->avg(), 1),
             'satisfaccion'     => $promedio === null ? null : round((float) $promedio, 1),
             'encuestas'        => $encuestas->count(),
+            'satisfechos'      => (clone $encuestas)->where('calificacion', '>=', 4)->count(),
         ];
     }
 }

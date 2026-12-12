@@ -34,6 +34,20 @@ return [
         'baja'    => ['respuesta' => 9, 'resolucion' => 45],
     ],
 
+    /*
+    | Las metas de los indicadores de la mesa de ayuda (pedido del 2026-12-11):
+    | TIC no tiene una matriz oficial, así que son las propuestas y aceptadas.
+    | Un indicador cumple si llega a su meta. En porcentaje, salvo la
+    | satisfacción, que es el promedio de 1 a 5.
+    */
+    'metas' => [
+        'eficacia'          => (float) env('HELPDESK_META_EFICACIA', 90),
+        'eficiencia'        => (float) env('HELPDESK_META_EFICIENCIA', 85),
+        'efectividad'       => (float) env('HELPDESK_META_EFECTIVIDAD', 95),
+        'satisfaccion'      => (float) env('HELPDESK_META_SATISFACCION', 4.0),
+        'satisfaccion_alta' => (float) env('HELPDESK_META_SATISFACCION_ALTA', 80),
+    ],
+
     /* La alerta sale cuando queda este tanto del plazo de resolución. */
     'alerta_restante' => 0.25,
 

@@ -35,6 +35,7 @@
         .nota { font-size: 8.5px; color: #5b6b63; margin: 0 0 10px 0; }
         .vacio { font-size: 9.5px; color: #5b6b63; font-style: italic; }
     </style>
+    @yield('estilos')
 </head>
 <body>
     @include('pdf.inventario._membrete')
