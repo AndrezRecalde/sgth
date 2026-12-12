@@ -68,7 +68,7 @@
         @if($asignacion->usuario)
             <tr>
                 <td class="rotulo">Usuario del equipo</td>
-                <td colspan="3">{{ trim($asignacion->usuario->apellido . ' ' . $asignacion->usuario->nombre) }} (C.C. {{ $asignacion->usuario->cedula }})</td>
+                <td colspan="3">{{ trim($asignacion->usuario->apellido . ' ' . $asignacion->usuario->nombre) }} (C.I. {{ $asignacion->usuario->cedula }})</td>
             </tr>
         @endif
         @if($asignacion->motivo === 'traspaso' && $asignacion->anterior?->servidor)
@@ -167,7 +167,7 @@
                 <div class="firma-rotulo">Recibe</div>
                 <div class="firma-linea"></div>
                 <p class="firma-nombre">{{ $nombreServidor !== '' ? $nombreServidor : '—' }}</p>
-                <p class="firma-cargo">C.C. {{ $servidor?->cedula ?? '—' }}</p>
+                <p class="firma-cargo">C.I. {{ $servidor?->cedula ?? '—' }}</p>
             </td>
         </tr>
     </table>

@@ -113,7 +113,7 @@
                 <div class="firma-rotulo">Recibe</div>
                 <div class="firma-linea"></div>
                 <p class="firma-nombre">{{ $nombre }}</p>
-                <p class="firma-cargo">C.C. {{ $s?->cedula ?? '—' }}</p>
+                <p class="firma-cargo">C.I. {{ $s?->cedula ?? '—' }}</p>
             </td>
         </tr>
     </table>
