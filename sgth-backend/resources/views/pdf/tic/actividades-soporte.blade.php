@@ -1,9 +1,12 @@
 @php
   // El informe de actividades de soporte técnico (2026-12-11): la hoja
-  // membretada de Comunicación y el encabezado DE/PARA del informe de
+  // membretada de Comunicación y un encabezado como el del informe de
   // actividades del Portal (pdf/actividades/informe-actividades), con lo que
   // registró el sistema. El detalle va por día, con N.º, tipo y actividad, y
   // lo firman el técnico y el jefe de la Unidad de TIC.
+  // Encabezado pedido por TIC el 2026-12-12: PARA, DE y ASUNTO, en ese orden;
+  // sin PERÍODO, que ya dice el primer párrafo, y la fecha centrada bajo el
+  // título en vez de en una fila.
   $fondoPath = $hojaMembretada ?? '';
   $fondoSrc  = $fondoPath !== '' && file_exists($fondoPath)
     ? 'data:'.(mime_content_type($fondoPath) ?: 'image/jpeg').';base64,'.base64_encode(file_get_contents($fondoPath))
@@ -48,6 +51,7 @@
   .titulo { text-align: center; margin: 0 0 14px; }
   .titulo .inst { font-size: 11px; font-weight: bold; letter-spacing: 0.3px; }
   .titulo .doc { font-size: 13px; font-weight: bold; letter-spacing: 0.5px; margin-top: 3px; }
+  .titulo .fecha { font-size: 10px; margin-top: 4px; }
 
   .memo { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
   .memo td { padding: 3px 0; vertical-align: top; }
@@ -119,13 +123,10 @@
 <div class="titulo">
   <div class="inst">{{ $mayus($identidad['nombre_oficial'] ?? '') }}</div>
   <div class="doc">INFORME DE ACTIVIDADES DE SOPORTE TÉCNICO</div>
+  <div class="fecha">ESMERALDAS, {{ $mayus(now()->locale('es')->translatedFormat('d \d\e F \d\e Y')) }}</div>
 </div>
 
 <table class="memo">
-  <tr>
-    <td class="et">DE</td><td class="dos">:</td>
-    <td class="valor">{{ $nombre }}<br><span class="sub">{{ $cargoServidor }}</span></td>
-  </tr>
   <tr>
     <td class="et">PARA</td><td class="dos">:</td>
     <td class="valor">
@@ -136,9 +137,11 @@
       @endif
     </td>
   </tr>
-  <tr><td class="et">PERÍODO</td><td class="dos">:</td><td>{{ $periodo }}</td></tr>
+  <tr>
+    <td class="et">DE</td><td class="dos">:</td>
+    <td class="valor">{{ $nombre }}<br><span class="sub">{{ $cargoServidor }}</span></td>
+  </tr>
   <tr><td class="et">ASUNTO</td><td class="dos">:</td><td class="valor">INFORME DE ACTIVIDADES DE SOPORTE TÉCNICO</td></tr>
-  <tr><td class="et">FECHA</td><td class="dos">:</td><td>ESMERALDAS, {{ $mayus(now()->locale('es')->translatedFormat('d \d\e F \d\e Y')) }}</td></tr>
 </table>
 
 <hr class="separador">

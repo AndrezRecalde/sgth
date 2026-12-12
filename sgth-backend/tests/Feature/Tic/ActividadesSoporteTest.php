@@ -7,6 +7,7 @@ use App\Models\User;
 use Database\Seeders\RolPermisoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\View;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -201,6 +202,30 @@ test('se descarga en Excel y en PDF firmado; el PDF pide la cuenta vinculada a u
     // El otro técnico no tiene servidor: su informe firmado no tendría nombre ni cargo.
     $this->actingAs($this->otroTecnico, 'sanctum')->getJson("{$rango}&formato=pdf")->assertStatus(422);
     $this->actingAs($this->otroTecnico, 'sanctum')->get("{$rango}&formato=excel")->assertOk();
+});
+
+test('el encabezado del PDF: PARA, DE y ASUNTO; la fecha bajo el título y el período solo en el texto', function () {
+    // Pedido de TIC del 2026-12-12. Se guardan los datos con que se dibujó y
+    // se vuelve a armar el HTML, que dompdf no deja leer en el PDF.
+    trabajoDeDiciembre();
+    $datos = null;
+    View::composer('pdf.tic.actividades-soporte', function ($vista) use (&$datos) {
+        $datos = $vista->getData();
+    });
+
+    $this->actingAs($this->tecnico, 'sanctum')->get(URL_ACTIVIDADES_SOPORTE . '?desde=2026-12-01&hasta=2026-12-31&formato=pdf')->assertOk();
+    $html = view('pdf.tic.actividades-soporte', $datos)->render();
+
+    $para = strpos($html, '<td class="et">PARA</td>');
+    $de = strpos($html, '<td class="et">DE</td>');
+    $asunto = strpos($html, '<td class="et">ASUNTO</td>');
+    expect($para)->toBeInt()
+        ->and($de)->toBeGreaterThan($para)
+        ->and($asunto)->toBeGreaterThan($de)
+        ->and($html)->not->toContain('>PERÍODO<')
+        ->and($html)->not->toContain('>FECHA<')
+        ->and($html)->toMatch('#<div class="doc">INFORME DE ACTIVIDADES DE SOPORTE TÉCNICO</div>\s*<div class="fecha">ESMERALDAS, \d{2} DE \S+ DE \d{4}</div>#u')
+        ->and(preg_replace('/\s+/', ' ', strip_tags($html)))->toContain('DEL 01 DE DICIEMBRE DE 2026 AL 31 DE DICIEMBRE DE 2026');
 });
 
 test('el rango va en orden y cubre hasta un año', function () {
