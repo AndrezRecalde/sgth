@@ -100,24 +100,6 @@ describe('buildNav', () => {
     expect(pantallas('tic', 'tecnico-dtic')).not.toContain(ROUTES.TIC.USUARIOS)
   })
 
-  it('ofrece el directorio a todos en el Portal y su gestión solo al jefe de TIC y a admin-ti', () => {
-    // PR 11: salió del SGTH, donde lo editaba también Talento Humano. Desde el
-    // 2026-12-12 el técnico tampoco lo trae: TI se lo da desde Usuarios.
-    for (const rol of ROLES_CON_BASE) {
-      expect(pantallas('portal', rol), rol).toContain(ROUTES.PORTAL.DIRECTORIO)
-    }
-
-    for (const rol of ['jefe-tic', 'admin-ti'] as const) {
-      expect(pantallas('tic', rol), rol).toContain(ROUTES.TIC.DIRECTORIO)
-    }
-
-    for (const rol of ['tecnico-dtic', 'coordinador-mesa-ayuda', 'auditor'] as const) {
-      expect(pantallas('tic', rol), rol).not.toContain(ROUTES.TIC.DIRECTORIO)
-    }
-    expect(flattenNav('tic', ['gestionar-directorio'], []).map((p) => p.href)).toContain(ROUTES.TIC.DIRECTORIO)
-    expect(pantallas('sgth', 'admin-uath')).not.toContain('/sgth/estructura/directorio')
-  })
-
   it('Préstamos no lo ve el técnico de TIC: va con su permiso, no con el de inventario', () => {
     // Pedido del 2026-12-12. Consultan el auditor y el coordinador; tramitan el
     // jefe, admin-ti y el técnico al que TI le dé `gestionar-prestamos`.
@@ -135,6 +117,24 @@ describe('buildNav', () => {
     expect(flattenNav('tic', ['ver-inventario-ti', 'gestionar-inventario-ti'], []).map((p) => p.href)).not.toContain(ROUTES.TIC.PRESTAMOS)
     expect(flattenNav('tic', [...permisosPorRol['tecnico-dtic'], 'gestionar-prestamos'], []).map((p) => p.href))
       .toEqual(expect.arrayContaining(PRESTAMOS))
+  })
+
+  it('ofrece el directorio a todos en el Portal y su gestión solo al jefe de TIC y a admin-ti', () => {
+    // PR 11: salió del SGTH, donde lo editaba también Talento Humano. Desde el
+    // 2026-12-12 el técnico tampoco lo trae: TI se lo da desde Usuarios.
+    for (const rol of ROLES_CON_BASE) {
+      expect(pantallas('portal', rol), rol).toContain(ROUTES.PORTAL.DIRECTORIO)
+    }
+
+    for (const rol of ['jefe-tic', 'admin-ti'] as const) {
+      expect(pantallas('tic', rol), rol).toContain(ROUTES.TIC.DIRECTORIO)
+    }
+
+    for (const rol of ['tecnico-dtic', 'coordinador-mesa-ayuda', 'auditor'] as const) {
+      expect(pantallas('tic', rol), rol).not.toContain(ROUTES.TIC.DIRECTORIO)
+    }
+    expect(flattenNav('tic', ['gestionar-directorio'], []).map((p) => p.href)).toContain(ROUTES.TIC.DIRECTORIO)
+    expect(pantallas('sgth', 'admin-uath')).not.toContain('/sgth/estructura/directorio')
   })
 
   it('al técnico de SSO le ofrece Riesgos laborales y nada más del SGTH', () => {
