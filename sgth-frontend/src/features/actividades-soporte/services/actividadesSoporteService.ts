@@ -17,12 +17,30 @@ export type ActividadSoporte = {
   detalle: string
 }
 
+/**
+ * La calidad de sus tickets en el rango, sobre los que él resolvió
+ * (`MetricasTickets`, como el reporte de la mesa de ayuda). Null si no hay con
+ * qué calcularlo: ningún ticket con plazo, ninguno resuelto o ninguna encuesta.
+ */
+export type IndicadoresCalidad = {
+  resueltos: number
+  /** Porcentaje resuelto dentro del plazo del SLA. */
+  cumplimiento_sla: number | null
+  /** Promedio en horas hábiles, sin la espera del usuario. */
+  horas_resolucion: number | null
+  /** Promedio de 1 a 5 de las encuestas respondidas en el rango. */
+  satisfaccion: number | null
+  encuestas: number
+  reabiertos: number
+}
+
 /** `GET tic/actividades-soporte`. */
 export type InformeActividadesSoporte = {
   tecnico: { id: number; nombre: string }
   desde: string
   hasta: string
   resumen: Record<TipoActividadSoporte, number>
+  indicadores: IndicadoresCalidad
   actividades: ActividadSoporte[]
 }
 

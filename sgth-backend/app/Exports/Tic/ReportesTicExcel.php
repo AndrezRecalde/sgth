@@ -217,6 +217,17 @@ final class ReportesTicExcel
             ActividadesSoporteService::TOTALES,
         );
         $resumen[] = ['Total', count($r['actividades'])];
+        // Los indicadores de calidad, tras una fila en blanco (`['']`: Laravel
+        // Excel salta las filas vacías).
+        $i = $r['indicadores'];
+        array_push($resumen, [''], ['Indicadores de calidad (tickets que resolvió)', ''],
+            ['Tickets resueltos', $i['resueltos']],
+            ['Dentro del plazo del SLA (%)', $i['cumplimiento_sla']],
+            ['Tiempo de resolución (promedio, horas hábiles)', $i['horas_resolucion']],
+            ['Satisfacción (1 a 5)', $i['satisfaccion']],
+            ['Encuestas respondidas', $i['encuestas']],
+            ['Reabiertos', $i['reabiertos']],
+        );
         $detalle = array_map(fn (array $a) => [
             Carbon::parse($a['fecha'])->format('d/m/Y'), $a['tipo_etiqueta'], $a['referencia'], $a['descripcion'], $a['detalle'],
         ], $r['actividades']);

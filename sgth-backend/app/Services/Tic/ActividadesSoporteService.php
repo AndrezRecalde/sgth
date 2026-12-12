@@ -12,6 +12,7 @@ use App\Models\InventarioTi\MantenimientoBien;
 use App\Models\InventarioTi\MovimientoConsumible;
 use App\Models\InventarioTi\PrestamoEquipo;
 use App\Models\User;
+use App\Services\Helpdesk\Tickets\MetricasTickets;
 use Carbon\Carbon;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -28,9 +29,15 @@ use Illuminate\Support\Collection;
  * - Bajas que propuso con su informe técnico.
  * - Constataciones: una fila por recorrido y día, con cuántos equipos
  *   escaneó; equipo por equipo llenaban el informe.
+ *
+ * Y los indicadores de calidad de sus tickets (2026-12-11): sobre los que él
+ * resolvió en el rango —los mismos del detalle—, con `MetricasTickets`, las
+ * cuentas del reporte de la mesa de ayuda y del tablero.
  */
 final class ActividadesSoporteService
 {
+    public function __construct(private readonly MetricasTickets $metricas) {}
+
     public const TIPOS = [
         'ticket'        => 'Ticket resuelto',
         'mantenimiento' => 'Mantenimiento',
@@ -60,7 +67,7 @@ final class ActividadesSoporteService
 
     /**
      * @return array{tecnico: array{id: int, nombre: string}, desde: string, hasta: string,
-     *               resumen: array<string, int>, actividades: list<array<string, mixed>>}
+     *               resumen: array<string, int>, indicadores: array<string, mixed>, actividades: list<array<string, mixed>>}
      */
     public function generar(User $tecnico, Carbon $desde, Carbon $hasta): array
     {
@@ -83,7 +90,30 @@ final class ActividadesSoporteService
             'desde'       => $desde->toDateString(),
             'hasta'       => $hasta->toDateString(),
             'resumen'     => collect(self::TIPOS)->map(fn ($etiqueta, string $tipo) => $actividades->where('tipo', $tipo)->count())->all(),
+            'indicadores' => $this->indicadores($tecnico, $desde, $hasta),
             'actividades' => $actividades->all(),
+        ];
+    }
+
+    /**
+     * Cómo resolvió sus tickets en el rango: cuántos, cuántos dentro del plazo
+     * del SLA, en cuántas horas hábiles en promedio —sin la espera del
+     * usuario—, cómo lo calificaron y cuántos se volvieron a abrir.
+     *
+     * @return array{resueltos: int, cumplimiento_sla: ?int, horas_resolucion: ?float, satisfaccion: ?float, encuestas: int, reabiertos: int}
+     */
+    private function indicadores(User $tecnico, Carbon $desde, Carbon $hasta): array
+    {
+        $suyos = Ticket::where('resuelto_por', $tecnico->id);
+        $m = $this->metricas->delPeriodo($suyos, $desde, $hasta);
+
+        return [
+            'resueltos'        => $m['resueltos'],
+            'cumplimiento_sla' => $m['cumplimiento_sla'],
+            'horas_resolucion' => $m['horas_resolucion'],
+            'satisfaccion'     => $m['satisfaccion'],
+            'encuestas'        => $m['encuestas'],
+            'reabiertos'       => (clone $suyos)->whereBetween('resuelto_en', [$desde, $hasta])->where('reabierto_veces', '>', 0)->count(),
         ];
     }
 

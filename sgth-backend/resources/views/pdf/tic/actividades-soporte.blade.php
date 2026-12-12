@@ -20,6 +20,9 @@
   $cargoJefe     = $mayus($jefe['cargo']);
   $enElPeriodo   = str_starts_with($periodo, 'DEL ') ? 'en el período comprendido ' : '';
   $porDia   = collect($reporte['actividades'])->groupBy('fecha');
+  // Los indicadores de calidad de sus tickets, con coma decimal.
+  $ind     = $reporte['indicadores'];
+  $decimal = fn (?float $v) => $v === null ? '—' : number_format($v, 1, ',', '.');
   $diaLargo = fn (string $f) => $mayus(\Carbon\Carbon::parse($f)->locale('es')->translatedFormat('l d \d\e F \d\e Y'));
   $n = 0;
 @endphp
@@ -56,6 +59,15 @@
   .separador { border: 0; border-top: 1px solid #bbb; margin: 6px 0 12px; }
   p { text-align: justify; margin: 0 0 10px; }
   h3 { font-size: 11px; margin: 14px 0 6px; letter-spacing: 0.3px; }
+
+  /* Los indicadores de calidad: una franja de cifras y, debajo, cómo se mide
+     cada una. */
+  .cifras { width: 100%; border-collapse: separate; border-spacing: 4px 0; margin: 0 -4px; }
+  .cifras td { width: 20%; border: 1px solid #c9c9c9; background: #f6f6f6; text-align: center; padding: 6px 4px 5px; vertical-align: top; }
+  .cifras .num { display: block; font-size: 16px; font-weight: bold; color: #222; line-height: 1.1; }
+  .cifras .et { display: block; font-size: 7.5px; color: #555; text-transform: uppercase; letter-spacing: 0.3px; margin-top: 2px; }
+  .cifras .sub { display: block; font-size: 7.5px; color: #777; margin-top: 1px; }
+  .nota { font-size: 8px; color: #666; margin: 4px 0 0; text-align: left; }
 
   /* El detalle: una banda por día y debajo sus actividades. La banda va en un
      bloque con la primera actividad, que no se parte: nunca queda suelta al
@@ -138,6 +150,37 @@
   según quedaron registradas en el sistema al atender cada caso: tickets de la mesa de ayuda,
   mantenimientos, préstamos de equipos, entregas de consumibles, bajas y constataciones físicas.
 </p>
+
+<h3>INDICADORES DE CALIDAD</h3>
+@if ($ind['resueltos'] > 0)
+  <table class="cifras">
+    <tr>
+      <td><span class="num">{{ $ind['resueltos'] }}</span><span class="et">Tickets resueltos</span></td>
+      <td>
+        <span class="num">{{ $ind['cumplimiento_sla'] === null ? '—' : $ind['cumplimiento_sla'].' %' }}</span>
+        <span class="et">Dentro del plazo</span>
+      </td>
+      <td>
+        <span class="num">{{ $ind['horas_resolucion'] === null ? '—' : $decimal($ind['horas_resolucion']).' h' }}</span>
+        <span class="et">Tiempo de resolución</span><span class="sub">promedio, horas hábiles</span>
+      </td>
+      <td>
+        <span class="num">{{ $ind['satisfaccion'] === null ? '—' : $decimal($ind['satisfaccion']).' / 5' }}</span>
+        <span class="et">Satisfacción</span>
+        <span class="sub">{{ $ind['encuestas'] }} {{ $ind['encuestas'] === 1 ? 'encuesta' : 'encuestas' }}</span>
+      </td>
+      <td><span class="num">{{ $ind['reabiertos'] }}</span><span class="et">Reabiertos</span></td>
+    </tr>
+  </table>
+  <p class="nota">
+    Sobre los tickets que resolvió en el período. «Dentro del plazo» compara la resolución con el plazo
+    del SLA de cada ticket; el tiempo de resolución no cuenta la espera de la respuesta del usuario;
+    la satisfacción es el promedio de las encuestas respondidas en el período, de 1 a 5;
+    «Reabiertos», los que el usuario volvió a abrir.
+  </p>
+@else
+  <p>En el período no resolvió tickets de la mesa de ayuda.</p>
+@endif
 
 <h3>DETALLE DE ACTIVIDADES REALIZADAS</h3>
 @forelse ($porDia as $fecha => $delDia)
