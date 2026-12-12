@@ -114,6 +114,22 @@ describe('buildNav', () => {
     expect(pantallas('sgth', 'admin-uath')).not.toContain('/sgth/estructura/directorio')
   })
 
+  it('Bienes institucionales va en su sección Olympo, aparte de Inventario, y solo con su permiso', () => {
+    // Pedido del 2026-12-12. El permiso es individual: ningún rol lo trae.
+    const seccion = (permisos: string[], nombre: string) =>
+      buildNav('tic', permisos, []).find((grupo) => grupo.label === nombre)?.items.map((item) => item.label)
+
+    const conPermiso = ['ver-bienes-institucionales', 'ver-inventario-ti']
+    expect(seccion(conPermiso, 'Olympo')).toEqual(['Bienes institucionales'])
+    expect(seccion(conPermiso, 'Inventario')).not.toContain('Bienes institucionales')
+    expect(puedeAbrirPantalla('tic', ROUTES.TIC.BIENES_INSTITUCIONALES, conPermiso, [])).toBe(true)
+
+    // Sin el permiso, la sección no aparece, ni vacía.
+    for (const rol of ROLES) {
+      expect(buildNav('tic', ...sesion(rol)).map((grupo) => grupo.label), rol).not.toContain('Olympo')
+    }
+  })
+
   it('al técnico de SSO le ofrece Riesgos laborales y nada más del SGTH', () => {
     // PR 12: el módulo pedía los roles de Talento Humano, y ahora sus permisos.
     const tecnico = pantallas('sgth', 'tecnico-sso')
