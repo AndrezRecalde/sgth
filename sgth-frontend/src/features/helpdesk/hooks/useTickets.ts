@@ -84,8 +84,9 @@ export function useTicketSolicitanteMutations() {
 
 export function useArchivoTicket() {
   return useMutation({
-    mutationFn: async ({ id, comentarioId, nombre }: { id: number; comentarioId: number; nombre: string }) =>
-      abrirOGuardarArchivo(await ticketsService.archivo(id, comentarioId), nombre),
-    onError: notificar.alFallar('No se pudo abrir el archivo del ticket'),
+    mutationFn: ({ id, comentarioId, nombre }: { id: number; comentarioId: number; nombre: string }) => notificar.documento(
+      { espera: `Abriendo ${nombre}`, fallo: 'No se pudo abrir el archivo del ticket' },
+      async () => abrirOGuardarArchivo(await ticketsService.archivo(id, comentarioId), nombre),
+    ),
   })
 }

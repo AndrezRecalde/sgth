@@ -1,6 +1,6 @@
 'use client'
 
-import { Anchor, Button, FileInput, Grid, Group, Paper, Stack, Switch, Text, Textarea } from '@mantine/core'
+import { Anchor, Button, FileInput, Grid, Group, Loader, Paper, Stack, Switch, Text, Textarea } from '@mantine/core'
 import { IconPaperclip, IconSend } from '@tabler/icons-react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -32,6 +32,7 @@ export function ConversacionTicket({ ticket, usuarioId, puedeEscribir, conNotasI
   const contained = useContainedInput()
   const { comentar } = useTicketSolicitanteMutations()
   const archivo = useArchivoTicket()
+  const abriendo = (comentarioId: number) => archivo.isPending && archivo.variables?.comentarioId === comentarioId
   const { register, control, handleSubmit, reset, setError, setValue, formState: { errors } } =
     useForm<MensajeFormData>({
       resolver: zodResolver(mensajeSchema),
@@ -65,9 +66,13 @@ export function ConversacionTicket({ ticket, usuarioId, puedeEscribir, conNotasI
             </Group>
             <Text size="sm" style={{ whiteSpace: 'pre-line' }}>{m.comentario}</Text>
             {m.tiene_archivo && (
-              <Anchor component="button" type="button" size="xs" mt={4}
+              // Mientras llega, el enlace gira y no se vuelve a pedir (además del aviso de espera).
+              <Anchor component="button" type="button" size="xs" mt={4} disabled={abriendo(m.id)} aria-busy={abriendo(m.id)}
                 onClick={() => archivo.mutate({ id: ticket.id, comentarioId: m.id, nombre: m.archivo_nombre ?? 'archivo' })}>
-                <Group gap={4}><IconPaperclip size={12} />{m.archivo_nombre ?? 'Archivo adjunto'}</Group>
+                <Group gap={4}>
+                  {abriendo(m.id) ? <Loader size={12} /> : <IconPaperclip size={12} />}
+                  {m.archivo_nombre ?? 'Archivo adjunto'}
+                </Group>
               </Anchor>
             )}
           </Paper>

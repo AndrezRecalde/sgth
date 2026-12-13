@@ -104,9 +104,10 @@ export function useGuardarReglasPrestamo() {
 
 export function useActaPrestamo() {
   return useMutation({
-    mutationFn: async ({ id, folio }: { id: number; folio: string }) =>
-      abrirOGuardarArchivo(await prestamosTicService.acta(id), `acta-prestamo-${folio}.pdf`),
-    onError: notificar.alFallar('No se pudo abrir el acta del préstamo'),
+    mutationFn: ({ id, folio }: { id: number; folio: string }) => notificar.documento(
+      { espera: `Generando el acta del préstamo ${folio}`, fallo: 'No se pudo abrir el acta del préstamo' },
+      async () => abrirOGuardarArchivo(await prestamosTicService.acta(id), `acta-prestamo-${folio}.pdf`),
+    ),
   })
 }
 

@@ -78,11 +78,17 @@ export function useBajaMutations() {
 /** Abrir el informe técnico o el memorando de una baja. */
 export function useDocumentoBaja() {
   return useMutation({
-    mutationFn: async ({ id, numero, que }: { id: number; numero: string; que: 'informe' | 'memorando' }) => {
-      const blob = que === 'informe' ? await bajasService.informe(id) : await bajasService.memorando(id)
-      abrirOGuardarArchivo(blob, que === 'informe' ? `informe-baja-${numero}.pdf` : `memorando-baja-${numero}.pdf`)
-    },
-    onError: notificar.alFallar('No se pudo abrir el documento de la baja'),
+    // El informe se genera en el momento; el memorando es el PDF que se subió.
+    mutationFn: ({ id, numero, que }: { id: number; numero: string; que: 'informe' | 'memorando' }) => notificar.documento(
+      {
+        espera: que === 'informe' ? `Generando el informe técnico ${numero}` : `Abriendo el memorando de la baja ${numero}`,
+        fallo: 'No se pudo abrir el documento de la baja',
+      },
+      async () => abrirOGuardarArchivo(
+        que === 'informe' ? await bajasService.informe(id) : await bajasService.memorando(id),
+        que === 'informe' ? `informe-baja-${numero}.pdf` : `memorando-baja-${numero}.pdf`,
+      ),
+    ),
   })
 }
 
