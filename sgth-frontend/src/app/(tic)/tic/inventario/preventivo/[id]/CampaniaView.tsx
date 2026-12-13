@@ -54,7 +54,8 @@ export function CampaniaView({ id }: { id: number }) {
     return (
       <PageShell>
         <PageHeader title="Campaña" backHref={ROUTES.TIC.CAMPANIAS} />
-        <EmptyState icon={IconCalendarCheck} title="Campaña no encontrada" description="Vuelva al plan preventivo." />
+        <EmptyState icon={IconCalendarCheck} title="Campaña no encontrada"
+          description="No existe o no está entre las suyas: el técnico ve solo las campañas que tiene asignadas." />
       </PageShell>
     )
   }

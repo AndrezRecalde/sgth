@@ -29,7 +29,8 @@ interface Props {
  * proveedor no hay técnico que elegir: lo hizo la empresa, contra su contrato,
  * y no después de que este venció. El técnico registra solo los suyos
  * (2026-12-12): sin «Lo hizo», queda a su nombre; el jefe y el coordinador
- * pueden anotarlo a otro.
+ * eligen a quién, y se propone el primer técnico de la campaña (o ellos
+ * mismos, si están en ella).
  */
 export function RealizarCampaniaModal({ filas, ...props }: Props) {
   return filas.length ? <Formulario filas={filas} {...props} /> : null
@@ -37,13 +38,14 @@ export function RealizarCampaniaModal({ filas, ...props }: Props) {
 
 function Formulario({ campania: c, filas, onClose, onHecho }: Props) {
   const contained = useContainedInput()
-  const { hasPermiso } = useAuth()
+  const { hasPermiso, usuario } = useAuth()
   const controla = hasPermiso('gestionar-inventario-ti')
   const { data: tecnicos = [] } = useTecnicosTic(controla)
   const { realizar } = useCampaniaMutations(c.id)
   const hoy = hoyIso()
   const delProveedor = c.realizado_por === 'proveedor'
   const eligeTecnico = !delProveedor && controla
+  const propuesto = c.tecnicos.find((t) => t.id === usuario?.id)?.id ?? c.tecnicos[0]?.id ?? null
   // Lo que el proveedor haga después del fin de su contrato ya no cuenta contra él.
   const tope = c.contrato_fin && c.contrato_fin < hoy ? c.contrato_fin : hoy
   const quien = delProveedor
@@ -51,7 +53,7 @@ function Formulario({ campania: c, filas, onClose, onHecho }: Props) {
     : null
   const { register, control, handleSubmit, setError, formState: { errors } } = useForm<RealizarFormData>({
     resolver: zodResolver(realizarSchema),
-    defaultValues: { fecha: tope < c.fecha_inicio ? '' : tope, tecnico_id: eligeTecnico ? c.tecnico_id : null, observacion: '' },
+    defaultValues: { fecha: tope < c.fecha_inicio ? '' : tope, tecnico_id: eligeTecnico ? propuesto : null, observacion: '' },
   })
 
   const enviar = (v: RealizarFormData) =>
@@ -83,7 +85,7 @@ function Formulario({ campania: c, filas, onClose, onHecho }: Props) {
         {eligeTecnico && (
           <Grid.Col span={{ base: 12, sm: 6 }}>
             <Controller name="tecnico_id" control={control} render={({ field }) => (
-              <Select label="Lo hizo" placeholder="El técnico de la campaña" searchable {...contained}
+              <Select label="Lo hizo" placeholder="Elija el técnico" withAsterisk searchable {...contained}
                 error={errors.tecnico_id?.message}
                 data={tecnicos.map((t) => ({ value: String(t.id), label: t.nombre }))}
                 value={field.value ? String(field.value) : null} onChange={(v) => field.onChange(v ? Number(v) : null)} />

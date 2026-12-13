@@ -16,13 +16,14 @@ use Illuminate\Validation\Rule;
 
 /**
  * El plan de mantenimiento preventivo por campaña (fase 5.1): crearla para un
- * lugar con su técnico y su período, ajustar los equipos, marcar lo hecho (cada
- * uno con su mantenimiento en la ficha) u omitido, y cerrarla.
+ * lugar con sus técnicos y su período, ajustar los equipos, marcar lo hecho
+ * (cada uno con su mantenimiento en la ficha) u omitido, y cerrarla. El técnico
+ * ve y marca solo las que tiene asignadas (2026-12-12).
  */
 final class CampaniaMantenimientoController extends Controller
 {
     private const ATRIBUTOS = [
-        'ubicacion_id' => 'ubicación', 'unidad_administrativa_id' => 'unidad', 'tecnico_id' => 'técnico',
+        'ubicacion_id' => 'ubicación', 'unidad_administrativa_id' => 'unidad', 'tecnicos' => 'técnicos', 'tecnico_id' => 'técnico',
         'realizado_por' => 'quién la hace', 'contrato_vigencia_id' => 'contrato de vigencia',
         'fecha_inicio' => 'fecha de inicio', 'fecha_fin' => 'fecha de fin', 'descripcion' => 'qué se hace',
     ];
@@ -32,14 +33,14 @@ final class CampaniaMantenimientoController extends Controller
         private readonly MantenimientoServiceInterface $mantenimientos,
     ) {}
 
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        return ApiResponse::ok($this->campanias->listar()->map(fn (CampaniaMantenimiento $c) => $this->campanias->cabecera($c)), 'Campañas de mantenimiento preventivo.');
+        return ApiResponse::ok($this->campanias->listar($request->user())->map(fn (CampaniaMantenimiento $c) => $this->campanias->cabecera($c)), 'Campañas de mantenimiento preventivo.');
     }
 
     public function store(Request $request): JsonResponse
     {
-        // La del proveedor (5.1b) lleva su contrato; el lugar y el técnico de TIC son opcionales.
+        // La del proveedor (5.1b) lleva su contrato; el lugar y los técnicos de TIC son opcionales.
         $delProveedor = $request->input('realizado_por') === MantenimientoBien::POR_PROVEEDOR;
         $datos = $request->validate([
             ...$this->reglasCabecera($delProveedor),
@@ -54,8 +55,10 @@ final class CampaniaMantenimientoController extends Controller
         return ApiResponse::created($this->cargada($c), 'Campaña creada con los equipos del lugar.');
     }
 
-    public function show(CampaniaMantenimiento $campania): JsonResponse
+    public function show(Request $request, CampaniaMantenimiento $campania): JsonResponse
     {
+        $this->campanias->exigirAcceso($campania, $request->user());
+
         return ApiResponse::ok([...$this->cargada($campania), ...$this->campanias->detalle($campania)], 'Campaña de mantenimiento preventivo.');
     }
 
@@ -119,7 +122,8 @@ final class CampaniaMantenimientoController extends Controller
     }
 
     /**
-     * En la del proveedor, el técnico de TIC es opcional: acompaña o hace el
+     * La de TIC lleva uno o varios técnicos: los únicos que la ven y la
+     * marcan. En la del proveedor son opcionales: acompañan o hacen el
      * seguimiento, pero el mantenimiento lo hace la empresa.
      *
      * @return array<string, mixed>
@@ -129,10 +133,27 @@ final class CampaniaMantenimientoController extends Controller
         return [
             'nombre'       => ['required', 'string', 'min:3', 'max:150'],
             'descripcion'  => ['required', 'string', 'min:5', 'max:500'],
-            'tecnico_id'   => [$delProveedor ? 'nullable' : 'required', 'integer', $this->tecnicoValido()],
+            'tecnicos'     => $delProveedor
+                ? ['nullable', 'array', 'max:10', $this->tecnicosValidos()]
+                : ['required', 'array', 'min:1', 'max:10', $this->tecnicosValidos()],
             'fecha_inicio' => ['required', 'date'],
             'fecha_fin'    => ['required', 'date', 'after_or_equal:fecha_inicio'],
         ];
+    }
+
+    /** Cada uno es alguien de TIC que registra mantenimientos (`registrar-mantenimiento`). */
+    private function tecnicosValidos(): Closure
+    {
+        return function (string $atributo, mixed $valor, Closure $fallar) {
+            $validos = $this->mantenimientos->tecnicos()->pluck('id')->map(fn ($id) => (int) $id);
+            foreach ((array) $valor as $id) {
+                if (! is_numeric($id) || ! $validos->contains((int) $id)) {
+                    $fallar('Cada técnico debe ser alguien de TIC que registra mantenimientos.');
+
+                    return;
+                }
+            }
+        };
     }
 
     /** El técnico es alguien que registra mantenimientos (`registrar-mantenimiento`). */
@@ -148,6 +169,6 @@ final class CampaniaMantenimientoController extends Controller
     /** @return array<string, mixed> */
     private function cargada(CampaniaMantenimiento $c): array
     {
-        return $this->campanias->cabecera($c->load('ubicacion', 'unidad', 'tecnico.servidor', 'cerradaPor.servidor', 'contrato'));
+        return $this->campanias->cabecera($c->load('ubicacion', 'unidad', 'tecnicos.servidor', 'cerradaPor.servidor', 'contrato'));
     }
 }

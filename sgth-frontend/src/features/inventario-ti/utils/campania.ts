@@ -6,12 +6,18 @@ export function lugarDeCampania(c: Campania): string {
   return c.unidad ? `${lugar} · ${c.unidad}` : lugar
 }
 
-/** Quién la hace: el técnico de TIC o la empresa del contrato (con el técnico que acompaña, si lo hay). */
+/** Los nombres de los técnicos asignados, en el orden en que se eligieron. */
+export function tecnicosDeCampania(c: Campania): string {
+  return c.tecnicos.map((t) => t.nombre).join(', ')
+}
+
+/** Quién la hace: los técnicos de TIC o la empresa del contrato (con los técnicos que acompañan, si los hay). */
 export function quienHaceCampania(c: Campania): { principal: string; detalle: string | null } {
-  if (c.realizado_por !== 'proveedor') return { principal: c.tecnico ?? '—', detalle: null }
+  const tecnicos = tecnicosDeCampania(c)
+  if (c.realizado_por !== 'proveedor') return { principal: tecnicos || '—', detalle: null }
 
   return {
     principal: c.proveedor ?? 'Proveedor de la vigencia',
-    detalle: `Contrato ${c.contrato ?? ''}${c.tecnico ? ` · acompaña ${c.tecnico}` : ''}`,
+    detalle: `Contrato ${c.contrato ?? ''}${tecnicos ? ` · ${c.tecnicos.length === 1 ? 'acompaña' : 'acompañan'} ${tecnicos}` : ''}`,
   }
 }

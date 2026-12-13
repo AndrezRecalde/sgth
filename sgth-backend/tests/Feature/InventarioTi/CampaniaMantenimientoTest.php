@@ -9,12 +9,15 @@ use App\Models\InventarioTi\Ubicacion;
 use App\Models\User;
 use Database\Seeders\RolPermisoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /*
 | El plan de mantenimiento preventivo por campaña (docs/diseno-subsistema-tic.md,
-| fase 5.1): un lugar, un técnico, un período y los equipos, con su avance. Cada
-| equipo hecho es un mantenimiento preventivo en su ficha; si se anula desde la
-| ficha, vuelve a pendiente.
+| fase 5.1): un lugar, uno o varios técnicos, un período y los equipos, con su
+| avance. Cada equipo hecho es un mantenimiento preventivo en su ficha; si se
+| anula desde la ficha, vuelve a pendiente. Desde el 2026-12-12 el técnico ve y
+| marca solo las campañas que tiene asignadas.
 */
 
 uses(Tests\TestCase::class, RefreshDatabase::class);
@@ -57,7 +60,7 @@ function crearCampania(array $datos = []): int
 {
     return test()->postJson('/api/v1/inventario/campanias', [
         'nombre' => 'Preventivo piso 3, octubre', 'descripcion' => 'Limpieza interna y actualización del sistema',
-        'ubicacion_id' => test()->piso3->id, 'tecnico_id' => test()->tecnico->id,
+        'ubicacion_id' => test()->piso3->id, 'tecnicos' => [test()->tecnico->id],
         'fecha_inicio' => '2026-10-12', 'fecha_fin' => '2026-10-23', ...$datos,
     ])->assertCreated()->json('datos.id');
 }
@@ -86,8 +89,8 @@ test('la planifica quien gestiona el inventario; el auditor la consulta', functi
 test('el técnico es alguien que registra mantenimientos, y el fin no va antes del inicio', function () {
     $this->postJson('/api/v1/inventario/campanias', [
         'nombre' => 'Mal armada', 'descripcion' => 'Limpieza interna', 'ubicacion_id' => $this->piso3->id,
-        'tecnico_id' => $this->auditor->id, 'fecha_inicio' => '2026-10-20', 'fecha_fin' => '2026-10-19',
-    ])->assertStatus(422)->assertJsonValidationErrors(['tecnico_id', 'fecha_fin'], 'errores');
+        'tecnicos' => [$this->tecnico->id, $this->auditor->id], 'fecha_inicio' => '2026-10-20', 'fecha_fin' => '2026-10-19',
+    ])->assertStatus(422)->assertJsonValidationErrors(['tecnicos', 'fecha_fin'], 'errores');
 });
 
 test('al crearla entran los equipos principales en servicio del lugar', function () {
@@ -102,7 +105,7 @@ test('al crearla entran los equipos principales en servicio del lugar', function
     expect(collect($c['filas'])->pluck('bien_id')->sort()->values()->all())->toBe([$pc->id, $impresora->id])
         ->and($c['resumen'])->toMatchArray(['total' => 2, 'pendientes' => 2, 'hechos' => 0])
         ->and($c['situacion'])->toBe('en_curso')
-        ->and($c['tecnico'])->toBe($this->tecnico->nombre_completo);
+        ->and($c['tecnicos'])->toBe([['id' => $this->tecnico->id, 'nombre' => $this->tecnico->nombre_completo]]);
 });
 
 test('marcar como hecho registra el preventivo en la ficha; anulado desde la ficha, vuelve a pendiente', function () {
@@ -204,7 +207,7 @@ test('programada, atrasada y cerrada; cerrada, lo pendiente queda como no realiz
 
     $this->postJson("/api/v1/inventario/campanias/{$atrasada}/realizar", ['items' => [itemDe($c, $pc)], 'fecha' => '2026-10-14'])->assertStatus(422);
     $this->putJson("/api/v1/inventario/campanias/{$atrasada}", [
-        'nombre' => 'Otra', 'descripcion' => 'Limpieza interna', 'tecnico_id' => $this->tecnico->id,
+        'nombre' => 'Otra', 'descripcion' => 'Limpieza interna', 'tecnicos' => [$this->tecnico->id],
         'fecha_inicio' => '2026-10-01', 'fecha_fin' => '2026-10-30',
     ])->assertStatus(422);
 });
@@ -243,7 +246,7 @@ test('la del proveedor pide su contrato, no exige técnico ni lugar y recorre to
     $c = campania($id);
     expect($c)->toMatchArray([
         'realizado_por' => 'proveedor', 'contrato' => 'SIE-GADPE-018-2021', 'proveedor' => 'Compusoft S.A.',
-        'tecnico_id' => null, 'ubicacion_id' => null, 'contrato_fin' => '2026-11-13',
+        'tecnicos' => [], 'ubicacion_id' => null, 'contrato_fin' => '2026-11-13',
     ])
         ->and(collect($c['filas'])->pluck('bien_id')->sort()->values()->all())->toBe([$piso3->id, $sanMateo->id]);
 
@@ -256,7 +259,7 @@ test('la de TIC sigue pidiendo técnico y lugar, y no lleva contrato', function 
     $this->postJson('/api/v1/inventario/campanias', [
         'nombre' => 'Sin técnico', 'descripcion' => 'Limpieza interna', 'fecha_inicio' => '2026-10-12', 'fecha_fin' => '2026-10-23',
         'contrato_vigencia_id' => contratoDePreventivo()->id,
-    ])->assertStatus(422)->assertJsonValidationErrors(['tecnico_id', 'ubicacion_id', 'contrato_vigencia_id'], 'errores');
+    ])->assertStatus(422)->assertJsonValidationErrors(['tecnicos', 'ubicacion_id', 'contrato_vigencia_id'], 'errores');
 
     expect(campania(crearCampania()))->toMatchArray(['realizado_por' => 'tic', 'contrato_id' => null]);
 });
@@ -264,9 +267,9 @@ test('la de TIC sigue pidiendo técnico y lugar, y no lleva contrato', function 
 test('hecho por el proveedor: mantenimiento del proveedor, sin técnico y contado contra su contrato', function () {
     $contrato = contratoDePreventivo();
     $pc = equipoDePreventivo(['contrato_vigencia_id' => $contrato->id]);
-    $id = crearCampaniaDelProveedor($contrato, ['tecnico_id' => $this->tecnico->id])->assertCreated()->json('datos.id');
+    $id = crearCampaniaDelProveedor($contrato, ['tecnicos' => [$this->tecnico->id]])->assertCreated()->json('datos.id');
     $c = campania($id);
-    expect($c['tecnico_id'])->toBe($this->tecnico->id); // acompaña, pero no lo hace él
+    expect(array_column($c['tecnicos'], 'id'))->toBe([$this->tecnico->id]); // acompaña, pero no lo hace él
 
     $this->postJson("/api/v1/inventario/campanias/{$id}/realizar", [
         'items' => [itemDe($c, $pc)], 'fecha' => '2026-10-13', 'tecnico_id' => $this->otroTecnico->id,
@@ -312,4 +315,93 @@ test('al editar la del proveedor el técnico sigue siendo opcional, y quién la 
         'nombre' => 'Preventivo de la vigencia, segunda vuelta', 'descripcion' => 'Limpieza y revisión según el cronograma',
         'fecha_inicio' => '2026-10-12', 'fecha_fin' => '2026-10-30', 'realizado_por' => 'tic', 'contrato_vigencia_id' => null,
     ])->assertOk()->assertJsonPath('datos.realizado_por', 'proveedor')->assertJsonPath('datos.contrato', 'SIE-GADPE-018-2021');
+});
+
+// ── Varios técnicos por campaña (2026-12-12) ──────────────────────────────
+
+function tecnicoDeCampania(): User
+{
+    $u = User::factory()->create(['primer_login' => false]);
+    $u->assignRole('tecnico-dtic');
+
+    return $u;
+}
+
+test('con varios técnicos solo ellos la ven y la marcan, cada uno a su nombre; el coordinador y el auditor ven todas', function () {
+    $pc = equipoDePreventivo();
+    $impresora = equipoDePreventivo();
+    $ana = tecnicoDeCampania();
+    $ajeno = tecnicoDeCampania();
+    $id = crearCampania(['tecnicos' => [$this->otroTecnico->id, $ana->id]]);
+    $otra = crearCampania(['nombre' => 'Preventivo del jefe', 'tecnicos' => [$this->tecnico->id]]);
+    $c = campania($id);
+
+    $this->actingAs($this->otroTecnico, 'sanctum');
+    expect(collect($this->getJson('/api/v1/inventario/campanias')->assertOk()->json('datos'))->pluck('id')->all())->toBe([$id]);
+    $this->getJson("/api/v1/inventario/campanias/{$otra}")->assertForbidden()
+        ->assertJsonPath('mensaje', 'La campaña «Preventivo del jefe» no le está asignada: la ven y la marcan sus técnicos.');
+    $this->postJson("/api/v1/inventario/campanias/{$otra}/realizar", ['items' => [1], 'fecha' => '2026-10-14'])->assertForbidden();
+    // A nombre de otro, no: cada uno marca lo suyo.
+    $this->postJson("/api/v1/inventario/campanias/{$id}/realizar", ['items' => [itemDe($c, $pc)], 'fecha' => '2026-10-13', 'tecnico_id' => $ana->id])
+        ->assertStatus(422);
+    $this->postJson("/api/v1/inventario/campanias/{$id}/realizar", ['items' => [itemDe($c, $pc)], 'fecha' => '2026-10-13'])->assertOk();
+    expect(MantenimientoBien::where('bien_informatico_id', $pc->id)->sole()->tecnico_id)->toBe($this->otroTecnico->id);
+
+    // La otra técnica ve los mismos equipos y lo que ya hizo su compañero.
+    $this->actingAs($ana, 'sanctum');
+    expect(collect(campania($id)['filas'])->firstWhere('bien_id', $pc->id))
+        ->toMatchArray(['estado' => 'hecho', 'tecnico' => $this->otroTecnico->nombre_completo]);
+    $this->postJson("/api/v1/inventario/campanias/{$id}/omitir", ['items' => [itemDe($c, $impresora)], 'motivo' => 'La impresora estaba en reparación'])->assertOk();
+
+    $this->actingAs($ajeno, 'sanctum');
+    $this->getJson('/api/v1/inventario/campanias')->assertOk()->assertJsonCount(0, 'datos');
+    $this->getJson("/api/v1/inventario/campanias/{$id}")->assertForbidden();
+    $this->postJson("/api/v1/inventario/campanias/{$id}/omitir", ['items' => [itemDe($c, $impresora)], 'motivo' => 'No me toca a mí'])->assertForbidden();
+
+    $coordinador = User::factory()->create(['primer_login' => false]);
+    $coordinador->assignRole('coordinador-mesa-ayuda');
+    foreach ([$this->auditor, $coordinador] as $quien) {
+        $this->actingAs($quien, 'sanctum');
+        expect(collect($this->getJson('/api/v1/inventario/campanias')->assertOk()->json('datos'))->pluck('id')->sort()->values()->all())->toBe([$id, $otra]);
+        $this->getJson("/api/v1/inventario/campanias/{$id}")->assertOk();
+    }
+});
+
+test('con varios, el jefe elige quién lo hizo; al editar, los técnicos que salen dejan de verla', function () {
+    $pc = equipoDePreventivo();
+    $ana = tecnicoDeCampania();
+    $id = crearCampania(['tecnicos' => [$this->otroTecnico->id, $ana->id]]);
+    $c = campania($id);
+    expect(array_column($c['tecnicos'], 'id'))->toBe([$this->otroTecnico->id, $ana->id]);
+
+    $this->postJson("/api/v1/inventario/campanias/{$id}/realizar", ['items' => [itemDe($c, $pc)], 'fecha' => '2026-10-13'])
+        ->assertStatus(422)->assertJsonPath('mensaje', 'Elija qué técnico lo hizo: la campaña tiene varios.');
+    $this->postJson("/api/v1/inventario/campanias/{$id}/realizar", ['items' => [itemDe($c, $pc)], 'fecha' => '2026-10-13', 'tecnico_id' => $ana->id])->assertOk();
+    expect(MantenimientoBien::where('bien_informatico_id', $pc->id)->sole()->tecnico_id)->toBe($ana->id);
+
+    $cabecera = ['nombre' => 'Preventivo piso 3, octubre', 'descripcion' => 'Limpieza interna', 'fecha_inicio' => '2026-10-12', 'fecha_fin' => '2026-10-23'];
+    $this->putJson("/api/v1/inventario/campanias/{$id}", [...$cabecera, 'tecnicos' => []])
+        ->assertStatus(422)->assertJsonValidationErrors('tecnicos', 'errores');
+    $this->putJson("/api/v1/inventario/campanias/{$id}", [...$cabecera, 'tecnicos' => [$ana->id]])
+        ->assertOk()->assertJsonPath('datos.tecnicos.0.id', $ana->id)->assertJsonCount(1, 'datos.tecnicos');
+
+    $this->actingAs($this->otroTecnico, 'sanctum');
+    $this->getJson("/api/v1/inventario/campanias/{$id}")->assertForbidden();
+    $this->getJson('/api/v1/inventario/campanias')->assertJsonCount(0, 'datos');
+});
+
+test('la migración pasa el técnico de cada campaña a su lista, y al deshacerse vuelve el primero', function () {
+    $ana = tecnicoDeCampania();
+    $id = crearCampania(['tecnicos' => [$this->otroTecnico->id, $ana->id]]);
+    $migracion = require database_path('migrations/2027_01_21_000000_campanias_con_varios_tecnicos.php');
+
+    $migracion->down();
+    expect(Schema::hasTable('campania_tecnicos'))->toBeFalse()
+        ->and(DB::table('campanias_mantenimiento')->where('id', $id)->value('tecnico_id'))->toBe($this->otroTecnico->id);
+
+    $migracion->up();
+    expect(Schema::hasColumn('campanias_mantenimiento', 'tecnico_id'))->toBeFalse()
+        ->and(DB::table('campania_tecnicos')->where('campania_id', $id)->pluck('user_id')->all())->toBe([$this->otroTecnico->id]);
+    $this->actingAs($this->otroTecnico, 'sanctum');
+    $this->getJson("/api/v1/inventario/campanias/{$id}")->assertOk()->assertJsonPath('datos.tecnicos.0.id', $this->otroTecnico->id);
 });
