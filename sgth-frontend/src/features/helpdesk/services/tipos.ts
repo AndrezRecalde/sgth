@@ -208,6 +208,8 @@ export type AsignarTicketData = { tecnico_id: number | null; unidad_tic_id: numb
 export type ResolverTicketData = {
   solucion: string
   registrar_mantenimiento: boolean
+  /** Correctivo, salvo que el pedido fuera una limpieza (2026-12-12). */
+  tipo_mantenimiento?: 'correctivo' | 'preventivo'
   estado_equipo: string | null
   /** Uno de hardware sin equipo: el que se atendió, o por qué no es del inventario (2026-11-05). */
   bien_informatico_id?: number | null

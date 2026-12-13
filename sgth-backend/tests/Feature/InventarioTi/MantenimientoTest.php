@@ -24,6 +24,9 @@ beforeEach(function () {
 
     $this->tecnico = User::factory()->create(['primer_login' => false, 'activo' => true]);
     $this->tecnico->assignRole('tecnico-dtic');
+    // Lleva el control del inventario: desde el 2026-12-12 el rol no lo trae
+    // y TI se lo da desde Usuarios.
+    $this->tecnico->givePermissionTo('gestionar-inventario-ti');
 
     $this->contrato = ContratoVigencia::create(['proceso' => 'SIE-GADPE-018-2021', 'proveedor' => 'Proveedor S.A.']);
     $this->equipo = BienInformatico::create([

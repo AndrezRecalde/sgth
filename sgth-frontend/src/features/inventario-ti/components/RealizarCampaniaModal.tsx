@@ -5,6 +5,7 @@ import { DatePickerInput } from '@mantine/dates'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal } from '@/components/ui'
+import { useAuth } from '@/hooks/useAuth'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { erroresAlFormulario } from '@/lib/erroresAlFormulario'
 import { fromDateValueOrNull, hoyIso, toDateValue } from '@/lib/fecha'
@@ -26,7 +27,9 @@ interface Props {
  * Marcar como hechos los equipos elegidos: a cada uno se le registra un
  * mantenimiento preventivo en su ficha, con lo que dice la campaña. En la del
  * proveedor no hay técnico que elegir: lo hizo la empresa, contra su contrato,
- * y no después de que este venció.
+ * y no después de que este venció. El técnico registra solo los suyos
+ * (2026-12-12): sin «Lo hizo», queda a su nombre; el jefe y el coordinador
+ * pueden anotarlo a otro.
  */
 export function RealizarCampaniaModal({ filas, ...props }: Props) {
   return filas.length ? <Formulario filas={filas} {...props} /> : null
@@ -34,10 +37,13 @@ export function RealizarCampaniaModal({ filas, ...props }: Props) {
 
 function Formulario({ campania: c, filas, onClose, onHecho }: Props) {
   const contained = useContainedInput()
-  const { data: tecnicos = [] } = useTecnicosTic()
+  const { hasPermiso } = useAuth()
+  const controla = hasPermiso('gestionar-inventario-ti')
+  const { data: tecnicos = [] } = useTecnicosTic(controla)
   const { realizar } = useCampaniaMutations(c.id)
   const hoy = hoyIso()
   const delProveedor = c.realizado_por === 'proveedor'
+  const eligeTecnico = !delProveedor && controla
   // Lo que el proveedor haga después del fin de su contrato ya no cuenta contra él.
   const tope = c.contrato_fin && c.contrato_fin < hoy ? c.contrato_fin : hoy
   const quien = delProveedor
@@ -45,12 +51,12 @@ function Formulario({ campania: c, filas, onClose, onHecho }: Props) {
     : null
   const { register, control, handleSubmit, setError, formState: { errors } } = useForm<RealizarFormData>({
     resolver: zodResolver(realizarSchema),
-    defaultValues: { fecha: tope < c.fecha_inicio ? '' : tope, tecnico_id: delProveedor ? null : c.tecnico_id, observacion: '' },
+    defaultValues: { fecha: tope < c.fecha_inicio ? '' : tope, tecnico_id: eligeTecnico ? c.tecnico_id : null, observacion: '' },
   })
 
   const enviar = (v: RealizarFormData) =>
     realizar.mutateAsync({
-      items: filas.map((f) => f.item_id), fecha: v.fecha, tecnico_id: delProveedor ? null : v.tecnico_id, observacion: v.observacion || null,
+      items: filas.map((f) => f.item_id), fecha: v.fecha, tecnico_id: eligeTecnico ? v.tecnico_id : null, observacion: v.observacion || null,
     })
       .then(() => { onClose(); onHecho() })
       .catch((e) => erroresAlFormulario(e, setError, ['fecha', 'tecnico_id', 'observacion'], 'No se pudo registrar el mantenimiento'))
@@ -74,7 +80,7 @@ function Formulario({ campania: c, filas, onClose, onHecho }: Props) {
               value={toDateValue(field.value)} onChange={(d) => field.onChange(fromDateValueOrNull(d) ?? '')} />
           )} />
         </Grid.Col>
-        {!delProveedor && (
+        {eligeTecnico && (
           <Grid.Col span={{ base: 12, sm: 6 }}>
             <Controller name="tecnico_id" control={control} render={({ field }) => (
               <Select label="Lo hizo" placeholder="El técnico de la campaña" searchable {...contained}

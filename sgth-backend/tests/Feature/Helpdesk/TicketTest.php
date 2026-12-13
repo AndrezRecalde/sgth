@@ -203,8 +203,19 @@ test('al resolver uno de hardware con equipo queda el mantenimiento en la ficha'
     $mantenimiento = MantenimientoBien::sole();
     expect($mantenimiento->ticket_id)->toBe($id)
         ->and($mantenimiento->tipo_mantenimiento->value)->toBe('correctivo')
+        ->and($mantenimiento->tecnico_id)->toBe($this->tecnico->id)
         ->and($mantenimiento->descripcion)->toContain('TIC-2026-00001')
         ->and($equipo->fresh()->estado_operativo->value)->toBe('en_garantia');
+
+    // Si el pedido era una limpieza, queda como preventivo (2026-12-12); lo que
+    // no es correctivo ni preventivo no se acepta aquí.
+    $otro = abrirTicket($this->jefe, ['servidor_id' => $this->paola->id, 'categoria_id' => $this->hardware->id, 'bien_informatico_id' => $equipo->id])->json('datos.id');
+    asignarTicketA($otro, $this->tecnico);
+    pasoTicket($this->tecnico, $otro, 'tomar')->assertOk();
+    pasoTicket($this->tecnico, $otro, 'resolver', ['solucion' => 'Se limpió el equipo.', 'tipo_mantenimiento' => 'repotenciacion'])
+        ->assertStatus(422)->assertJsonValidationErrors(['tipo_mantenimiento'], 'errores');
+    pasoTicket($this->tecnico, $otro, 'resolver', ['solucion' => 'Se limpió por dentro y se cambió la pasta térmica.', 'tipo_mantenimiento' => 'preventivo'])->assertOk();
+    expect(MantenimientoBien::where('ticket_id', $otro)->sole()->tipo_mantenimiento->value)->toBe('preventivo');
 });
 
 test('las vistas de la bandeja y «Mis tickets»', function () {

@@ -1636,7 +1636,7 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
     // las propias, con el permiso con que trabaja; las de otro técnico, con
     // `ver-actividades-soporte-todos`, que el controlador vuelve a mirar.
     Route::get('tic/actividades-soporte', [ActividadesSoporteController::class, 'index'])
-        ->middleware('permission:gestionar-tickets|registrar-mantenimiento|gestionar-inventario-ti|gestionar-prestamos|ver-actividades-soporte-todos');
+        ->middleware('permission:gestionar-tickets|registrar-mantenimiento|gestionar-inventario-ti|operar-inventario-ti|gestionar-prestamos|ver-actividades-soporte-todos');
     Route::get('tic/actividades-soporte/tecnicos', [ActividadesSoporteController::class, 'tecnicos'])
         ->middleware('permission:ver-actividades-soporte-todos');
 
@@ -1651,6 +1651,11 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
         ->group(function () {
             $ver = 'permission:ver-inventario-ti|gestionar-inventario-ti';
             $gestionar = 'permission:gestionar-inventario-ti';
+            // El trabajo de campo (2026-12-12): entregar, devolver y traspasar,
+            // escanear en la constatación, proponer bajas, entregar consumibles
+            // y la solicitud a bodega de un ticket. `gestionar` queda para el
+            // control, que ya no tiene el técnico.
+            $operar = 'permission:operar-inventario-ti|gestionar-inventario-ti';
 
             // «Bienes institucionales» (docs/diseno-bienes-olympo.md, 5.2):
             // todos los bienes de Olympo, solo en consulta. Su permiso es
@@ -1721,7 +1726,7 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
                 ->middleware($ver);
             Route::post('asignaciones',
                 [AsignacionBienController::class, 'store'])
-                ->middleware($gestionar);
+                ->middleware($operar);
             // El acta de entrega-recepción: el papel que se firma al entregar
             // el equipo, y la única salida documental de este registro.
             Route::get('asignaciones/{asignacion}/acta',
@@ -1730,32 +1735,35 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
             // La devolución, que la desvinculación espera (fase 7.4a).
             Route::post('asignaciones/{asignacion}/devolver',
                 [AsignacionBienController::class, 'devolver'])
-                ->middleware($gestionar);
+                ->middleware($operar);
             // Traspaso y memorando de Quipux (fase 1.3).
             Route::post('asignaciones/{asignacion}/traspasar',
                 [AsignacionBienController::class, 'traspasar'])
-                ->middleware($gestionar);
+                ->middleware($operar);
             Route::post('asignaciones/{asignacion}/memorando',
                 [AsignacionBienController::class, 'adjuntarMemorando'])
-                ->middleware($gestionar);
+                ->middleware($operar);
             Route::get('asignaciones/{asignacion}/memorando',
                 [AsignacionBienController::class, 'memorando'])
                 ->middleware($ver);
 
             // Mantenimientos (fase 1.5). «tecnicos» antes del recurso, o
-            // `{mantenimiento}` se lo come.
+            // `{mantenimiento}` se lo come. Desde el 2026-12-12 el técnico no
+            // registra uno suelto: el correctivo sale de su ticket y el
+            // preventivo de su campaña. El suelto (proveedor, garantía,
+            // contrato) y anular son del jefe y el coordinador.
             Route::get('mantenimientos/tecnicos',
                 [MantenimientoBienController::class, 'tecnicos'])
-                ->middleware('permission:registrar-mantenimiento');
+                ->middleware('permission:registrar-mantenimiento|gestionar-inventario-ti');
             Route::apiResource('mantenimientos', MantenimientoBienController::class)
                 ->only(['index', 'show'])
                 ->middleware($ver);
             Route::post('mantenimientos',
                 [MantenimientoBienController::class, 'store'])
-                ->middleware('permission:registrar-mantenimiento');
+                ->middleware($gestionar);
             Route::post('mantenimientos/{mantenimiento}/anular',
                 [MantenimientoBienController::class, 'anular'])
-                ->middleware('permission:registrar-mantenimiento');
+                ->middleware($gestionar);
 
             // Constatación física por QR (fase 5.2). Reemplaza `auditoria/*`,
             // que era simulada. La hace solo TIC; el auditor la consulta.
@@ -1763,9 +1771,10 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
             Route::post('constataciones', [ConstatacionController::class, 'store'])->middleware($gestionar);
             Route::get('constataciones/{constatacion}', [ConstatacionController::class, 'show'])->whereNumber('constatacion')->middleware($ver);
             Route::get('constataciones/{constatacion}/acta', [ConstatacionController::class, 'acta'])->whereNumber('constatacion')->middleware($ver);
-            Route::post('constataciones/{constatacion}/escanear', [ConstatacionController::class, 'escanear'])->whereNumber('constatacion')->middleware($gestionar);
+            // Abrirla y cerrarla es del control; escanear y mover, del técnico en sitio.
+            Route::post('constataciones/{constatacion}/escanear', [ConstatacionController::class, 'escanear'])->whereNumber('constatacion')->middleware($operar);
             Route::post('constataciones/{constatacion}/items/{item}/mover', [ConstatacionController::class, 'mover'])
-                ->whereNumber(['constatacion', 'item'])->middleware($gestionar);
+                ->whereNumber(['constatacion', 'item'])->middleware($operar);
             Route::post('constataciones/{constatacion}/cerrar', [ConstatacionController::class, 'cerrar'])->whereNumber('constatacion')->middleware($gestionar);
             // Si participa Activos Fijos y Bodega (5.2b): solo mientras está en curso.
             Route::patch('constataciones/{constatacion}/activos-fijos', [ConstatacionController::class, 'activosFijos'])->whereNumber('constatacion')->middleware($gestionar);
@@ -1785,13 +1794,14 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
             Route::post('campanias/{campania}/omitir', [CampaniaMantenimientoController::class, 'omitir'])->whereNumber('campania')->middleware($registrar);
             Route::post('campanias/{campania}/cerrar', [CampaniaMantenimientoController::class, 'cerrar'])->whereNumber('campania')->middleware($gestionar);
 
-            // Consumibles de impresión y repuestos (fase 5.4a): registran los
-            // técnicos y el jefe de TIC; el auditor consulta [P10]. Las rutas
-            // fijas antes de `{consumible}`.
+            // Consumibles de impresión y repuestos (fase 5.4a): el auditor
+            // consulta [P10]. Desde el 2026-12-12 el técnico entrega; el
+            // almacén (catálogo, ingresos, apertura, ajustes, anular) es del jefe
+            // y el coordinador. Las rutas fijas antes de `{consumible}`.
             Route::get('consumibles', [ConsumibleController::class, 'index'])->middleware($ver);
             Route::post('consumibles', [ConsumibleController::class, 'store'])->middleware($gestionar);
             Route::post('consumibles/ingresos', [MovimientoConsumibleController::class, 'ingresos'])->middleware($gestionar);
-            Route::post('consumibles/entregas', [MovimientoConsumibleController::class, 'entregas'])->middleware($gestionar);
+            Route::post('consumibles/entregas', [MovimientoConsumibleController::class, 'entregas'])->middleware($operar);
             Route::post('consumibles/movimientos/{movimiento}/anular', [MovimientoConsumibleController::class, 'anular'])
                 ->whereNumber('movimiento')->middleware($gestionar);
             Route::get('consumibles/{consumible}', [ConsumibleController::class, 'show'])->whereNumber('consumible')->middleware($ver);
@@ -1805,13 +1815,15 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
             Route::post('consumibles/{consumible}/ajustes', [MovimientoConsumibleController::class, 'ajuste'])->whereNumber('consumible')->middleware($gestionar);
             Route::get('bienes/{bien}/consumibles', [ConsumibleController::class, 'delEquipo'])->whereNumber('bien')->middleware($ver);
 
-            // La solicitud de materiales a bodega (fase 5.4c): desde un ticket
-            // «Consumibles» o sin él; lo despachado por Bodega es la entrega.
+            // La solicitud de materiales a bodega (fase 5.4c): lo despachado por
+            // Bodega es la entrega. Desde el 2026-12-12 solo sale de un ticket
+            // «Consumibles», para que quede quién la pidió; el técnico, de los
+            // tickets que atiende. Anular es del control.
             Route::get('solicitudes-bodega', [SolicitudBodegaController::class, 'index'])->middleware($ver);
-            Route::post('solicitudes-bodega', [SolicitudBodegaController::class, 'store'])->middleware($gestionar);
+            Route::post('solicitudes-bodega', [SolicitudBodegaController::class, 'store'])->middleware($operar);
             Route::get('solicitudes-bodega/{solicitud}', [SolicitudBodegaController::class, 'show'])->whereNumber('solicitud')->middleware($ver);
             Route::get('solicitudes-bodega/{solicitud}/pdf', [SolicitudBodegaController::class, 'pdf'])->whereNumber('solicitud')->middleware($ver);
-            Route::post('solicitudes-bodega/{solicitud}/despachar', [SolicitudBodegaController::class, 'despachar'])->whereNumber('solicitud')->middleware($gestionar);
+            Route::post('solicitudes-bodega/{solicitud}/despachar', [SolicitudBodegaController::class, 'despachar'])->whereNumber('solicitud')->middleware($operar);
             Route::post('solicitudes-bodega/{solicitud}/anular', [SolicitudBodegaController::class, 'anular'])->whereNumber('solicitud')->middleware($gestionar);
 
             // Bajas (fase 1.6): el técnico la propone con su informe técnico y
@@ -1832,7 +1844,7 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
                 ->middleware($ver);
             Route::post('bajas',
                 [BajaController::class, 'store'])
-                ->middleware($gestionar);
+                ->middleware($operar);
             Route::middleware('permission:dar-baja-bien')->group(function () {
                 Route::post('bajas/{baja}/aprobar', [BajaController::class, 'aprobar']);
                 Route::post('bajas/{baja}/rechazar', [BajaController::class, 'rechazar']);

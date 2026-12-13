@@ -27,7 +27,9 @@ const RED: Record<CampoRed, string> = {
 export function BienDatos({ bien, onVerHistorial }: { bien: BienInformatico; onVerHistorial?: () => void }) {
   const { hasPermiso } = useAuth()
   const [entregando, setEntregando] = useState(false)
-  const entregable = hasPermiso('gestionar-inventario-ti') && !bien.custodio && !motivoNoEntregable(bien)
+  // Entregar es trabajo de campo: también del técnico (2026-12-12).
+  const opera = hasPermiso('gestionar-inventario-ti') || hasPermiso('operar-inventario-ti')
+  const entregable = opera && !bien.custodio && !motivoNoEntregable(bien)
   const accionCustodia = entregable
     ? <Button variant="light" leftSection={<IconHandGrab size={16} />} onClick={() => setEntregando(true)}>Entregar en custodia</Button>
     : bien.custodio && onVerHistorial

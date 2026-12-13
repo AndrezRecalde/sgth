@@ -16,8 +16,12 @@ import { LectorQr } from './LectorQr'
 
 interface Props {
   constatacionId: number
-  /** El código que no está en el inventario: se registra aquí mismo. */
-  onRegistrarEnSitio: (codigo: string) => void
+  /**
+   * El código que no está en el inventario: se registra aquí mismo. Sin esto
+   * (el técnico, desde el 2026-12-12: dar de alta es del control), se le pide
+   * que avise.
+   */
+  onRegistrarEnSitio?: (codigo: string) => void
 }
 
 /**
@@ -57,10 +61,14 @@ export function EscaneoConstatacion({ constatacionId, onRegistrarEnSitio }: Prop
 
         {ultimo && !ultimo.encontrado && (
           <Alert color={SEMANTIC_COLOR.warning} variant="light" title={`${ultimo.codigo}: no está en el inventario`}>
-            <Stack gap="xs">
-              <Text size="sm">Si el equipo está aquí y tiene ese código, regístrelo ahora: quedará en esta ubicación y en la constatación.</Text>
-              <Group><Button size="xs" variant="light" leftSection={<IconCirclePlus size={14} />} onClick={() => onRegistrarEnSitio(ultimo.codigo)}>Registrarlo aquí</Button></Group>
-            </Stack>
+            {onRegistrarEnSitio ? (
+              <Stack gap="xs">
+                <Text size="sm">Si el equipo está aquí y tiene ese código, regístrelo ahora: quedará en esta ubicación y en la constatación.</Text>
+                <Group><Button size="xs" variant="light" leftSection={<IconCirclePlus size={14} />} onClick={() => onRegistrarEnSitio(ultimo.codigo)}>Registrarlo aquí</Button></Group>
+              </Stack>
+            ) : (
+              <Text size="sm">Si el equipo está aquí y tiene ese código, avise al jefe de TIC o al coordinador para que lo registre en esta ubicación.</Text>
+            )}
           </Alert>
         )}
 

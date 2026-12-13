@@ -19,6 +19,7 @@ export type AsignarFormData = z.infer<typeof asignarSchema>
 export const resolverSchema = z.object({
   solucion: z.string().trim().min(10, 'Escriba la solución (mínimo 10 caracteres)').max(5000, 'Máximo 5000 caracteres'),
   registrar_mantenimiento: z.boolean(),
+  tipo_mantenimiento: z.enum(['correctivo', 'preventivo']),
   estado_equipo: z.enum(['disponible', 'en_mantenimiento', 'en_garantia']).nullable(),
   pide_equipo: z.boolean(),
   bien_informatico_id: z.number().nullable(),

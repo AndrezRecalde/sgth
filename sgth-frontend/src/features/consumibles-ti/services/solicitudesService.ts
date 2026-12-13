@@ -42,9 +42,9 @@ export type SolicitudBodega = {
 
 export type FiltrosSolicitudes = { estado?: EstadoSolicitud; ticket_id?: number; search?: string }
 
+/** Siempre desde un ticket (2026-12-12): el servidor sale de él. */
 export type NuevaSolicitudData = {
-  ticket_id: number | null
-  servidor_id: number | null
+  ticket_id: number
   bien_informatico_id: number | null
   motivo: string
   items: { consumible_id: number; cantidad: number }[]

@@ -14,8 +14,9 @@ use Illuminate\Validation\Rule;
 
 /**
  * La «Solicitud de materiales informáticos a bodega» (fase 5.4c): generarla
- * (desde un ticket «Consumibles» o sin él), imprimirla, anotar lo que despachó
- * Bodega —que es la entrega— o anularla.
+ * desde un ticket «Consumibles» (desde el 2026-12-12, solo así), imprimirla,
+ * anotar lo que despachó Bodega —que es la entrega— o anularla. El técnico ve
+ * y despacha solo las de sus tickets.
  */
 final class SolicitudBodegaController extends Controller
 {
@@ -29,7 +30,7 @@ final class SolicitudBodegaController extends Controller
             'search'    => ['nullable', 'string', 'max:100'],
             'per_page'  => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
-        $pagina = $this->solicitudes->listar($filtros);
+        $pagina = $this->solicitudes->listar($filtros, $request->user());
 
         return ApiResponse::paginadoDe($pagina, collect($pagina->items())->map(fn (SolicitudBodega $s) => $this->solicitudes->presentar($s))->all(), 'Solicitudes a bodega.');
     }
@@ -41,13 +42,16 @@ final class SolicitudBodegaController extends Controller
         return ApiResponse::created($this->solicitudes->presentar($s), "Solicitud {$s->codigo()} generada: imprímala para las firmas.");
     }
 
-    public function show(SolicitudBodega $solicitud): JsonResponse
+    public function show(Request $request, SolicitudBodega $solicitud): JsonResponse
     {
+        $this->solicitudes->exigirAcceso($solicitud->load('ticket:id,tecnico_id'), $request->user());
+
         return ApiResponse::ok($this->solicitudes->presentar($solicitud->load('items.consumible', 'ticket', 'servidor', 'unidad', 'bien.tipo', 'bien.marca', 'creadaPor.servidor', 'despachadaPor.servidor', 'anuladaPor.servidor')), 'Solicitud a bodega.');
     }
 
-    public function pdf(SolicitudBodega $solicitud): Response
+    public function pdf(Request $request, SolicitudBodega $solicitud): Response
     {
+        $this->solicitudes->exigirAcceso($solicitud->load('ticket:id,tecnico_id'), $request->user());
         $doc = $this->solicitudes->pdf($solicitud);
 
         return response($doc['content'], 200, [

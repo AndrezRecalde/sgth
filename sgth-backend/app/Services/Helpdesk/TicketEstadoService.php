@@ -118,12 +118,14 @@ final class TicketEstadoService implements TicketEstadoServiceInterface
 
             // El ticket de hardware con equipo deja el correctivo en la ficha (4.3);
             // el de consumibles lleva equipo, pero no es un mantenimiento (5.4c).
+            // Desde el 2026-12-12 puede quedar como preventivo, si el pedido era
+            // una limpieza: así el técnico no registra mantenimientos sueltos.
             $registrar = $datos['registrar_mantenimiento'] ?? $deHardware;
             if ($t->bien_informatico_id && $registrar) {
                 $this->mantenimientos->registrar([
                     'bien_informatico_id' => $t->bien_informatico_id,
                     'ticket_id'           => $t->id,
-                    'tipo_mantenimiento'  => 'correctivo',
+                    'tipo_mantenimiento'  => $datos['tipo_mantenimiento'] ?? 'correctivo',
                     'realizado_por'       => 'tic',
                     'fecha_mantenimiento' => now()->toDateString(),
                     'tecnico_id'          => $tecnico->id,

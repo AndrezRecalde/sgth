@@ -16,16 +16,21 @@ interface Props {
   ticket: TicketDeLaSolicitud
   /** Cerrado o anulado: ya no se pide nada. */
   final: boolean
+  /** El ticket está a nombre de quien lo ve: el técnico tramita solo los suyos. */
+  aSuNombre: boolean
 }
 
 /**
  * La solicitud a bodega en un ticket «Consumibles» (5.4c): generarla con el
  * servidor y el equipo del ticket, imprimirla y, cuando Bodega despacha,
- * anotar lo despachado, que es la entrega y cierra el ticket.
+ * anotar lo despachado, que es la entrega y cierra el ticket. Desde el
+ * 2026-12-12 es el único lugar donde se genera: el técnico, en los tickets a su
+ * nombre; anular es del control.
  */
-export function SolicitudesDelTicket({ ticket, final }: Props) {
+export function SolicitudesDelTicket({ ticket, final, aSuNombre }: Props) {
   const { hasPermiso } = useAuth()
   const gestiona = hasPermiso('gestionar-inventario-ti')
+  const tramita = gestiona || (hasPermiso('operar-inventario-ti') && aSuNombre)
   const { data } = useSolicitudes({ ticket_id: ticket.id }, 1, hasPermiso('ver-inventario-ti') || gestiona)
   const { anular, pdf } = useSolicitudMutations()
   const [nueva, setNueva] = useState(false)
@@ -40,7 +45,7 @@ export function SolicitudesDelTicket({ ticket, final }: Props) {
     <SectionCard
       title="Solicitud a bodega"
       description="Lo que se pide a Bodega para este servidor; lo despachado es la entrega y cierra el ticket."
-      actions={gestiona && !final && !hayPendiente
+      actions={tramita && !final && !hayPendiente
         ? <Button variant="light" size="xs" leftSection={<IconFileInvoice size={14} />} onClick={() => setNueva(true)}>Generar solicitud</Button>
         : undefined}
     >
@@ -61,11 +66,11 @@ export function SolicitudesDelTicket({ ticket, final }: Props) {
                 <Button variant="subtle" size="xs" leftSection={<IconFileTypePdf size={14} />} loading={pdf.isPending} onClick={() => imprimir(s)}>
                   Imprimir
                 </Button>
+                {tramita && s.estado === 'pendiente' && (
+                  <Button variant="light" size="xs" leftSection={<IconTruckDelivery size={14} />} onClick={() => setDespachando(s)}>Anotar despacho</Button>
+                )}
                 {gestiona && s.estado === 'pendiente' && (
-                  <>
-                    <Button variant="light" size="xs" leftSection={<IconTruckDelivery size={14} />} onClick={() => setDespachando(s)}>Anotar despacho</Button>
-                    <Button variant="subtle" size="xs" color="red" onClick={() => setAnulando(s)}>Anular</Button>
-                  </>
+                  <Button variant="subtle" size="xs" color="red" onClick={() => setAnulando(s)}>Anular</Button>
                 )}
               </Group>
             </Stack>

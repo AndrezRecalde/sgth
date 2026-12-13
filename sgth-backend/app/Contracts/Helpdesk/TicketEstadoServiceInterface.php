@@ -23,7 +23,7 @@ interface TicketEstadoServiceInterface
     /**
      * Uno de hardware pide el equipo atendido o el motivo de no tenerlo.
      *
-     * @param  array{solucion: string, registrar_mantenimiento?: bool, estado_equipo?: ?string, bien_informatico_id?: ?int, motivo_sin_equipo?: ?string}  $datos
+     * @param  array{solucion: string, registrar_mantenimiento?: bool, tipo_mantenimiento?: ?string, estado_equipo?: ?string, bien_informatico_id?: ?int, motivo_sin_equipo?: ?string}  $datos
      */
     public function resolver(Ticket $ticket, User $tecnico, array $datos): Ticket;
 

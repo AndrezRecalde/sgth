@@ -58,8 +58,11 @@ export function ConsumibleView({ id }: { id: number }) {
     )
   }
 
+  // El almacén (editar, apertura, ajuste, ingreso, modelos, anular) es del
+  // control; entregar, también del técnico (2026-12-12).
   const gestiona = hasPermiso('gestionar-inventario-ti')
   const operable = gestiona && c.activo
+  const entregable = (gestiona || hasPermiso('operar-inventario-ti')) && c.activo
   const filas = kardex?.filas ?? []
   const vivas = filas.filter((f) => !f.anulado_en)
   // Sin filtro de fechas el kárdex está completo: se sabe si ya tiene apertura.
@@ -88,9 +91,9 @@ export function ConsumibleView({ id }: { id: number }) {
           </Group>
         )}
         backHref={ROUTES.TIC.CONSUMIBLES}
-        actions={gestiona ? (
+        actions={gestiona || entregable ? (
           <Group gap="xs">
-            <Button variant="subtle" leftSection={<IconEdit size={16} />} onClick={() => setEditando(true)}>Editar</Button>
+            {gestiona && <Button variant="subtle" leftSection={<IconEdit size={16} />} onClick={() => setEditando(true)}>Editar</Button>}
             {operable && c.guarda_tic && !tieneApertura && !desde && !hasta && (
               <Button variant="subtle" leftSection={<IconStack2 size={16} />} onClick={() => setApertura(true)}>Apertura</Button>
             )}
@@ -100,7 +103,7 @@ export function ConsumibleView({ id }: { id: number }) {
                 <Button variant="subtle" leftSection={<IconPackageImport size={16} />} onClick={() => setIngreso(true)}>Ingreso</Button>
               </>
             )}
-            {operable && (
+            {entregable && (
               <Button variant="light" leftSection={<IconTruckDelivery size={16} />} onClick={() => router.push(ROUTES.TIC.CONSUMIBLES_ENTREGAR())}>
                 Entregar
               </Button>

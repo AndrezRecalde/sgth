@@ -33,7 +33,8 @@ export function ConsumiblesDelEquipo({ bienId, deBaja }: Props) {
   if (isLoading) return <Skeleton height={240} radius="lg" />
   if (!data) return null
 
-  const entrega = hasPermiso('gestionar-inventario-ti') && !deBaja
+  // Entregar es trabajo de campo: también del técnico (2026-12-12).
+  const entrega = (hasPermiso('gestionar-inventario-ti') || hasPermiso('operar-inventario-ti')) && !deBaja
 
   return (
     <Stack gap="lg">

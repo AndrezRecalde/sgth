@@ -6,8 +6,6 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { DetailList, FormModal, SectionHeading, SgthTable } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { erroresAlFormulario } from '@/lib/erroresAlFormulario'
-import { BuscarServidorSelect } from '@/features/expediente/components/BuscarServidorSelect'
-import { BuscarEquipoSelect } from '@/features/inventario-ti/components/BuscarEquipoSelect'
 import { useConsumibles } from '../hooks/useConsumibles'
 import { useSolicitudMutations } from '../hooks/useSolicitudes'
 import { solicitudSchema, type SolicitudFormData } from '../schemas/solicitud.schema'
@@ -16,7 +14,7 @@ import { AgregarSelect } from './AgregarSelect'
 import { columnasRenglones } from './renglones.columns'
 import { numeroDe } from '@/lib/numero'
 
-const CAMPOS = ['servidor_id', 'bien_informatico_id', 'motivo', 'items']
+const CAMPOS = ['motivo', 'items']
 
 /** El ticket del que sale: su solicitante y su equipo ya están puestos. */
 export type TicketDeLaSolicitud = {
@@ -29,14 +27,14 @@ export type TicketDeLaSolicitud = {
 interface Props {
   opened: boolean
   onClose: () => void
-  ticket?: TicketDeLaSolicitud
+  ticket: TicketDeLaSolicitud
   onGenerada?: (s: SolicitudBodega) => void
 }
 
 /**
- * Generar la «Solicitud de materiales informáticos a bodega» (5.4c): de parte
- * de quién, para qué equipo, para qué es y qué se pide. Desde un ticket
- * «Consumibles», el servidor y el equipo salen de él.
+ * Generar la «Solicitud de materiales informáticos a bodega» (5.4c) desde un
+ * ticket «Consumibles»: el servidor y el equipo salen de él; aquí van para qué
+ * es y qué se pide. Desde el 2026-12-12 no hay solicitud sin ticket.
  */
 export function NuevaSolicitudModal({ opened, ...props }: Props) {
   return opened ? <Formulario {...props} /> : null
@@ -48,7 +46,7 @@ function Formulario({ onClose, ticket, onGenerada }: Omit<Props, 'opened'>) {
   const { data: consumibles = [] } = useConsumibles()
   const { register, control, handleSubmit, setError, formState: { errors } } = useForm<SolicitudFormData>({
     resolver: zodResolver(solicitudSchema),
-    defaultValues: { desde_ticket: !!ticket, servidor_id: null, bien_informatico_id: ticket?.equipo?.id ?? null, motivo: '', items: [] },
+    defaultValues: { motivo: '', items: [] },
   })
   const renglones = useFieldArray({ control, name: 'items' })
   const enLista = new Set(renglones.fields.map((r) => r.consumible_id))
@@ -56,39 +54,22 @@ function Formulario({ onClose, ticket, onGenerada }: Omit<Props, 'opened'>) {
 
   const enviar = (v: SolicitudFormData) =>
     crear.mutateAsync({
-      ticket_id: ticket?.id ?? null,
-      servidor_id: ticket ? null : v.servidor_id,
-      bien_informatico_id: v.bien_informatico_id,
+      ticket_id: ticket.id,
+      bien_informatico_id: ticket.equipo?.id ?? null,
       motivo: v.motivo.trim(),
       items: v.items,
     }).then((s) => { onClose(); if (s) onGenerada?.(s) }).catch((e) => erroresAlFormulario(e, setError, CAMPOS, null))
 
   return (
-    <FormModal opened onClose={onClose} title={ticket ? `Solicitud a bodega para ${ticket.folio}` : 'Nueva solicitud a bodega'}
+    <FormModal opened onClose={onClose} title={`Solicitud a bodega para ${ticket.folio}`}
       onSubmit={handleSubmit(enviar)} submitLabel="Generar solicitud" submitting={crear.isPending} size="lg">
       <Grid>
-        {ticket ? (
-          <Grid.Col span={12}>
-            <DetailList items={[
-              { label: 'De parte de', value: ticket.solicitante },
-              { label: 'Equipo', value: ticket.equipo?.texto ?? null },
-            ]} />
-          </Grid.Col>
-        ) : (
-          <>
-            <Grid.Col span={{ base: 12, sm: 6 }}>
-              <Controller name="servidor_id" control={control} render={({ field }) => (
-                <BuscarServidorSelect label="De parte de" required value={field.value} onChange={field.onChange} error={errors.servidor_id?.message} />
-              )} />
-            </Grid.Col>
-            <Grid.Col span={{ base: 12, sm: 6 }}>
-              <Controller name="bien_informatico_id" control={control} render={({ field }) => (
-                <BuscarEquipoSelect label="Equipo" placeholder="Código, serie o modelo (lo de impresión lo pide)" soloPrincipales={false}
-                  value={field.value} onChange={(id) => field.onChange(id)} error={errors.bien_informatico_id?.message} />
-              )} />
-            </Grid.Col>
-          </>
-        )}
+        <Grid.Col span={12}>
+          <DetailList items={[
+            { label: 'De parte de', value: ticket.solicitante },
+            { label: 'Equipo', value: ticket.equipo?.texto ?? null },
+          ]} />
+        </Grid.Col>
         <Grid.Col span={12}>
           <Textarea label="Para qué es" placeholder="Ej.: La impresora de la unidad se quedó sin tóner" withAsterisk autosize minRows={2}
             error={errors.motivo?.message} {...contained} {...register('motivo')} />
