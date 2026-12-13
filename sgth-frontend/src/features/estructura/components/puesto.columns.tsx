@@ -1,5 +1,5 @@
 import { Group, Text } from '@mantine/core'
-import { IconArrowsExchange, IconEdit, IconScale, IconTrash, IconList } from '@tabler/icons-react'
+import { IconArrowsExchange, IconEdit, IconScale, IconTrash, IconList, IconUsers } from '@tabler/icons-react'
 import { StatusBadge, TableActions } from '@/components/ui'
 import type { DataTableColumn } from 'mantine-datatable'
 import type { PuestoConRelaciones } from '@/types/api'
@@ -11,6 +11,8 @@ type Acciones = {
   alEditar:     (puesto: PuestoConRelaciones) => void
   alEliminar:   (puesto: PuestoConRelaciones) => void
   alVerPerfil:  (puesto: PuestoConRelaciones) => void
+  /** Quiénes lo ocupan: la columna solo los cuenta por modalidad. */
+  alVerOcupantes: (puesto: PuestoConRelaciones) => void
   /** Pasarlo ocupado a otra unidad, con el acto de cada ocupante (fase 7.1a). */
   alTraspasar:  (puesto: PuestoConRelaciones) => void
   /** Cambiarle ocupado el grado o la denominación (fase 7.1b). */
@@ -27,7 +29,7 @@ type Acciones = {
 | puesto vacante, apagada, en vez de preguntarse por qué no aparece.
 */
 export const getPuestoColumns = (
-  { alEditar, alEliminar, alVerPerfil, alTraspasar, alRevisar, puedeGestionar, puedeTraspasar }: Acciones,
+  { alEditar, alEliminar, alVerPerfil, alVerOcupantes, alTraspasar, alRevisar, puedeGestionar, puedeTraspasar }: Acciones,
 ): DataTableColumn<PuestoConRelaciones>[] => [
   {
     accessor: 'cargo',
@@ -92,6 +94,14 @@ export const getPuestoColumns = (
           label: 'Perfil del puesto',
           icon: <IconList size={14} />,
           onClick: () => alVerPerfil(puesto),
+        },
+        {
+          // Los ve quien ve la estructura, como cuando la columna traía los
+          // nombres. Sin nadie en el puesto no hay a quién listar.
+          label: 'Ver ocupantes',
+          icon: <IconUsers size={14} />,
+          disabled: !puesto.ocupantes?.length,
+          onClick: () => alVerOcupantes(puesto),
         },
         {
           label: 'Editar puesto',
