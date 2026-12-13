@@ -74,6 +74,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tic/actividades-soporte": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["actividadesSoporte.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tic/actividades-soporte/tecnicos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** De quién se puede elegir el informe: solo para quien ve a todos */
+        get: operations["actividadesSoporte.tecnicos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/dispensario/adquisiciones": {
         parameters: {
             query?: never;
@@ -11250,6 +11283,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/helpdesk/tickets/{id}/constancia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** La constancia de atención técnica, para imprimir y firmar (2026-12-11) */
+        get: operations["ticket.constancia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/helpdesk/tickets/{ticket}/asignar": {
         parameters: {
             query?: never;
@@ -14966,11 +15016,15 @@ export interface components {
          * @description Una institución educativa del catálogo (docs/diseno-pasantias.md, 6.8). El
          *     nombre no se repite, sin importar mayúsculas ni espacios de más: la base lo
          *     vigila también, con un índice sobre `LOWER(TRIM(nombre))`.
+         *
+         *     El país es Ecuador si no se dice otro; una extranjera, como la UNIR, no
+         *     lleva cantón.
          */
         GuardarInstitucionEducativaRequest: {
             nombre: string;
             siglas?: string | null;
             tipo: components["schemas"]["TipoInstitucionEducativa"];
+            pais: string;
             canton_id?: number | null;
             activa?: boolean;
         };
@@ -16598,6 +16652,7 @@ export interface components {
             recomendacion?: string | null;
             /** Format: date-time */
             fecha_informe: string;
+            /** @description El sistema anterior quedó obsoleto (2026-12-12). */
             soporte_anterior?: string | null;
         };
         /** ProvinciaResource */
@@ -17884,8 +17939,8 @@ export interface components {
          *     `$request->all()` sin validar.
          *
          *     El memorando se hace en Quipux: aquí va su número, y el PDF se adjunta
-         *     aparte (D4). El número de soporte del sistema antiguo solo se acepta hasta
-         *     la fecha de corte (D1).
+         *     aparte (D4). El número de soporte del sistema antiguo ya no se acepta
+         *     (2026-12-12); los de antes siguen en el historial.
          */
         StoreAsignacionBienRequest: {
             bien_informatico_id: number;
@@ -17941,6 +17996,11 @@ export interface components {
             condicion_fisica?: components["schemas"]["CondicionFisicaBien"];
             caracteristicas_tecnicas?: string[] | null;
             observaciones?: string | null;
+            /**
+             * @description Solo al crear: el alta en sitio desde una constatación (D5). Que
+             *     esté abierta y sea del mismo lugar lo comprueba el servicio.
+             */
+            constatacion_alta_id?: number | null;
         };
         /** StoreCapacitacionSsoRequest */
         StoreCapacitacionSsoRequest: {
@@ -18383,7 +18443,8 @@ export interface components {
          * StoreMantenimientoRequest
          * @description Registrar un mantenimiento (fase 1.5). La fecha es obligatoria: solo los que
          *     vinieron del Excel de TIC no la tienen. El número de soporte del sistema
-         *     antiguo se acepta hasta la fecha de corte (D1).
+         *     antiguo ya no se acepta (2026-12-12: el sistema anterior quedó obsoleto);
+         *     los de antes siguen en el historial.
          */
         StoreMantenimientoRequest: {
             bien_informatico_id: number;
@@ -18843,13 +18904,13 @@ export interface components {
         };
         /**
          * StoreSolicitudBodegaRequest
-         * @description Generar la solicitud a bodega (fase 5.4c). Desde un ticket, el servidor y el
-         *     equipo salen de él; sin ticket, se dicen aquí. Hasta 25 renglones, como el
-         *     formulario de hoy.
+         * @description Generar la solicitud a bodega (fase 5.4c), siempre desde un ticket
+         *     (2026-12-12): el servidor y el equipo salen de él. Hasta 25 renglones, como
+         *     el formulario de hoy.
          */
         StoreSolicitudBodegaRequest: {
-            ticket_id?: number | null;
-            servidor_id?: number | null;
+            /** @description Desde el 2026-12-12 solo desde un ticket: el servidor sale de él. */
+            ticket_id: number;
             bien_informatico_id?: number | null;
             /** Format: date-time */
             fecha?: string | null;
@@ -20729,6 +20790,61 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "actividadesSoporte.index": {
+        parameters: {
+            query: {
+                desde: string;
+                hasta: string;
+                tecnico_id?: number | null;
+                formato?: "json" | "excel" | "pdf" | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "actividadesSoporte.tecnicos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Técnicos de TIC.";
+                        datos: {
+                            id: number;
+                            nombre: string;
+                        }[];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
     "adquisicion.index": {
         parameters: {
             query?: never;
@@ -21710,6 +21826,7 @@ export interface operations {
                     /** Format: date-time */
                     fecha_devolucion: string;
                     observaciones?: string | null;
+                    /** @description El sistema anterior quedó obsoleto (2026-12-12). */
                     soporte_anterior?: string | null;
                 };
             };
@@ -24721,8 +24838,11 @@ export interface operations {
                             ubicacion: string;
                             unidad_id: number | null;
                             unidad: string;
-                            tecnico_id: number | null;
-                            tecnico: string;
+                            /** @description Los que la hacen; en la del proveedor, los que acompañan. */
+                            tecnicos: {
+                                id: number;
+                                nombre: string;
+                            }[];
                             fecha_inicio: string;
                             fecha_fin: string;
                             cerrada_por: string;
@@ -24750,7 +24870,7 @@ export interface operations {
                 "application/json": {
                     nombre: string;
                     descripcion: string;
-                    tecnico_id: number;
+                    tecnicos: string[];
                     /** Format: date-time */
                     fecha_inicio: string;
                     /** Format: date-time */
@@ -24789,8 +24909,11 @@ export interface operations {
                             ubicacion: string;
                             unidad_id: number | null;
                             unidad: string;
-                            tecnico_id: number | null;
-                            tecnico: string;
+                            /** @description Los que la hacen; en la del proveedor, los que acompañan. */
+                            tecnicos: {
+                                id: number;
+                                nombre: string;
+                            }[];
                             fecha_inicio: string;
                             fecha_fin: string;
                             cerrada_por: string;
@@ -24844,8 +24967,11 @@ export interface operations {
                             ubicacion: string;
                             unidad_id: number | null;
                             unidad: string;
-                            tecnico_id: number | null;
-                            tecnico: string;
+                            /** @description Los que la hacen; en la del proveedor, los que acompañan. */
+                            tecnicos: {
+                                id: number;
+                                nombre: string;
+                            }[];
                             fecha_inicio: string;
                             fecha_fin: string;
                             cerrada_por: string;
@@ -24902,7 +25028,7 @@ export interface operations {
                 "application/json": {
                     nombre: string;
                     descripcion: string;
-                    tecnico_id: number;
+                    tecnicos: string[];
                     /** Format: date-time */
                     fecha_inicio: string;
                     /** Format: date-time */
@@ -24936,8 +25062,11 @@ export interface operations {
                             ubicacion: string;
                             unidad_id: number | null;
                             unidad: string;
-                            tecnico_id: number | null;
-                            tecnico: string;
+                            /** @description Los que la hacen; en la del proveedor, los que acompañan. */
+                            tecnicos: {
+                                id: number;
+                                nombre: string;
+                            }[];
                             fecha_inicio: string;
                             fecha_fin: string;
                             cerrada_por: string;
@@ -25146,8 +25275,11 @@ export interface operations {
                             ubicacion: string;
                             unidad_id: number | null;
                             unidad: string;
-                            tecnico_id: number | null;
-                            tecnico: string;
+                            /** @description Los que la hacen; en la del proveedor, los que acompañan. */
+                            tecnicos: {
+                                id: number;
+                                nombre: string;
+                            }[];
                             fecha_inicio: string;
                             fecha_fin: string;
                             cerrada_por: string;
@@ -28207,7 +28339,11 @@ export interface operations {
                                 item_id: string;
                                 codigo_institucional: string;
                                 equipo: string;
-                                custodio: string;
+                                /**
+                                 * @description Apellido y nombre, como en la ficha y el historial del equipo:
+                                 *     antes la constatación lo decía al revés.
+                                 */
+                                custodio: string | null;
                                 ubicacion_actual: string;
                                 esperado: boolean;
                                 resultado: string | "pendiente";
@@ -28294,7 +28430,11 @@ export interface operations {
                                 item_id: string;
                                 codigo_institucional: string;
                                 equipo: string;
-                                custodio: string;
+                                /**
+                                 * @description Apellido y nombre, como en la ficha y el historial del equipo:
+                                 *     antes la constatación lo decía al revés.
+                                 */
+                                custodio: string | null;
                                 ubicacion_actual: string;
                                 esperado: boolean;
                                 resultado: string | "pendiente";
@@ -50567,10 +50707,13 @@ export interface operations {
                                     abiertos: string;
                                     resueltos: string;
                                     cumplimiento_sla: number | null;
+                                    en_plazo: string;
+                                    con_plazo: string;
                                     horas_resolucion: number | null;
                                     horas_asignacion: number | null;
                                     satisfaccion: number | null;
                                     encuestas: number;
+                                    satisfechos: string;
                                 };
                                 por_categoria: {
                                     categoria: string | "Sin categoría";
@@ -50624,6 +50767,7 @@ export interface operations {
                                 por_aprobar: number;
                                 reservados: number;
                                 por_entregar_hoy: number;
+                                sin_retirar: number;
                                 en_curso: number;
                                 vencidos: number;
                                 lista_vencidos: {
@@ -51009,7 +51153,10 @@ export interface operations {
     };
     "ticket.index": {
         parameters: {
-            query?: never;
+            query?: {
+                desde?: string | null;
+                hasta?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -51039,6 +51186,7 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "ticket.store": {
@@ -51095,6 +51243,30 @@ export interface operations {
                         datos: components["schemas"]["TicketResource"];
                         meta: null;
                     };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "ticket.constancia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
             401: components["responses"]["AuthenticationException"];
@@ -51225,6 +51397,11 @@ export interface operations {
                 "application/json": {
                     solucion: string;
                     registrar_mantenimiento?: boolean | null;
+                    /**
+                     * @description Correctivo, salvo que el pedido fuera una limpieza (2026-12-12).
+                     * @enum {string}
+                     */
+                    tipo_mantenimiento?: "preventivo" | "correctivo";
                     /** @enum {string} */
                     estado_equipo?: "en_uso" | "disponible" | "en_mantenimiento" | "en_garantia";
                     /** @description El de hardware sin equipo: el que se atendió, o por qué no es uno del inventario. */

@@ -1,4 +1,5 @@
 import type { SemanticTone } from '@/config/design.tokens'
+import { PAISES } from '@/lib/paises'
 import type { SituacionConvenio } from '../services/conveniosService'
 import type { TipoInstitucionEducativa } from '../services/institucionesService'
 import type {
@@ -21,6 +22,9 @@ export const OPCIONES_SITUACION_CONVENIO: { value: SituacionConvenio; label: str
   { value: 'vencido',     label: 'Vencido' },
   { value: 'terminado',   label: 'Terminado' },
 ]
+
+/** Las sugerencias para el país de una institución extranjera: se puede escribir otro. */
+export const PAISES_EXTRANJEROS = PAISES.filter((p) => p !== 'Ecuador')
 
 export const OPCIONES_TIPO_INSTITUCION: { value: TipoInstitucionEducativa; label: string }[] = [
   { value: 'universidad',         label: 'Universidad' },

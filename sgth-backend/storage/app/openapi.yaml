@@ -470,6 +470,137 @@
                 }
             }
         },
+        "/v1/tic/actividades-soporte": {
+            "get": {
+                "operationId": "actividadesSoporte.index",
+                "tags": [
+                    "ActividadesSoporte"
+                ],
+                "parameters": [
+                    {
+                        "name": "desde",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "hasta",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "tecnico_id",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "formato",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "json",
+                                "excel",
+                                "pdf"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/tic/actividades-soporte/tecnicos": {
+            "get": {
+                "operationId": "actividadesSoporte.tecnicos",
+                "summary": "De qui\u00e9n se puede elegir el informe: solo para quien ve a todos",
+                "tags": [
+                    "ActividadesSoporte"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "T\u00e9cnicos de TIC."
+                                        },
+                                        "datos": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "nombre": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "nombre"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/dispensario/adquisiciones": {
             "get": {
                 "operationId": "adquisicion.index",
@@ -2518,7 +2649,7 @@
                                             "string",
                                             "null"
                                         ],
-                                        "maxLength": 30
+                                        "description": "El sistema anterior qued\u00f3 obsoleto (2026-12-12)."
                                     }
                                 },
                                 "required": [
@@ -9525,14 +9656,24 @@
                                                     "unidad": {
                                                         "type": "string"
                                                     },
-                                                    "tecnico_id": {
-                                                        "type": [
-                                                            "integer",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "tecnico": {
-                                                        "type": "string"
+                                                    "tecnicos": {
+                                                        "type": "array",
+                                                        "description": "Los que la hacen; en la del proveedor, los que acompa\u00f1an.",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "nombre"
+                                                            ]
+                                                        }
                                                     },
                                                     "fecha_inicio": {
                                                         "type": "string"
@@ -9579,8 +9720,7 @@
                                                     "ubicacion",
                                                     "unidad_id",
                                                     "unidad",
-                                                    "tecnico_id",
-                                                    "tecnico",
+                                                    "tecnicos",
                                                     "fecha_inicio",
                                                     "fecha_fin",
                                                     "cerrada_por",
@@ -9632,8 +9772,13 @@
                                         "minLength": 5,
                                         "maxLength": 500
                                     },
-                                    "tecnico_id": {
-                                        "type": "integer"
+                                    "tecnicos": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 10
                                     },
                                     "fecha_inicio": {
                                         "type": "string",
@@ -9669,7 +9814,7 @@
                                 "required": [
                                     "nombre",
                                     "descripcion",
-                                    "tecnico_id",
+                                    "tecnicos",
                                     "fecha_inicio",
                                     "fecha_fin",
                                     "ubicacion_id"
@@ -9751,14 +9896,24 @@
                                                 "unidad": {
                                                     "type": "string"
                                                 },
-                                                "tecnico_id": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "tecnico": {
-                                                    "type": "string"
+                                                "tecnicos": {
+                                                    "type": "array",
+                                                    "description": "Los que la hacen; en la del proveedor, los que acompa\u00f1an.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "nombre"
+                                                        ]
+                                                    }
                                                 },
                                                 "fecha_inicio": {
                                                     "type": "string"
@@ -9805,8 +9960,7 @@
                                                 "ubicacion",
                                                 "unidad_id",
                                                 "unidad",
-                                                "tecnico_id",
-                                                "tecnico",
+                                                "tecnicos",
                                                 "fecha_inicio",
                                                 "fecha_fin",
                                                 "cerrada_por",
@@ -9929,14 +10083,24 @@
                                                 "unidad": {
                                                     "type": "string"
                                                 },
-                                                "tecnico_id": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "tecnico": {
-                                                    "type": "string"
+                                                "tecnicos": {
+                                                    "type": "array",
+                                                    "description": "Los que la hacen; en la del proveedor, los que acompa\u00f1an.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "nombre"
+                                                        ]
+                                                    }
                                                 },
                                                 "fecha_inicio": {
                                                     "type": "string"
@@ -10105,8 +10269,7 @@
                                                 "ubicacion",
                                                 "unidad_id",
                                                 "unidad",
-                                                "tecnico_id",
-                                                "tecnico",
+                                                "tecnicos",
                                                 "fecha_inicio",
                                                 "fecha_fin",
                                                 "cerrada_por",
@@ -10173,8 +10336,13 @@
                                         "minLength": 5,
                                         "maxLength": 500
                                     },
-                                    "tecnico_id": {
-                                        "type": "integer"
+                                    "tecnicos": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 10
                                     },
                                     "fecha_inicio": {
                                         "type": "string",
@@ -10188,7 +10356,7 @@
                                 "required": [
                                     "nombre",
                                     "descripcion",
-                                    "tecnico_id",
+                                    "tecnicos",
                                     "fecha_inicio",
                                     "fecha_fin"
                                 ]
@@ -10269,14 +10437,24 @@
                                                 "unidad": {
                                                     "type": "string"
                                                 },
-                                                "tecnico_id": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "tecnico": {
-                                                    "type": "string"
+                                                "tecnicos": {
+                                                    "type": "array",
+                                                    "description": "Los que la hacen; en la del proveedor, los que acompa\u00f1an.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "nombre"
+                                                        ]
+                                                    }
                                                 },
                                                 "fecha_inicio": {
                                                     "type": "string"
@@ -10323,8 +10501,7 @@
                                                 "ubicacion",
                                                 "unidad_id",
                                                 "unidad",
-                                                "tecnico_id",
-                                                "tecnico",
+                                                "tecnicos",
                                                 "fecha_inicio",
                                                 "fecha_fin",
                                                 "cerrada_por",
@@ -10822,14 +10999,24 @@
                                                 "unidad": {
                                                     "type": "string"
                                                 },
-                                                "tecnico_id": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "tecnico": {
-                                                    "type": "string"
+                                                "tecnicos": {
+                                                    "type": "array",
+                                                    "description": "Los que la hacen; en la del proveedor, los que acompa\u00f1an.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "nombre"
+                                                        ]
+                                                    }
                                                 },
                                                 "fecha_inicio": {
                                                     "type": "string"
@@ -10876,8 +11063,7 @@
                                                 "ubicacion",
                                                 "unidad_id",
                                                 "unidad",
-                                                "tecnico_id",
-                                                "tecnico",
+                                                "tecnicos",
                                                 "fecha_inicio",
                                                 "fecha_fin",
                                                 "cerrada_por",
@@ -17796,7 +17982,11 @@
                                                                         "type": "string"
                                                                     },
                                                                     "custodio": {
-                                                                        "type": "string"
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ],
+                                                                        "description": "Apellido y nombre, como en la ficha y el historial del equipo:\nantes la constataci\u00f3n lo dec\u00eda al rev\u00e9s."
                                                                     },
                                                                     "ubicacion_actual": {
                                                                         "type": "string"
@@ -18062,7 +18252,11 @@
                                                                     "type": "string"
                                                                 },
                                                                 "custodio": {
-                                                                    "type": "string"
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ],
+                                                                    "description": "Apellido y nombre, como en la ficha y el historial del equipo:\nantes la constataci\u00f3n lo dec\u00eda al rev\u00e9s."
                                                                 },
                                                                 "ubicacion_actual": {
                                                                     "type": "string"
@@ -71268,6 +71462,12 @@
                                                                         "null"
                                                                     ]
                                                                 },
+                                                                "en_plazo": {
+                                                                    "type": "string"
+                                                                },
+                                                                "con_plazo": {
+                                                                    "type": "string"
+                                                                },
                                                                 "horas_resolucion": {
                                                                     "type": [
                                                                         "number",
@@ -71289,16 +71489,22 @@
                                                                 "encuestas": {
                                                                     "type": "integer",
                                                                     "minimum": 0
+                                                                },
+                                                                "satisfechos": {
+                                                                    "type": "string"
                                                                 }
                                                             },
                                                             "required": [
                                                                 "abiertos",
                                                                 "resueltos",
                                                                 "cumplimiento_sla",
+                                                                "en_plazo",
+                                                                "con_plazo",
                                                                 "horas_resolucion",
                                                                 "horas_asignacion",
                                                                 "satisfaccion",
-                                                                "encuestas"
+                                                                "encuestas",
+                                                                "satisfechos"
                                                             ]
                                                         },
                                                         "por_categoria": {
@@ -71556,6 +71762,10 @@
                                                             "type": "integer",
                                                             "minimum": 0
                                                         },
+                                                        "sin_retirar": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
                                                         "en_curso": {
                                                             "type": "integer",
                                                             "minimum": 0
@@ -71621,6 +71831,7 @@
                                                         "por_aprobar",
                                                         "reservados",
                                                         "por_entregar_hoy",
+                                                        "sin_retirar",
                                                         "en_curso",
                                                         "vencidos",
                                                         "lista_vencidos",
@@ -72462,6 +72673,30 @@
                 "tags": [
                     "Ticket"
                 ],
+                "parameters": [
+                    {
+                        "name": "desde",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "hasta",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date-time"
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "",
@@ -72531,6 +72766,9 @@
                     },
                     "403": {
                         "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -72638,6 +72876,50 @@
                                         "datos",
                                         "meta"
                                     ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/helpdesk/tickets/{id}/constancia": {
+            "get": {
+                "operationId": "ticket.constancia",
+                "summary": "La constancia de atenci\u00f3n t\u00e9cnica, para imprimir y firmar (2026-12-11)",
+                "tags": [
+                    "Ticket"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
                                 }
                             }
                         }
@@ -72919,6 +73201,14 @@
                                         "type": [
                                             "boolean",
                                             "null"
+                                        ]
+                                    },
+                                    "tipo_mantenimiento": {
+                                        "type": "string",
+                                        "description": "Correctivo, salvo que el pedido fuera una limpieza (2026-12-12).",
+                                        "enum": [
+                                            "preventivo",
+                                            "correctivo"
                                         ]
                                     },
                                     "estado_equipo": {
@@ -88508,7 +88798,7 @@
             },
             "GuardarInstitucionEducativaRequest": {
                 "type": "object",
-                "description": "Una instituci\u00f3n educativa del cat\u00e1logo (docs/diseno-pasantias.md, 6.8). El\nnombre no se repite, sin importar may\u00fasculas ni espacios de m\u00e1s: la base lo\nvigila tambi\u00e9n, con un \u00edndice sobre `LOWER(TRIM(nombre))`.",
+                "description": "Una instituci\u00f3n educativa del cat\u00e1logo (docs/diseno-pasantias.md, 6.8). El\nnombre no se repite, sin importar may\u00fasculas ni espacios de m\u00e1s: la base lo\nvigila tambi\u00e9n, con un \u00edndice sobre `LOWER(TRIM(nombre))`.\n\nEl pa\u00eds es Ecuador si no se dice otro; una extranjera, como la UNIR, no\nlleva cant\u00f3n.",
                 "properties": {
                     "nombre": {
                         "type": "string",
@@ -88525,6 +88815,11 @@
                     "tipo": {
                         "$ref": "#/components/schemas/TipoInstitucionEducativa"
                     },
+                    "pais": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 100
+                    },
                     "canton_id": {
                         "type": [
                             "integer",
@@ -88537,7 +88832,8 @@
                 },
                 "required": [
                     "nombre",
-                    "tipo"
+                    "tipo",
+                    "pais"
                 ],
                 "title": "GuardarInstitucionEducativaRequest"
             },
@@ -94784,7 +95080,7 @@
                             "string",
                             "null"
                         ],
-                        "maxLength": 30
+                        "description": "El sistema anterior qued\u00f3 obsoleto (2026-12-12)."
                     }
                 },
                 "required": [
@@ -99373,7 +99669,7 @@
             },
             "StoreAsignacionBienRequest": {
                 "type": "object",
-                "description": "Entregar un equipo en custodia (fase 1.3). Hasta la 1.1 llegaba\n`$request->all()` sin validar.\n\nEl memorando se hace en Quipux: aqu\u00ed va su n\u00famero, y el PDF se adjunta\naparte (D4). El n\u00famero de soporte del sistema antiguo solo se acepta hasta\nla fecha de corte (D1).",
+                "description": "Entregar un equipo en custodia (fase 1.3). Hasta la 1.1 llegaba\n`$request->all()` sin validar.\n\nEl memorando se hace en Quipux: aqu\u00ed va su n\u00famero, y el PDF se adjunta\naparte (D4). El n\u00famero de soporte del sistema antiguo ya no se acepta\n(2026-12-12); los de antes siguen en el historial.",
                 "properties": {
                     "bien_informatico_id": {
                         "type": "integer"
@@ -99402,8 +99698,7 @@
                         "type": [
                             "string",
                             "null"
-                        ],
-                        "maxLength": 30
+                        ]
                     },
                     "observaciones": {
                         "type": [
@@ -99587,6 +99882,13 @@
                             "null"
                         ],
                         "maxLength": 2000
+                    },
+                    "constatacion_alta_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Solo al crear: el alta en sitio desde una constataci\u00f3n (D5). Que\nest\u00e9 abierta y sea del mismo lugar lo comprueba el servicio."
                     }
                 },
                 "required": [
@@ -101332,7 +101634,7 @@
             },
             "StoreMantenimientoRequest": {
                 "type": "object",
-                "description": "Registrar un mantenimiento (fase 1.5). La fecha es obligatoria: solo los que\nvinieron del Excel de TIC no la tienen. El n\u00famero de soporte del sistema\nantiguo se acepta hasta la fecha de corte (D1).",
+                "description": "Registrar un mantenimiento (fase 1.5). La fecha es obligatoria: solo los que\nvinieron del Excel de TIC no la tienen. El n\u00famero de soporte del sistema\nantiguo ya no se acepta (2026-12-12: el sistema anterior qued\u00f3 obsoleto);\nlos de antes siguen en el historial.",
                 "properties": {
                     "bien_informatico_id": {
                         "type": "integer"
@@ -101380,8 +101682,7 @@
                         "type": [
                             "string",
                             "null"
-                        ],
-                        "maxLength": 30
+                        ]
                     },
                     "estado_equipo": {
                         "type": "string",
@@ -102561,19 +102862,11 @@
             },
             "StoreSolicitudBodegaRequest": {
                 "type": "object",
-                "description": "Generar la solicitud a bodega (fase 5.4c). Desde un ticket, el servidor y el\nequipo salen de \u00e9l; sin ticket, se dicen aqu\u00ed. Hasta 25 renglones, como el\nformulario de hoy.",
+                "description": "Generar la solicitud a bodega (fase 5.4c), siempre desde un ticket\n(2026-12-12): el servidor y el equipo salen de \u00e9l. Hasta 25 renglones, como\nel formulario de hoy.",
                 "properties": {
                     "ticket_id": {
-                        "type": [
-                            "integer",
-                            "null"
-                        ]
-                    },
-                    "servidor_id": {
-                        "type": [
-                            "integer",
-                            "null"
-                        ]
+                        "type": "integer",
+                        "description": "Desde el 2026-12-12 solo desde un ticket: el servidor sale de \u00e9l."
                     },
                     "bien_informatico_id": {
                         "type": [
@@ -102617,6 +102910,7 @@
                     }
                 },
                 "required": [
+                    "ticket_id",
                     "motivo",
                     "items"
                 ],
@@ -104997,8 +105291,7 @@
                         "type": [
                             "string",
                             "null"
-                        ],
-                        "maxLength": 30
+                        ]
                     },
                     "observaciones": {
                         "type": [

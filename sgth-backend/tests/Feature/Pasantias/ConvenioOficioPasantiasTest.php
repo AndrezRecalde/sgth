@@ -161,6 +161,14 @@ it('el convenio de una práctica: la variante sin pago, y rayas donde falta un d
         ->and($pdf->headers->get('content-disposition'))->toContain('convenio-individual_0801234567.pdf');
 });
 
+it('la práctica con una universidad extranjera no cita el reglamento del CES', function () {
+    $this->institucion->update(['nombre' => 'Universidad Internacional de La Rioja', 'siglas' => 'UNIR', 'pais' => 'España']);
+
+    expect(($this->clausula)(($this->convenio)(), 'Segunda')['items'][1])
+        ->toBe('b) Las prácticas forman parte de la formación que el o la estudiante cursa en Universidad Internacional '
+            .'de La Rioja, de España, y se rigen por la normativa de esa institución.');
+});
+
 it('la pasantía del Ministerio del Trabajo: reconocimiento, convenio marco y el representante de un menor', function () {
     $marco = ConvenioInstitucionEducativa::create([
         'institucion_educativa_id' => $this->institucion->id, 'numero' => 'GADPE-UTP-2026-01', 'modalidades' => ['pasantia'],

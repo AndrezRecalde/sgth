@@ -20,6 +20,8 @@ class InstitucionEducativaResource extends JsonResource
             'siglas'          => $this->siglas,
             'tipo'            => $this->tipo->value,
             'tipo_etiqueta'   => $this->tipo->etiqueta(),
+            'pais'            => $this->pais,
+            'extranjera'      => $this->esExtranjera(),
             'canton_id'       => $this->canton_id,
             'canton'          => $this->canton?->nombre,
             'provincia_id'    => $this->canton?->provincia_id,

@@ -39,7 +39,7 @@ class InstitucionEducativaService
             ->get();
     }
 
-    /** @param  array{nombre: string, siglas?: ?string, tipo: string, canton_id?: ?int, activa?: ?bool}  $datos */
+    /** @param  array{nombre: string, siglas?: ?string, tipo: string, pais?: ?string, canton_id?: ?int, activa?: ?bool}  $datos */
     public function guardar(array $datos, ?InstitucionEducativa $institucion, int $userId): InstitucionEducativa
     {
         $institucion ??= new InstitucionEducativa(['created_by' => $userId]);
@@ -48,6 +48,7 @@ class InstitucionEducativaService
             'nombre'     => self::limpiar($datos['nombre']),
             'siglas'     => filled($datos['siglas'] ?? null) ? mb_strtoupper(self::limpiar($datos['siglas'])) : null,
             'tipo'       => $datos['tipo'],
+            'pais'       => $datos['pais'] ?? InstitucionEducativa::ECUADOR,
             'canton_id'  => $datos['canton_id'] ?? null,
             'activa'     => array_key_exists('activa', $datos) ? (bool) $datos['activa'] : ($institucion->activa ?? true),
             'updated_by' => $userId,

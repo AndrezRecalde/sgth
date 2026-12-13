@@ -15,6 +15,8 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * estudiantes (docs/diseno-pasantias.md, 6.8). El catálogo se arma a medida
  * que llegan; no se importa el listado nacional. No se borra: se desactiva,
  * y deja de ofrecerse.
+ *
+ * Puede ser extranjera, como la UNIR: entonces lleva su país y no un cantón.
  */
 class InstitucionEducativa extends Model
 {
@@ -22,7 +24,12 @@ class InstitucionEducativa extends Model
 
     protected $table = 'instituciones_educativas';
 
-    protected $fillable = ['nombre', 'siglas', 'tipo', 'canton_id', 'activa', 'created_by', 'updated_by'];
+    public const ECUADOR = 'Ecuador';
+
+    protected $fillable = ['nombre', 'siglas', 'tipo', 'pais', 'canton_id', 'activa', 'created_by', 'updated_by'];
+
+    /** Como en la base: sin país, es de Ecuador. */
+    protected $attributes = ['pais' => self::ECUADOR];
 
     protected function casts(): array
     {
@@ -35,9 +42,14 @@ class InstitucionEducativa extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['nombre', 'siglas', 'tipo', 'canton_id', 'activa'])
+            ->logOnly(['nombre', 'siglas', 'tipo', 'pais', 'canton_id', 'activa'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
+    }
+
+    public function esExtranjera(): bool
+    {
+        return $this->pais !== self::ECUADOR;
     }
 
     public function canton(): BelongsTo

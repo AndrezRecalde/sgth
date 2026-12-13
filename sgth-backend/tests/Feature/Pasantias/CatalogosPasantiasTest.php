@@ -11,6 +11,7 @@ use App\Models\Pasantias\Modalidad;
 use App\Models\User;
 use App\Services\Pasantias\ConvenioService;
 use App\Services\Pasantias\InstitucionEducativaService;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -131,7 +132,49 @@ it('registra una institución, con su cantón y las siglas en mayúsculas', func
         ->assertJsonPath('datos.tipo_etiqueta', 'Instituto superior')
         ->assertJsonPath('datos.canton', 'Esmeraldas')
         ->assertJsonPath('datos.provincia', 'Esmeraldas')
+        ->assertJsonPath('datos.pais', 'Ecuador')
+        ->assertJsonPath('datos.extranjera', false)
         ->assertJsonPath('datos.activa', true);
+});
+
+it('registra una universidad extranjera con su país y sin cantón', function () {
+    $this->postJson('/api/v1/pasantias/instituciones', [
+        'nombre' => 'Universidad Internacional de La Rioja', 'siglas' => 'unir', 'tipo' => 'universidad', 'pais' => '  españa ',
+    ])
+        ->assertCreated()
+        ->assertJsonPath('datos.pais', 'España')
+        ->assertJsonPath('datos.extranjera', true)
+        ->assertJsonPath('datos.canton', null);
+
+    // «ecuador» en minúsculas es Ecuador, no un país extranjero.
+    $this->postJson('/api/v1/pasantias/instituciones', ['nombre' => 'Colegio Nacional X', 'tipo' => 'colegio', 'pais' => 'ecuador'])
+        ->assertCreated()
+        ->assertJsonPath('datos.pais', 'Ecuador')
+        ->assertJsonPath('datos.extranjera', false);
+});
+
+it('una institución extranjera no lleva cantón', function () {
+    $this->postJson('/api/v1/pasantias/instituciones', [
+        'nombre' => 'Universidad de Prueba de Colombia', 'tipo' => 'universidad', 'pais' => 'Colombia', 'canton_id' => $this->canton->id,
+    ])
+        ->assertStatus(422)
+        ->assertJsonPath('errores.canton_id.0', 'Una institución extranjera no lleva cantón.');
+
+    // La base lo vigila también.
+    expect(fn () => InstitucionEducativa::create([
+        'nombre' => 'Universidad de Prueba de Colombia', 'tipo' => 'universidad', 'pais' => 'Colombia', 'canton_id' => $this->canton->id,
+    ]))->toThrow(QueryException::class);
+});
+
+it('al corregir sin mandar el país se queda el que tenía', function () {
+    $institucion = ($this->institucion)(['nombre' => 'Universidad Internacional de La Rioja', 'siglas' => 'UNIR', 'pais' => 'España']);
+
+    $this->putJson("/api/v1/pasantias/instituciones/{$institucion->id}", [
+        'nombre' => 'Universidad Internacional de La Rioja', 'siglas' => 'UNIR', 'tipo' => 'universidad', 'activa' => false,
+    ])
+        ->assertOk()
+        ->assertJsonPath('datos.pais', 'España')
+        ->assertJsonPath('datos.activa', false);
 });
 
 it('no repite el nombre de una institución, aunque cambien las mayúsculas o los espacios', function () {
