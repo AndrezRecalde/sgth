@@ -242,11 +242,15 @@ test('la subrogación por ley se registra también a mano, si la ausencia pasa d
 /**
  * Registrada, se avisa a todos los servidores como cualquier subrogación
  * (2026-12-08), con el número AU del acto y la base del COOTAD.
+ *
+ * Con fechas relativas a hoy: una subrogación que ya terminó no se avisa, y
+ * con las fijas (del 1 al 12 de diciembre de 2026) la prueba dejó de pasar el
+ * 13, en main y en todos los PR.
  */
 test('registrada la subrogación por ley, se avisa a todos con su número AU', function () {
     $id = $this->postJson('/api/v1/expediente/autoridades-electas/subrogacion-por-ley', [
         'motivo' => 'vacaciones', 'resolucion_numero' => 'OF-PREF-2026-224',
-        'fecha_inicio' => '2026-12-01', 'fecha_fin' => '2026-12-12',
+        'fecha_inicio' => now()->subDays(2)->toDateString(), 'fecha_fin' => now()->addDays(9)->toDateString(),
     ])->assertCreated()->json('datos.movimiento_id');
 
     $acto = ($this->registrar)($id, ['dictamen_presupuestario_ref' => 'CP-2026-033']);
