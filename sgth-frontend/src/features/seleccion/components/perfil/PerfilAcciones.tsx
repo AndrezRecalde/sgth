@@ -36,7 +36,7 @@ export function PerfilAcciones({ postulante: p, cerrado, onEliminado }: Props) {
           Corregir datos
         </Button>
         {eliminable && (
-          <Button size="xs" variant="default" color="red" leftSection={<IconTrash size={14} />}
+          <Button size="xs" variant="light" color="red" leftSection={<IconTrash size={14} />}
             loading={eliminar.isPending}
             onClick={() => confirmar({
               title: 'Eliminar candidato',
