@@ -45,7 +45,8 @@ export function UbicacionInstitucion({ control, setValue, errors }: Props) {
         />
       </Grid.Col>
       {extranjera ? (
-        <Grid.Col span={{ base: 12, sm: 6 }}>
+        // Sola en su fila: a media anchura dejaba la otra mitad vacía.
+        <Grid.Col span={12}>
           <Controller
             name="pais"
             control={control}
@@ -73,6 +74,7 @@ export function UbicacionInstitucion({ control, setValue, errors }: Props) {
               render={({ field }) => (
                 <Select
                   label="Provincia"
+                  placeholder="Elija la provincia"
                   searchable
                   clearable
                   data={provincias.map((p) => ({ value: String(p.id), label: p.nombre }))}
@@ -96,7 +98,7 @@ export function UbicacionInstitucion({ control, setValue, errors }: Props) {
                   searchable
                   clearable
                   disabled={!provinciaId}
-                  placeholder={provinciaId ? undefined : 'Elija primero la provincia'}
+                  placeholder={provinciaId ? 'Elija el cantón' : 'Elija primero la provincia'}
                   data={cantones.map((c) => ({ value: String(c.id), label: c.nombre }))}
                   error={errors.canton_id?.message}
                   {...contained}

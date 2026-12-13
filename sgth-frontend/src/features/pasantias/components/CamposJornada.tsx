@@ -60,10 +60,10 @@ export function CamposJornada({ conSalidaIess = false }: Props) {
         />
       </Grid.Col>
       <Grid.Col span={{ base: 12, sm: 6 }}>
-        <CampoFecha control={control} name="fecha_inicio" label="Desde" error={errors.fecha_inicio?.message} />
+        <CampoFecha control={control} name="fecha_inicio" label="Fecha de inicio" error={errors.fecha_inicio?.message} />
       </Grid.Col>
       <Grid.Col span={{ base: 12, sm: 6 }}>
-        <CampoFecha control={control} name="fecha_fin_prevista" label="Hasta" error={errors.fecha_fin_prevista?.message} />
+        <CampoFecha control={control} name="fecha_fin_prevista" label="Fecha de fin prevista" error={errors.fecha_fin_prevista?.message} />
       </Grid.Col>
 
       <Grid.Col span={12}>
@@ -73,6 +73,7 @@ export function CamposJornada({ conSalidaIess = false }: Props) {
           render={({ field }) => (
             <Checkbox.Group
               label="Días de la jornada"
+              description="Marque los días en que asiste al GADPE."
               withAsterisk={obligatorio('dias_jornada')}
               error={errors.dias_jornada?.message}
               value={(field.value ?? []).map(String)}
@@ -85,11 +86,12 @@ export function CamposJornada({ conSalidaIess = false }: Props) {
           )}
         />
       </Grid.Col>
-      <Grid.Col span={{ base: 6, sm: 3 }}>
-        <TimeInput label="Entrada" withAsterisk={obligatorio('hora_entrada')} error={errors.hora_entrada?.message} {...contained} {...register('hora_entrada')} />
+      {/* Sin las horas de la institución, el horario toma la fila entera: si no, quedaba media vacía. */}
+      <Grid.Col span={{ base: 12, sm: pagada ? 6 : 3 }}>
+        <TimeInput label="Hora de entrada" withAsterisk={obligatorio('hora_entrada')} error={errors.hora_entrada?.message} {...contained} {...register('hora_entrada')} />
       </Grid.Col>
-      <Grid.Col span={{ base: 6, sm: 3 }}>
-        <TimeInput label="Salida" withAsterisk={obligatorio('hora_salida')} error={errors.hora_salida?.message} {...contained} {...register('hora_salida')} />
+      <Grid.Col span={{ base: 12, sm: pagada ? 6 : 3 }}>
+        <TimeInput label="Hora de salida" withAsterisk={obligatorio('hora_salida')} error={errors.hora_salida?.message} {...contained} {...register('hora_salida')} />
       </Grid.Col>
       {!pagada && (
         <Grid.Col span={{ base: 12, sm: 6 }}>
@@ -99,7 +101,7 @@ export function CamposJornada({ conSalidaIess = false }: Props) {
             render={({ field }) => (
               <NumberInput
                 label="Horas que pide la institución"
-                placeholder="Las del oficio"
+                placeholder="Ej: 240, según el oficio"
                 min={1}
                 allowDecimal={false}
                 hideControls
@@ -127,6 +129,7 @@ export function CamposJornada({ conSalidaIess = false }: Props) {
         <Textarea
           label="Actividades planificadas"
           description="Una por línea. Solo las convenidas y afines a sus estudios."
+          placeholder={'Ej: Levantamiento de procesos de la unidad\nApoyo en la digitalización del archivo'}
           autosize
           minRows={3}
           withAsterisk={obligatorio('actividades_planificadas')}

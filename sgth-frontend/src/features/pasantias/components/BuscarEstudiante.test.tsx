@@ -102,7 +102,7 @@ describe('BuscarEstudiante', () => {
     expect(valor('Nombres')).toBe('')
     expect(valor('Apellidos')).toBe('')
     expect(valor('Correo')).toBe('')
-    expect(valor('Contacto de emergencia')).toBe('')
+    expect(valor('Nombre del contacto')).toBe('')
     expect(screen.queryByLabelText(/^Nombre del representante/)).toBeNull()
   })
 

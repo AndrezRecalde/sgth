@@ -1,14 +1,14 @@
 'use client'
 
-import { Grid, NumberInput, Select, Switch, Text, TextInput } from '@mantine/core'
+import { Grid, NumberInput, Select, Switch, TextInput } from '@mantine/core'
 import { Controller, useFormContext, useWatch } from 'react-hook-form'
-import { SectionHeading } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { useObligatorio } from '@/hooks/useObligatorio'
 import { formatFecha } from '@/lib/fecha'
 import { numeroDe } from '@/lib/numero'
 import { OPCIONES_ETNIA, OPCIONES_TIPO_DISCAPACIDAD } from '../constants/pasantias'
 import { esMenorEn, type EstudianteData } from '../schemas/pasantia.schema'
+import { TituloSeccion } from './TituloSeccion'
 
 type ConEstudiante = { pasante: EstudianteData }
 
@@ -49,6 +49,9 @@ export function CamposEquidad({ fechaInicio, primerInicio }: Props) {
 
   return (
     <Grid>
+      <Grid.Col span={12}>
+        <TituloSeccion title="Equidad" guia="Para los indicadores que pide la LOSEP (art. 59). No se piden datos de salud." />
+      </Grid.Col>
       <Grid.Col span={{ base: 12, sm: 6 }}>
         <Controller
           name="pasante.autoidentificacion_etnica"
@@ -56,7 +59,7 @@ export function CamposEquidad({ fechaInicio, primerInicio }: Props) {
           render={({ field }) => (
             <Select
               label="Autoidentificación étnica"
-              placeholder="Opcional"
+              placeholder="Sin declarar"
               data={OPCIONES_ETNIA}
               clearable
               {...contained}
@@ -78,6 +81,7 @@ export function CamposEquidad({ fechaInicio, primerInicio }: Props) {
               render={({ field }) => (
                 <Select
                   label="Tipo de discapacidad"
+                  placeholder="Elija el tipo"
                   data={OPCIONES_TIPO_DISCAPACIDAD}
                   withAsterisk={obligatorio('pasante.tipo_discapacidad')}
                   error={e?.tipo_discapacidad?.message}
@@ -95,6 +99,7 @@ export function CamposEquidad({ fechaInicio, primerInicio }: Props) {
               render={({ field }) => (
                 <NumberInput
                   label="Porcentaje del carné"
+                  placeholder="Ej: 40 %"
                   suffix=" %"
                   min={1}
                   max={100}
@@ -115,21 +120,20 @@ export function CamposEquidad({ fechaInicio, primerInicio }: Props) {
       {conRepresentante && (
         <>
           <Grid.Col span={12}>
-            <SectionHeading title="Representante" mb={4} />
-            <Text size="xs" c="dimmed">{porQue}</Text>
+            <TituloSeccion title="Representante legal" guia={porQue} />
           </Grid.Col>
           <Grid.Col span={{ base: 12, sm: 6 }}>
             {/* El esquema solo conoce esta práctica: lo de la primera lo sabe el backend. */}
-            <TextInput label="Nombre del representante" withAsterisk={obligatorio('pasante.representante_nombre') || menorAntes} error={e?.representante_nombre?.message} {...contained} {...register('pasante.representante_nombre')} />
+            <TextInput label="Nombre del representante" placeholder="Ej: Rosa Cortez" withAsterisk={obligatorio('pasante.representante_nombre') || menorAntes} error={e?.representante_nombre?.message} {...contained} {...register('pasante.representante_nombre')} />
           </Grid.Col>
           <Grid.Col span={{ base: 12, sm: 6 }}>
-            <TextInput label="Su cédula" withAsterisk={obligatorio('pasante.representante_documento')} error={e?.representante_documento?.message} {...contained} {...register('pasante.representante_documento')} />
+            <TextInput label="Cédula del representante" placeholder="Ej: 0801234567" withAsterisk={obligatorio('pasante.representante_documento')} error={e?.representante_documento?.message} {...contained} {...register('pasante.representante_documento')} />
           </Grid.Col>
-          <Grid.Col span={{ base: 6 }}>
-            <TextInput label="Parentesco" withAsterisk={obligatorio('pasante.representante_parentesco')} error={e?.representante_parentesco?.message} {...contained} {...register('pasante.representante_parentesco')} />
+          <Grid.Col span={{ base: 12, sm: 6 }}>
+            <TextInput label="Parentesco" placeholder="Ej: madre" withAsterisk={obligatorio('pasante.representante_parentesco')} error={e?.representante_parentesco?.message} {...contained} {...register('pasante.representante_parentesco')} />
           </Grid.Col>
-          <Grid.Col span={{ base: 6 }}>
-            <TextInput label="Teléfono" withAsterisk={obligatorio('pasante.representante_telefono')} error={e?.representante_telefono?.message} {...contained} {...register('pasante.representante_telefono')} />
+          <Grid.Col span={{ base: 12, sm: 6 }}>
+            <TextInput label="Teléfono del representante" placeholder="Ej: 0987654321" withAsterisk={obligatorio('pasante.representante_telefono')} error={e?.representante_telefono?.message} {...contained} {...register('pasante.representante_telefono')} />
           </Grid.Col>
         </>
       )}

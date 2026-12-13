@@ -2,7 +2,6 @@
 
 import { Grid, Select, TextInput } from '@mantine/core'
 import { Controller, useFormContext, useWatch } from 'react-hook-form'
-import { SectionHeading } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { useObligatorio } from '@/hooks/useObligatorio'
 import { formatFecha } from '@/lib/fecha'
@@ -12,6 +11,7 @@ import { useModalidades } from '../hooks/useModalidades'
 import type { PracticaData } from '../schemas/pasantia.schema'
 import type { Pasantia } from '../services/tiposPasantia'
 import { CampoFecha } from './CampoFecha'
+import { TituloSeccion } from './TituloSeccion'
 
 interface Props {
   /** La que se corrige: su modalidad e institución se ofrecen aunque ya estén apagadas. */
@@ -48,13 +48,21 @@ export function CamposPractica({ actual }: Props) {
 
   return (
     <Grid>
-      <Grid.Col span={{ base: 12, sm: 6 }}>
+      <Grid.Col span={12}>
+        <TituloSeccion
+          title="Modalidad e institución"
+          guia="El convenio se ofrece solo si la institución tiene uno que cubra la modalidad. En las prácticas, el oficio puede bastar."
+        />
+      </Grid.Col>
+      {/* A lo ancho: a media fila se cortaban los nombres largos de las instituciones. */}
+      <Grid.Col span={12}>
         <Controller
           name="modalidad"
           control={control}
           render={({ field }) => (
             <Select
               label="Modalidad"
+              placeholder="Elija cómo llega el estudiante"
               data={opcionesModalidad}
               allowDeselect={false}
               withAsterisk={obligatorio('modalidad')}
@@ -74,13 +82,14 @@ export function CamposPractica({ actual }: Props) {
           )}
         />
       </Grid.Col>
-      <Grid.Col span={{ base: 12, sm: 6 }}>
+      <Grid.Col span={12}>
         <Controller
           name="institucion_educativa_id"
           control={control}
           render={({ field }) => (
             <Select
               label="Institución educativa"
+              placeholder="Elija la institución que envía al estudiante"
               searchable
               allowDeselect={false}
               nothingFoundMessage="Regístrela antes en Instituciones educativas"
@@ -118,41 +127,51 @@ export function CamposPractica({ actual }: Props) {
         />
       </Grid.Col>
 
-      <Grid.Col span={12}><SectionHeading title="Oficio de la institución educativa" mb={0} /></Grid.Col>
+      <Grid.Col span={12}>
+        <TituloSeccion title="Oficio de la institución educativa" guia="El oficio con que la institución pide que el estudiante haga su práctica en el GADPE." />
+      </Grid.Col>
       <Grid.Col span={{ base: 12, sm: 6 }}>
-        <TextInput label="Oficio N.º" withAsterisk={obligatorio('oficio_institucion_numero')} error={errors.oficio_institucion_numero?.message} {...contained} {...register('oficio_institucion_numero')} />
+        <TextInput label="Oficio N.º" placeholder="Ej: UTLVTE-FCI-2026-0450-O" withAsterisk={obligatorio('oficio_institucion_numero')} error={errors.oficio_institucion_numero?.message} {...contained} {...register('oficio_institucion_numero')} />
       </Grid.Col>
       <Grid.Col span={{ base: 12, sm: 6 }}>
         <CampoFecha control={control} name="oficio_institucion_fecha" label="Fecha del oficio" error={errors.oficio_institucion_fecha?.message} pasada />
       </Grid.Col>
       <Grid.Col span={{ base: 12, sm: 6 }}>
-        <TextInput label="Lo firma" withAsterisk={obligatorio('oficio_institucion_firmante')} error={errors.oficio_institucion_firmante?.message} {...contained} {...register('oficio_institucion_firmante')} />
+        <TextInput label="Firmado por" placeholder="Ej: Ing. Carlos Mina" withAsterisk={obligatorio('oficio_institucion_firmante')} error={errors.oficio_institucion_firmante?.message} {...contained} {...register('oficio_institucion_firmante')} />
       </Grid.Col>
       <Grid.Col span={{ base: 12, sm: 6 }}>
-        <TextInput label="Su cargo" withAsterisk={obligatorio('oficio_institucion_cargo')} error={errors.oficio_institucion_cargo?.message} {...contained} {...register('oficio_institucion_cargo')} />
+        <TextInput label="Cargo de quien firma" placeholder="Ej: Decano de la Facultad de Ingenierías" withAsterisk={obligatorio('oficio_institucion_cargo')} error={errors.oficio_institucion_cargo?.message} {...contained} {...register('oficio_institucion_cargo')} />
       </Grid.Col>
 
-      <Grid.Col span={12}><SectionHeading title="Estudios" mb={0} /></Grid.Col>
+      <Grid.Col span={12}><TituloSeccion title="Estudios" guia="Lo que cursa el estudiante en esa institución." /></Grid.Col>
       <Grid.Col span={{ base: 12, sm: 8 }}>
-        <TextInput label="Carrera" withAsterisk={obligatorio('carrera')} error={errors.carrera?.message} {...contained} {...register('carrera')} />
+        <TextInput label="Carrera" placeholder="Ej: Ingeniería en Sistemas" withAsterisk={obligatorio('carrera')} error={errors.carrera?.message} {...contained} {...register('carrera')} />
       </Grid.Col>
       <Grid.Col span={{ base: 12, sm: 4 }}>
-        <TextInput label="Nivel o semestre" placeholder="Opcional" error={errors.nivel?.message} {...contained} {...register('nivel')} />
+        <TextInput label="Nivel o semestre" placeholder="Ej: octavo semestre" error={errors.nivel?.message} {...contained} {...register('nivel')} />
       </Grid.Col>
-      <Grid.Col span={{ base: 12, sm: 5 }}>
-        <TextInput label="Tutor académico" placeholder="De la institución educativa" error={errors.tutor_academico_nombre?.message} {...contained} {...register('tutor_academico_nombre')} />
+      <Grid.Col span={12}>
+        <TituloSeccion title="Tutor académico" guia="El docente de la institución que acompaña la práctica. Es opcional; el convenio lo nombra si está." />
       </Grid.Col>
-      <Grid.Col span={{ base: 12, sm: 4 }}>
-        <TextInput label="Su correo" placeholder="Opcional" error={errors.tutor_academico_correo?.message} {...contained} {...register('tutor_academico_correo')} />
+      <Grid.Col span={12}>
+        <TextInput label="Nombre del tutor académico" placeholder="Ej: Mgs. Ana Quiñónez" error={errors.tutor_academico_nombre?.message} {...contained} {...register('tutor_academico_nombre')} />
       </Grid.Col>
-      <Grid.Col span={{ base: 12, sm: 3 }}>
-        <TextInput label="Su teléfono" placeholder="Opcional" error={errors.tutor_academico_telefono?.message} {...contained} {...register('tutor_academico_telefono')} />
+      <Grid.Col span={{ base: 12, sm: 6 }}>
+        <TextInput label="Correo del tutor" placeholder="Ej: aquinonez@universidad.edu.ec" error={errors.tutor_academico_correo?.message} {...contained} {...register('tutor_academico_correo')} />
+      </Grid.Col>
+      <Grid.Col span={{ base: 12, sm: 6 }}>
+        <TextInput label="Teléfono del tutor" placeholder="Ej: 0991234567" error={errors.tutor_academico_telefono?.message} {...contained} {...register('tutor_academico_telefono')} />
       </Grid.Col>
       {/* El oficio de aceptación se numera y firma en Quipux; aquí se anota su número (DU6). */}
       {actual && (
-        <Grid.Col span={{ base: 12, sm: 6 }}>
-          <TextInput label="Oficio de aceptación N.º (Quipux)" placeholder="Vacío: todavía no sale" error={errors.oficio_aceptacion_quipux?.message} {...contained} {...register('oficio_aceptacion_quipux')} />
-        </Grid.Col>
+        <>
+          <Grid.Col span={12}>
+            <TituloSeccion title="Oficio de aceptación" guia="Anote su número cuando el oficio esté firmado en Quipux: el convenio individual lo cita." />
+          </Grid.Col>
+          <Grid.Col span={12}>
+            <TextInput label="Oficio de aceptación N.º (Quipux)" placeholder="Ej: GADPE-DTH-2026-0123-O" error={errors.oficio_aceptacion_quipux?.message} {...contained} {...register('oficio_aceptacion_quipux')} />
+          </Grid.Col>
+        </>
       )}
     </Grid>
   )

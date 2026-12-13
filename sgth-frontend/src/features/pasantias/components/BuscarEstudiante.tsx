@@ -2,7 +2,7 @@
 
 import { Alert, Button, Grid, List, Select, Text, TextInput } from '@mantine/core'
 import { IconAlertTriangle, IconInfoCircle, IconSearch } from '@tabler/icons-react'
-import { Controller, useFormContext } from 'react-hook-form'
+import { Controller, useFormContext, useWatch } from 'react-hook-form'
 import { SEMANTIC_COLOR } from '@/config/design.tokens'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { formatFecha } from '@/lib/fecha'
@@ -36,6 +36,7 @@ export function BuscarEstudiante({ encontrado, onEncontrado, cargadoDe, onCargad
   const contained = useContainedInput()
   const { control, register, trigger, getValues, setValue, resetField, formState: { errors } } = useFormContext<ConEstudiante>()
   const buscar = useBuscarPasante()
+  const tipo = useWatch({ control, name: 'pasante.tipo_documento' })
 
   const alBuscar = async () => {
     if (!(await trigger(['pasante.tipo_documento', 'pasante.numero_documento']))) return
@@ -62,6 +63,12 @@ export function BuscarEstudiante({ encontrado, onEncontrado, cargadoDe, onCargad
 
   return (
     <Grid align="flex-end">
+      <Grid.Col span={12}>
+        <Text size="sm" c="dimmed">
+          Escriba el documento y pulse «Buscar». Si el estudiante ya hizo una práctica en la institución, se cargan
+          sus datos; si no, los completa a continuación.
+        </Text>
+      </Grid.Col>
       <Grid.Col span={{ base: 12, sm: 4 }}>
         <Controller
           name="pasante.tipo_documento"
@@ -84,6 +91,7 @@ export function BuscarEstudiante({ encontrado, onEncontrado, cargadoDe, onCargad
       <Grid.Col span={{ base: 12, sm: 5 }}>
         <TextInput
           label="Número"
+          placeholder={tipo === 'pasaporte' ? 'Ej: A1234567' : 'Ej: 0801234567 (10 dígitos)'}
           withAsterisk
           error={errors.pasante?.numero_documento?.message}
           {...contained}
@@ -97,7 +105,8 @@ export function BuscarEstudiante({ encontrado, onEncontrado, cargadoDe, onCargad
         />
       </Grid.Col>
       <Grid.Col span={{ base: 12, sm: 3 }}>
-        <Button variant="light" fullWidth leftSection={<IconSearch size={16} />} loading={buscar.isPending} onClick={alBuscar}>
+        {/* La altura del campo `contained`, para que no quede un escalón. */}
+        <Button variant="light" fullWidth h={48} leftSection={<IconSearch size={16} />} loading={buscar.isPending} onClick={alBuscar}>
           Buscar
         </Button>
       </Grid.Col>

@@ -84,8 +84,8 @@ export function EvaluacionModal({ pasantiaId, datos, onClose }: Props) {
             </Stack>
           )}
         />
-        <Textarea label="Fortalezas" placeholder="Opcional" autosize minRows={2} error={errors.fortalezas?.message} {...contained} {...register('fortalezas')} />
-        <Textarea label="Aspectos por mejorar" placeholder="Opcional" autosize minRows={2} error={errors.por_mejorar?.message} {...contained} {...register('por_mejorar')} />
+        <Textarea label="Fortalezas" placeholder="Ej: Puntualidad y buena disposición para aprender" autosize minRows={2} error={errors.fortalezas?.message} {...contained} {...register('fortalezas')} />
+        <Textarea label="Aspectos por mejorar" placeholder="Ej: La redacción de informes" autosize minRows={2} error={errors.por_mejorar?.message} {...contained} {...register('por_mejorar')} />
       </Stack>
     </FormModal>
   )
