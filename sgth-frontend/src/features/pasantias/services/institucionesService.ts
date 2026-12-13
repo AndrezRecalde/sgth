@@ -10,6 +10,10 @@ export type InstitucionEducativa = {
   siglas: string | null
   tipo: TipoInstitucionEducativa
   tipo_etiqueta: string
+  /** «Ecuador» en las nacionales. */
+  pais: string
+  /** Como la UNIR: lleva su país y no un cantón. */
+  extranjera: boolean
   canton_id: number | null
   canton: string | null
   provincia_id: number | null
@@ -23,6 +27,8 @@ export type InstitucionEducativaData = {
   nombre: string
   siglas?: string | null
   tipo: TipoInstitucionEducativa
+  /** Sin él, Ecuador. */
+  pais?: string
   canton_id?: number | null
   activa?: boolean
 }

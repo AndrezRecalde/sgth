@@ -1,4 +1,5 @@
 import type { SemanticTone } from "@/config/design.tokens";
+import { PAISES } from "@/lib/paises";
 
 export const ZONA_OPTIONS = [
   { value: "dentro_provincia", label: "Dentro de la provincia" },
@@ -25,15 +26,7 @@ export const TIPO_VIAJE_OPTIONS = [
 
 // Una sola lista para la solicitud, la aprobación y los tramos: antes había
 // dos, con países distintos, y la aprobación pedía el país en texto libre.
-export const PAISES_OPTIONS = [
-  "Alemania", "Argentina", "Australia", "Austria", "Bélgica", "Bolivia",
-  "Brasil", "Canadá", "Chile", "China", "Colombia", "Corea del Sur",
-  "Costa Rica", "Cuba", "Ecuador", "El Salvador", "España", "Estados Unidos",
-  "Francia", "Guatemala", "Honduras", "India", "Israel", "Italia", "Japón",
-  "México", "Nicaragua", "Países Bajos", "Panamá", "Paraguay", "Perú",
-  "Reino Unido", "República Dominicana", "Suiza", "Uruguay", "Venezuela",
-  "Otro",
-].map((p) => ({ value: p, label: p }));
+export const PAISES_OPTIONS = [...PAISES, "Otro"].map((p) => ({ value: p, label: p }));
 
 export const ZONA_LABELS: Record<string, string> = {
   dentro_provincia: "Dentro de la provincia",

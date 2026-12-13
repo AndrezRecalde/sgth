@@ -29,9 +29,10 @@ export const getColumnasInstituciones = ({ onEditar }: Handlers): DataTableColum
   },
   {
     accessor: 'canton',
-    title: 'Cantón',
+    title: 'Ubicación',
     visibleMediaQuery: (theme) => `(min-width: ${theme.breakpoints.sm})`,
-    render: (i) => (i.canton ? `${i.canton} (${i.provincia})` : '—'),
+    // La extranjera no tiene cantón: se ve su país.
+    render: (i) => (i.extranjera ? i.pais : i.canton ? `${i.canton} (${i.provincia})` : '—'),
   },
   {
     accessor: 'convenios_count',

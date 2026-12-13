@@ -109,8 +109,13 @@ class ConvenioOficioPasantia
                 $pagada
                     ? 'b) El Instructivo General de Pasantías del Ministerio del Trabajo, expedido mediante Acuerdo '
                         .'Ministerial Nro. MDT-2017-0109 y sus reformas, regula las pasantías en el sector público.'
-                    : 'b) Los artículos 42 y 44 del Reglamento de Régimen Académico del Consejo de Educación Superior '
-                        .'regulan las prácticas preprofesionales.',
+                    : ($p->institucion->esExtranjera()
+                        // El reglamento del CES no rige a una extranjera: texto
+                        // alterno, por confirmar con la Procuraduría (6.9).
+                        ? "b) Las prácticas forman parte de la formación que el o la estudiante cursa en {$inst}, "
+                            ."de {$p->institucion->pais}, y se rigen por la normativa de esa institución."
+                        : 'b) Los artículos 42 y 44 del Reglamento de Régimen Académico del Consejo de Educación Superior '
+                            .'regulan las prácticas preprofesionales.'),
                 "c) {$convenioMarco}Mediante oficio Nro. {$p->oficio_institucion_numero} del "
                 .$this->fecha($p->oficio_institucion_fecha).", {$inst} solicitó que el o la estudiante realice "
                 .($pagada ? 'su pasantía' : 'sus prácticas').' en el GADPE, y la Dirección de Talento Humano lo aceptó '
