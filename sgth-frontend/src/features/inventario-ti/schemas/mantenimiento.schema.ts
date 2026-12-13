@@ -13,7 +13,6 @@ export const mantenimientoSchema = z.object({
   tecnico_id: z.number().nullable(),
   descripcion: z.string().trim().min(5, 'Describa lo que se hizo (mínimo 5 caracteres)').max(2000, 'Máximo 2000 caracteres'),
   costo: z.number({ message: 'Indique el costo (0 si no tuvo)' }).min(0, 'No puede ser negativo'),
-  soporte_anterior: z.string().trim().max(30, 'Máximo 30 caracteres'),
   estado_equipo: z.enum(['disponible', 'en_mantenimiento', 'en_garantia']).nullable(),
 })
 

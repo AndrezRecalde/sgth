@@ -107,8 +107,6 @@ export type CatalogosInventario = {
   contratos: { id: number; proceso: string; fecha_inicio: string | null; fecha_fin: string | null }[]
   estados: Opcion<EstadoBien>[]
   condiciones: Opcion<CondicionFisica>[]
-  /** Hasta el arranque de la mesa de ayuda se anota el soporte del sistema antiguo (D1). */
-  acepta_soporte_anterior: boolean
 }
 
 // ── Configuración ──────────────────────────────────────────────
@@ -193,7 +191,6 @@ export type EntregaData = {
   usuario_servidor_id: number | null
   fecha_asignacion: string
   memorando_numero: string | null
-  soporte_anterior: string | null
   observaciones: string | null
   /** Dónde queda el equipo; sin cambio, sigue donde estaba. */
   ubicacion_id?: number | null
@@ -202,7 +199,6 @@ export type EntregaData = {
 export type DevolucionData = {
   fecha_devolucion: string
   observaciones: string | null
-  soporte_anterior: string | null
 }
 
 /** `GET /inventario/bienes/{id}/historial`. */
@@ -258,7 +254,6 @@ export type RegistrarMantenimientoData = {
   tecnico_id: number | null
   descripcion: string
   costo: number
-  soporte_anterior: string | null
   /** En qué estado queda el equipo; «disponible» es «vuelve al servicio». */
   estado_equipo: EstadoBien | null
 }

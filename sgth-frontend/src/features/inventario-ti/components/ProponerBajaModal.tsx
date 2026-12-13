@@ -1,6 +1,6 @@
 'use client'
 
-import { Alert, Grid, Select, Stack, Text, TextInput, Textarea } from '@mantine/core'
+import { Alert, Grid, Select, Stack, Text, Textarea } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -11,7 +11,6 @@ import { erroresAlFormulario } from '@/lib/erroresAlFormulario'
 import { fromDateValueOrNull, hoyIso, toDateValue } from '@/lib/fecha'
 import { MOTIVOS_BAJA } from '../constants/bajas'
 import { useBajaMutations } from '../hooks/useBajas'
-import { useCatalogosFormulario } from '../hooks/useCatalogosInventario'
 import { proponerBajaSchema, type ProponerBajaFormData } from '../schemas/baja.schema'
 import type { BienInformatico } from '../services/tipos'
 
@@ -31,11 +30,10 @@ export function ProponerBajaModal({ bien, onClose }: Props) {
 function Formulario({ bien, onClose }: { bien: BienInformatico; onClose: () => void }) {
   const contained = useContainedInput()
   const { proponer } = useBajaMutations()
-  const { data: catalogos } = useCatalogosFormulario()
 
   const { register, control, handleSubmit, setError, formState: { errors } } = useForm<ProponerBajaFormData>({
     resolver: zodResolver(proponerBajaSchema),
-    defaultValues: { motivo: 'dano_irreparable', diagnostico: '', recomendacion: '', fecha_informe: hoyIso(), soporte_anterior: '' },
+    defaultValues: { motivo: 'dano_irreparable', diagnostico: '', recomendacion: '', fecha_informe: hoyIso() },
   })
 
   const enviar = (v: ProponerBajaFormData) =>
@@ -43,7 +41,6 @@ function Formulario({ bien, onClose }: { bien: BienInformatico; onClose: () => v
       ...v,
       bien_informatico_id: bien.id,
       recomendacion: v.recomendacion.trim() || null,
-      soporte_anterior: v.soporte_anterior.trim() || null,
     })
       .then(onClose)
       .catch((e) => erroresAlFormulario(e, setError, Object.keys(proponerBajaSchema.shape), null))
@@ -80,12 +77,6 @@ function Formulario({ bien, onClose }: { bien: BienInformatico; onClose: () => v
             <Textarea label="Recomendación" autosize minRows={2} placeholder="Ej.: Dar de baja y reponer el equipo."
               error={errors.recomendacion?.message} {...contained} {...register('recomendacion')} />
           </Grid.Col>
-          {catalogos?.acepta_soporte_anterior && (
-            <Grid.Col span={{ base: 12, sm: 6 }}>
-              <TextInput label="Soporte (sistema anterior)" placeholder="Ej.: 48990"
-                error={errors.soporte_anterior?.message} {...contained} {...register('soporte_anterior')} />
-            </Grid.Col>
-          )}
         </Grid>
       </Stack>
     </FormModal>

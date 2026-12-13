@@ -12,7 +12,6 @@ export const proponerBajaSchema = z.object({
     .max(3000, 'Máximo 3000 caracteres'),
   recomendacion: z.string().trim().max(2000, 'Máximo 2000 caracteres'),
   fecha_informe: z.string().min(1, 'Indique la fecha del informe'),
-  soporte_anterior: z.string().trim().max(30, 'Máximo 30 caracteres'),
 })
 export type ProponerBajaFormData = z.infer<typeof proponerBajaSchema>
 

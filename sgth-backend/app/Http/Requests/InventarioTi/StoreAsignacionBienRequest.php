@@ -2,8 +2,6 @@
 
 namespace App\Http\Requests\InventarioTi;
 
-use App\Contracts\InventarioTi\CustodiaServiceInterface;
-use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -12,8 +10,8 @@ use Illuminate\Validation\Rule;
  * `$request->all()` sin validar.
  *
  * El memorando se hace en Quipux: aquí va su número, y el PDF se adjunta
- * aparte (D4). El número de soporte del sistema antiguo solo se acepta hasta
- * la fecha de corte (D1).
+ * aparte (D4). El número de soporte del sistema antiguo ya no se acepta
+ * (2026-12-12); los de antes siguen en el historial.
  */
 class StoreAsignacionBienRequest extends FormRequest
 {
@@ -49,20 +47,17 @@ class StoreAsignacionBienRequest extends FormRequest
             'usuario_servidor_id' => ['nullable', 'integer', 'exists:servidores,id'],
             'fecha_asignacion'    => ['required', 'date', 'before_or_equal:today'],
             'memorando_numero'    => ['nullable', 'string', 'max:100'],
-            'soporte_anterior'    => ['nullable', 'string', 'max:30', $this->soporteAnteriorVigente()],
+            'soporte_anterior'    => ['nullable', 'prohibited'],
             'observaciones'       => ['nullable', 'string', 'max:2000'],
             // Dónde queda el equipo; si no se manda, sigue donde estaba.
             'ubicacion_id'        => ['sometimes', 'nullable', 'integer', Rule::exists('ubicaciones', 'id')->whereNull('deleted_at')],
         ];
     }
 
-    protected function soporteAnteriorVigente(): Closure
+    /** @return array<string, string> */
+    public function messages(): array
     {
-        return function (string $atributo, mixed $valor, Closure $fallar) {
-            if ($valor !== null && ! app(CustodiaServiceInterface::class)->aceptaSoporteAnterior()) {
-                $fallar('Desde el arranque de la mesa de ayuda el soporte se registra como ticket: el número del sistema anterior ya no se acepta.');
-            }
-        };
+        return ['soporte_anterior.prohibited' => SinSoporteAnterior::MENSAJE];
     }
 
     /** @return array<string, string> */

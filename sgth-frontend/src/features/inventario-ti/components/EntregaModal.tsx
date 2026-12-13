@@ -46,7 +46,7 @@ function Formulario({ onClose, bien, traspasarDe }: Omit<Props, 'opened'>) {
     resolver: zodResolver(entregaSchema),
     defaultValues: {
       servidor_id: Number.NaN, usuario_servidor_id: null, fecha_asignacion: hoyIso(),
-      memorando_numero: '', soporte_anterior: '', observaciones: '', ubicacion_id: bien.ubicacion?.id ?? null,
+      memorando_numero: '', observaciones: '', ubicacion_id: bien.ubicacion?.id ?? null,
     },
   })
   const servidorId = useWatch({ control, name: 'servidor_id' })
@@ -59,7 +59,7 @@ function Formulario({ onClose, bien, traspasarDe }: Omit<Props, 'opened'>) {
   const enviar = (v: EntregaFormData) => {
     const data = {
       servidor_id: v.servidor_id, usuario_servidor_id: v.usuario_servidor_id, fecha_asignacion: v.fecha_asignacion,
-      memorando_numero: nulo(v.memorando_numero), soporte_anterior: nulo(v.soporte_anterior), observaciones: nulo(v.observaciones),
+      memorando_numero: nulo(v.memorando_numero), observaciones: nulo(v.observaciones),
       ubicacion_id: ubicacionDe(v.ubicacion_id),
     }
     const peticion = traspasarDe
@@ -115,16 +115,10 @@ function Formulario({ onClose, bien, traspasarDe }: Omit<Props, 'opened'>) {
             <Text size="xs" c="dimmed" mt={4}>Propuesta: la ubicación habitual de la unidad del custodio.</Text>
           )}
         </Grid.Col>
-        <Grid.Col span={{ base: 12, sm: catalogos?.acepta_soporte_anterior ? 8 : 12 }}>
+        <Grid.Col span={12}>
           <TextInput label="Número de memorando" placeholder="Ej.: Memorando Nº 066 GADPE-HAP-GTIC-2026"
             error={errors.memorando_numero?.message} {...contained} {...register('memorando_numero')} />
         </Grid.Col>
-        {catalogos?.acepta_soporte_anterior && (
-          <Grid.Col span={{ base: 12, sm: 4 }}>
-            <TextInput label="Soporte (sistema anterior)" placeholder="Ej.: 48618"
-              error={errors.soporte_anterior?.message} {...contained} {...register('soporte_anterior')} />
-          </Grid.Col>
-        )}
         <Grid.Col span={12}>
           <Textarea label="Observaciones" placeholder="Opcional. Ej.: Se entrega con cargador y maletín."
             autosize minRows={2} error={errors.observaciones?.message} {...contained} {...register('observaciones')} />

@@ -75,6 +75,23 @@ test('el coordinador recibe lo nuevo, lo reparte y resuelve lo simple', function
         ->and(Ticket::find($paraTecnico)->tecnico_id)->toBe($this->tecnico->id);
 });
 
+test('la bandeja filtra por fecha de apertura, con los dos días incluidos (2026-12-12)', function () {
+    $abierto = fn (string $cuando, string $asunto) => tap(pedirAyudaComo($this->usuarioPaola, ['asunto' => $asunto])->assertCreated()->json('datos.id'),
+        fn (int $id) => Ticket::whereKey($id)->update(['created_at' => $cuando]));
+    $antes = $abierto('2026-11-30 23:59:00', 'Antes del rango');
+    $primero = $abierto('2026-12-01 00:00:00', 'El primer día');
+    $ultimo = $abierto('2026-12-10 23:59:00', 'El último día');
+    $despues = $abierto('2026-12-11 00:01:00', 'Después del rango');
+
+    $this->actingAs($this->coordinador, 'sanctum');
+    $ids = fn (string $consulta) => collect($this->getJson("/api/v1/helpdesk/tickets?{$consulta}")->assertOk()->json('datos'))->pluck('id')->sort()->values()->all();
+    expect($ids('desde=2026-12-01&hasta=2026-12-10'))->toBe([$primero, $ultimo])
+        ->and($ids('desde=2026-12-11'))->toBe([$despues])
+        ->and($ids('hasta=2026-11-30'))->toBe([$antes]);
+
+    $this->getJson('/api/v1/helpdesk/tickets?desde=2026-12-10&hasta=2026-12-01')->assertStatus(422)->assertJsonValidationErrors(['hasta'], 'errores');
+});
+
 test('registrar a nombre de otro es del coordinador y del jefe, no del técnico', function () {
     pedirAyudaComo($this->coordinador, ['servidor_id' => $this->paola->id])->assertCreated()->assertJsonPath('datos.canal', 'tic');
     pedirAyudaComo($this->tecnico, ['servidor_id' => $this->paola->id])->assertForbidden();

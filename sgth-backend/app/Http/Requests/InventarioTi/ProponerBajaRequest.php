@@ -2,9 +2,7 @@
 
 namespace App\Http\Requests\InventarioTi;
 
-use App\Contracts\InventarioTi\CustodiaServiceInterface;
 use App\Enums\MotivoBaja;
-use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -39,17 +37,15 @@ final class ProponerBajaRequest extends FormRequest
             'diagnostico'         => ['required', 'string', 'min:20', 'max:3000'],
             'recomendacion'       => ['nullable', 'string', 'max:2000'],
             'fecha_informe'       => ['required', 'date', 'before_or_equal:today'],
-            'soporte_anterior'    => ['nullable', 'string', 'max:30', $this->soporteAnteriorVigente()],
+            // El sistema anterior quedó obsoleto (2026-12-12).
+            'soporte_anterior'    => ['nullable', 'prohibited'],
         ];
     }
 
-    private function soporteAnteriorVigente(): Closure
+    /** @return array<string, string> */
+    public function messages(): array
     {
-        return function (string $atributo, mixed $valor, Closure $fallar) {
-            if ($valor !== null && ! app(CustodiaServiceInterface::class)->aceptaSoporteAnterior()) {
-                $fallar('Desde el arranque de la mesa de ayuda el soporte se registra como ticket: el número del sistema anterior ya no se acepta.');
-            }
-        };
+        return ['soporte_anterior.prohibited' => SinSoporteAnterior::MENSAJE];
     }
 
     /** @return array<string, string> */
