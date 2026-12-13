@@ -28,6 +28,9 @@ export function SolicitudesBodegaView() {
   const { hasPermiso } = useAuth()
   const gestiona = hasPermiso('gestionar-inventario-ti')
   const opera = gestiona || hasPermiso('operar-inventario-ti')
+  // Lo mismo que filtra el backend: el técnico ve solo las de sus tickets. Su
+  // lista vacía no quiere decir que no haya solicitudes (2026-12-13).
+  const soloLasSuyas = opera && !gestiona
   const compacto = useContainedInput('sm')
   const [page, setPage] = useState(1)
   const [estado, setEstado] = useState<EstadoSolicitud | undefined>(undefined)
@@ -55,12 +58,22 @@ export function SolicitudesBodegaView() {
       </Toolbar>
       <DataState loading={isLoading} error={error} empty={!data?.data.length} page={page}
         emptyProps={hayFiltros
-          ? { icon: IconFileInvoice, title: 'Ninguna solicitud con estos filtros', description: 'Quite algún filtro para ver más.' }
-          : {
+          ? {
               icon: IconFileInvoice,
-              title: 'Todavía no hay solicitudes a bodega',
-              description: 'Se generan desde un ticket «Consumibles», con «Generar solicitud». Un pedido por teléfono o en persona lo registran como ticket el jefe de TIC o el coordinador.',
-            }}>
+              title: soloLasSuyas ? 'Ninguna solicitud de sus tickets con estos filtros' : 'Ninguna solicitud con estos filtros',
+              description: 'Quite algún filtro para ver más.',
+            }
+          : soloLasSuyas
+            ? {
+                icon: IconFileInvoice,
+                title: 'No hay solicitudes de sus tickets',
+                description: 'Aquí aparecen las que se generan, con «Generar solicitud», desde los tickets «Consumibles» que tiene a su nombre.',
+              }
+            : {
+                icon: IconFileInvoice,
+                title: 'Todavía no hay solicitudes a bodega',
+                description: 'Se generan desde un ticket «Consumibles», con «Generar solicitud». Un pedido por teléfono o en persona lo registran como ticket el jefe de TIC o el coordinador.',
+              }}>
         <SgthTable
           {...PAGINACION_ES}
           records={data?.data ?? []}
