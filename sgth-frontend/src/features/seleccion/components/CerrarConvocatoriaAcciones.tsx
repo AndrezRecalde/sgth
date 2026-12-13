@@ -43,7 +43,7 @@ export function CerrarConvocatoriaAcciones({ convocatoriaId, codigo, hayAprobado
           Declarar desierta
         </Button>
       )}
-      <Button variant="default" color="red" leftSection={<IconBan size={14} />} onClick={() => setCierre('cancelada')}>
+      <Button variant="light" color="red" leftSection={<IconBan size={14} />} onClick={() => setCierre('cancelada')}>
         Cancelar convocatoria
       </Button>
 
