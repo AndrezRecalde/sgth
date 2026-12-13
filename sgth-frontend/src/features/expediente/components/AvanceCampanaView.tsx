@@ -3,12 +3,14 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button, Group } from '@mantine/core'
-import { IconCalendarPlus, IconCalendarTime, IconFileSpreadsheet, IconLock, IconTrash } from '@tabler/icons-react'
+import {
+  IconCalendarPlus, IconCalendarTime, IconFileSpreadsheet, IconIdBadge2, IconLock, IconTrash,
+} from '@tabler/icons-react'
 import { DataState, EmptyState, PageHeader, PageShell, StatusBadge } from '@/components/ui'
 import { ROUTES } from '@/config/routes'
 import { formatFecha } from '@/lib/fecha'
 import { TONO_ESTADO_CAMPANA } from '../constants/documentosIdentidad'
-import { useAvanceCampana, useExcelCampana } from '../hooks/useCampanasDocumentos'
+import { esNoEncontrado, useAvanceCampana, useExcelCampana } from '../hooks/useCampanasDocumentos'
 import { useConfirmarAccionesCampana } from '../hooks/useConfirmarAccionesCampana'
 import { AvanceCampanaDetalle } from './AvanceCampanaDetalle'
 import { alcanceDe } from './campanasDocumentos.columns'
@@ -33,6 +35,9 @@ export function AvanceCampanaView({ campanaId }: Props) {
   )
   const [prorrogando, setProrrogando] = useState(false)
   const campana = data?.campana
+  // Un id que no existe no se arregla reintentando: es una campaña que no está
+  // o que se eliminó. Los demás errores (red caída, 500) sí son fallos.
+  const noEncontrada = esNoEncontrado(error)
 
   const acciones = campana && (
     <Group gap="sm">
@@ -53,7 +58,7 @@ export function AvanceCampanaView({ campanaId }: Props) {
         </>
       )}
       {campana.estado === 'programada' && (
-        <Button variant="default" color="red" leftSection={<IconTrash size={16} />}
+        <Button variant="light" color="red" leftSection={<IconTrash size={16} />}
           onClick={() => confirmarEliminacion(campana)}>
           Eliminar
         </Button>
@@ -74,8 +79,19 @@ export function AvanceCampanaView({ campanaId }: Props) {
         actions={acciones}
       />
 
-      <DataState loading={isLoading} error={error} errorTitle="No se pudo cargar el avance de la campaña"
-        onRetry={() => void refetch()}>
+      <DataState loading={isLoading} error={noEncontrada ? undefined : error}
+        errorTitle="No se pudo cargar el avance de la campaña" onRetry={() => void refetch()}
+        empty={noEncontrada}
+        emptyProps={{
+          icon: IconIdBadge2,
+          title: 'Campaña no encontrada',
+          description: 'No existe o se eliminó. Vuelva al listado y ábrala desde allí.',
+          action: (
+            <Button variant="light" onClick={() => router.push(ROUTES.SGTH.CAMPANAS_DOCUMENTOS)}>
+              Ver las campañas
+            </Button>
+          ),
+        }}>
         {data?.avance
           ? <AvanceCampanaDetalle avance={data.avance} />
           : (

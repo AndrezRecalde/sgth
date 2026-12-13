@@ -129,6 +129,32 @@ textarea.inputCompact {
   min-height: 40px;
 }
 
+/*
+| Lo mismo le pasaba a un `MultiSelect` o un `TagsInput`: dibujan lo elegido
+| como etiquetas dentro del campo, y con dos o tres nombres largos estas pasan
+| a una segunda línea. Con la altura fija, esa línea se montaba sobre la
+| etiqueta del campo y la primera opción quedaba oculta: en «Unidades» de una
+| campaña de documentos, tres unidades ocupaban 127px en una caja de 48
+| (revisión de diseño, 2026-12-13). Son 10 campos en la aplicación.
+|
+| Se reconoce por las etiquetas que lleva dentro, así sirve para los dos
+| componentes y para un `PillsInput` suelto. Vacío conserva la altura fija:
+| con `auto` medía 50px y quedaba desalineado con los campos de al lado.
+|
+| El relleno de abajo baja a 1px porque una fila de etiquetas (25px) ya cabía
+| en los 48: con los 6px de siempre, el campo saltaba 5px al elegir la
+| primera opción. Así una fila se ve igual que antes y solo crecen las demás.
+*/
+.input:has(:global(.mantine-Pill-root)) {
+  height: auto;
+  min-height: 48px;
+  padding-bottom: 1px;
+}
+
+.inputCompact:has(:global(.mantine-Pill-root)) {
+  min-height: 40px;
+}
+
 /* ── Variante compacta ─────────────────────────────────────
    Para barras de filtros y formularios en línea, donde el campo convive
    con botones y no necesita el aire del formulario de captura.
