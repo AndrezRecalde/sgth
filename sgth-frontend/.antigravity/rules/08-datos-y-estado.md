@@ -109,7 +109,20 @@ useMutation({ …, onError: notificar.alFallar('No se pudo anular el permiso') }
 // Una espera que termina en uno de los tres (exportar un PDF)
 const progreso = notificar.proceso('Exportando PDF', 'Generando el archivo…')
 progreso.exito('PDF descargado', '…')   // o progreso.error(…)
+
+// Un documento que se pide al backend y se abre, desde el mutationFn (sin onError)
+mutationFn: ({ id, folio }) => notificar.documento(
+  { espera: `Generando el acta ${folio}`, fallo: 'No se pudo abrir el acta' },
+  async () => abrirOGuardarArchivo(await servicio.acta(id), `acta-${folio}.pdf`),
+)
 ```
+
+**Un documento que se pide desde el menú de una fila lleva `notificar.documento`.**
+El menú se cierra al hacer clic, así que un `loading` en la opción no se llega
+a ver, y la pantalla quedaba quieta hasta que aparecía el PDF (Solicitudes a
+bodega, Bajas, actas de custodia y de préstamo, 2026-12-13). Desde un botón que
+sigue a la vista basta su `loading`; si el botón se repite por fila, que gire
+solo el de la fila pedida (`isPending && variables?.id === fila.id`).
 
 **Anular, rechazar o dar de baja es un éxito** si se hizo: el usuario pidió
 eso y ocurrió. Antes esas notificaciones salían en naranja o azul, y el mismo

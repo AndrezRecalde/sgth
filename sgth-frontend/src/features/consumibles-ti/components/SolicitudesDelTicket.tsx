@@ -63,7 +63,7 @@ export function SolicitudesDelTicket({ ticket, final, aSuNombre }: Props) {
                 {s.items.map((i) => `${i.cantidad_despachada ?? i.cantidad_solicitada} × ${i.descripcion ?? ''}`).join('; ')}
               </Text>
               <Group gap="xs">
-                <Button variant="subtle" size="xs" leftSection={<IconFileTypePdf size={14} />} loading={pdf.isPending} onClick={() => imprimir(s)}>
+                <Button variant="subtle" size="xs" leftSection={<IconFileTypePdf size={14} />} loading={pdf.isPending && pdf.variables?.id === s.id} onClick={() => imprimir(s)}>
                   Imprimir
                 </Button>
                 {tramita && s.estado === 'pendiente' && (

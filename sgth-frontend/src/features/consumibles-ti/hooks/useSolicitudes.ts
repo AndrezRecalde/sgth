@@ -48,9 +48,10 @@ export function useSolicitudMutations() {
     onError: notificar.alFallar('No se pudo anular la solicitud a bodega'),
   })
   const pdf = useMutation({
-    mutationFn: async ({ id, codigo }: { id: number; codigo: string }) =>
-      abrirOGuardarArchivo(await solicitudesService.pdf(id), `${codigo.toLowerCase()}.pdf`),
-    onError: notificar.alFallar('No se pudo generar el PDF de la solicitud'),
+    mutationFn: ({ id, codigo }: { id: number; codigo: string }) => notificar.documento(
+      { espera: `Generando la solicitud ${codigo}`, fallo: 'No se pudo generar el PDF de la solicitud' },
+      async () => abrirOGuardarArchivo(await solicitudesService.pdf(id), `${codigo.toLowerCase()}.pdf`),
+    ),
   })
 
   return { crear, despachar, anular, pdf }

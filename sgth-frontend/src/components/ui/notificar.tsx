@@ -28,6 +28,13 @@ import { erroresDeCampo } from '@/lib/erroresDeCampo'
 |   const aviso = notificar.proceso('Exportando PDF', 'Generando el archivo…')
 |   try { …; aviso.exito('PDF descargado', '…') }
 |   catch { aviso.error('No se pudo exportar el PDF', '…') }
+|
+| Un documento que se pide al backend y se abre, desde el `mutationFn`:
+|
+|   mutationFn: ({ id, folio }) => notificar.documento(
+|     { espera: `Generando el acta ${folio}`, fallo: 'No se pudo abrir el acta' },
+|     async () => abrirOGuardarArchivo(await servicio.acta(id), `acta-${folio}.pdf`),
+|   )
 */
 
 type Desenlace = 'exito' | 'error' | 'aviso'
@@ -117,5 +124,29 @@ export const notificar = {
       })
 
     return { exito: terminar('exito'), error: terminar('error'), aviso: terminar('aviso') }
+  },
+
+  /**
+   * Un documento que se pide al backend y se abre o se guarda, con su espera
+   * visible. Hace falta sobre todo cuando se pide desde el menú de una fila:
+   * el menú se cierra al hacer clic, así que un `loading` en la opción no se
+   * llega a ver, y la pantalla quedaba quieta hasta que aparecía el PDF
+   * (Solicitudes a bodega, Bajas, actas de custodia y de préstamo, adjuntos
+   * de los tickets).
+   *
+   * `trabajo` devuelve lo de `abrirOGuardarArchivo`: si se abrió en otra
+   * pestaña o, porque el navegador la bloqueó, se guardó. Si falla, el mismo
+   * aviso pasa a error con lo que respondió el API, y el error se vuelve a
+   * lanzar para que la mutación quede fallida: no hace falta su `onError`.
+   */
+  async documento(textos: { espera: string; fallo: string }, trabajo: () => Promise<boolean>): Promise<void> {
+    const aviso = notificar.proceso(textos.espera, 'Se abrirá en cuanto esté listo.')
+    try {
+      const abierto = await trabajo()
+      aviso.exito('Documento listo', abierto ? 'Se abrió en otra pestaña.' : 'El navegador no dejó abrir otra pestaña: se guardó en sus descargas.')
+    } catch (error) {
+      aviso.error(textos.fallo, getApiErrorMessage(error))
+      throw error
+    }
   },
 }

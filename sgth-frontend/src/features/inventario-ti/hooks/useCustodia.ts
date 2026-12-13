@@ -56,11 +56,17 @@ export function useCustodiaMutations() {
 /** Abrir el acta o el memorando de una custodia, con aviso si falla. */
 export function useDocumentoCustodia() {
   return useMutation({
-    mutationFn: async ({ id, que }: { id: number; que: 'acta' | 'memorando' }) => {
-      const blob = que === 'acta' ? await custodiaService.acta(id) : await custodiaService.memorando(id)
-      abrirOGuardarArchivo(blob, que === 'acta' ? `acta-entrega-${id}.pdf` : `memorando-${id}.pdf`)
-    },
-    onError: notificar.alFallar('No se pudo abrir el documento de la custodia'),
+    // El acta se genera en el momento; el memorando es el PDF que se subió.
+    mutationFn: ({ id, que }: { id: number; que: 'acta' | 'memorando' }) => notificar.documento(
+      {
+        espera: que === 'acta' ? 'Generando el acta de entrega' : 'Abriendo el memorando',
+        fallo: 'No se pudo abrir el documento de la custodia',
+      },
+      async () => abrirOGuardarArchivo(
+        que === 'acta' ? await custodiaService.acta(id) : await custodiaService.memorando(id),
+        que === 'acta' ? `acta-entrega-${id}.pdf` : `memorando-${id}.pdf`,
+      ),
+    ),
   })
 }
 
