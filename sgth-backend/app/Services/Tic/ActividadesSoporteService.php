@@ -62,7 +62,7 @@ final class ActividadesSoporteService
     /** Los permisos del trabajo de soporte: quien tiene alguno, tiene actividades que ver. */
     public const PERMISOS_DE_SOPORTE = [
         Permiso::GESTIONAR_TICKETS, Permiso::REGISTRAR_MANTENIMIENTO,
-        Permiso::GESTIONAR_INVENTARIO_TI, Permiso::GESTIONAR_PRESTAMOS,
+        Permiso::GESTIONAR_INVENTARIO_TI, Permiso::OPERAR_INVENTARIO_TI, Permiso::GESTIONAR_PRESTAMOS,
     ];
 
     /**

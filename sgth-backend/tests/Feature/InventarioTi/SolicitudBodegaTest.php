@@ -21,9 +21,10 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 /*
 | La «Solicitud de materiales informáticos a bodega» (docs/diseno-subsistema-tic.md,
-| fase 5.4c): sale de un ticket «Consumibles» o del módulo, con número por año y
-| los jefes del organigrama sellados; lo que despacha Bodega es la entrega y
-| cierra el ticket.
+| fase 5.4c): sale de un ticket «Consumibles» —desde el 2026-12-12, solo así—,
+| con número por año y los jefes del organigrama sellados; lo que despacha
+| Bodega es la entrega y cierra el ticket. El técnico la genera y la despacha
+| en sus tickets; el catálogo y anular son del control (el coordinador aquí).
 */
 
 uses(Tests\TestCase::class, RefreshDatabase::class);
@@ -93,7 +94,8 @@ beforeEach(function () {
         'fecha_asignacion' => '2026-01-05', 'estado' => 'activa', 'motivo' => 'entrega',
     ]);
 
-    $this->actingAs($this->tecnico, 'sanctum');
+    // El catálogo lo lleva el control (2026-12-12): el coordinador.
+    $this->actingAs($this->coordinador, 'sanctum');
     $consumible = fn (array $datos) => $this->postJson('/api/v1/inventario/consumibles', array_merge([
         'tipo' => 'toner', 'presentacion' => 'unidad', 'guarda_tic' => false,
         'modelos' => [['marca_id' => $this->hp->id, 'modelo' => 'LaserJet M551']],
@@ -101,12 +103,22 @@ beforeEach(function () {
     $this->toner = $consumible(['descripcion' => 'Tóner HP CE390A negro', 'codigo_bodega' => '0008436']);
     $this->cable = $consumible(['descripcion' => 'Cable de poder', 'tipo' => 'repuesto', 'modelos' => []]);
     $this->tonerTic = $consumible(['descripcion' => 'Tóner HP CE390X negro', 'guarda_tic' => true]);
+    $this->actingAs($this->tecnico, 'sanctum');
 });
 
+/**
+ * La genera el técnico en sesión. Sin `ticket_id`, primero el coordinador abre
+ * un ticket «Consumibles» a nombre de Ana y se lo asigna: una pendiente por
+ * ticket, así que cada llamada lleva el suyo.
+ */
 function solicitarABodega(array $datos = []): \Illuminate\Testing\TestResponse
 {
+    if (! array_key_exists('ticket_id', $datos)) {
+        $datos['ticket_id'] = ticketDeConsumibles();
+    }
+
     return test()->postJson('/api/v1/inventario/solicitudes-bodega', array_merge([
-        'servidor_id' => test()->ana->id, 'bien_informatico_id' => test()->impresora->id,
+        'bien_informatico_id' => test()->impresora->id,
         'motivo' => 'La impresora de Emprendimiento se quedó sin tóner',
         'items' => [['consumible_id' => test()->toner, 'cantidad' => 2], ['consumible_id' => test()->cable, 'cantidad' => 1]],
     ], $datos));
@@ -122,21 +134,25 @@ function despacharSolicitud(int $id, array $cantidades, string $fecha = '2026-10
     ]);
 }
 
-/** El coordinador lo registra a nombre de Ana y se lo asigna al técnico, que sigue en sesión. */
-function ticketDeConsumibles(array $datos = []): int
+/**
+ * El coordinador lo registra a nombre de Ana y se lo asigna al técnico (o a
+ * otro), que queda en sesión.
+ */
+function ticketDeConsumibles(array $datos = [], ?User $tecnico = null): int
 {
+    $tecnico ??= test()->tecnico;
     $id = test()->actingAs(test()->coordinador, 'sanctum')->post('/api/v1/helpdesk/tickets', array_merge([
         'servidor_id' => test()->ana->id, 'categoria_id' => CategoriaTicket::where('es_consumibles', true)->sole()->id,
         'bien_informatico_id' => test()->impresora->id,
         'asunto' => 'Tóner para la impresora', 'descripcion' => 'Pidió por teléfono el tóner de la impresora de su unidad.',
     ], $datos), ['Accept' => 'application/json'])->assertCreated()->json('datos.id');
-    asignarTicketA($id, test()->tecnico);
-    test()->actingAs(test()->tecnico, 'sanctum');
+    asignarTicketA($id, $tecnico);
+    test()->actingAs($tecnico, 'sanctum');
 
     return $id;
 }
 
-test('se genera sin ticket con número por año y los jefes del organigrama sellados', function () {
+test('se genera desde un ticket con número por año y los jefes del organigrama sellados', function () {
     $s = solicitarABodega()->assertCreated()->json('datos');
     solicitarABodega()->assertCreated()->assertJsonPath('datos.codigo', 'SB-2026-0002');
 
@@ -155,28 +171,56 @@ test('se genera sin ticket con número por año y los jefes del organigrama sell
         ->and($pdf->headers->get('Content-Disposition'))->toContain('sb-2026-0001.pdf');
 });
 
-test('la consulta el auditor; la generan, despachan y anulan los técnicos', function () {
+test('la consulta el auditor; la anula el control, no el técnico', function () {
     $id = solicitarABodega()->assertCreated()->json('datos.id');
+    $ticket = ticketDeConsumibles();
+
+    $this->postJson("/api/v1/inventario/solicitudes-bodega/{$id}/anular", ['motivo' => 'Prueba de acceso'])->assertForbidden();
 
     $this->actingAs($this->auditor, 'sanctum');
     $this->getJson('/api/v1/inventario/solicitudes-bodega')->assertOk()->assertJsonPath('datos.0.id', $id)->assertJsonPath('meta.total', 1);
     $this->get("/api/v1/inventario/solicitudes-bodega/{$id}/pdf")->assertOk();
-    solicitarABodega()->assertForbidden();
+    solicitarABodega(['ticket_id' => $ticket])->assertForbidden();
     $this->postJson("/api/v1/inventario/solicitudes-bodega/{$id}/despachar", [])->assertForbidden();
     $this->postJson("/api/v1/inventario/solicitudes-bodega/{$id}/anular", ['motivo' => 'Prueba de acceso'])->assertForbidden();
 });
 
-test('lo de impresión va con su equipo compatible, y sin ticket hay que decir de quién es', function () {
-    solicitarABodega(['bien_informatico_id' => null])->assertStatus(422)
+test('sin ticket ya no se genera (2026-12-12)', function () {
+    solicitarABodega(['ticket_id' => null])->assertStatus(422)
+        ->assertJsonValidationErrors(['ticket_id' => 'La solicitud a bodega sale de un ticket «Consumibles»'], 'errores');
+});
+
+test('el técnico ve, genera y despacha solo las de sus tickets; el coordinador, todas', function () {
+    $otroTecnico = User::factory()->create(['primer_login' => false, 'activo' => true]);
+    $otroTecnico->assignRole('tecnico-dtic');
+    $mia = solicitarABodega()->assertCreated()->json('datos.id');
+    $ajena = solicitarABodega(['ticket_id' => ticketDeConsumibles([], $otroTecnico)])->assertCreated()->json('datos.id');
+    $sinGenerar = ticketDeConsumibles([], $otroTecnico);
+
+    $this->actingAs($this->tecnico, 'sanctum');
+    expect(collect($this->getJson('/api/v1/inventario/solicitudes-bodega')->assertOk()->json('datos'))->pluck('id')->all())->toBe([$mia]);
+    $this->getJson("/api/v1/inventario/solicitudes-bodega/{$ajena}")->assertForbidden();
+    $this->get("/api/v1/inventario/solicitudes-bodega/{$ajena}/pdf")->assertForbidden();
+    despacharSolicitud($mia, [$this->toner => 2])->assertOk();
+    $this->postJson("/api/v1/inventario/solicitudes-bodega/{$ajena}/despachar", ['fecha' => '2026-10-16', 'items' => [['item_id' => 1, 'cantidad_despachada' => 1]]])->assertForbidden();
+    solicitarABodega(['ticket_id' => $sinGenerar])->assertForbidden()
+        ->assertJsonPath('mensaje', 'El ticket TIC-2026-00003 no está a su nombre: la solicitud la genera quien lo atiende.');
+
+    $this->actingAs($this->coordinador, 'sanctum');
+    expect($this->getJson('/api/v1/inventario/solicitudes-bodega')->assertOk()->json('meta.total'))->toBe(2);
+});
+
+test('lo de impresión va con su equipo compatible', function () {
+    // Sin equipo en el ticket ni en la solicitud, lo de impresión no se pide.
+    solicitarABodega(['ticket_id' => ticketDeConsumibles(['bien_informatico_id' => null]), 'bien_informatico_id' => null])->assertStatus(422)
         ->assertJsonPath('mensaje', '«Tóner HP CE390A negro» es de impresión: la solicitud va con el equipo que lo usa.');
     $otra = BienInformatico::create([
         'codigo_qr' => '2000-QR', 'codigo_institucional' => '002000', 'tipo_bien_id' => $this->impresora->tipo_bien_id,
         'marca_id' => $this->hp->id, 'modelo' => 'OfficeJet 9010', 'estado_operativo' => 'en_uso', 'condicion_fisica' => 'bueno',
     ]);
     solicitarABodega(['bien_informatico_id' => $otra->id])->assertStatus(422);
-    solicitarABodega(['servidor_id' => null])->assertStatus(422)->assertJsonValidationErrors('servidor_id', 'errores');
     // Un repuesto solo, sin equipo, sí.
-    solicitarABodega(['bien_informatico_id' => null, 'items' => [['consumible_id' => $this->cable, 'cantidad' => 3]]])->assertCreated();
+    solicitarABodega(['ticket_id' => ticketDeConsumibles(['bien_informatico_id' => null]), 'bien_informatico_id' => null, 'items' => [['consumible_id' => $this->cable, 'cantidad' => 3]]])->assertCreated();
 });
 
 test('lo despachado es la entrega: sin saldo lo de Bodega y por la solicitud lo que guarda TIC', function () {
@@ -212,13 +256,14 @@ test('lo despachado es la entrega: sin saldo lo de Bodega y por la solicitud lo 
     $this->getJson("/api/v1/inventario/consumibles/{$this->tonerTic}")->assertJsonPath('datos.saldo', 0);
 
     despacharSolicitud($id, [$this->toner => 1])->assertStatus(422);
-    $this->postJson("/api/v1/inventario/solicitudes-bodega/{$id}/anular", ['motivo' => 'Ya no la quiere'])->assertStatus(422);
+    $this->actingAs($this->coordinador, 'sanctum')
+        ->postJson("/api/v1/inventario/solicitudes-bodega/{$id}/anular", ['motivo' => 'Ya no la quiere'])->assertStatus(422);
 });
 
 test('desde un ticket «Consumibles»: toma su servidor y su equipo, y el despacho lo cierra', function () {
     $ticket = ticketDeConsumibles();
 
-    $s = solicitarABodega(['ticket_id' => $ticket, 'servidor_id' => null, 'bien_informatico_id' => null])->assertCreated()->json('datos');
+    $s = solicitarABodega(['ticket_id' => $ticket, 'bien_informatico_id' => null])->assertCreated()->json('datos');
     expect($s)->toMatchArray(['ticket_id' => $ticket, 'servidor_id' => $this->ana->id])
         ->and($s['equipo']['id'])->toBe($this->impresora->id);
     // Una pendiente por ticket.
@@ -257,18 +302,20 @@ test('despachada completa no va «en parte»; pendiente tampoco', function () {
     despacharSolicitud($id, [$this->toner => 2])->assertOk()->assertJsonPath('datos.en_parte', false);
 });
 
-test('se anula la pendiente con su motivo', function () {
+test('el control anula la pendiente con su motivo', function () {
     $id = solicitarABodega()->assertCreated()->json('datos.id');
 
-    $this->postJson("/api/v1/inventario/solicitudes-bodega/{$id}/anular", ['motivo' => 'Se pidió el tóner equivocado'])->assertOk()
+    $this->actingAs($this->coordinador, 'sanctum')
+        ->postJson("/api/v1/inventario/solicitudes-bodega/{$id}/anular", ['motivo' => 'Se pidió el tóner equivocado'])->assertOk()
         ->assertJsonPath('datos.estado', 'anulada')
         ->assertJsonPath('datos.motivo_anulacion', 'Se pidió el tóner equivocado');
+    $this->actingAs($this->tecnico, 'sanctum');
     despacharSolicitud($id, [$this->toner => 1])->assertStatus(422);
     $this->get("/api/v1/inventario/solicitudes-bodega/{$id}/pdf")->assertOk();
 });
 
 test('el documento de la solicitud no se elige al registrar un ingreso a mano', function () {
-    $this->postJson('/api/v1/inventario/consumibles/ingresos', [
+    $this->actingAs($this->coordinador, 'sanctum')->postJson('/api/v1/inventario/consumibles/ingresos', [
         'fecha' => '2026-10-16', 'tipo_documento' => 'solicitud_bodega', 'numero_documento' => 'SB-2026-0001',
         'items' => [['consumible_id' => $this->tonerTic, 'cantidad' => 1]],
     ])->assertStatus(422)->assertJsonValidationErrors('tipo_documento', 'errores');

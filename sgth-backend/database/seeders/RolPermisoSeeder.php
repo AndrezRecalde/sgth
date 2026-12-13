@@ -13,21 +13,24 @@ class RolPermisoSeeder extends Seeder
     /**
      * Lo que hace el técnico de TIC (docs/diseno-subsistema-tic.md, 4.4). Sin
      * préstamos ni el directorio desde el 2026-12-12: TI se los da desde
-     * Usuarios al técnico que los lleve.
+     * Usuarios al técnico que los lleve. Del inventario, el mismo día, solo el
+     * trabajo de campo (`operar-inventario-ti`): el control queda en el jefe y
+     * el coordinador.
      */
     public const PERMISOS_TECNICO_TIC = [
         Permiso::GESTIONAR_TICKETS,
         Permiso::GESTIONAR_BASE_CONOCIMIENTO,
         Permiso::VER_INVENTARIO_TI,
-        Permiso::GESTIONAR_INVENTARIO_TI,
+        Permiso::OPERAR_INVENTARIO_TI,
         Permiso::REGISTRAR_MANTENIMIENTO,
         // A quién se le registra un ticket o se le entrega un equipo.
         Permiso::BUSCAR_SERVIDORES,
     ];
 
-    /** El jefe de TIC: lo del técnico, más asignar, registrar, configurar, dar de baja, préstamos y el directorio. */
+    /** El jefe de TIC: lo del técnico, más asignar, registrar, configurar, dar de baja, el control del inventario, préstamos y el directorio. */
     public const PERMISOS_JEFE_TIC = [
         ...self::PERMISOS_TECNICO_TIC,
+        Permiso::GESTIONAR_INVENTARIO_TI,
         Permiso::GESTIONAR_PRESTAMOS,
         // Las extensiones son de la central telefónica, que lleva TIC.
         Permiso::GESTIONAR_DIRECTORIO,
@@ -86,6 +89,7 @@ class RolPermisoSeeder extends Seeder
         Permiso::GESTIONAR_PROBLEMAS_FRECUENTES,
         Permiso::VER_INVENTARIO_TI,
         Permiso::GESTIONAR_INVENTARIO_TI,
+        Permiso::OPERAR_INVENTARIO_TI,
         Permiso::REGISTRAR_MANTENIMIENTO,
         // A quién se le registra un ticket.
         Permiso::BUSCAR_SERVIDORES,

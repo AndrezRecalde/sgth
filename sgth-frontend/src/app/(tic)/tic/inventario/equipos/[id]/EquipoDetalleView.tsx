@@ -44,8 +44,11 @@ export function EquipoDetalleView({ id }: { id: number }) {
   }
 
   const piezas = bien.padre ? 'Equipo principal' : `Componentes (${bien.componentes_count})`
+  // Registrar y editar es del control; proponer la baja, también del técnico
+  // en sitio (2026-12-12).
   const gestiona = hasPermiso('gestionar-inventario-ti')
-  const puedeProponer = gestiona && !bien.baja && bien.estado_operativo !== 'dado_de_baja'
+  const opera = gestiona || hasPermiso('operar-inventario-ti')
+  const puedeProponer = opera && !bien.baja && bien.estado_operativo !== 'dado_de_baja'
 
   return (
     <PageShell>

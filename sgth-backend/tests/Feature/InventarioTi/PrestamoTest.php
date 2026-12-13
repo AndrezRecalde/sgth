@@ -341,11 +341,12 @@ test('un equipo reservado no sale del grupo de préstamo ni se da de baja', func
     $id = pedirPrestamo($this->usuarioPaola)->json('datos.id');
     pasoPrestamo($id, 'aprobar')->assertOk();
 
-    $this->actingAs($this->tecnico, 'sanctum')->putJson("/api/v1/inventario/bienes/{$this->proyector->id}", ['prestable' => false])
-        ->assertStatus(422);
-
+    // Editar la ficha es del control del inventario (2026-12-12): el jefe.
     $jefe = User::factory()->create(['primer_login' => false]);
     $jefe->assignRole('jefe-tic');
+    $this->actingAs($jefe, 'sanctum')->putJson("/api/v1/inventario/bienes/{$this->proyector->id}", ['prestable' => false])
+        ->assertStatus(422);
+
     $baja = $this->actingAs($this->tecnico, 'sanctum')->postJson('/api/v1/inventario/bajas', [
         'bien_informatico_id' => $this->proyector->id, 'motivo' => 'obsolescencia',
         'diagnostico' => 'La lámpara ya no se consigue en el mercado.', 'fecha_informe' => '2026-10-14',

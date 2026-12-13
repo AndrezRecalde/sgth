@@ -257,7 +257,15 @@ enum Permiso: string
 
     // ── MÓDULO 12: Inventario TI ─────────────────────────────────
     case VER_INVENTARIO_TI = 'ver-inventario-ti';
+    // El control del inventario: alta y edición de equipos, catálogos,
+    // ubicaciones, el almacén de consumibles, las campañas, abrir y cerrar
+    // constataciones, anular y el mantenimiento suelto. Desde el 2026-12-12 no
+    // lo trae el técnico: el jefe, el coordinador y admin-ti.
     case GESTIONAR_INVENTARIO_TI = 'gestionar-inventario-ti';
+    // El trabajo de campo del inventario (2026-12-12): entregar, devolver y
+    // traspasar equipos, escanear en la constatación, proponer bajas, entregar
+    // consumibles y, en sus tickets, la solicitud a bodega y su despacho.
+    case OPERAR_INVENTARIO_TI = 'operar-inventario-ti';
     case DAR_BAJA_BIEN = 'dar-baja-bien';
     // Consultar todos los bienes de Olympo, con su custodio y sus traspasos
     // (docs/diseno-bienes-olympo.md, 5.2). No va en ningún rol: TI lo asigna

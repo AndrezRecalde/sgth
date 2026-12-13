@@ -33,6 +33,9 @@ beforeEach(function () {
 
     $this->tecnico = User::factory()->create(['primer_login' => false]);
     $this->tecnico->assignRole('tecnico-dtic');
+    // Lleva el control del inventario: desde el 2026-12-12 el rol no lo trae
+    // y TI se lo da desde Usuarios.
+    $this->tecnico->givePermissionTo('gestionar-inventario-ti');
     $this->auditor = User::factory()->create(['primer_login' => false]);
     $this->auditor->assignRole('auditor');
 

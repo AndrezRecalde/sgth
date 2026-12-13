@@ -17,13 +17,15 @@ const ESTADOS_EQUIPO: { value: 'disponible' | 'en_mantenimiento' | 'en_garantia'
   { value: 'en_garantia', label: 'Queda con el proveedor' },
 ]
 
-const CAMPOS = ['solucion', 'estado_equipo', 'bien_informatico_id', 'motivo_sin_equipo']
+const CAMPOS = ['solucion', 'tipo_mantenimiento', 'estado_equipo', 'bien_informatico_id', 'motivo_sin_equipo']
 
 /**
  * Resolver con la solución escrita: es lo que lee el usuario al confirmar. Si
- * el ticket tiene equipo, queda el mantenimiento correctivo en su ficha. Uno
- * de hardware sin equipo pide el que se atendió o por qué no es del
- * inventario (2026-11-05): así nadie elige cualquiera para poder cerrar.
+ * el ticket tiene equipo, queda el mantenimiento en su ficha: correctivo, o
+ * preventivo si el pedido era una limpieza (2026-12-12; el técnico ya no
+ * registra mantenimientos sueltos). Uno de hardware sin equipo pide el que se
+ * atendió o por qué no es del inventario (2026-11-05): así nadie elige
+ * cualquiera para poder cerrar.
  */
 export function ResolverTicketModal({ ticket, onClose }: { ticket: Ticket; onClose: () => void }) {
   const contained = useContainedInput()
@@ -34,8 +36,8 @@ export function ResolverTicketModal({ ticket, onClose }: { ticket: Ticket; onClo
   const { register, control, handleSubmit, setError, formState: { errors } } = useForm<ResolverFormData>({
     resolver: zodResolver(resolverSchema),
     defaultValues: {
-      solucion: '', registrar_mantenimiento: Boolean(ticket.bien && ticket.categoria?.es_hardware), estado_equipo: null,
-      pide_equipo: pideEquipo, bien_informatico_id: null, sin_equipo: false, motivo_sin_equipo: '',
+      solucion: '', registrar_mantenimiento: Boolean(ticket.bien && ticket.categoria?.es_hardware), tipo_mantenimiento: 'correctivo',
+      estado_equipo: null, pide_equipo: pideEquipo, bien_informatico_id: null, sin_equipo: false, motivo_sin_equipo: '',
     },
   })
   const mantenimiento = useWatch({ control, name: 'registrar_mantenimiento' })
@@ -49,8 +51,9 @@ export function ResolverTicketModal({ ticket, onClose }: { ticket: Ticket; onClo
       id: ticket.id,
       data: {
         solucion: v.solucion,
-        // Con el equipo elegido aquí, el de hardware deja su correctivo (lo decide el backend).
+        // Con el equipo elegido aquí, el de hardware deja su mantenimiento (lo decide el backend).
         registrar_mantenimiento: ticket.bien ? v.registrar_mantenimiento : true,
+        tipo_mantenimiento: v.tipo_mantenimiento,
         estado_equipo: conEquipo && (ticket.bien ? v.registrar_mantenimiento : true) ? v.estado_equipo : null,
         bien_informatico_id: pideEquipo && !v.sin_equipo ? v.bien_informatico_id : null,
         motivo_sin_equipo: pideEquipo && v.sin_equipo ? v.motivo_sin_equipo : null,
@@ -59,18 +62,29 @@ export function ResolverTicketModal({ ticket, onClose }: { ticket: Ticket; onClo
       .catch((e) => erroresAlFormulario(e, setError, CAMPOS, 'No se pudo resolver el ticket'))
 
   const estadoEquipo = (
-    // Botones de opción y no una lista: la lista se abría hacia arriba,
-    // sobre el interruptor, y el clic que elegía la opción lo apagaba.
-    <Controller name="estado_equipo" control={control} render={({ field }) => (
-      <Radio.Group label="El equipo queda" error={errors.estado_equipo?.message}
-        value={field.value ?? 'sin_cambios'}
-        onChange={(v) => field.onChange(ESTADOS_EQUIPO.find((e) => e.value === v)?.value ?? null)}>
-        <Group gap="md" mt={4}>
-          <Radio value="sin_cambios" label="Sin cambios" />
-          {ESTADOS_EQUIPO.map((e) => <Radio key={e.value} value={e.value} label={e.label} />)}
-        </Group>
-      </Radio.Group>
-    )} />
+    <>
+      <Controller name="tipo_mantenimiento" control={control} render={({ field }) => (
+        <Radio.Group label="Tipo de mantenimiento" error={errors.tipo_mantenimiento?.message}
+          value={field.value} onChange={(v) => field.onChange(v === 'preventivo' ? 'preventivo' : 'correctivo')}>
+          <Group gap="md" mt={4}>
+            <Radio value="correctivo" label="Correctivo" />
+            <Radio value="preventivo" label="Preventivo (limpieza, revisión)" />
+          </Group>
+        </Radio.Group>
+      )} />
+      {/* Botones de opción y no una lista: la lista se abría hacia arriba,
+          sobre el interruptor, y el clic que elegía la opción lo apagaba. */}
+      <Controller name="estado_equipo" control={control} render={({ field }) => (
+        <Radio.Group label="El equipo queda" error={errors.estado_equipo?.message}
+          value={field.value ?? 'sin_cambios'}
+          onChange={(v) => field.onChange(ESTADOS_EQUIPO.find((e) => e.value === v)?.value ?? null)}>
+          <Group gap="md" mt={4}>
+            <Radio value="sin_cambios" label="Sin cambios" />
+            {ESTADOS_EQUIPO.map((e) => <Radio key={e.value} value={e.value} label={e.label} />)}
+          </Group>
+        </Radio.Group>
+      )} />
+    </>
   )
 
   return (
@@ -106,7 +120,7 @@ export function ResolverTicketModal({ ticket, onClose }: { ticket: Ticket; onClo
         {ticket.bien && (
           <>
             <Controller name="registrar_mantenimiento" control={control} render={({ field }) => (
-              <Switch label={`Registrar el mantenimiento correctivo en ${ticket.bien?.codigo_institucional}`}
+              <Switch label={`Registrar el mantenimiento en ${ticket.bien?.codigo_institucional}`}
                 checked={field.value} onChange={(e) => field.onChange(e.currentTarget.checked)} />
             )} />
             {mantenimiento && estadoEquipo}

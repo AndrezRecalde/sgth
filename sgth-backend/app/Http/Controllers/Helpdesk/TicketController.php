@@ -7,6 +7,7 @@ use App\Contracts\Helpdesk\TicketServiceInterface;
 use App\Enums\EstadoBien;
 use App\Enums\Permiso;
 use App\Enums\PrioridadTicket;
+use App\Enums\TipoMantenimiento;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Helpdesk\CrearTicketRequest;
 use App\Http\Resources\Helpdesk\TicketResource;
@@ -114,6 +115,8 @@ final class TicketController extends Controller
         $datos = $request->validate([
             'solucion'                => ['required', 'string', 'min:10', 'max:5000'],
             'registrar_mantenimiento' => ['nullable', 'boolean'],
+            // Correctivo, salvo que el pedido fuera una limpieza (2026-12-12).
+            'tipo_mantenimiento'      => ['nullable', Rule::enum(TipoMantenimiento::class)->only([TipoMantenimiento::CORRECTIVO, TipoMantenimiento::PREVENTIVO])],
             'estado_equipo'           => ['nullable', Rule::enum(EstadoBien::class)->only([
                 EstadoBien::DISPONIBLE, EstadoBien::EN_USO, EstadoBien::EN_MANTENIMIENTO, EstadoBien::EN_GARANTIA,
             ])],

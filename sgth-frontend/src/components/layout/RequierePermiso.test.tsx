@@ -22,7 +22,7 @@ vi.mock('next/link', () => ({
 
 type Rol = keyof typeof permisosPorRol
 
-function abrirComo(rol: Rol, permiso: string) {
+function abrirComo(rol: Rol, permiso: string | string[]) {
   useAuthStore.setState({
     isAuthenticated: true,
     usuario: { id: 1, email: `prueba.${rol}@gadpe.test`, roles: [rol], permisos: permisosPorRol[rol] },
@@ -39,7 +39,19 @@ function abrirComo(rol: Rol, permiso: string) {
 
 describe('RequierePermiso', () => {
   it('pinta la pantalla a quien tiene el permiso', () => {
+    abrirComo('jefe-tic', 'gestionar-inventario-ti')
+
+    expect(screen.getByText('Formulario de alta')).toBeTruthy()
+  })
+
+  it('el técnico ya no da de alta equipos (2026-12-12): el control es del jefe y el coordinador', () => {
     abrirComo('tecnico-dtic', 'gestionar-inventario-ti')
+
+    expect(screen.queryByText('Formulario de alta')).toBeNull()
+  })
+
+  it('con varios permisos basta uno: el técnico entrega consumibles con el de campo', () => {
+    abrirComo('tecnico-dtic', ['gestionar-inventario-ti', 'operar-inventario-ti'])
 
     expect(screen.getByText('Formulario de alta')).toBeTruthy()
   })

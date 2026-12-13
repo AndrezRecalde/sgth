@@ -36,7 +36,8 @@ export function PantallaSinAcceso({
 }
 
 interface RequierePermisoProps {
-  permiso: string
+  /** Uno o varios: con varios, basta con tener uno. */
+  permiso: string | string[]
   /** El listado del que cuelga la pantalla: allí sí entra quien llegó aquí. */
   volverA: string
   textoVolver?: string
@@ -55,7 +56,7 @@ interface RequierePermisoProps {
 export function RequierePermiso({ permiso, volverA, textoVolver = 'Volver al listado', children }: RequierePermisoProps) {
   const { hasPermiso } = useAuth()
 
-  if (!hasPermiso(permiso)) {
+  if (!(Array.isArray(permiso) ? permiso : [permiso]).some((p) => hasPermiso(p))) {
     return <PantallaSinAcceso volverA={volverA} textoVolver={textoVolver} />
   }
 

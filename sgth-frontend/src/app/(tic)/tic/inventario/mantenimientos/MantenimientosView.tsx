@@ -27,7 +27,10 @@ export function MantenimientosView() {
   const router = useRouter()
   const compacto = useContainedInput('sm')
   const { hasPermiso } = useAuth()
-  const puedeRegistrar = hasPermiso('registrar-mantenimiento')
+  // El mantenimiento suelto (proveedor, garantía, contrato) y anular, solo el
+  // control (2026-12-12): el técnico registra el suyo al resolver el ticket o
+  // en su campaña.
+  const puedeRegistrar = hasPermiso('gestionar-inventario-ti')
 
   const [page, setPage] = useState(1)
   const [filtros, setFiltros] = useState<FiltrosMantenimientos>({})

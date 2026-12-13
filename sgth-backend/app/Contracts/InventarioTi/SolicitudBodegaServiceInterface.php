@@ -8,13 +8,20 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 /**
  * La «Solicitud de materiales informáticos a bodega» (fase 5.4c): se genera
- * desde un ticket «Consumibles» o desde el módulo, se imprime con el formato
- * de hoy y, cuando Bodega despacha, lo despachado es la entrega.
+ * desde un ticket «Consumibles» —desde el 2026-12-12, solo así—, se imprime con
+ * el formato de hoy y, cuando Bodega despacha, lo despachado es la entrega.
  */
 interface SolicitudBodegaServiceInterface
 {
-    /** @param  array{estado?: string|null, ticket_id?: int|null, search?: string|null, per_page?: int|null}  $filtros */
-    public function listar(array $filtros): LengthAwarePaginator;
+    /**
+     * El técnico que no controla el inventario ve solo las de sus tickets.
+     *
+     * @param  array{estado?: string|null, ticket_id?: int|null, search?: string|null, per_page?: int|null}  $filtros
+     */
+    public function listar(array $filtros, User $user): LengthAwarePaginator;
+
+    /** Que pueda verla: el técnico, solo la de un ticket a su nombre (403 con el motivo, si no). */
+    public function exigirAcceso(SolicitudBodega $solicitud, User $user): void;
 
     public function crear(array $datos, User $user): SolicitudBodega;
 

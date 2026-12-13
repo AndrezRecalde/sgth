@@ -6,9 +6,9 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Generar la solicitud a bodega (fase 5.4c). Desde un ticket, el servidor y el
- * equipo salen de él; sin ticket, se dicen aquí. Hasta 25 renglones, como el
- * formulario de hoy.
+ * Generar la solicitud a bodega (fase 5.4c), siempre desde un ticket
+ * (2026-12-12): el servidor y el equipo salen de él. Hasta 25 renglones, como
+ * el formulario de hoy.
  */
 final class StoreSolicitudBodegaRequest extends FormRequest
 {
@@ -28,8 +28,8 @@ final class StoreSolicitudBodegaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'ticket_id'             => ['nullable', 'integer', Rule::exists('tickets', 'id')->whereNull('deleted_at')],
-            'servidor_id'           => ['required_without:ticket_id', 'nullable', 'integer', Rule::exists('servidores', 'id')],
+            // Desde el 2026-12-12 solo desde un ticket: el servidor sale de él.
+            'ticket_id'             => ['required', 'integer', Rule::exists('tickets', 'id')->whereNull('deleted_at')],
             'bien_informatico_id'   => ['nullable', 'integer', Rule::exists('bienes_informaticos', 'id')->whereNull('deleted_at')],
             'fecha'                 => ['nullable', 'date', 'before_or_equal:today'],
             'motivo'                => ['required', 'string', 'min:5', 'max:500'],
@@ -42,7 +42,7 @@ final class StoreSolicitudBodegaRequest extends FormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['servidor_id.required_without' => 'Diga de parte de quién es la solicitud.'];
+        return ['ticket_id.required' => 'La solicitud a bodega sale de un ticket «Consumibles»: un pedido por teléfono o en persona se registra primero como ticket.'];
     }
 
     /** @return array<string, string> */
@@ -50,7 +50,6 @@ final class StoreSolicitudBodegaRequest extends FormRequest
     {
         return [
             'ticket_id'             => 'ticket',
-            'servidor_id'           => 'servidor',
             'bien_informatico_id'   => 'equipo',
             'motivo'                => 'para qué es',
             'items'                 => 'consumibles',

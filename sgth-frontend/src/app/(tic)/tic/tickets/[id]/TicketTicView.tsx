@@ -70,7 +70,7 @@ export function TicketTicView({ id }: { id: number }) {
               </SectionCard>
             )}
             {t.categoria?.es_consumibles && (
-              <SolicitudesDelTicket final={final} ticket={{
+              <SolicitudesDelTicket final={final} aSuNombre={t.tecnico_id !== null && t.tecnico_id === usuario?.id} ticket={{
                 id: t.id,
                 folio: t.folio,
                 solicitante: t.solicitante?.nombre ?? null,

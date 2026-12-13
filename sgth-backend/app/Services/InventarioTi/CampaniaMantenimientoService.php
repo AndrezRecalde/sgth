@@ -5,6 +5,7 @@ namespace App\Services\InventarioTi;
 use App\Contracts\InventarioTi\MantenimientoServiceInterface;
 use App\Enums\EstadoBaja;
 use App\Enums\EstadoBien;
+use App\Enums\Permiso;
 use App\Enums\TipoMantenimiento;
 use App\Exceptions\ReglaNegocioException;
 use App\Models\InventarioTi\BienInformatico;
@@ -204,7 +205,15 @@ final class CampaniaMantenimientoService
 
         $descripcion = $c->descripcion . (empty($datos['observacion']) ? '' : '. ' . $datos['observacion']);
 
-        return DB::transaction(function () use ($c, $items, $datos, $descripcion, $user) {
+        // El técnico registra solo sus mantenimientos (2026-12-12): queda a su
+        // nombre. El jefe y el coordinador pueden anotarlo a otro técnico.
+        $controla = $user->can(Permiso::GESTIONAR_INVENTARIO_TI->value);
+        if (! $controla && ! empty($datos['tecnico_id']) && (int) $datos['tecnico_id'] !== $user->id) {
+            throw new ReglaNegocioException('Usted registra solo sus mantenimientos: el de otro técnico lo marca él o el jefe de TIC.');
+        }
+        $tecnico = $controla ? ($datos['tecnico_id'] ?? $c->tecnico_id) : $user->id;
+
+        return DB::transaction(function () use ($c, $items, $datos, $descripcion, $user, $tecnico) {
             foreach ($items as $e) {
                 // El del proveedor va sin técnico y contra el contrato de la campaña.
                 $m = $this->mantenimientos->registrar([
@@ -213,7 +222,7 @@ final class CampaniaMantenimientoService
                     'realizado_por'        => $c->realizado_por,
                     'contrato_vigencia_id' => $c->contrato_vigencia_id,
                     'fecha_mantenimiento'  => $datos['fecha'],
-                    'tecnico_id'           => $c->esDelProveedor() ? null : ($datos['tecnico_id'] ?? $c->tecnico_id),
+                    'tecnico_id'           => $c->esDelProveedor() ? null : $tecnico,
                     'descripcion'          => mb_substr("Campaña «{$c->nombre}»: {$descripcion}", 0, 2000),
                 ]);
                 $e->update([

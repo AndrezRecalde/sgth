@@ -240,7 +240,8 @@ test('un equipo con una baja en su historia no se borra', function () {
     $this->monitor->update(['bien_padre_id' => null]);
     $this->teclado->update(['bien_padre_id' => null]);
 
-    $this->actingAs($this->tecnico, 'sanctum')->deleteJson("/api/v1/inventario/bienes/{$this->equipo->id}")->assertStatus(422);
+    // Borrar un equipo es del control del inventario (2026-12-12): el jefe.
+    $this->actingAs($this->jefe, 'sanctum')->deleteJson("/api/v1/inventario/bienes/{$this->equipo->id}")->assertStatus(422);
 });
 
 // ── Etiquetas con QR ───────────────────────────────────────────────────────

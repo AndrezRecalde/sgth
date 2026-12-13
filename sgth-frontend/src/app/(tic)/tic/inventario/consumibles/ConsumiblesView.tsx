@@ -25,7 +25,10 @@ const RETARDO_BUSQUEDA_MS = 300
 export function ConsumiblesView() {
   const router = useRouter()
   const { hasPermiso } = useAuth()
+  // El almacén (catálogo e ingresos) es del control; entregar, también del
+  // técnico (2026-12-12).
   const gestiona = hasPermiso('gestionar-inventario-ti')
+  const entrega = gestiona || hasPermiso('operar-inventario-ti')
   const [filtros, setFiltros] = useState<FiltrosConsumibles>({})
   const [busqueda, setBusqueda] = useState('')
   const [search] = useDebouncedValue(busqueda.trim(), RETARDO_BUSQUEDA_MS)
@@ -35,10 +38,10 @@ export function ConsumiblesView() {
   const { data = [], isLoading, error } = useConsumibles({ ...filtros, ...(search.length >= 2 ? { search } : {}) })
   const hayFiltros = busqueda.trim() !== '' || Object.values(filtros).some((v) => v !== undefined)
 
-  const acciones = gestiona ? (
+  const acciones = entrega ? (
     <Group gap="xs">
-      <Button variant="subtle" leftSection={<IconPlus size={16} />} onClick={() => setNuevo(true)}>Nuevo consumible</Button>
-      <Button variant="subtle" leftSection={<IconPackageImport size={16} />} onClick={() => setIngreso(true)}>Registrar ingreso</Button>
+      {gestiona && <Button variant="subtle" leftSection={<IconPlus size={16} />} onClick={() => setNuevo(true)}>Nuevo consumible</Button>}
+      {gestiona && <Button variant="subtle" leftSection={<IconPackageImport size={16} />} onClick={() => setIngreso(true)}>Registrar ingreso</Button>}
       <Button variant="light" leftSection={<IconTruckDelivery size={16} />} onClick={() => router.push(ROUTES.TIC.CONSUMIBLES_ENTREGAR())}>
         Entregar
       </Button>

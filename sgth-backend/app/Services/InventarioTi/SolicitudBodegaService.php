@@ -7,6 +7,7 @@ use App\Contracts\InventarioTi\MovimientoConsumibleServiceInterface;
 use App\Contracts\InventarioTi\SolicitudBodegaServiceInterface;
 use App\Enums\DocumentoIngresoConsumible;
 use App\Enums\EstadoBien;
+use App\Enums\Permiso;
 use App\Exceptions\ReglaNegocioException;
 use App\Helpers\NumeroALetras;
 use App\Models\Estructura\UnidadAdministrativa;
@@ -25,14 +26,15 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * La «Solicitud de materiales informáticos a bodega» (fase 5.4c, P3): el pedido
  * que TIC le hace a Gestión Administrativa, con el formato del Excel de hoy.
  *
  * - Sale de un ticket «Consumibles» (a nombre de su solicitante y con su
- *   equipo) o, mientras no arranque la mesa de ayuda, del módulo de
- *   consumibles. Número correlativo por año.
+ *   equipo). Hasta el 2026-12-12 también se generaba sin ticket desde el módulo
+ *   de consumibles; esas quedan como historia. Número correlativo por año.
  * - Firman el jefe de la unidad del servidor, el de TIC y el de Gestión
  *   Administrativa, todos del organigrama, sellados al generarla; quien
  *   solicita y quien entrega.
@@ -59,9 +61,12 @@ final class SolicitudBodegaService implements SolicitudBodegaServiceInterface
         private readonly TicketEstadoService $tickets,
     ) {}
 
-    public function listar(array $filtros): LengthAwarePaginator
+    public function listar(array $filtros, User $user): LengthAwarePaginator
     {
         return SolicitudBodega::with(self::RELACIONES)
+            // El técnico, solo las de sus tickets (2026-12-12): antes veía las de
+            // todos, y el enlace al ticket ajeno le daba «no encontrado».
+            ->when(! $this->veTodas($user), fn (Builder $q) => $q->whereHas('ticket', fn (Builder $t) => $t->where('tecnico_id', $user->id)))
             ->when($filtros['estado'] ?? null, fn (Builder $q, $e) => $q->where('estado', $e))
             ->when($filtros['ticket_id'] ?? null, fn (Builder $q, $t) => $q->where('ticket_id', $t))
             ->when($filtros['search'] ?? null, fn (Builder $q, $s) => $q->where(fn (Builder $w) => $w
@@ -73,15 +78,26 @@ final class SolicitudBodegaService implements SolicitudBodegaServiceInterface
             ->paginate(min(max((int) ($filtros['per_page'] ?? 15), 1), 100));
     }
 
+    public function exigirAcceso(SolicitudBodega $solicitud, User $user): void
+    {
+        if (! $this->veTodas($user) && $solicitud->ticket?->tecnico_id !== $user->id) {
+            throw new HttpException(403, "La solicitud {$solicitud->codigo()} no es de un ticket a su nombre.");
+        }
+    }
+
     public function crear(array $datos, User $user): SolicitudBodega
     {
-        $ticket = empty($datos['ticket_id']) ? null : Ticket::with('categoria')->findOrFail($datos['ticket_id']);
-        if ($ticket) {
-            $this->exigirTicketDeConsumibles($ticket);
+        // Desde el 2026-12-12 toda solicitud sale de un ticket, para que quede
+        // quién la pidió: un pedido por teléfono lo registran como ticket el jefe
+        // o el coordinador. El técnico, de los tickets a su nombre.
+        $ticket = Ticket::with('categoria')->findOrFail($datos['ticket_id']);
+        if (! $this->veTodas($user) && $ticket->tecnico_id !== $user->id) {
+            throw new HttpException(403, "El ticket {$ticket->codigo_ticket} no está a su nombre: la solicitud la genera quien lo atiende.");
         }
+        $this->exigirTicketDeConsumibles($ticket);
 
-        $servidor = Servidor::findOrFail($ticket?->solicitante_id ?? $datos['servidor_id']);
-        $bienId = $datos['bien_informatico_id'] ?? $ticket?->bien_informatico_id;
+        $servidor = Servidor::findOrFail($ticket->solicitante_id);
+        $bienId = $datos['bien_informatico_id'] ?? $ticket->bien_informatico_id;
         $bien = $bienId ? BienInformatico::with('marca:id,nombre')->findOrFail($bienId) : null;
         if ($bien?->estado_operativo === EstadoBien::DADO_DE_BAJA) {
             throw new ReglaNegocioException("El equipo {$bien->codigo_institucional} está dado de baja: ya no se le piden consumibles.");
@@ -97,7 +113,7 @@ final class SolicitudBodegaService implements SolicitudBodegaServiceInterface
                 'anio'                     => $fecha->year,
                 'numero'                   => $numero,
                 'fecha'                    => $fecha->toDateString(),
-                'ticket_id'                => $ticket?->id,
+                'ticket_id'                => $ticket->id,
                 'servidor_id'              => $servidor->id,
                 'unidad_administrativa_id' => $servidor->unidad_administrativa_id,
                 'bien_informatico_id'      => $bien?->id,
@@ -116,6 +132,8 @@ final class SolicitudBodegaService implements SolicitudBodegaServiceInterface
 
     public function despachar(SolicitudBodega $solicitud, array $datos, User $user): SolicitudBodega
     {
+        $this->exigirAcceso($solicitud->loadMissing('ticket:id,tecnico_id'), $user);
+
         return DB::transaction(function () use ($solicitud, $datos, $user) {
             $s = SolicitudBodega::lockForUpdate()->findOrFail($solicitud->id);
             if ($s->estado !== SolicitudBodega::PENDIENTE) {
@@ -291,6 +309,15 @@ final class SolicitudBodegaService implements SolicitudBodegaServiceInterface
             'proceso'    => $direccion?->nombre ?? $propia?->nombre,
             'subproceso' => $propia && $direccion && $propia->id !== $direccion->id ? $propia->nombre : null,
         ];
+    }
+
+    /**
+     * Ve todas quien controla el inventario y quien solo lo consulta (el
+     * auditor); el técnico, que lo opera sin controlarlo, solo las suyas.
+     */
+    private function veTodas(User $user): bool
+    {
+        return $user->can(Permiso::GESTIONAR_INVENTARIO_TI->value) || ! $user->can(Permiso::OPERAR_INVENTARIO_TI->value);
     }
 
     private function exigirTicketDeConsumibles(Ticket $ticket): void

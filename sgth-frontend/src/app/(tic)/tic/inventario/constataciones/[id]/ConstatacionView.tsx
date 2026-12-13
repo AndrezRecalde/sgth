@@ -49,7 +49,10 @@ export function ConstatacionView({ id }: { id: number }) {
   }
 
   const enCurso = c.estado === 'en_curso'
+  // Abrirla, cerrarla, las firmas y dar de alta lo que no está: el control.
+  // Escanear y mover: también el técnico en sitio (2026-12-12).
   const gestiona = hasPermiso('gestionar-inventario-ti')
+  const opera = gestiona || hasPermiso('operar-inventario-ti')
   const r = c.resumen
   const filas = c.filas.filter(FILTROS[filtro])
 
@@ -79,9 +82,9 @@ export function ConstatacionView({ id }: { id: number }) {
           tone={!enCurso && r.no_encontrados ? 'danger' : undefined} />
       </SimpleGrid>
 
-      {enCurso && gestiona && (
+      {enCurso && opera && (
         <EscaneoConstatacion constatacionId={c.id}
-          onRegistrarEnSitio={(codigo) => router.push(ROUTES.TIC.EQUIPO_EN_SITIO(c.id, codigo, c.ubicacion_id))} />
+          onRegistrarEnSitio={gestiona ? (codigo) => router.push(ROUTES.TIC.EQUIPO_EN_SITIO(c.id, codigo, c.ubicacion_id)) : undefined} />
       )}
 
       <SectionCard title="Equipos" description="Los que el sistema tiene en esta ubicación y los que se encontraron aquí.">
