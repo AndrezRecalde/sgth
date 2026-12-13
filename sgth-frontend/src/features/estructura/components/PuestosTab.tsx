@@ -15,6 +15,7 @@ import { TIPOS_PUESTO, type TipoPuesto } from '../constants/clasificacionPuesto'
 import { getPuestoColumns } from './puesto.columns'
 import { PuestoModal } from './PuestoModal'
 import { PuestoPerfilDrawer } from './PuestoPerfilDrawer'
+import { PuestoOcupantesDrawer } from './PuestoOcupantesDrawer'
 import { TraspasoPuestoModal } from './TraspasoPuestoModal'
 import { RevisionClasificacionModal } from './RevisionClasificacionModal'
 import { ManualGestionModal } from './ManualGestionModal'
@@ -47,6 +48,8 @@ export function PuestosTab() {
   const [modalAbierto, modal] = useDisclosure(false)
   const [enPerfil, setEnPerfil] = useState<PuestoConRelaciones | null>(null)
   const [perfilAbierto, perfil] = useDisclosure(false)
+  const [enOcupantes, setEnOcupantes] = useState<PuestoConRelaciones | null>(null)
+  const [ocupantesAbierto, ocupantes] = useDisclosure(false)
   const [aTraspasar, setATraspasar] = useState<PuestoConRelaciones | null>(null)
   const [aRevisar, setARevisar] = useState<PuestoConRelaciones | null>(null)
   const [manualAbierto, manual] = useDisclosure(false)
@@ -153,6 +156,7 @@ export function PuestosTab() {
               onConfirm: () => eliminar.mutate(Number(p.id)),
             }),
             alVerPerfil: (p) => { setEnPerfil(p); perfil.open() },
+            alVerOcupantes: (p) => { setEnOcupantes(p); ocupantes.open() },
             alTraspasar: setATraspasar,
             alRevisar: setARevisar,
             puedeGestionar,
@@ -179,6 +183,7 @@ export function PuestosTab() {
         puesto={enPerfil}
         soloLectura={!puedeGestionar}
       />
+      <PuestoOcupantesDrawer opened={ocupantesAbierto} onClose={ocupantes.close} puesto={enOcupantes} />
       <ManualGestionModal opened={manualAbierto} onClose={manual.close} unidadId={unidadId ? Number(unidadId) : null} />
     </Stack>
   )

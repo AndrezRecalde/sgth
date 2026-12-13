@@ -1,58 +1,35 @@
-import { Stack, Text } from '@mantine/core'
+import { Fragment } from 'react'
+import { Text } from '@mantine/core'
 import type { PuestoConRelaciones } from '@/types/api'
+import { ocupantesPorModalidad } from '../utils/ocupantesPorModalidad'
+import classes from './PuestoOcupacionCeldas.module.css'
 
 /*
-| Las celdas de ocupación de la tabla de puestos: quién lo ocupa, con qué
-| modalidad, y cuántas plazas llena (P9).
+| Las celdas de ocupación de la tabla de puestos: cuántos lo ocupan y con qué
+| modalidad, y cuántas plazas llenan (P9).
 */
 
-const OCUPANTES_A_LA_VISTA = 2
-
 /**
- * La modalidad en corto: la etiqueta completa («Contrato de Servicios
- * Ocasionales») no cabe en la columna y se cortaba en «Servicios…», que no
- * distingue al ocasional del profesional.
- */
-const MODALIDAD_CORTA: Record<string, string> = {
-  nombramiento_permanente:     'Permanente',
-  nombramiento_provisional:    'Provisional',
-  libre_nombramiento_remocion: 'Libre nombramiento',
-  codigo_trabajo:              'Código del Trabajo',
-  servicios_ocasionales:       'Ocasional',
-  servicios_profesionales:     'Profesional',
-  eleccion_popular:            'Elección popular',
-}
-
-/**
- * «Vacante», o quiénes lo ocupan y con qué modalidad: los dos primeros y
- * cuántos más. Sin la modalidad, «Analista de TIC» mezclaba dos permanentes y
- * un profesional, y no se notaba quién llenaba una plaza (P9).
+ * «Vacante», o cuántos lo ocupan por modalidad: «2 permanentes · 1 ocasional
+ * en reemplazo». Los nombres no van en la tabla, sino en «Ver ocupantes».
+ * Cada grupo no se parte: la línea se corta solo en el separador.
  */
 export function PuestoOcupantes({ puesto }: { puesto: PuestoConRelaciones }) {
-  const ocupantes = (puesto.ocupantes ?? []).filter((o) => o.nombre)
+  const grupos = ocupantesPorModalidad(puesto.ocupantes ?? [])
 
-  if (!ocupantes.length) {
+  if (!grupos.length) {
     return <Text size="sm" c="dimmed">{puesto.ocupado ? 'Reservado o por regir' : 'Vacante'}</Text>
   }
 
-  const resto = ocupantes.length - OCUPANTES_A_LA_VISTA
-
   return (
-    <Stack gap={4}>
-      {/* La modalidad va debajo del nombre: en la misma línea, el recorte de
-          un nombre largo se la llevaba, y era lo que se quería ver. */}
-      {ocupantes.slice(0, OCUPANTES_A_LA_VISTA).map((o) => (
-        <div key={o.id}>
-          <Text size="sm" lineClamp={1}>{o.nombre}</Text>
-          {o.modalidad && (
-            <Text size="xs" c="dimmed" lineClamp={1} title={o.modalidad}>
-              {MODALIDAD_CORTA[o.tipo_nombramiento ?? ''] ?? o.modalidad}{o.es_reemplazo ? ', en reemplazo' : ''}
-            </Text>
-          )}
-        </div>
+    <Text size="sm">
+      {grupos.map((g, i) => (
+        <Fragment key={g.clave}>
+          {i > 0 && ' · '}
+          <span className={classes.grupo}>{g.texto}</span>
+        </Fragment>
       ))}
-      {resto > 0 && <Text size="xs" c="dimmed">y {resto} más</Text>}
-    </Stack>
+    </Text>
   )
 }
 

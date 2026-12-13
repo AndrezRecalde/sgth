@@ -1,0 +1,4 @@
+/* «2 permanentes» no se parte entre dos líneas: la celda se corta en el «·». */
+.grupo {
+  white-space: nowrap;
+}
