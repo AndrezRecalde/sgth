@@ -6,13 +6,16 @@ import permisosPorRol from '@/test/permisos-por-rol.json'
 import { theme } from '@/config/mantine.theme'
 import { ROUTES } from '@/config/routes'
 import { useAuthStore } from '@/store/auth.store'
-import { RequierePermiso } from './RequierePermiso'
+import { PantallaSinAcceso, RequierePermiso } from './RequierePermiso'
 
 /*
 | Las pantallas de alta o edición que heredan del menú la guarda de su listado
 | (docs/plan-roles-y-accesos.md, PR 14): el auditor consulta el inventario y
 | abría «Registrar equipo» por la dirección.
 */
+
+const navegacion = vi.hoisted(() => ({ pathname: '/tic/inventario/equipos/nuevo' }))
+vi.mock('next/navigation', () => ({ usePathname: () => navegacion.pathname }))
 
 vi.mock('next/link', () => ({
   default: ({ href, children, ...resto }: { href: string; children: React.ReactNode }) => (
@@ -68,5 +71,29 @@ describe('RequierePermiso', () => {
     abrirComo('auditor', 'redactar-comunicados')
 
     expect(screen.queryByText('Formulario de alta')).toBeNull()
+  })
+})
+
+/*
+| A quién se pide el acceso: en Tecnologías los permisos los da TI desde
+| Usuarios, y la pantalla mandaba a pedirlos a Talento Humano (2026-12-13).
+*/
+describe('PantallaSinAcceso · a quién se pide el acceso', () => {
+  const abrir = (pathname: string) => {
+    navegacion.pathname = pathname
+    return render(<MantineProvider theme={theme}><PantallaSinAcceso volverA="/" /></MantineProvider>)
+  }
+
+  it('en Tecnologías, a la Dirección de TI', () => {
+    abrir('/tic/prestamos')
+
+    expect(screen.getByText(/solicítela a la Dirección de TI\./)).toBeTruthy()
+    expect(screen.queryByText(/Talento Humano/)).toBeNull()
+  })
+
+  it('en los demás subsistemas, a Talento Humano', () => {
+    abrir('/sgth/expediente')
+
+    expect(screen.getByText(/solicítela a Talento Humano\./)).toBeTruthy()
   })
 })

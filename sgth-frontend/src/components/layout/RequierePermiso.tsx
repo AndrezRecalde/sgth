@@ -1,9 +1,11 @@
 'use client'
 
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { Button } from '@mantine/core'
 import { IconLock } from '@tabler/icons-react'
 import { EmptyState, PageShell } from '@/components/ui'
+import { getSubsistema } from '@/config/subsistemas'
 import { useAuth } from '@/hooks/useAuth'
 
 interface PantallaSinAccesoProps {
@@ -13,18 +15,29 @@ interface PantallaSinAccesoProps {
   textoVolver?: string
 }
 
+/**
+ * A quién se le pide el acceso. Los permisos de Tecnologías los da TI desde
+ * Usuarios (préstamos, directorio, control del inventario, 2026-12-12): ahí
+ * mandar a pedirlos a Talento Humano no llevaba a nadie que pudiera darlos.
+ */
+function quienDaElAcceso(pathname: string | null): string {
+  return getSubsistema(pathname ?? '') === 'tic' ? 'la Dirección de TI' : 'Talento Humano'
+}
+
 /** Lo que ve quien abre una pantalla que su perfil no incluye. */
 export function PantallaSinAcceso({
   volverA,
   titulo = 'No tiene acceso a esta pantalla',
   textoVolver = 'Ir al inicio',
 }: PantallaSinAccesoProps) {
+  const pathname = usePathname()
+
   return (
     <PageShell>
       <EmptyState
         icon={IconLock}
         title={titulo}
-        description="Su perfil no la incluye. Si se la acaban de conceder, cierre la sesión y vuelva a entrar; si la necesita para su trabajo, solicítela a Talento Humano."
+        description={`Su perfil no la incluye. Si se la acaban de conceder, cierre la sesión y vuelva a entrar; si la necesita para su trabajo, solicítela a ${quienDaElAcceso(pathname)}.`}
         action={
           <Button component={Link} href={volverA} variant="default">
             {textoVolver}
