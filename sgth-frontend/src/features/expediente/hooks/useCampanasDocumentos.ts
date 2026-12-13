@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { isAxiosError } from 'axios'
 import { notificar } from '@/components/ui'
 import { guardarArchivo } from '@/lib/archivo'
 import { getApiErrorMessage, type CampanaDocumentos } from '@/types/api'
@@ -18,11 +19,15 @@ export function useCampanasDocumentos() {
   })
 }
 
-/** Una campaña y cómo va. */
+/** La campaña pedida no existe, o se eliminó. */
+export const esNoEncontrado = (error: unknown) => isAxiosError(error) && error.response?.status === 404
+
+/** Una campaña y cómo va. Una que no existe no se vuelve a pedir. */
 export function useAvanceCampana(id: number) {
   return useQuery({
     queryKey: [CLAVE, id, 'avance'],
     queryFn:  () => campanasDocumentosService.avance(id),
+    retry:    (fallos, error) => fallos < 1 && !esNoEncontrado(error),
   })
 }
 

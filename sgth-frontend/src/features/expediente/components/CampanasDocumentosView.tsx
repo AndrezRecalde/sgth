@@ -40,7 +40,7 @@ export function CampanasDocumentosView() {
         title="Campañas de documentos"
         description="Pida a los servidores que actualicen su cédula o su papeleta de votación desde el Portal. Lo que entregan espera en «Documentos por validar»."
         actions={(
-          <Button leftSection={<IconPlus size={16} />} onClick={() => setEditando('nueva')}>
+          <Button variant="light" leftSection={<IconPlus size={16} />} onClick={() => setEditando('nueva')}>
             Nueva campaña
           </Button>
         )}
@@ -56,6 +56,7 @@ export function CampanasDocumentosView() {
           icon: IconIdBadge2,
           title: 'Todavía no hay campañas',
           description: 'Cree una para pedir la cédula o la papeleta de votación a todos los servidores, a una unidad o a un régimen.',
+          action: <Button variant="light" onClick={() => setEditando('nueva')}>Nueva campaña</Button>,
         }}
       >
         <SgthTable

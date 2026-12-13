@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Controller, useForm } from 'react-hook-form'
 import { FormModal, notificar } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
-import { useCamposObligatorios } from '@/hooks/useObligatorio'
+import { CamposObligatorios, useCamposObligatorios } from '@/hooks/useObligatorio'
 import { erroresDeCampo } from '@/lib/erroresDeCampo'
 import { fromDateValue, hoyIso, sumarDias, toDateValue } from '@/lib/fecha'
 import { REGIMEN_LABELS, type RegimenServidor } from '@/lib/regimen'
@@ -67,7 +67,7 @@ function Formulario({ campana, onClose }: { campana: CampanaDocumentos | null; o
       resolver: zodResolver(campanaDocumentosSchema),
       defaultValues: valoresDe(campana),
     })
-  const { obligatorio } = useCamposObligatorios(campanaDocumentosSchema, control)
+  const { obligatorio, contexto } = useCamposObligatorios(campanaDocumentosSchema, control)
 
   const enviar = async (v: CampanaDocumentosFormData) => {
     const segmentado = v.alcance === 'segmentado'
@@ -133,7 +133,7 @@ function Formulario({ campana, onClose }: { campana: CampanaDocumentos | null; o
           name="tipos_documento"
           control={control}
           render={({ field }) => (
-            <Checkbox.Group label="Documentos que pide" withAsterisk value={field.value}
+            <Checkbox.Group label="Documentos que pide" withAsterisk={obligatorio('tipos_documento')} value={field.value}
               onChange={(v) => field.onChange(v.filter(esDocumentoIdentidad))}
               error={errors.tipos_documento?.message}>
               <Group gap="xl" mt="xs">
@@ -151,7 +151,7 @@ function Formulario({ campana, onClose }: { campana: CampanaDocumentos | null; o
               name="abre_el"
               control={control}
               render={({ field }) => (
-                <DatePickerInput label="Abre el" withAsterisk valueFormat="DD/MM/YYYY"
+                <DatePickerInput label="Abre el" withAsterisk={obligatorio('abre_el')} valueFormat="DD/MM/YYYY"
                   minDate={abierta ? undefined : toDateValue(hoyIso()) ?? undefined}
                   disabled={abierta} error={errors.abre_el?.message} {...contained}
                   value={toDateValue(field.value)}
@@ -169,7 +169,7 @@ function Formulario({ campana, onClose }: { campana: CampanaDocumentos | null; o
               name="cierra_el"
               control={control}
               render={({ field }) => (
-                <DatePickerInput label="Cierra el" withAsterisk valueFormat="DD/MM/YYYY"
+                <DatePickerInput label="Cierra el" withAsterisk={obligatorio('cierra_el')} valueFormat="DD/MM/YYYY"
                   disabled={abierta} error={errors.cierra_el?.message} {...contained}
                   value={toDateValue(field.value)}
                   onChange={(d) => field.onChange(fromDateValue(d))} />
@@ -178,7 +178,9 @@ function Formulario({ campana, onClose }: { campana: CampanaDocumentos | null; o
           </Grid.Col>
         </Grid>
 
-        <AlcanceCampanaCampos control={control} errors={errors} exceptoId={campana?.id ?? null} bloqueado={abierta} />
+        <CamposObligatorios value={contexto}>
+          <AlcanceCampanaCampos control={control} errors={errors} exceptoId={campana?.id ?? null} bloqueado={abierta} />
+        </CamposObligatorios>
       </Stack>
     </FormModal>
   )

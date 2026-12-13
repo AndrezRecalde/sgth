@@ -6,6 +6,7 @@ import { IconAlertTriangle, IconUsers } from '@tabler/icons-react'
 import { Controller, useWatch, type Control, type FieldErrors } from 'react-hook-form'
 import { useTodasUnidades } from '@/features/estructura/hooks/useUnidades'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useObligatorio } from '@/hooks/useObligatorio'
 import { plural } from '@/lib/plural'
 import { REGIMEN_LABELS, type RegimenServidor } from '@/lib/regimen'
 import { useVistaPreviaCampana } from '../hooks/useCampanasDocumentos'
@@ -31,6 +32,7 @@ const esRegimen = (v: string): v is RegimenServidor => v in REGIMEN_LABELS
  */
 export function AlcanceCampanaCampos({ control, errors, exceptoId, bloqueado }: Props) {
   const contained = useContainedInput()
+  const obligatorio = useObligatorio<CampanaDocumentosFormData>()
   const { data: unidades = [] } = useTodasUnidades()
   const [alcance, elegidas, regimenes, tipos, abreEl, cierraEl] = useWatch({
     control,
@@ -54,7 +56,8 @@ export function AlcanceCampanaCampos({ control, errors, exceptoId, bloqueado }: 
         name="alcance"
         control={control}
         render={({ field }) => (
-          <Radio.Group label="¿A quién se le pide?" value={field.value} onChange={field.onChange}>
+          <Radio.Group label="¿A quién se le pide?" withAsterisk={obligatorio('alcance')} value={field.value}
+            onChange={field.onChange}>
             <Group gap="xl" mt="xs">
               <Radio value="todos" label="A todos los servidores" disabled={bloqueado} />
               <Radio value="segmentado" label="A unas unidades o a un régimen" disabled={bloqueado} />
@@ -63,6 +66,9 @@ export function AlcanceCampanaCampos({ control, errors, exceptoId, bloqueado }: 
         )}
       />
 
+      {/* Uno de varios (regla 07): hace falta una unidad o un régimen, y
+          ninguno lleva asterisco, porque marcar uno lo haría parecer
+          obligatorio por sí solo. Lo dice el aviso de debajo. */}
       {segmentado && (
         <>
           <Controller

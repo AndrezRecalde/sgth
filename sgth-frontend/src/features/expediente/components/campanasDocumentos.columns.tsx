@@ -1,4 +1,4 @@
-import { Group, Text } from '@mantine/core'
+import { Box, Group, Text } from '@mantine/core'
 import {
   IconCalendarPlus, IconChartBar, IconLock, IconPencil, IconTrash,
 } from '@tabler/icons-react'
@@ -36,11 +36,13 @@ export function getCampanasDocumentosColumns(a: Acciones): DataTableColumn<Campa
     {
       accessor: 'nombre',
       title: 'Campaña',
+      // Sin ancho mínimo, las columnas fijas la dejaban en unos 100px y el
+      // nombre se partía en cuatro o cinco líneas, también a 1280px.
       render: (c) => (
-        <div>
+        <Box miw={200}>
           <Text size="sm" fw={500}>{c.nombre}</Text>
           <Text size="xs" c="dimmed">{c.tipos_documento.map((d) => d.etiqueta).join(' y ')}</Text>
-        </div>
+        </Box>
       ),
     },
     {
@@ -51,9 +53,12 @@ export function getCampanasDocumentosColumns(a: Acciones): DataTableColumn<Campa
     {
       accessor: 'abre_el',
       title: 'Fechas',
-      width: 190,
+      width: 130,
       render: (c) => (
-        <Text size="sm">{formatFecha(c.abre_el)} al {formatFecha(c.cierra_el)}</Text>
+        <div>
+          <Text size="sm">{formatFecha(c.abre_el)}</Text>
+          <Text size="sm">al {formatFecha(c.cierra_el)}</Text>
+        </div>
       ),
     },
     {
@@ -65,7 +70,7 @@ export function getCampanasDocumentosColumns(a: Acciones): DataTableColumn<Campa
     {
       accessor: 'resumen',
       title: 'Entregaron todo',
-      width: 150,
+      width: 130,
       render: ({ resumen }) => (resumen
         ? (
           <Group gap={4} wrap="nowrap">

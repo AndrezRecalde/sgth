@@ -1,11 +1,13 @@
 'use client'
 
+import { useMemo } from 'react'
 import { Stack, Text } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Controller, useForm } from 'react-hook-form'
 import { FormModal } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { useCamposObligatorios } from '@/hooks/useObligatorio'
 import { erroresDeCampo } from '@/lib/erroresDeCampo'
 import { formatFecha, fromDateValue, sumarDias, toDateValue } from '@/lib/fecha'
 import { getApiErrorMessage, type CampanaDocumentos } from '@/types/api'
@@ -26,11 +28,13 @@ function Formulario({ campana, onClose }: { campana: CampanaDocumentos; onClose:
   const contained = useContainedInput()
   const { prorrogar } = useAccionesCampana()
   const cierraEl = campana.cierra_el ?? ''
+  const esquema = useMemo(() => prorrogarCampanaSchema(cierraEl), [cierraEl])
 
   const { control, handleSubmit, setError, formState: { errors } } = useForm<ProrrogarCampanaFormData>({
-    resolver: zodResolver(prorrogarCampanaSchema(cierraEl)),
+    resolver: zodResolver(esquema),
     defaultValues: { cierra_el: sumarDias(cierraEl, 7) },
   })
+  const { obligatorio } = useCamposObligatorios(esquema, control)
 
   const enviar = async ({ cierra_el }: ProrrogarCampanaFormData) => {
     try {
@@ -65,7 +69,7 @@ function Formulario({ campana, onClose }: { campana: CampanaDocumentos; onClose:
           render={({ field }) => (
             <DatePickerInput
               label="Nueva fecha de cierre"
-              withAsterisk
+              withAsterisk={obligatorio('cierra_el')}
               valueFormat="DD/MM/YYYY"
               minDate={toDateValue(sumarDias(cierraEl, 1)) ?? undefined}
               error={errors.cierra_el?.message}

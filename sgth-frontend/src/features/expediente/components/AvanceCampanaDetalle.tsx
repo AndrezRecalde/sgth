@@ -1,6 +1,6 @@
 'use client'
 
-import { SimpleGrid, Stack, Text } from '@mantine/core'
+import { Alert, SimpleGrid, Stack, Text } from '@mantine/core'
 import { IconChecklist, IconCircleCheck, IconUserOff, IconUsers } from '@tabler/icons-react'
 import { DetailList, SectionCard, SgthTable, StatCard } from '@/components/ui'
 import { plural } from '@/lib/plural'
@@ -21,12 +21,17 @@ interface Props {
  * desde que abrió la campaña, por el Portal o porque lo subió Talento Humano.
  */
 export function AvanceCampanaDetalle({ avance }: Props) {
+  const variosDocumentos = avance.por_documento.length > 1
+  const sinValidar = avance.papeletas_por_tipo.every((p) => p.cantidad === 0)
+
   return (
     <Stack gap="lg">
-      <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }} spacing="md">
+      {/* Cuatro tarjetas con los dos documentos, dos con uno: siempre una
+          fila. Con «Sin cuenta en el Portal» como quinta, quedaba sola abajo. */}
+      <SimpleGrid cols={{ base: 1, sm: 2, lg: variosDocumentos ? 4 : 2 }} spacing="md">
         <StatCard label="Servidores alcanzados" value={avance.alcanzados} icon={IconUsers}
           hint="Los que estaban el día que abrió" />
-        {avance.por_documento.length > 1 && (
+        {variosDocumentos && (
           <StatCard label="Entregaron todo" value={avance.completos} icon={IconChecklist} tone="success"
             hint={`de ${avance.alcanzados}`} />
         )}
@@ -35,11 +40,17 @@ export function AvanceCampanaDetalle({ avance }: Props) {
             icon={IconCircleCheck} tone="success"
             hint={d.por_validar ? `${plural(d.por_validar, 'espera', 'esperan')} validación` : `de ${avance.alcanzados}`} />
         ))}
-        {avance.sin_cuenta > 0 && (
-          <StatCard label="Sin cuenta en el Portal" value={avance.sin_cuenta} icon={IconUserOff} tone="warning"
-            hint="Talento Humano les sube el documento" />
-        )}
       </SimpleGrid>
+
+      {avance.sin_cuenta > 0 && (
+        <Alert variant="light" color="amber" icon={<IconUserOff size={16} />}>
+          <Text size="sm">
+            {avance.sin_cuenta === 1
+              ? 'Uno de los alcanzados no tiene cuenta en el Portal: a esa persona le sube el documento Talento Humano.'
+              : `${avance.sin_cuenta} de los alcanzados no tienen cuenta en el Portal: a ellos les sube el documento Talento Humano.`}
+          </Text>
+        </Alert>
+      )}
 
       <SectionCard title="Por documento">
         <SgthTable records={avance.por_documento} idAccessor="tipo_documento" columns={getAvancePorDocumentoColumns()}
@@ -63,7 +74,9 @@ export function AvanceCampanaDetalle({ avance }: Props) {
 
       {avance.papeletas_por_tipo.length > 0 && (
         <SectionCard title="Papeletas validadas, por tipo">
-          <DetailList columnas={3} items={avance.papeletas_por_tipo.map((p) => ({ label: p.etiqueta, value: p.cantidad }))} />
+          {sinValidar
+            ? <Text size="sm" c="dimmed">Todavía no se validó ninguna papeleta.</Text>
+            : <DetailList columnas={3} items={avance.papeletas_por_tipo.map((p) => ({ label: p.etiqueta, value: p.cantidad }))} />}
         </SectionCard>
       )}
     </Stack>
