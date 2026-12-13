@@ -42,6 +42,7 @@ export function ElegirTutorModal({ unidad, actual, tutores, cargando, guardando,
         </Text>
         <Select
           label="Tutor"
+          placeholder="Escriba el nombre para buscarlo"
           searchable
           withAsterisk
           disabled={cargando}

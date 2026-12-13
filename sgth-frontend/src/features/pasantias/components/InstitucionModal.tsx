@@ -76,7 +76,8 @@ function Formulario({ institucion, onClose }: { institucion: InstitucionEducativ
           <Grid.Col span={12}>
             <TextInput
               label="Nombre"
-              placeholder="Como figura en el convenio"
+              description="El nombre completo, como figura en el convenio o en el oficio."
+              placeholder="Ej: Universidad Técnica Luis Vargas Torres de Esmeraldas"
               withAsterisk={obligatorio('nombre')}
               error={errors.nombre?.message}
               {...contained}
@@ -84,7 +85,7 @@ function Formulario({ institucion, onClose }: { institucion: InstitucionEducativ
             />
           </Grid.Col>
           <Grid.Col span={{ base: 12, sm: 6 }}>
-            <TextInput label="Siglas" placeholder="Opcional" error={errors.siglas?.message} {...contained} {...register('siglas')} />
+            <TextInput label="Siglas" placeholder="Ej: UTLVTE" error={errors.siglas?.message} {...contained} {...register('siglas')} />
           </Grid.Col>
           <Grid.Col span={{ base: 12, sm: 6 }}>
             <Controller
@@ -93,6 +94,7 @@ function Formulario({ institucion, onClose }: { institucion: InstitucionEducativ
               render={({ field }) => (
                 <Select
                   label="Tipo"
+                  placeholder="Elija el tipo"
                   data={OPCIONES_TIPO_INSTITUCION}
                   allowDeselect={false}
                   withAsterisk={obligatorio('tipo')}

@@ -37,6 +37,7 @@ export function SubirDocumentoModal({ pasantia, onClose }: { pasantia: Pasantia;
             render={({ field }) => (
               <Select
                 label="Documento"
+                placeholder="Elija qué documento sube"
                 data={OPCIONES_TIPO_DOCUMENTO_PASANTIA}
                 allowDeselect={false}
                 withAsterisk={obligatorio('tipo')}
@@ -63,7 +64,7 @@ export function SubirDocumentoModal({ pasantia, onClose }: { pasantia: Pasantia;
               />
             )}
           />
-          <TextInput label="Observación" placeholder="Opcional" error={errors.observacion?.message} {...contained} {...register('observacion')} />
+          <TextInput label="Observación" placeholder="Ej: Copia firmada por la institución" error={errors.observacion?.message} {...contained} {...register('observacion')} />
         </Stack>
       </CamposObligatorios>
     </FormModal>

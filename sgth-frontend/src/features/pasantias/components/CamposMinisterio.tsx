@@ -31,6 +31,7 @@ export function CamposMinisterio({ conSalidaIess }: { conSalidaIess: boolean }) 
             <NumberInput
               label="Reconocimiento mensual"
               description="Al menos un tercio del salario básico."
+              placeholder="Ej: 160.00"
               min={0}
               decimalScale={2}
               decimalSeparator="."
@@ -49,17 +50,19 @@ export function CamposMinisterio({ conSalidaIess }: { conSalidaIess: boolean }) 
         <TextInput
           label="Certificación presupuestaria N.º"
           description="Se puede anotar después."
+          placeholder="Ej: CP-2026-0456"
           error={errors.certificacion_presupuestaria?.message}
           {...contained}
           {...register('certificacion_presupuestaria')}
         />
       </Grid.Col>
-      <Grid.Col span={{ base: 12, sm: 6 }}>
-        <CampoFecha control={control} name="iess_entrada" label="Aviso de entrada al IESS" placeholder="Vacío: todavía no" error={errors.iess_entrada?.message} />
+      {/* Sola en su fila al registrar: a media anchura dejaba la otra mitad vacía. */}
+      <Grid.Col span={{ base: 12, sm: conSalidaIess ? 6 : 12 }}>
+        <CampoFecha control={control} name="iess_entrada" label="Aviso de entrada al IESS" placeholder="Sin aviso todavía" error={errors.iess_entrada?.message} />
       </Grid.Col>
       {conSalidaIess && (
         <Grid.Col span={{ base: 12, sm: 6 }}>
-          <CampoFecha control={control} name="iess_salida" label="Aviso de salida del IESS" placeholder="Vacío: todavía no" error={errors.iess_salida?.message} />
+          <CampoFecha control={control} name="iess_salida" label="Aviso de salida del IESS" placeholder="Sin aviso todavía" error={errors.iess_salida?.message} />
         </Grid.Col>
       )}
     </>

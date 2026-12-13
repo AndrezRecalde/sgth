@@ -42,7 +42,7 @@ export function AmpliarPlazoModal({ pasantia, onClose }: { pasantia: Pasantia; o
           <CampoFecha control={control} name="fecha_fin_prevista" label="Nueva fecha de fin" error={errors.fecha_fin_prevista?.message} />
           <Textarea
             label="Motivo"
-            placeholder="Por ejemplo: pedido de la institución educativa"
+            placeholder="Ej: La institución pidió completar las horas del semestre"
             autosize
             minRows={2}
             withAsterisk={obligatorio('motivo')}

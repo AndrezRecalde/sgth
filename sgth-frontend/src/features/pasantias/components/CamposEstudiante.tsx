@@ -7,6 +7,7 @@ import { useObligatorio } from '@/hooks/useObligatorio'
 import { OPCIONES_GENERO } from '../constants/pasantias'
 import type { EstudianteData } from '../schemas/pasantia.schema'
 import { CampoFecha } from './CampoFecha'
+import { TituloSeccion } from './TituloSeccion'
 
 type ConEstudiante = { pasante: EstudianteData }
 
@@ -22,11 +23,12 @@ export function CamposEstudiante() {
 
   return (
     <Grid>
+      <Grid.Col span={12}><TituloSeccion title="Datos personales" guia="Como constan en su documento de identidad." /></Grid.Col>
       <Grid.Col span={{ base: 12, sm: 6 }}>
-        <TextInput label="Nombres" withAsterisk={obligatorio('pasante.nombres')} error={e?.nombres?.message} {...contained} {...register('pasante.nombres')} />
+        <TextInput label="Nombres" placeholder="Ej: María José" withAsterisk={obligatorio('pasante.nombres')} error={e?.nombres?.message} {...contained} {...register('pasante.nombres')} />
       </Grid.Col>
       <Grid.Col span={{ base: 12, sm: 6 }}>
-        <TextInput label="Apellidos" withAsterisk={obligatorio('pasante.apellidos')} error={e?.apellidos?.message} {...contained} {...register('pasante.apellidos')} />
+        <TextInput label="Apellidos" placeholder="Ej: Quiñónez Cortez" withAsterisk={obligatorio('pasante.apellidos')} error={e?.apellidos?.message} {...contained} {...register('pasante.apellidos')} />
       </Grid.Col>
       <Grid.Col span={{ base: 12, sm: 6 }}>
         <Controller
@@ -35,6 +37,7 @@ export function CamposEstudiante() {
           render={({ field }) => (
             <Select
               label="Género"
+              placeholder="Elija una opción"
               data={OPCIONES_GENERO}
               allowDeselect={false}
               withAsterisk={obligatorio('pasante.genero')}
@@ -49,20 +52,24 @@ export function CamposEstudiante() {
       <Grid.Col span={{ base: 12, sm: 6 }}>
         <CampoFecha control={control} name="pasante.fecha_nacimiento" label="Fecha de nacimiento" error={e?.fecha_nacimiento?.message} pasada />
       </Grid.Col>
+
+      <Grid.Col span={12}><TituloSeccion title="Contacto" guia="Para comunicarse con el estudiante. Son opcionales." /></Grid.Col>
       <Grid.Col span={{ base: 12, sm: 6 }}>
-        <TextInput label="Correo" type="email" placeholder="Opcional" error={e?.correo?.message} {...contained} {...register('pasante.correo')} />
+        <TextInput label="Correo" type="email" placeholder="Ej: mjquinonez@correo.com" error={e?.correo?.message} {...contained} {...register('pasante.correo')} />
       </Grid.Col>
       <Grid.Col span={{ base: 12, sm: 6 }}>
-        <TextInput label="Teléfono" placeholder="Opcional" error={e?.telefono?.message} {...contained} {...register('pasante.telefono')} />
+        <TextInput label="Teléfono" placeholder="Ej: 0991234567" error={e?.telefono?.message} {...contained} {...register('pasante.telefono')} />
       </Grid.Col>
-      <Grid.Col span={{ base: 12, sm: 5 }}>
-        <TextInput label="Contacto de emergencia" placeholder="Nombre" error={e?.contacto_emergencia_nombre?.message} {...contained} {...register('pasante.contacto_emergencia_nombre')} />
+
+      <Grid.Col span={12}><TituloSeccion title="Contacto de emergencia" guia="A quién avisar si le pasa algo durante la práctica. Es opcional." /></Grid.Col>
+      <Grid.Col span={12}>
+        <TextInput label="Nombre del contacto" placeholder="Ej: Rosa Cortez" error={e?.contacto_emergencia_nombre?.message} {...contained} {...register('pasante.contacto_emergencia_nombre')} />
       </Grid.Col>
-      <Grid.Col span={{ base: 6, sm: 3 }}>
-        <TextInput label="Parentesco" placeholder="Opcional" error={e?.contacto_emergencia_parentesco?.message} {...contained} {...register('pasante.contacto_emergencia_parentesco')} />
+      <Grid.Col span={{ base: 12, sm: 6 }}>
+        <TextInput label="Parentesco" placeholder="Ej: madre" error={e?.contacto_emergencia_parentesco?.message} {...contained} {...register('pasante.contacto_emergencia_parentesco')} />
       </Grid.Col>
-      <Grid.Col span={{ base: 6, sm: 4 }}>
-        <TextInput label="Teléfono del contacto" placeholder="Opcional" error={e?.contacto_emergencia_telefono?.message} {...contained} {...register('pasante.contacto_emergencia_telefono')} />
+      <Grid.Col span={{ base: 12, sm: 6 }}>
+        <TextInput label="Teléfono del contacto" placeholder="Ej: 0987654321" error={e?.contacto_emergencia_telefono?.message} {...contained} {...register('pasante.contacto_emergencia_telefono')} />
       </Grid.Col>
     </Grid>
   )

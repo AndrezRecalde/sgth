@@ -51,7 +51,7 @@ const pintar = (caso: Caso) =>
     </MantineProvider>,
   )
 
-const seccion = () => screen.queryByText('Representante')
+const seccion = () => screen.queryByText('Representante legal')
 
 // Cumple 18 el 20 de diciembre de 2026.
 const NACIMIENTO = '2008-12-20'

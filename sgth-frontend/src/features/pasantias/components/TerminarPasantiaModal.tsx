@@ -55,6 +55,7 @@ export function TerminarPasantiaModal({ pasantia, onClose }: { pasantia: Pasanti
             render={({ field }) => (
               <Select
                 label="Motivo"
+                placeholder="Elija el motivo"
                 data={OPCIONES_MOTIVO_TERMINACION}
                 allowDeselect={false}
                 withAsterisk={obligatorio('motivo')}
@@ -65,7 +66,7 @@ export function TerminarPasantiaModal({ pasantia, onClose }: { pasantia: Pasanti
               />
             )}
           />
-          <Textarea label="Detalle" placeholder="Qué pasó, en unas palabras" autosize minRows={2} withAsterisk={obligatorio('detalle')} error={errors.detalle?.message} {...contained} {...register('detalle')} />
+          <Textarea label="Detalle" placeholder="Ej: Dejó de asistir sin justificar desde el 10 de marzo" autosize minRows={2} withAsterisk={obligatorio('detalle')} error={errors.detalle?.message} {...contained} {...register('detalle')} />
         </Stack>
       </CamposObligatorios>
     </FormModal>

@@ -116,7 +116,7 @@ export function ConfirmarMesModal({ pasantiaId, mes, horasDiarias, minimo, onClo
         />
         <Textarea
           label="Actividades del mes"
-          placeholder="Opcional: lo principal que hizo"
+          placeholder="Ej: Digitalizó el archivo de 2025 de la unidad"
           autosize
           minRows={2}
           maxLength={2000}
