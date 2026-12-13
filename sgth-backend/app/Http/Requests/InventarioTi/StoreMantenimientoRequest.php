@@ -2,18 +2,17 @@
 
 namespace App\Http\Requests\InventarioTi;
 
-use App\Contracts\InventarioTi\CustodiaServiceInterface;
 use App\Enums\EstadoBien;
 use App\Enums\TipoMantenimiento;
 use App\Models\InventarioTi\MantenimientoBien;
-use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
  * Registrar un mantenimiento (fase 1.5). La fecha es obligatoria: solo los que
  * vinieron del Excel de TIC no la tienen. El número de soporte del sistema
- * antiguo se acepta hasta la fecha de corte (D1).
+ * antiguo ya no se acepta (2026-12-12: el sistema anterior quedó obsoleto);
+ * los de antes siguen en el historial.
  */
 final class StoreMantenimientoRequest extends FormRequest
 {
@@ -44,7 +43,7 @@ final class StoreMantenimientoRequest extends FormRequest
             'tecnico_id'           => ['nullable', 'integer', 'exists:users,id'],
             'descripcion'          => ['required', 'string', 'min:5', 'max:2000'],
             'costo'                => ['nullable', 'numeric', 'min:0', 'max:999999'],
-            'soporte_anterior'     => ['nullable', 'string', 'max:30', $this->soporteAnteriorVigente()],
+            'soporte_anterior'     => ['nullable', 'prohibited'],
             // En qué estado queda el equipo. «disponible» o «en_uso» es «vuelve al
             // servicio»: la ficha pone el que toca por la custodia.
             'estado_equipo'        => ['nullable', Rule::enum(EstadoBien::class)->only([
@@ -53,13 +52,10 @@ final class StoreMantenimientoRequest extends FormRequest
         ];
     }
 
-    private function soporteAnteriorVigente(): Closure
+    /** @return array<string, string> */
+    public function messages(): array
     {
-        return function (string $atributo, mixed $valor, Closure $fallar) {
-            if ($valor !== null && ! app(CustodiaServiceInterface::class)->aceptaSoporteAnterior()) {
-                $fallar('Desde el arranque de la mesa de ayuda el soporte se registra como ticket: el número del sistema anterior ya no se acepta.');
-            }
-        };
+        return ['soporte_anterior.prohibited' => SinSoporteAnterior::MENSAJE];
     }
 
     /** @return array<string, string> */

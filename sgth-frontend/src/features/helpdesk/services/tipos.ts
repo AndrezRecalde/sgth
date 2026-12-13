@@ -198,6 +198,9 @@ export type FiltrosTickets = {
   prioridad?: PrioridadTicket
   unidad_tic_id?: number
   tecnico_id?: number
+  /** Por fecha de apertura, `YYYY-MM-DD`, los dos días incluidos (2026-12-12). */
+  desde?: string
+  hasta?: string
 }
 
 /** `GET helpdesk/tickets/resumen`: los contadores de la bandeja de TIC. */

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\InventarioTi;
 
 use App\Contracts\InventarioTi\CustodiaServiceInterface;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\InventarioTi\SinSoporteAnterior;
 use App\Http\Requests\InventarioTi\StoreAsignacionBienRequest;
 use App\Http\Requests\InventarioTi\TraspasarAsignacionRequest;
 use App\Http\Resources\InventarioTi\AsignacionBienResource;
@@ -62,13 +63,11 @@ final class AsignacionBienController extends Controller
         $datos = $request->validate([
             'fecha_devolucion' => ['required', 'date', 'before_or_equal:today'],
             'observaciones'    => ['nullable', 'string', 'max:1000'],
-            'soporte_anterior' => ['nullable', 'string', 'max:30'],
-        ], [], ['fecha_devolucion' => 'fecha de devolución', 'observaciones' => 'observaciones']);
+            // El sistema anterior quedó obsoleto (2026-12-12).
+            'soporte_anterior' => ['nullable', 'prohibited'],
+        ], ['soporte_anterior.prohibited' => SinSoporteAnterior::MENSAJE], ['fecha_devolucion' => 'fecha de devolución', 'observaciones' => 'observaciones']);
 
-        $asignacion = $this->custodia->devolver(
-            $asignacion, $datos['fecha_devolucion'], $datos['observaciones'] ?? null,
-            $this->custodia->aceptaSoporteAnterior() ? ($datos['soporte_anterior'] ?? null) : null,
-        );
+        $asignacion = $this->custodia->devolver($asignacion, $datos['fecha_devolucion'], $datos['observaciones'] ?? null, null);
 
         return ApiResponse::ok(new AsignacionBienResource($asignacion), 'Devolución registrada.');
     }

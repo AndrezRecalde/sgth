@@ -24,7 +24,6 @@ uses(Tests\TestCase::class, RefreshDatabase::class);
 beforeEach(function () {
     Servidor::unguard();
     BienInformatico::unguard();
-    config(['inventario.corte_soporte_anterior' => now()->addYear()->toDateString()]);
     $this->seed(RolPermisoSeeder::class);
 
     $this->tecnico = User::factory()->create(['primer_login' => false]);

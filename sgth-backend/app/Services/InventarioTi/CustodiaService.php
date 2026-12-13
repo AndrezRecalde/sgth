@@ -9,7 +9,6 @@ use App\Models\InventarioTi\AsignacionBien;
 use App\Models\InventarioTi\BienInformatico;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -176,11 +175,6 @@ final class CustodiaService implements CustodiaServiceInterface
             ->orderByDesc('fecha_asignacion')
             ->orderByDesc('id')
             ->get();
-    }
-
-    public function aceptaSoporteAnterior(): bool
-    {
-        return Carbon::today()->lt(Carbon::parse(config('inventario.corte_soporte_anterior')));
     }
 
     /**

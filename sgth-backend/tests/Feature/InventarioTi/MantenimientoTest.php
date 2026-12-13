@@ -19,7 +19,6 @@ uses(Tests\TestCase::class, RefreshDatabase::class);
 
 beforeEach(function () {
     BienInformatico::unguard();
-    config(['inventario.corte_soporte_anterior' => now()->addYear()->toDateString()]);
     $this->seed(RolPermisoSeeder::class);
 
     $this->tecnico = User::factory()->create(['primer_login' => false, 'activo' => true]);
@@ -52,14 +51,14 @@ function mantenimientoDePrueba(array $datos = []): \Illuminate\Testing\TestRespo
 }
 
 test('el mantenimiento de TIC queda con su tecnico y puede devolver el equipo al servicio', function () {
-    $datos = mantenimientoDePrueba(['estado_equipo' => 'disponible', 'costo' => 35.5, 'soporte_anterior' => '48700'])
+    $datos = mantenimientoDePrueba(['estado_equipo' => 'disponible', 'costo' => 35.5])
         ->assertCreated()->json('datos');
 
     expect($datos['tipo_etiqueta'])->toBe('Correctivo')
         ->and($datos['tecnico']['id'])->toBe($this->tecnico->id)
         ->and($datos['contrato_vigencia'])->toBeNull()
         ->and($datos['costo'])->toBe(35.5)
-        ->and($datos['soporte_anterior'])->toBe('48700')
+        ->and($datos['soporte_anterior'])->toBeNull()
         // Sin custodio, «vuelve al servicio» es «disponible».
         ->and($this->equipo->fresh()->estado_operativo)->toBe(EstadoBien::DISPONIBLE);
 });
@@ -82,10 +81,9 @@ test('la fecha es obligatoria y no futura, y un equipo de baja no recibe manteni
     mantenimientoDePrueba()->assertStatus(422);
 });
 
-test('pasada la fecha de corte el soporte anterior ya no se acepta', function () {
-    config(['inventario.corte_soporte_anterior' => now()->subDay()->toDateString()]);
-
-    mantenimientoDePrueba(['soporte_anterior' => '48700'])->assertStatus(422)->assertJsonStructure(['errores' => ['soporte_anterior']]);
+test('el soporte del sistema anterior ya no se acepta (2026-12-12)', function () {
+    mantenimientoDePrueba(['soporte_anterior' => '48700'])->assertStatus(422)
+        ->assertJsonValidationErrors(['soporte_anterior' => 'El sistema anterior ya no se usa'], 'errores');
 });
 
 test('anular deja el mantenimiento en el historial pero fuera del listado', function () {

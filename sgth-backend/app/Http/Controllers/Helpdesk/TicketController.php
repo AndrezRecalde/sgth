@@ -36,6 +36,11 @@ final class TicketController extends Controller
     public function index(Request $request): JsonResponse
     {
         $this->authorize('viewAny', Ticket::class);
+        // El rango por fecha de apertura (2026-12-12): que sean fechas y en orden.
+        $request->validate([
+            'desde' => ['nullable', 'date'],
+            'hasta' => ['nullable', 'date', 'after_or_equal:desde'],
+        ], [], ['desde' => 'desde', 'hasta' => 'hasta']);
         $pagina = $this->tickets->listar($request->user(), $request->query());
 
         return ApiResponse::paginadoDe($pagina, TicketResource::collection($pagina->getCollection())->resolve($request), 'Tickets.');

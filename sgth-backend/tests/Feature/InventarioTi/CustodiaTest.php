@@ -26,7 +26,6 @@ beforeEach(function () {
     Servidor::unguard();
     BienInformatico::unguard();
     AsignacionBien::unguard();
-    config(['inventario.corte_soporte_anterior' => now()->addYear()->toDateString()]);
 
     $this->seed(RolPermisoSeeder::class);
 
@@ -60,17 +59,16 @@ function entregarDeCustodia(array $datos = []): \Illuminate\Testing\TestResponse
     ], $datos));
 }
 
-test('entregar anota al usuario distinto del custodio, el memorando y el soporte anterior', function () {
+test('entregar anota al usuario distinto del custodio y el memorando', function () {
     $datos = entregarDeCustodia([
         'usuario_servidor_id' => $this->diego->id,
         'memorando_numero'    => 'Memorando Nº 066 GADPE-HAP-GTIC-2026',
-        'soporte_anterior'    => '48618',
     ])->assertCreated()->json('datos');
 
     expect($datos['custodio']['nombre'])->toBe('Benavides Ana')
         ->and($datos['usuario']['nombre'])->toBe('Luzuriaga Ana')
         ->and($datos['memorando_numero'])->toBe('Memorando Nº 066 GADPE-HAP-GTIC-2026')
-        ->and($datos['soporte_anterior'])->toBe('48618')
+        ->and($datos['soporte_anterior'])->toBeNull()
         ->and($datos['motivo'])->toBe('entrega')
         ->and($this->equipo->fresh()->estado_operativo)->toBe(EstadoBien::EN_USO);
 
@@ -145,14 +143,18 @@ test('devolver deja el equipo disponible y no se devuelve dos veces', function (
     $this->postJson("/api/v1/inventario/asignaciones/{$id}/devolver", ['fecha_devolucion' => now()->toDateString()])->assertStatus(422);
 });
 
-test('pasada la fecha de corte el soporte del sistema antiguo ya no se acepta', function () {
-    config(['inventario.corte_soporte_anterior' => now()->subDay()->toDateString()]);
-
+test('el soporte del sistema anterior ya no se acepta: el sistema quedó obsoleto (2026-12-12)', function () {
+    $mensaje = 'El sistema anterior ya no se usa: el soporte se registra como ticket de la mesa de ayuda.';
     entregarDeCustodia(['soporte_anterior' => '48618'])
         ->assertStatus(422)
-        ->assertJsonStructure(['errores' => ['soporte_anterior']]);
+        ->assertJsonValidationErrors(['soporte_anterior' => $mensaje], 'errores');
 
-    expect($this->getJson('/api/v1/inventario/catalogos')->json('datos.acepta_soporte_anterior'))->toBeFalse();
+    // Vacío sí: es lo que manda un formulario viejo.
+    $id = entregarDeCustodia(['soporte_anterior' => ''])->assertCreated()->json('datos.id');
+    $this->postJson("/api/v1/inventario/asignaciones/{$id}/devolver", ['fecha_devolucion' => now()->toDateString(), 'soporte_anterior' => '48618'])
+        ->assertStatus(422)->assertJsonValidationErrors(['soporte_anterior' => $mensaje], 'errores');
+
+    expect($this->getJson('/api/v1/inventario/catalogos')->json('datos'))->not->toHaveKey('acepta_soporte_anterior');
 });
 
 test('el memorando se adjunta en PDF y se descarga', function () {
@@ -206,7 +208,9 @@ test('mis equipos muestra los que el servidor tiene a su cargo o usa, y el acta 
 });
 
 test('el buscador de equipos encuentra por el numero de soporte del sistema anterior', function () {
-    entregarDeCustodia(['soporte_anterior' => '48618'])->assertCreated();
+    // Los números viejos quedan como historia: los trajo la carga del Excel.
+    $id = entregarDeCustodia()->assertCreated()->json('datos.id');
+    AsignacionBien::whereKey($id)->update(['soporte_anterior' => '48618']);
 
     expect($this->getJson('/api/v1/inventario/bienes?search=48618')->json('datos.0.codigo_institucional'))->toBe('1774')
         ->and($this->getJson('/api/v1/inventario/bienes?search=99999')->json('datos'))->toBe([]);

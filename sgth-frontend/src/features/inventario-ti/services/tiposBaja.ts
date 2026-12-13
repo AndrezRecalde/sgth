@@ -55,7 +55,6 @@ export type ProponerBajaData = {
   diagnostico: string
   recomendacion: string | null
   fecha_informe: string
-  soporte_anterior: string | null
 }
 
 export type AprobarBajaData = {

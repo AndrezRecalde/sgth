@@ -1,6 +1,6 @@
 'use client'
 
-import { Grid, TextInput, Textarea } from '@mantine/core'
+import { Grid, Textarea } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -8,7 +8,6 @@ import { FormModal } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { erroresAlFormulario } from '@/lib/erroresAlFormulario'
 import { fromDateValueOrNull, hoyIso, toDateValue } from '@/lib/fecha'
-import { useCatalogosFormulario } from '../hooks/useCatalogosInventario'
 import { useCustodiaMutations } from '../hooks/useCustodia'
 import { devolucionSchema, type DevolucionFormData } from '../schemas/custodia.schema'
 import type { Asignacion } from '../services/tipos'
@@ -26,11 +25,10 @@ export function DevolucionModal({ asignacion, onClose }: Props) {
 function Formulario({ asignacion, onClose }: { asignacion: Asignacion; onClose: () => void }) {
   const contained = useContainedInput()
   const { devolver } = useCustodiaMutations()
-  const { data: catalogos } = useCatalogosFormulario()
 
   const { register, control, handleSubmit, setError, formState: { errors } } = useForm<DevolucionFormData>({
     resolver: zodResolver(devolucionSchema),
-    defaultValues: { fecha_devolucion: hoyIso(), soporte_anterior: '', observaciones: '' },
+    defaultValues: { fecha_devolucion: hoyIso(), observaciones: '' },
   })
 
   const enviar = (v: DevolucionFormData) =>
@@ -39,7 +37,6 @@ function Formulario({ asignacion, onClose }: { asignacion: Asignacion; onClose: 
       data: {
         fecha_devolucion: v.fecha_devolucion,
         observaciones: v.observaciones.trim() || null,
-        soporte_anterior: v.soporte_anterior.trim() || null,
       },
     })
       .then(onClose)
@@ -55,7 +52,7 @@ function Formulario({ asignacion, onClose }: { asignacion: Asignacion; onClose: 
       submitting={devolver.isPending}
     >
       <Grid>
-        <Grid.Col span={{ base: 12, sm: catalogos?.acepta_soporte_anterior ? 6 : 12 }}>
+        <Grid.Col span={12}>
           <Controller name="fecha_devolucion" control={control} render={({ field }) => (
             <DatePickerInput label="Fecha de devolución" valueFormat="DD/MM/YYYY" withAsterisk
               minDate={asignacion.fecha_asignacion ?? undefined} maxDate={hoyIso()}
@@ -63,12 +60,6 @@ function Formulario({ asignacion, onClose }: { asignacion: Asignacion; onClose: 
               value={toDateValue(field.value)} onChange={(d) => field.onChange(fromDateValueOrNull(d) ?? '')} />
           )} />
         </Grid.Col>
-        {catalogos?.acepta_soporte_anterior && (
-          <Grid.Col span={{ base: 12, sm: 6 }}>
-            <TextInput label="Soporte (sistema anterior)" placeholder="Ej.: 48618"
-              error={errors.soporte_anterior?.message} {...contained} {...register('soporte_anterior')} />
-          </Grid.Col>
-        )}
         <Grid.Col span={12}>
           <Textarea label="Observaciones" placeholder="Opcional. Ej.: Se devuelve sin cargador."
             autosize minRows={2} error={errors.observaciones?.message} {...contained} {...register('observaciones')} />

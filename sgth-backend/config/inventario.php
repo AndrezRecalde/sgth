@@ -1,15 +1,10 @@
 <?php
 
 return [
-    /*
-    | Hasta qué día se acepta el número de soporte del sistema antiguo de TIC
-    | al registrar una entrega, un traspaso o una devolución
-    | (docs/diseno-subsistema-tic.md, D1). Mientras la mesa de ayuda nueva no
-    | arranque, los técnicos siguen atendiendo con el sistema antiguo; desde
-    | esta fecha lo que se pide es el ticket nuevo y el número viejo queda
-    | solo como historia.
-    */
-    'corte_soporte_anterior' => env('INVENTARIO_CORTE_SOPORTE_ANTERIOR', '2027-01-01'),
+    // `corte_soporte_anterior` se fue el 2026-12-12: el sistema anterior de
+    // TIC quedó obsoleto y su número de soporte ya no se acepta al registrar
+    // (ver App\Http\Requests\InventarioTi\SinSoporteAnterior). Los números
+    // viejos siguen en el historial.
 
     /*
     | A quién va la «Solicitud de materiales informáticos a bodega» (fase

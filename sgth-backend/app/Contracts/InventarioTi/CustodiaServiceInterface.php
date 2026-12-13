@@ -30,7 +30,4 @@ interface CustodiaServiceInterface
 
     /** @return array{content: string, filename: string} */
     public function generarActa(int $id): array;
-
-    /** Si todavía se acepta el número de soporte del sistema antiguo (D1). */
-    public function aceptaSoporteAnterior(): bool;
 }

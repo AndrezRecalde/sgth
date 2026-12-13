@@ -22,6 +22,7 @@ use App\Services\Helpdesk\Tickets\TicketCarga;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -68,6 +69,9 @@ final class TicketService implements TicketServiceInterface
             ->when($filtros['unidad_tic_id'] ?? null, fn (Builder $q, $u) => $q->where('unidad_tic_id', $u))
             ->when($filtros['tecnico_id'] ?? null, fn (Builder $q, $t) => $q->where('tecnico_id', $t))
             ->when($filtros['bien_informatico_id'] ?? null, fn (Builder $q, $b) => $q->where('bien_informatico_id', $b))
+            // Por fecha de apertura, los dos días incluidos (2026-12-12).
+            ->when($filtros['desde'] ?? null, fn (Builder $q, $d) => $q->where('created_at', '>=', Carbon::parse($d)->startOfDay()))
+            ->when($filtros['hasta'] ?? null, fn (Builder $q, $h) => $q->where('created_at', '<=', Carbon::parse($h)->endOfDay()))
             ->when(trim((string) ($filtros['search'] ?? '')), function (Builder $q, string $s) {
                 $t = "%{$s}%";
                 $q->where(fn (Builder $w) => $w->where('codigo_ticket', 'ilike', $t)->orWhere('asunto', 'ilike', $t)

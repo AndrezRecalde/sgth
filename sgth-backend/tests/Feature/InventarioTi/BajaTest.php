@@ -26,7 +26,6 @@ uses(Tests\TestCase::class, RefreshDatabase::class);
 beforeEach(function () {
     Servidor::unguard();
     BienInformatico::unguard();
-    config(['inventario.corte_soporte_anterior' => now()->addYear()->toDateString()]);
     $this->seed(RolPermisoSeeder::class);
 
     $this->tecnico = User::factory()->create(['primer_login' => false, 'activo' => true]);
@@ -77,13 +76,15 @@ function aprobarBaja(int $id, array $datos = []): \Illuminate\Testing\TestRespon
 }
 
 test('el tecnico propone la baja con su informe y el equipo sigue en servicio', function () {
-    $datos = proponerBaja(['soporte_anterior' => '48990'])->assertCreated()->json('datos');
+    // El soporte del sistema anterior ya no se acepta (2026-12-12).
+    proponerBaja(['soporte_anterior' => '48990'])->assertStatus(422)->assertJsonValidationErrors('soporte_anterior', 'errores');
+    $datos = proponerBaja()->assertCreated()->json('datos');
 
     expect($datos['numero'])->toBe('IB-' . str_pad((string) $datos['id'], 6, '0', STR_PAD_LEFT))
         ->and($datos['estado'])->toBe('propuesta')
         ->and($datos['motivo_etiqueta'])->toBe('Daño irreparable')
         ->and($datos['informado_por'])->toBe($this->tecnico->nombre_completo)
-        ->and($datos['soporte_anterior'])->toBe('48990')
+        ->and($datos['soporte_anterior'])->toBeNull()
         ->and($this->equipo->fresh()->estado_operativo)->toBe(EstadoBien::DISPONIBLE);
 
     // La ficha avisa de la baja en curso.

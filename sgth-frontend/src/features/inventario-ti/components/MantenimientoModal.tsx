@@ -1,6 +1,6 @@
 'use client'
 
-import { Grid, NumberInput, SegmentedControl, Select, Stack, Text, TextInput, Textarea } from '@mantine/core'
+import { Grid, NumberInput, SegmentedControl, Select, Stack, Text, Textarea } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -52,22 +52,18 @@ function Formulario({ onClose, bien }: Omit<Props, 'opened'>) {
     defaultValues: {
       bien_informatico_id: bien?.id ?? Number.NaN, tipo_mantenimiento: 'correctivo', realizado_por: 'tic',
       contrato_vigencia_id: bien?.contrato_vigencia_id ?? null, fecha_mantenimiento: hoyIso(),
-      tecnico_id: usuario?.id ?? null, descripcion: '', costo: 0, soporte_anterior: '', estado_equipo: null,
+      tecnico_id: usuario?.id ?? null, descripcion: '', costo: 0, estado_equipo: null,
     },
   })
   const porProveedor = useWatch({ control, name: 'realizado_por' }) === 'proveedor'
 
   const enviar = (v: MantenimientoFormData) =>
-    registrar.mutateAsync({ ...v, soporte_anterior: v.soporte_anterior.trim() || null })
+    registrar.mutateAsync(v)
       .then(onClose)
       .catch((e) => erroresAlFormulario(e, setError, Object.keys(mantenimientoSchema.shape), null))
 
   const opcionNumero = (lista: { id: number; nombre?: string; proceso?: string }[]) =>
     lista.map((x) => ({ value: String(x.id), label: x.nombre ?? x.proceso ?? '' }))
-
-  // Mientras cargan los catálogos el campo ya ocupa su lugar: aparecía
-  // después y movía el formulario (prueba funcional de Tecnologías).
-  const conSoporte = !catalogos || catalogos.acepta_soporte_anterior
 
   return (
     <FormModal opened onClose={onClose} title="Registrar mantenimiento" onSubmit={handleSubmit(enviar)}
@@ -124,18 +120,12 @@ function Formulario({ onClose, bien }: Omit<Props, 'opened'>) {
             <Textarea label="Qué se hizo" placeholder="Ej.: Cambio de la fuente de poder y limpieza interna." withAsterisk
               autosize minRows={2} error={errors.descripcion?.message} {...contained} {...register('descripcion')} />
           </Grid.Col>
-          <Grid.Col span={{ base: 12, sm: conSoporte ? 6 : 12 }}>
+          <Grid.Col span={12}>
             <Controller name="estado_equipo" control={control} render={({ field }) => (
               <Select label="El equipo queda" placeholder="Sin cambios en su estado" data={ESTADOS} clearable
                 error={errors.estado_equipo?.message} {...contained} value={field.value} onChange={(v) => field.onChange(v)} />
             )} />
           </Grid.Col>
-          {conSoporte && (
-            <Grid.Col span={{ base: 12, sm: 6 }}>
-              <TextInput label="Soporte (sistema anterior)" placeholder="Ej.: 48700" disabled={!catalogos}
-                error={errors.soporte_anterior?.message} {...contained} {...register('soporte_anterior')} />
-            </Grid.Col>
-          )}
         </Grid>
       </Stack>
     </FormModal>
