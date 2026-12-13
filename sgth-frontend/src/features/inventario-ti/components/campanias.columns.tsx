@@ -39,7 +39,7 @@ export const columnasCampanias: DataTableColumn<Campania>[] = [
     ),
   },
   {
-    accessor: 'tecnico',
+    accessor: 'tecnicos',
     title: 'Quién la hace',
     width: 220,
     render: (c) => {

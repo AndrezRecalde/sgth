@@ -6,23 +6,25 @@ use App\Models\Estructura\UnidadAdministrativa;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Una campaña de mantenimiento preventivo (fase 5.1): un lugar, un técnico,
- * un período y los equipos. Se ve programada, en curso, atrasada o cerrada
- * según las fechas y si se cerró.
+ * Una campaña de mantenimiento preventivo (fase 5.1): un lugar, uno o varios
+ * técnicos (2026-12-12: solo ellos la ven y la marcan), un período y los
+ * equipos. Se ve programada, en curso, atrasada o cerrada según las fechas y
+ * si se cerró.
  *
  * La del proveedor (5.1b) la hace la empresa de la vigencia tecnológica: lleva
- * su contrato, el técnico de TIC es opcional y, sin lugar, entran todos los
- * equipos del contrato.
+ * su contrato, los técnicos de TIC son opcionales (acompañan) y, sin lugar,
+ * entran todos los equipos del contrato.
  */
 class CampaniaMantenimiento extends Model
 {
     protected $table = 'campanias_mantenimiento';
 
     protected $fillable = [
-        'nombre', 'descripcion', 'realizado_por', 'contrato_vigencia_id', 'ubicacion_id', 'unidad_administrativa_id', 'tecnico_id',
+        'nombre', 'descripcion', 'realizado_por', 'contrato_vigencia_id', 'ubicacion_id', 'unidad_administrativa_id',
         'fecha_inicio', 'fecha_fin', 'cerrada', 'cerrada_por', 'cerrada_en', 'created_by',
     ];
 
@@ -56,9 +58,10 @@ class CampaniaMantenimiento extends Model
         return $this->belongsTo(UnidadAdministrativa::class, 'unidad_administrativa_id');
     }
 
-    public function tecnico(): BelongsTo
+    /** Los técnicos que la hacen (o, en la del proveedor, acompañan): los únicos técnicos que la ven. */
+    public function tecnicos(): BelongsToMany
     {
-        return $this->belongsTo(User::class, 'tecnico_id');
+        return $this->belongsToMany(User::class, 'campania_tecnicos', 'campania_id', 'user_id')->withTimestamps()->orderBy('campania_tecnicos.id');
     }
 
     public function cerradaPor(): BelongsTo

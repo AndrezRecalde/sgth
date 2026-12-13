@@ -18,12 +18,16 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * El plan de mantenimiento preventivo por campaña (fase 5.1), como la pestaña
- * «Planificador de proyectos» del Excel de TIC: un lugar, un técnico, un
- * período y los equipos, con su avance.
+ * «Planificador de proyectos» del Excel de TIC: un lugar, uno o varios
+ * técnicos, un período y los equipos, con su avance.
  *
+ * - Desde el 2026-12-12 la ven y la marcan solo sus técnicos (todos los
+ *   equipos, entre ellos); el jefe, el coordinador y el auditor ven todas.
+ *   Cada mantenimiento queda a nombre de quien lo marca.
  * - Al crearla entran los equipos principales en servicio del lugar (y de la
  *   unidad, si se acota); después se agregan o se quitan.
  * - Marcar un equipo como hecho registra un mantenimiento preventivo de verdad
@@ -39,7 +43,7 @@ use Illuminate\Support\Facades\DB;
 final class CampaniaMantenimientoService
 {
     private const RELACIONES = [
-        'ubicacion:id,sede,piso', 'unidad:id,nombre', 'tecnico.servidor:id,nombre,apellido',
+        'ubicacion:id,sede,piso', 'unidad:id,nombre', 'tecnicos.servidor:id,nombre,apellido',
         'contrato:id,proceso,proveedor,fecha_inicio,fecha_fin',
     ];
 
@@ -53,10 +57,16 @@ final class CampaniaMantenimientoService
         private readonly MantenimientoServiceInterface $mantenimientos,
     ) {}
 
-    /** @return Collection<int, CampaniaMantenimiento> */
-    public function listar(): Collection
+    /**
+     * Todas, para el jefe, el coordinador y el auditor; para el técnico, solo
+     * las que tiene asignadas.
+     *
+     * @return Collection<int, CampaniaMantenimiento>
+     */
+    public function listar(User $user): Collection
     {
         return CampaniaMantenimiento::with(self::RELACIONES)
+            ->when(! $this->veTodas($user), fn (Builder $q) => $q->whereHas('tecnicos', fn (Builder $t) => $t->where('users.id', $user->id)))
             ->withCount([
                 'equipos as total',
                 'equipos as hechos' => fn (Builder $q) => $this->soloHechos($q),
@@ -76,25 +86,47 @@ final class CampaniaMantenimientoService
             }
         }
 
-        return DB::transaction(function () use ($datos, $user, $delProveedor) {
+        $tecnicos = $datos['tecnicos'] ?? [];
+        unset($datos['tecnicos']);
+
+        return DB::transaction(function () use ($datos, $tecnicos, $user, $delProveedor) {
             $c = CampaniaMantenimiento::create([
                 ...$datos,
                 'realizado_por'        => $delProveedor ? MantenimientoBien::POR_PROVEEDOR : MantenimientoBien::POR_TIC,
                 'contrato_vigencia_id' => $delProveedor ? $datos['contrato_vigencia_id'] : null,
                 'created_by'           => $user->id,
             ]);
+            $c->tecnicos()->sync(array_values(array_unique(array_map('intval', $tecnicos))));
             $this->sumar($c, $this->esperados($c)->pluck('id'), $user);
 
             return $c;
         });
     }
 
+    /** Los técnicos que vienen reemplazan a los que tenía: quien sale deja de verla. */
     public function actualizar(CampaniaMantenimiento $c, array $datos): CampaniaMantenimiento
     {
         $this->exigirAbierta($c);
-        $c->update($datos);
+        DB::transaction(function () use ($c, $datos) {
+            if (array_key_exists('tecnicos', $datos)) {
+                $c->tecnicos()->sync(array_values(array_unique(array_map('intval', $datos['tecnicos'] ?? []))));
+                unset($datos['tecnicos']);
+            }
+            $c->update($datos);
+        });
 
-        return $c;
+        return $c->unsetRelation('tecnicos');
+    }
+
+    /**
+     * Que pueda verla y marcarla: el técnico, solo si la tiene asignada (403
+     * con el motivo, si no). El jefe, el coordinador y el auditor, todas.
+     */
+    public function exigirAcceso(CampaniaMantenimiento $c, User $user): void
+    {
+        if (! $this->veTodas($user) && ! $c->tecnicos()->where('users.id', $user->id)->exists()) {
+            throw new HttpException(403, "La campaña «{$c->nombre}» no le está asignada: la ven y la marcan sus técnicos.");
+        }
     }
 
     /**
@@ -180,13 +212,15 @@ final class CampaniaMantenimientoService
     /**
      * Marca como hechos los equipos elegidos: a cada uno le registra un
      * mantenimiento preventivo, con lo que dice la campaña (y la observación,
-     * si la hay). Pueden estar pendientes u omitidos. En la de TIC lo hizo su
-     * técnico; en la del proveedor, la empresa, contra su contrato.
+     * si la hay). Pueden estar pendientes u omitidos. En la de TIC queda a nombre
+     * de quien lo marca (ver `quienLoHizo`); en la del proveedor, de la
+     * empresa, contra su contrato.
      *
      * @param  list<int>  $itemIds
      */
     public function realizar(CampaniaMantenimiento $c, array $itemIds, array $datos, User $user): int
     {
+        $this->exigirAcceso($c, $user);
         $this->exigirAbierta($c);
         $fecha = Carbon::parse($datos['fecha']);
         if ($fecha->lt($c->fecha_inicio)) {
@@ -205,13 +239,7 @@ final class CampaniaMantenimientoService
 
         $descripcion = $c->descripcion . (empty($datos['observacion']) ? '' : '. ' . $datos['observacion']);
 
-        // El técnico registra solo sus mantenimientos (2026-12-12): queda a su
-        // nombre. El jefe y el coordinador pueden anotarlo a otro técnico.
-        $controla = $user->can(Permiso::GESTIONAR_INVENTARIO_TI->value);
-        if (! $controla && ! empty($datos['tecnico_id']) && (int) $datos['tecnico_id'] !== $user->id) {
-            throw new ReglaNegocioException('Usted registra solo sus mantenimientos: el de otro técnico lo marca él o el jefe de TIC.');
-        }
-        $tecnico = $controla ? ($datos['tecnico_id'] ?? $c->tecnico_id) : $user->id;
+        $tecnico = $c->esDelProveedor() ? null : $this->quienLoHizo($c, $datos['tecnico_id'] ?? null, $user);
 
         return DB::transaction(function () use ($c, $items, $datos, $descripcion, $user, $tecnico) {
             foreach ($items as $e) {
@@ -222,7 +250,7 @@ final class CampaniaMantenimientoService
                     'realizado_por'        => $c->realizado_por,
                     'contrato_vigencia_id' => $c->contrato_vigencia_id,
                     'fecha_mantenimiento'  => $datos['fecha'],
-                    'tecnico_id'           => $c->esDelProveedor() ? null : $tecnico,
+                    'tecnico_id'           => $tecnico,
                     'descripcion'          => mb_substr("Campaña «{$c->nombre}»: {$descripcion}", 0, 2000),
                 ]);
                 $e->update([
@@ -243,6 +271,7 @@ final class CampaniaMantenimientoService
      */
     public function omitir(CampaniaMantenimiento $c, array $itemIds, string $motivo, User $user): int
     {
+        $this->exigirAcceso($c, $user);
         $this->exigirAbierta($c);
         $items = $this->elegidos($c, $itemIds);
         $hechos = $items->filter(fn (CampaniaEquipo $e) => $e->estadoEfectivo() === CampaniaEquipo::HECHO);
@@ -285,8 +314,8 @@ final class CampaniaMantenimientoService
             'ubicacion'   => $c->ubicacion?->nombre,
             'unidad_id'   => $c->unidad_administrativa_id,
             'unidad'      => $c->unidad?->nombre,
-            'tecnico_id'  => $c->tecnico_id,
-            'tecnico'     => $c->tecnico?->nombre_completo,
+            // Los que la hacen; en la del proveedor, los que acompañan.
+            'tecnicos'    => $c->tecnicos->map(fn (User $u) => ['id' => $u->id, 'nombre' => $u->nombre_completo])->values()->all(),
             'fecha_inicio' => $c->fecha_inicio->toDateString(),
             'fecha_fin'   => $c->fecha_fin->toDateString(),
             'cerrada_por' => $c->cerradaPor?->nombre_completo,
@@ -381,6 +410,37 @@ final class CampaniaMantenimientoService
             'actualizado_por'      => $e->actualizadoPor?->nombre_completo,
             'actualizado_en'       => $e->updated_at?->toIso8601String(),
         ];
+    }
+
+    /** Las ve todas quien controla el inventario o no registra mantenimientos (el auditor); el técnico, las suyas. */
+    private function veTodas(User $user): bool
+    {
+        return $user->can(Permiso::GESTIONAR_INVENTARIO_TI->value) || ! $user->can(Permiso::REGISTRAR_MANTENIMIENTO->value);
+    }
+
+    /**
+     * A nombre de quién queda el mantenimiento. El técnico registra solo los
+     * suyos (2026-12-12): queda a su nombre. El jefe y el coordinador eligen;
+     * sin elegir, el técnico de la campaña si tiene uno solo.
+     */
+    private function quienLoHizo(CampaniaMantenimiento $c, mixed $elegido, User $user): int
+    {
+        if (! $user->can(Permiso::GESTIONAR_INVENTARIO_TI->value)) {
+            if ($elegido !== null && (int) $elegido !== $user->id) {
+                throw new ReglaNegocioException('Usted registra solo sus mantenimientos: el de otro técnico lo marca él o el jefe de TIC.');
+            }
+
+            return $user->id;
+        }
+        if ($elegido !== null) {
+            return (int) $elegido;
+        }
+        $tecnicos = $c->tecnicos()->pluck('users.id');
+        if ($tecnicos->count() !== 1) {
+            throw new ReglaNegocioException($tecnicos->isEmpty() ? 'Elija qué técnico lo hizo: la campaña no tiene ninguno asignado.' : 'Elija qué técnico lo hizo: la campaña tiene varios.');
+        }
+
+        return (int) $tecnicos->first();
     }
 
     private function exigirAbierta(CampaniaMantenimiento $c): void

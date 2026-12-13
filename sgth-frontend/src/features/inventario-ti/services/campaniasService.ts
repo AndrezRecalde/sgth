@@ -5,7 +5,7 @@ export type SituacionCampania = 'programada' | 'en_curso' | 'atrasada' | 'cerrad
 
 export type EstadoEquipoCampania = 'pendiente' | 'hecho' | 'omitido' | 'no_realizado'
 
-/** Quién hace el preventivo: TIC con su técnico, o la empresa de la vigencia contra su contrato (5.1b). */
+/** Quién hace el preventivo: TIC con sus técnicos, o la empresa de la vigencia contra su contrato (5.1b). */
 export type QuienHaceCampania = 'tic' | 'proveedor'
 
 /** La cabecera de una campaña (`CampaniaMantenimientoService::cabecera`). */
@@ -26,9 +26,11 @@ export type Campania = {
   ubicacion: string | null
   unidad_id: number | null
   unidad: string | null
-  /** En la del proveedor es opcional: acompaña, pero no lo hace él. */
-  tecnico_id: number | null
-  tecnico: string | null
+  /**
+   * Los técnicos asignados, los únicos técnicos que la ven y la marcan
+   * (2026-12-12). En la del proveedor son opcionales: acompañan.
+   */
+  tecnicos: TecnicoCampania[]
   fecha_inicio: string
   fecha_fin: string
   cerrada_por: string | null
@@ -38,6 +40,8 @@ export type Campania = {
   hechos: number | null
   omitidos: number | null
 }
+
+export type TecnicoCampania = { id: number; nombre: string }
 
 export type FilaCampania = {
   item_id: number
@@ -71,7 +75,7 @@ export type DetalleCampania = Campania & { filas: FilaCampania[]; resumen: Resum
 export type CampaniaData = {
   nombre: string
   descripcion: string
-  tecnico_id: number | null
+  tecnicos: number[]
   fecha_inicio: string
   fecha_fin: string
 }

@@ -13,8 +13,9 @@ import { useCampanias } from '@/features/inventario-ti/hooks/useCampanias'
 
 /**
  * El plan de mantenimiento preventivo (fase 5.1), como el «Planificador de
- * proyectos» del Excel de TIC: cada campaña es un piso o una sede, con su
- * técnico, su período y su avance. Primero las abiertas.
+ * proyectos» del Excel de TIC: cada campaña es un piso o una sede, con sus
+ * técnicos, su período y su avance. Primero las abiertas. El técnico ve solo
+ * las que tiene asignadas (2026-12-12).
  */
 export function CampaniasView() {
   const router = useRouter()
@@ -31,14 +32,18 @@ export function CampaniasView() {
     <PageShell>
       <PageHeader
         title="Plan preventivo"
-        description="Campañas de mantenimiento preventivo por piso o sede: los equipos, el técnico y cuánto falta"
+        description={gestiona || !hasPermiso('registrar-mantenimiento')
+          ? 'Campañas de mantenimiento preventivo por piso o sede: los equipos, los técnicos y cuánto falta'
+          : 'Las campañas de mantenimiento preventivo que tiene asignadas: los equipos y cuánto falta'}
         actions={crear}
       />
       <DataState loading={isLoading} error={error} empty={!data.length}
         emptyProps={{
           icon: IconCalendarCheck,
-          title: 'Todavía no hay campañas',
-          description: 'Cree una para un piso o una sede: entran los equipos que el sistema tiene ahí.',
+          title: gestiona ? 'Todavía no hay campañas' : 'No hay campañas para usted',
+          description: gestiona
+            ? 'Cree una para un piso o una sede: entran los equipos que el sistema tiene ahí.'
+            : 'Aquí aparecen las campañas en las que el jefe de TIC lo incluye.',
           action: crear,
         }}>
         <SgthTable records={data} columns={columnasCampanias}

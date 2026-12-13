@@ -1,6 +1,6 @@
 'use client'
 
-import { Grid, SegmentedControl, Select, Text, TextInput, Textarea } from '@mantine/core'
+import { Grid, MultiSelect, SegmentedControl, Select, Text, TextInput, Textarea } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -17,7 +17,7 @@ import { campaniaSchema, type CampaniaFormData } from '../schemas/campania.schem
 import type { Campania } from '../services/campaniasService'
 
 const CAMPOS = [
-  'nombre', 'descripcion', 'realizado_por', 'contrato_vigencia_id', 'tecnico_id', 'fecha_inicio', 'fecha_fin',
+  'nombre', 'descripcion', 'realizado_por', 'contrato_vigencia_id', 'tecnicos', 'fecha_inicio', 'fecha_fin',
   'ubicacion_id', 'unidad_administrativa_id',
 ]
 
@@ -33,8 +33,9 @@ interface Props {
  * Crear o editar una campaña de preventivo. Al crearla entran los equipos del
  * lugar; por eso el lugar ya no se cambia después: se agregan o se quitan
  * equipos. La del proveedor (5.1b) la hace la empresa de la vigencia: entran
- * los equipos de su contrato (de un lugar, o todos) y el técnico de TIC, si
- * se elige, solo acompaña. Quién la hace tampoco cambia después.
+ * los equipos de su contrato (de un lugar, o todos) y los técnicos de TIC, si
+ * se eligen, solo acompañan. Quién la hace tampoco cambia después. Los
+ * técnicos sí: son los únicos técnicos que la ven y la marcan (2026-12-12).
  */
 export function CampaniaModal({ opened, ...props }: Props) {
   return opened ? <Formulario {...props} /> : null
@@ -53,12 +54,12 @@ function Formulario({ campania, onClose, onCreada }: Omit<Props, 'opened'>) {
     defaultValues: campania
       ? {
           nombre: campania.nombre, descripcion: campania.descripcion, realizado_por: campania.realizado_por,
-          contrato_vigencia_id: campania.contrato_id, tecnico_id: campania.tecnico_id,
+          contrato_vigencia_id: campania.contrato_id, tecnicos: campania.tecnicos.map((t) => t.id),
           fecha_inicio: campania.fecha_inicio, fecha_fin: campania.fecha_fin,
           ubicacion_id: campania.ubicacion_id, unidad_administrativa_id: campania.unidad_id,
         }
       : {
-          nombre: '', descripcion: '', realizado_por: 'tic', contrato_vigencia_id: null, tecnico_id: null,
+          nombre: '', descripcion: '', realizado_por: 'tic', contrato_vigencia_id: null, tecnicos: [],
           fecha_inicio: hoyIso(), fecha_fin: '', ubicacion_id: null, unidad_administrativa_id: null,
         },
   })
@@ -146,13 +147,15 @@ function Formulario({ campania, onClose, onCreada }: Omit<Props, 'opened'>) {
           )} />
         </Grid.Col>
         <Grid.Col span={12}>
-          <Controller name="tecnico_id" control={control} render={({ field }) => (
-            <Select label={delProveedor ? 'Técnico de TIC que acompaña' : 'Técnico responsable'} placeholder={delProveedor ? 'Opcional' : 'Seleccionar'}
-              withAsterisk={!delProveedor} clearable={delProveedor} searchable {...contained}
-              description={delProveedor ? 'Hace el seguimiento; el mantenimiento queda a nombre del proveedor.' : undefined}
-              error={errors.tecnico_id?.message}
+          <Controller name="tecnicos" control={control} render={({ field }) => (
+            <MultiSelect label={delProveedor ? 'Técnicos de TIC que acompañan' : 'Técnicos'} placeholder={field.value.length ? undefined : delProveedor ? 'Opcional' : 'Uno o varios'}
+              withAsterisk={!delProveedor} clearable searchable {...contained}
+              description={delProveedor
+                ? 'Hacen el seguimiento; el mantenimiento queda a nombre del proveedor. Solo ellos, entre los técnicos, la ven.'
+                : 'Solo ellos, entre los técnicos, la ven y marcan sus equipos; cada mantenimiento queda a nombre de quien lo marca.'}
+              error={errors.tecnicos?.message}
               data={tecnicos.map((t) => ({ value: String(t.id), label: t.nombre }))}
-              value={field.value ? String(field.value) : null} onChange={(v) => field.onChange(v ? Number(v) : null)} />
+              value={field.value.map(String)} onChange={(v) => field.onChange(v.map(Number))} />
           )} />
         </Grid.Col>
         <Grid.Col span={{ base: 12, sm: 6 }}>
