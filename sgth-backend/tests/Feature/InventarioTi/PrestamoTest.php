@@ -44,7 +44,10 @@ beforeEach(function () {
     $this->diego = $servidor('0808888882', 'Luzuriaga');
     $this->usuarioPaola = $usuario($this->paola, 'servidor');
     $this->usuarioDiego = $usuario($this->diego, 'servidor');
+    // El técnico que lleva los préstamos: desde el 2026-12-12 el rol no lo
+    // trae y TI se lo da desde Usuarios.
     $this->tecnico = $usuario(null, 'tecnico-dtic');
+    $this->tecnico->givePermissionTo('gestionar-prestamos');
 
     $tipo = TipoBien::create(['nombre' => 'Proyector']);
     $marca = Marca::create(['nombre' => 'EPSON']);
@@ -297,10 +300,24 @@ test('el trámite es de quien gestiona préstamos; el auditor solo consulta', fu
     $this->actingAs($this->usuarioDiego, 'sanctum')->postJson("/api/v1/inventario/prestamos/{$id}/aprobar")->assertForbidden();
     $this->actingAs($this->usuarioDiego, 'sanctum')->getJson('/api/v1/inventario/prestamos')->assertForbidden();
 
-    $auditor = User::factory()->create(['primer_login' => false]);
-    $auditor->assignRole('auditor');
-    $this->actingAs($auditor, 'sanctum')->getJson('/api/v1/inventario/prestamos?vista=por_aprobar')->assertOk()->assertJsonCount(1, 'datos');
-    $this->actingAs($auditor, 'sanctum')->postJson("/api/v1/inventario/prestamos/{$id}/aprobar")->assertForbidden();
+    // El auditor y el coordinador consultan (`ver-prestamos`), sin tramitar.
+    foreach (['auditor', 'coordinador-mesa-ayuda'] as $rol) {
+        $consulta = User::factory()->create(['primer_login' => false]);
+        $consulta->assignRole($rol);
+        $this->actingAs($consulta, 'sanctum')->getJson('/api/v1/inventario/prestamos?vista=por_aprobar')->assertOk()->assertJsonCount(1, 'datos');
+        $this->actingAs($consulta, 'sanctum')->getJson('/api/v1/inventario/prestamos/reglas')->assertOk();
+        $this->actingAs($consulta, 'sanctum')->postJson("/api/v1/inventario/prestamos/{$id}/aprobar")->assertForbidden();
+        $this->actingAs($consulta, 'sanctum')->putJson('/api/v1/inventario/prestamos/reglas', [])->assertForbidden();
+    }
+
+    // El técnico de TIC sin el permiso que da TI no los ve ni los tramita
+    // (2026-12-12): el inventario solo ya no basta.
+    $tecnico = User::factory()->create(['primer_login' => false]);
+    $tecnico->assignRole('tecnico-dtic');
+    $this->actingAs($tecnico, 'sanctum')->getJson('/api/v1/inventario/bienes')->assertOk();
+    $this->actingAs($tecnico, 'sanctum')->getJson('/api/v1/inventario/prestamos')->assertForbidden();
+    $this->actingAs($tecnico, 'sanctum')->getJson('/api/v1/inventario/prestamos/reglas')->assertForbidden();
+    $this->actingAs($tecnico, 'sanctum')->postJson("/api/v1/inventario/prestamos/{$id}/aprobar")->assertForbidden();
 });
 
 test('TIC cambia las reglas y el Portal las lee', function () {

@@ -34,8 +34,11 @@ beforeEach(function () {
     ]);
     $this->usuarioPaola = User::factory()->create(['primer_login' => false, 'activo' => true, 'servidor_id' => $this->paola->id, 'email' => 'paola@gadpe.gob.ec']);
     $this->usuarioPaola->assignRole('servidor');
+    // El técnico que lleva los préstamos: desde el 2026-12-12 el rol no lo
+    // trae y TI se lo da desde Usuarios. Los avisos van a quien lo tiene.
     $this->tecnico = User::factory()->create(['primer_login' => false, 'activo' => true, 'email' => 'tecnico@gadpe.gob.ec']);
     $this->tecnico->assignRole('tecnico-dtic');
+    $this->tecnico->givePermissionTo('gestionar-prestamos');
 
     $this->proyector = BienInformatico::create([
         'codigo_qr' => '002104-QR', 'codigo_institucional' => '002104', 'prestable' => true,
@@ -130,6 +133,9 @@ test('la reserva no retirada dentro del margen se cierra sola y libera el horari
 });
 
 test('el recordatorio sale una hora antes y una sola vez; el vencido, al servidor y a TIC una vez', function () {
+    // Un técnico sin el permiso de préstamos no recibe el aviso de TIC (2026-12-12).
+    $otroTecnico = User::factory()->create(['primer_login' => false, 'activo' => true, 'email' => 'otro.tecnico@gadpe.gob.ec']);
+    $otroTecnico->assignRole('tecnico-dtic');
     $id = pedirParaAvisos();
     pasoParaAvisos($id, 'aprobar')->assertOk();
     Carbon::setTestNow(Carbon::parse('2026-10-14 10:00'));
@@ -149,7 +155,8 @@ test('el recordatorio sale una hora antes y una sola vez; el vencido, al servido
     $this->artisan('sgth:prestamos:seguimiento')->assertSuccessful();
 
     expect(collect(avisosA('paola@gadpe.gob.ec'))->filter(fn ($a) => $a === 'vencido'))->toHaveCount(1)
-        ->and(avisosA('tecnico@gadpe.gob.ec'))->toBe(['vencido_tic']);
+        ->and(avisosA('tecnico@gadpe.gob.ec'))->toBe(['vencido_tic'])
+        ->and(avisosA('otro.tecnico@gadpe.gob.ec'))->toBe([]);
 });
 
 test('el correo dice lo que pasó y lleva al Portal', function () {

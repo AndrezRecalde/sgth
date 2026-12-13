@@ -1613,10 +1613,10 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
     });
 
     // Tablero de Inicio de Tecnologías (fase 4.1): entra quien atiende la mesa
-    // de ayuda, consulta el inventario o gestiona préstamos; cada bloque sale
+    // de ayuda, consulta el inventario o los préstamos; cada bloque sale
     // con su permiso.
     Route::get('tic/tablero', TableroTicController::class)
-        ->middleware('permission:gestionar-tickets|ver-tickets-todos|ver-inventario-ti|gestionar-inventario-ti|gestionar-prestamos');
+        ->middleware('permission:gestionar-tickets|ver-tickets-todos|ver-inventario-ti|gestionar-inventario-ti|ver-prestamos|gestionar-prestamos');
 
     // Reportes de Tecnologías (fase 4.2), en pantalla, Excel o PDF con
     // `formato`. Los del inventario, a quien lo consulta; los de la mesa de
@@ -1849,10 +1849,12 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
                 [EtiquetaBienController::class, 'lote'])
                 ->middleware($ver);
 
-            // Préstamo de equipos (fase 2.1). Consultar, también el auditor;
-            // el trámite y las reglas, `gestionar-prestamos`.
-            Route::prefix('prestamos')->group(function () use ($ver) {
-                $verPrestamos = $ver . '|gestionar-prestamos';
+            // Préstamo de equipos (fase 2.1). Consultar, `ver-prestamos` (el
+            // auditor y el coordinador); el trámite y las reglas,
+            // `gestionar-prestamos`. Desde el 2026-12-12 los permisos de
+            // inventario ya no bastan: los tiene todo técnico de TIC.
+            Route::prefix('prestamos')->group(function () {
+                $verPrestamos = 'permission:ver-prestamos|gestionar-prestamos';
                 $gestionarPrestamos = 'permission:gestionar-prestamos';
 
                 Route::get('/', [PrestamoEquipoController::class, 'index'])->middleware($verPrestamos);

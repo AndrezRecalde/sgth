@@ -267,8 +267,14 @@ enum Permiso: string
     case VER_BIENES_INSTITUCIONALES = 'ver-bienes-institucionales';
     case REGISTRAR_MANTENIMIENTO = 'registrar-mantenimiento';
     // Préstamo de equipos (fase 2.1): aprobar, entregar, recibir y el préstamo
-    // directo. Pedir uno desde el Portal va con `acceso-autoservicio`.
+    // directo. Pedir uno desde el Portal va con `acceso-autoservicio`. Desde el
+    // 2026-12-12 no lo trae el técnico de TIC: el jefe y admin-ti por su rol, y
+    // un técnico solo si TI se lo da desde Usuarios.
     case GESTIONAR_PRESTAMOS = 'gestionar-prestamos';
+    // Consultar los préstamos sin tramitarlos: el auditor y el coordinador de
+    // la mesa de ayuda (2026-12-12). Antes bastaba un permiso de inventario, y
+    // por eso los veía todo técnico.
+    case VER_PRESTAMOS = 'ver-prestamos';
 
     // ── MÓDULO 13: Helpdesk ──────────────────────────────────────
     case CREAR_TICKET = 'crear-ticket';
@@ -294,6 +300,7 @@ enum Permiso: string
     case GESTIONAR_BASE_CONOCIMIENTO = 'gestionar-base-conocimiento';
     // Las extensiones del directorio telefónico, que mantiene TIC
     // (docs/plan-roles-y-accesos.md, PR 11). Consultarlo no pide permiso.
+    // Desde el 2026-12-12, el jefe de TIC y admin-ti; un técnico, desde Usuarios.
     case GESTIONAR_DIRECTORIO = 'gestionar-directorio';
 
     // ── MÓDULO 14: Disciplinario ─────────────────────────────────

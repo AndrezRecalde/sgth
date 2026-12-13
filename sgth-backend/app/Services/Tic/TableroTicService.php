@@ -51,11 +51,14 @@ final class TableroTicService
     {
         $atiende = $user->canAny([Permiso::GESTIONAR_TICKETS->value, Permiso::VER_TICKETS_TODOS->value]);
         $inventario = $user->canAny([Permiso::VER_INVENTARIO_TI->value, Permiso::GESTIONAR_INVENTARIO_TI->value]);
+        // Desde el 2026-12-12 los préstamos ya no salen con el inventario: los
+        // permisos de inventario los tiene todo técnico de TIC.
+        $prestamos = $user->canAny([Permiso::VER_PRESTAMOS->value, Permiso::GESTIONAR_PRESTAMOS->value]);
 
         return [
             'tickets'   => $atiende ? $this->tickets($user) : null,
             'equipos'   => $inventario ? $this->equipos($user) : null,
-            'prestamos' => $inventario || $user->can(Permiso::GESTIONAR_PRESTAMOS->value) ? $this->prestamos() : null,
+            'prestamos' => $prestamos ? $this->prestamos() : null,
             'consumibles' => $inventario ? $this->consumibles() : null,
         ];
     }

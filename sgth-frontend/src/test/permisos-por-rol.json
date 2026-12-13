@@ -240,6 +240,7 @@
         "ver-permisos",
         "ver-permisos-todos",
         "ver-plan-capacitacion",
+        "ver-prestamos",
         "ver-reportes-sso",
         "ver-ticket-propio",
         "ver-vacaciones-unidad"
@@ -313,6 +314,7 @@
         "ver-inventario-ti",
         "ver-permisos",
         "ver-plan-capacitacion",
+        "ver-prestamos",
         "ver-ticket-propio",
         "ver-tickets-todos"
     ],
@@ -553,9 +555,7 @@
         "crear-ticket",
         "exportar-informe-actividades",
         "gestionar-base-conocimiento",
-        "gestionar-directorio",
         "gestionar-inventario-ti",
-        "gestionar-prestamos",
         "gestionar-tickets",
         "inscribirse-curso",
         "registrar-actividades",
