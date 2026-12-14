@@ -25,7 +25,8 @@ export function useTicketTicMutations() {
 
   const registrar = useMutation({
     mutationFn: (data: NuevoTicketData) => ticketsService.crear(data),
-    onSuccess: (t) => hecho('Ticket registrado', `${t.folio} a nombre de ${t.solicitante?.nombre ?? 'el servidor'}.`),
+    onSuccess: (t) => hecho('Ticket registrado', `${t.folio} a nombre de ${t.solicitante?.nombre ?? 'el servidor'}`
+      + (t.tecnico ? `, asignado a ${t.tecnico.nombre}.` : '.')),
     onError: notificar.alFallarSalvoCampos('No se pudo registrar el ticket'),
   })
   const registrarActividad = useMutation({

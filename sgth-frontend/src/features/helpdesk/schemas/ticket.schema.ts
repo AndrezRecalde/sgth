@@ -31,12 +31,23 @@ export type ConProblemaFormData = z.infer<typeof conProblemaSchema>
 
 /**
  * El que registra TIC: a nombre de quién y la prioridad, y el problema
- * frecuente o, sin él, la categoría, el asunto y la descripción.
+ * frecuente o, sin él, la categoría, el asunto y la descripción. Desde el
+ * 2026-12-14 lo decide el interruptor «Es un problema frecuente»: encendido,
+ * el problema es obligatorio. Con «Asignarlo ahora», también el técnico.
+ *
+ * Quién pide la ayuda se exige dentro del `superRefine`, no en su campo: un
+ * campo que falla detiene el `superRefine`, y el formulario mostraba solo
+ * «Elija quién pide la ayuda» y callaba el problema, la categoría o el asunto
+ * hasta un segundo intento.
  */
 export const registroTicketSchema = z.object({
-  servidor_id: z.number({ message: 'Elija quién pide la ayuda' }),
+  servidor_id: z.number().optional(),
   prioridad: z.enum(['baja', 'media', 'alta', 'urgente']),
+  con_problema: z.boolean(),
   problema_frecuente_id: z.number().nullable(),
+  /** «Asignarlo ahora» (2026-12-14), solo para quien reparte. */
+  asignar: z.boolean(),
+  tecnico_id: z.number().nullable(),
   categoria_id: z.number().optional(),
   asunto: z.string(),
   descripcion: z.string(),
@@ -44,7 +55,12 @@ export const registroTicketSchema = z.object({
   bien_informatico_id: z.number().nullable(),
   archivo: z.instanceof(File).nullable(),
 }).superRefine((v, ctx) => {
-  if (v.problema_frecuente_id) return
+  if (!v.servidor_id) ctx.addIssue({ code: 'custom', message: 'Elija quién pide la ayuda', path: ['servidor_id'] })
+  if (v.asignar && !v.tecnico_id) ctx.addIssue({ code: 'custom', message: 'Elija el técnico', path: ['tecnico_id'] })
+  if (v.con_problema) {
+    if (!v.problema_frecuente_id) ctx.addIssue({ code: 'custom', message: 'Elija el problema frecuente', path: ['problema_frecuente_id'] })
+    return
+  }
   const libre = z.object({ categoria_id: categoria, asunto, descripcion }).safeParse(v)
   libre.error?.issues.forEach((i) => ctx.addIssue({ code: 'custom', message: i.message, path: i.path }))
 })

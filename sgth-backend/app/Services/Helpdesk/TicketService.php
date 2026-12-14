@@ -159,6 +159,13 @@ final class TicketService implements TicketServiceInterface
             return $ticket;
         });
 
+        // Registrado ya asignado por quien reparte (2026-12-14): el paso de
+        // siempre, con su historial y el aviso al técnico. Que el técnico
+        // sirva lo comprobó la validación.
+        if ($porTic && ! empty($datos['tecnico_id'])) {
+            return $this->estados->asignar($ticket, ['tecnico_id' => (int) $datos['tecnico_id']]);
+        }
+
         return $this->obtener($ticket->id);
     }
 

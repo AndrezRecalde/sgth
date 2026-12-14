@@ -272,4 +272,6 @@ export type NuevoTicketData = {
   /** Solo TIC: a nombre de quién y con qué prioridad. */
   servidor_id?: number
   prioridad?: PrioridadTicket
+  /** Solo quien reparte: registrado ya asignado a este técnico (2026-12-14). */
+  tecnico_id?: number
 }

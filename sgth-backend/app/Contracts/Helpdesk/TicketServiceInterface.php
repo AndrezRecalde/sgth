@@ -25,7 +25,7 @@ interface TicketServiceInterface
 
     /**
      * Desde el Portal, a nombre de quien lo abre; desde TIC (`servidor_id`), a
-     * nombre del servidor que llamó o vino.
+     * nombre del servidor que llamó o vino, y con `tecnico_id` ya asignado.
      *
      * @param  array<string, mixed>  $datos
      */
