@@ -28,7 +28,10 @@ export function IndicadoresCalidad({ datos, loading }: { datos: Indicadores | un
   return (
     <SectionCard title="Indicadores de calidad"
       description={datos ? `Sobre ${plural(datos.resueltos, 'ticket resuelto', 'tickets resueltos')} en el rango` : undefined}>
-      <SimpleGrid cols={{ base: 2, md: 4 }}>
+      {/* Por el ancho del contenedor (2026-12-14): con unos 210 px por tarjeta
+          «SATISFACCIÓN» no queda bajo su icono ni «5 / 5» se parte. De dos a
+          cuatro, sin tres: no queda una tarjeta sola abajo. */}
+      <SimpleGrid type="container" cols={{ base: 1, '440px': 2, '890px': 4 }}>
         <StatCard label="Dentro del plazo" value={cifra(datos?.cumplimiento_sla ?? null, ' %')} icon={IconCircleCheck} loading={loading}
           hint="Comparado con el plazo del SLA" />
         <StatCard label="Tiempo de resolución" value={cifra(datos?.horas_resolucion ?? null, ' h')} icon={IconClockHour4} loading={loading}
