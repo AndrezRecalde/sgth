@@ -74,7 +74,6 @@ export type RegistroTicketFormData = z.infer<typeof registroTicketSchema>
 export const actividadSchema = z.object({
   asunto: z.string().trim().min(5, 'Resuma lo que le pidieron (mínimo 5 caracteres)').max(200),
   descripcion: z.string().trim().min(10, 'Cuente qué le pidieron (mínimo 10 caracteres)').max(5000),
-  medio_pedido: z.enum(['verbal', 'correo', 'memorando'], { message: 'Elija cómo se la pidieron' }),
   referencia_pedido: z.string().trim().max(150),
   pedido_en: z.string().min(1, 'Indique cuándo se la pidieron'),
   bien_informatico_id: z.number().nullable(),

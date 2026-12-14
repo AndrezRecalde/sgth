@@ -1,6 +1,6 @@
 'use client'
 
-import { Alert, Grid, Input, SegmentedControl, Stack, Switch, Text, TextInput, Textarea } from '@mantine/core'
+import { Alert, Grid, Stack, Switch, Text, TextInput, Textarea } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { IconInfoCircle } from '@tabler/icons-react'
 import { Controller, useForm, useWatch, type DefaultValues } from 'react-hook-form'
@@ -12,19 +12,20 @@ import { erroresAlFormulario } from '@/lib/erroresAlFormulario'
 import { fromDateValue, hoyIso, toDateValue } from '@/lib/fecha'
 import { ZonaArchivo } from '@/features/expediente/components/ZonaArchivo'
 import { BuscarEquipoSelect } from '@/features/inventario-ti/components/BuscarEquipoSelect'
-import { ADJUNTOS_TICKET, MEDIOS_PEDIDO, REFERENCIA_PEDIDO } from '../constants/estados'
+import { ADJUNTOS_TICKET } from '../constants/estados'
 import { useCatalogosHelpdesk } from '../hooks/useTickets'
 import { useTicketTicMutations } from '../hooks/useTicketsTic'
 import { actividadSchema, type ActividadFormData } from '../schemas/ticket.schema'
 import type { Ticket } from '../services/tipos'
 
 const CAMPOS = [
-  'asunto', 'descripcion', 'medio_pedido', 'referencia_pedido', 'pedido_en', 'bien_informatico_id', 'archivo', 'realizada_en', 'solucion',
+  'asunto', 'descripcion', 'referencia_pedido', 'pedido_en', 'bien_informatico_id', 'archivo', 'realizada_en', 'solucion',
 ] as const
 
 /**
- * Lo que el Jefe de TIC le pidió al técnico de palabra, por correo o por
- * memorando (2026-12-14). Queda a nombre de quien la registra, con el jefe
+ * Lo que el Jefe de TIC le pidió al técnico (2026-12-14): qué y cuándo, con
+ * una referencia opcional; desde el mismo día ya no se pregunta cómo se la
+ * pidió. Queda a nombre de quien la registra, con el jefe
  * como solicitante: en proceso, o ya realizada con el día en que la hizo, que
  * es el que lleva su informe de Actividades de soporte.
  */
@@ -46,15 +47,12 @@ function Formulario({ onClose, onCreado }: { onClose: () => void; onCreado: (t: 
     resolver: zodResolver(actividadSchema),
     defaultValues: valores,
   })
-  const medio = useWatch({ control, name: 'medio_pedido' })
   const realizada = useWatch({ control, name: 'realizada' })
   const pedidoEn = useWatch({ control, name: 'pedido_en' })
-  const referencia = medio ? REFERENCIA_PEDIDO[medio] : null
 
   const enviar = (v: ActividadFormData) =>
     registrarActividad.mutateAsync({
-      asunto: v.asunto, descripcion: v.descripcion, medio_pedido: v.medio_pedido,
-      referencia_pedido: referencia && v.referencia_pedido ? v.referencia_pedido : null,
+      asunto: v.asunto, descripcion: v.descripcion, referencia_pedido: v.referencia_pedido || null,
       pedido_en: v.pedido_en, bien_informatico_id: v.bien_informatico_id, archivo: v.archivo,
       realizada: v.realizada, realizada_en: v.realizada_en, solucion: v.solucion || null,
     }).then((t) => { onClose(); onCreado(t) })
@@ -78,27 +76,17 @@ function Formulario({ onClose, onCreado }: { onClose: () => void; onCreado: (t: 
             <Textarea label="¿Qué le pidieron?" placeholder="Lo que encargó el jefe: qué, para quién y para cuándo" withAsterisk
               autosize minRows={3} error={errors.descripcion?.message} {...contained} {...register('descripcion')} />
           </Grid.Col>
-          <Grid.Col span={{ base: 12, sm: 7 }}>
-            <Controller name="medio_pedido" control={control} render={({ field }) => (
-              <Input.Wrapper label="¿Cómo se la pidió?" withAsterisk error={errors.medio_pedido?.message}>
-                <SegmentedControl fullWidth data={MEDIOS_PEDIDO} value={field.value ?? ''} mt={4}
-                  onChange={(v) => field.onChange(MEDIOS_PEDIDO.find((m) => m.value === v)?.value)} />
-              </Input.Wrapper>
-            )} />
-          </Grid.Col>
           <Grid.Col span={{ base: 12, sm: 5 }}>
             <Controller name="pedido_en" control={control} render={({ field }) => (
-              <DatePickerInput label="¿Cuándo?" valueFormat="DD/MM/YYYY" withAsterisk maxDate={new Date()} {...contained}
+              <DatePickerInput label="¿Cuándo se la pidió?" valueFormat="DD/MM/YYYY" withAsterisk maxDate={new Date()} {...contained}
                 value={toDateValue(field.value)} onChange={(d) => field.onChange(fromDateValue(d ?? null))}
                 error={errors.pedido_en?.message} />
             )} />
           </Grid.Col>
-          {referencia && (
-            <Grid.Col span={12}>
-              <TextInput label={referencia.etiqueta} placeholder={referencia.ejemplo} error={errors.referencia_pedido?.message}
-                {...contained} {...register('referencia_pedido')} />
-            </Grid.Col>
-          )}
+          <Grid.Col span={{ base: 12, sm: 7 }}>
+            <TextInput label="Referencia" placeholder="Asunto del correo o n.º de memorando"
+              error={errors.referencia_pedido?.message} {...contained} {...register('referencia_pedido')} />
+          </Grid.Col>
           <Grid.Col span={12}>
             <Controller name="bien_informatico_id" control={control} render={({ field }) => (
               <BuscarEquipoSelect label="Equipo" soloPrincipales={false} placeholder="Opcional: código, serie o modelo"

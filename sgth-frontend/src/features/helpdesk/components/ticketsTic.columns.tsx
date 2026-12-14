@@ -1,6 +1,7 @@
 import { Box, Stack, Text } from '@mantine/core'
 import type { DataTableColumn } from 'mantine-datatable'
 import { StatusBadge } from '@/components/ui'
+import { formatFecha } from '@/lib/fecha'
 import { TONO_ESTADO_TICKET, TONO_PRIORIDAD } from '../constants/estados'
 import type { Ticket } from '../services/tipos'
 import { SlaBadge } from './SlaBadge'
@@ -33,7 +34,7 @@ export const columnasBandejaTickets: DataTableColumn<Ticket>[] = [
         <Text size="sm">{t.solicitante?.nombre}</Text>
         <Text size="xs" c="dimmed">
           {t.es_actividad_relevante
-            ? `Lo pidió ${t.pedido?.medio_etiqueta.toLowerCase() ?? ''}`
+            ? `Lo pidió el ${formatFecha(t.pedido?.fecha)}`
             : `${t.solicitante?.unidad ?? ''}${t.canal === 'tic' ? ' · registrado por TIC' : ''}`}
         </Text>
       </Stack>

@@ -6,7 +6,6 @@ use App\Contracts\Helpdesk\TicketEstadoServiceInterface;
 use App\Contracts\Helpdesk\TicketServiceInterface;
 use App\Enums\CanalTicket;
 use App\Enums\EstadoTicket;
-use App\Enums\MedioPedidoActividad;
 use App\Enums\Permiso;
 use App\Enums\PrioridadTicket;
 use App\Exceptions\ReglaNegocioException;
@@ -171,7 +170,7 @@ final class TicketService implements TicketServiceInterface
 
     /**
      * Una actividad relevante (2026-12-14): lo que el Jefe de la Unidad de TIC
-     * le pidió al técnico de palabra, por correo o por memorando. Queda a
+     * le pidió al técnico, de palabra o por escrito. Queda a
      * nombre de quien la registra, con el jefe como solicitante, sin SLA y en
      * proceso. Si ya la hizo, se registra hecha y cerrada, con el día en que
      * la hizo, que es el que lleva el informe de Actividades de soporte.
@@ -187,10 +186,9 @@ final class TicketService implements TicketServiceInterface
             throw new ReglaNegocioException('Usted es quien pide las actividades relevantes: la registra el técnico que la realiza.');
         }
 
-        $medio = MedioPedidoActividad::from($datos['medio_pedido']);
         $realizadaEn = ! empty($datos['realizada']) ? Carbon::parse($datos['realizada_en']) : null;
 
-        $ticket = DB::transaction(function () use ($user, $datos, $archivo, $jefe, $medio, $pedidoEn, $realizadaEn) {
+        $ticket = DB::transaction(function () use ($user, $datos, $archivo, $jefe, $pedidoEn, $realizadaEn) {
             $ticket = Ticket::create([
                 'codigo_ticket'       => $this->siguienteFolio(),
                 'solicitante_id'      => $jefe->id,
@@ -198,7 +196,6 @@ final class TicketService implements TicketServiceInterface
                 'estado'              => EstadoTicket::EN_PROCESO,
                 'prioridad'           => PrioridadTicket::MEDIA,
                 'canal'               => CanalTicket::TIC,
-                'medio_pedido'        => $medio,
                 'referencia_pedido'   => $datos['referencia_pedido'] ?? null,
                 'pedido_en'           => $pedidoEn->toDateString(),
                 'asunto'              => $datos['asunto'],
@@ -211,8 +208,7 @@ final class TicketService implements TicketServiceInterface
                 'asignado_en'         => now(),
                 'registrado_por'      => $user->id,
             ]);
-            $this->carga->anotar($ticket, null, "Actividad relevante que pidió {$jefe->nombre_completo} "
-                . mb_strtolower($medio->etiqueta()) . " el {$pedidoEn->format('d/m/Y')}.");
+            $this->carga->anotar($ticket, null, "Actividad relevante que pidió {$jefe->nombre_completo} el {$pedidoEn->format('d/m/Y')}.");
 
             if ($archivo) {
                 $this->guardarComentario($ticket, $user, 'Archivo adjunto al registrar la actividad.', false, $archivo);

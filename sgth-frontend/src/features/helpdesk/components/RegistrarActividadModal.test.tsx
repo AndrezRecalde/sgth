@@ -9,8 +9,9 @@ import { RegistrarActividadModal } from './RegistrarActividadModal'
 
 /*
 | Registrar una actividad relevante (2026-12-14): lo que el Jefe de TIC le
-| pidió al técnico. El formulario dice quién la pidió; la referencia es la del
-| correo o el memorando, y ya realizada pide el día y lo que se hizo.
+| pidió al técnico. El formulario dice quién la pidió y cuándo, con una
+| referencia opcional; ya no pregunta cómo (2026-12-14). Ya realizada, pide el
+| día y lo que se hizo.
 */
 
 const mocks = vi.hoisted(() => ({
@@ -42,15 +43,13 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('Registrar una actividad relevante', () => {
-  it('dice quién la pidió, y la referencia depende de cómo', () => {
+  it('dice quién la pidió y no pregunta cómo; la referencia está siempre, opcional', () => {
     abrir()
 
     expect(screen.getByText('Mariana Estupiñán')).toBeTruthy()
-    expect(screen.queryByLabelText('Número del memorando')).toBeNull()
-    fireEvent.click(screen.getByLabelText('Por memorando'))
-    expect(screen.getByLabelText('Número del memorando')).toBeTruthy()
-    fireEvent.click(screen.getByLabelText('De palabra'))
-    expect(screen.queryByLabelText('Número del memorando')).toBeNull()
+    expect(screen.queryByText('¿Cómo se la pidió?')).toBeNull()
+    expect(screen.queryByLabelText('Por correo')).toBeNull()
+    expect(screen.getByLabelText('Referencia')).toBeTruthy()
   })
 
   it('ya realizada, pide el día y lo que hizo', () => {
@@ -62,17 +61,21 @@ describe('Registrar una actividad relevante', () => {
     expect(screen.getByLabelText('Día en que la realizó', { exact: false })).toBeTruthy()
   })
 
-  it('manda lo que se pidió, sin la referencia si fue de palabra', async () => {
+  it('manda lo que se pidió, con la referencia o sin ella', async () => {
     abrir()
     escribir('Asunto', 'Respaldo de los buzones')
     escribir('¿Qué le pidieron?', 'Sacar el respaldo antes de la migración del servidor.')
-    fireEvent.click(screen.getByLabelText('De palabra'))
     fireEvent.click(screen.getByRole('button', { name: 'Registrar' }))
 
     await waitFor(() => expect(mocks.registrar).toHaveBeenCalledTimes(1))
-    expect(mocks.registrar.mock.calls[0][0]).toMatchObject({
-      asunto: 'Respaldo de los buzones', medio_pedido: 'verbal', referencia_pedido: null, pedido_en: hoyIso(), realizada: false,
-    })
+    const enviado = mocks.registrar.mock.calls[0][0]
+    expect(enviado).toMatchObject({ asunto: 'Respaldo de los buzones', referencia_pedido: null, pedido_en: hoyIso(), realizada: false })
+    expect(enviado).not.toHaveProperty('medio_pedido')
+
+    escribir('Referencia', 'GADPE-TIC-2026-0145-M')
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar' }))
+    await waitFor(() => expect(mocks.registrar).toHaveBeenCalledTimes(2))
+    expect(mocks.registrar.mock.calls[1][0]).toMatchObject({ referencia_pedido: 'GADPE-TIC-2026-0145-M' })
   })
 
   it('sin jefe en la estructura, lo avisa y no deja registrar', () => {

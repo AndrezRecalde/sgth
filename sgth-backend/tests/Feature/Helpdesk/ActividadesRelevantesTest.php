@@ -15,6 +15,7 @@ use App\Services\Helpdesk\Tickets\MetricasTickets;
 use App\Services\Tic\Reportes\ReporteTicketsService;
 use Database\Seeders\RolPermisoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 
@@ -31,6 +32,7 @@ uses(Tests\TestCase::class, RefreshDatabase::class);
 
 const URL_ACTIVIDAD_RELEVANTE = '/api/v1/helpdesk/tickets/actividades-relevantes';
 const MIGRACION_ACTIVIDADES_RELEVANTES = 'migrations/2027_01_23_000000_actividades_relevantes_de_tic.php';
+const MIGRACION_ACTIVIDADES_SIN_MEDIO = 'migrations/2027_01_24_000000_actividades_relevantes_sin_medio.php';
 
 beforeEach(function () {
     Servidor::unguard();
@@ -77,7 +79,6 @@ function datosDeActividadRelevante(array $cambios = []): array
     return array_merge([
         'asunto'            => 'Respaldo de los buzones de correo',
         'descripcion'       => 'Sacar el respaldo de los buzones de Comunicación antes del cambio de servidor.',
-        'medio_pedido'      => 'correo',
         'referencia_pedido' => 'Respaldo antes de la migración',
         'pedido_en'         => '2026-10-15',
     ], $cambios);
@@ -94,7 +95,6 @@ test('el técnico registra lo que le pidió el Jefe de TIC: a su nombre, en proc
     $respuesta = $this->postJson(URL_ACTIVIDAD_RELEVANTE, datosDeActividadRelevante())->assertCreated();
 
     $respuesta->assertJsonPath('datos.es_actividad_relevante', true)
-        ->assertJsonPath('datos.pedido.medio_etiqueta', 'Por correo')
         ->assertJsonPath('datos.pedido.referencia', 'Respaldo antes de la migración')
         ->assertJsonPath('datos.pedido.fecha', '2026-10-15')
         ->assertJsonPath('datos.sla.estado', null);
@@ -108,7 +108,7 @@ test('el técnico registra lo que le pidió el Jefe de TIC: a su nombre, en proc
         ->and($t->categoria_id)->toBeNull()
         ->and($t->sla_id)->toBeNull()
         ->and($t->fecha_vencimiento_sla)->toBeNull()
-        ->and($t->historial()->reorder('id')->first()->detalle)->toBe('Actividad relevante que pidió Mariana Estupiñán por correo el 15/10/2026.');
+        ->and($t->historial()->reorder('id')->first()->detalle)->toBe('Actividad relevante que pidió Mariana Estupiñán el 15/10/2026.');
 });
 
 test('ya realizada: se registra cerrada con el día en que la hizo, y el informe la pone en ese día', function () {
@@ -126,7 +126,7 @@ test('ya realizada: se registra cerrada con el día en que la hizo, y el informe
         ->and($informe['actividades'][0])->toMatchArray([
             'tipo' => 'actividad', 'tipo_etiqueta' => 'Actividad relevante', 'fecha' => '2026-10-15', 'referencia' => $t->codigo_ticket,
             'descripcion' => 'Respaldo de los buzones de correo',
-            'detalle' => 'Lo pidió Estupiñán Mariana por correo («Respaldo antes de la migración») el 15/10/2026 · Lo realizado: Quedó el respaldo en el almacenamiento de red.',
+            'detalle' => 'Lo pidió Estupiñán Mariana el 15/10/2026 · Referencia: Respaldo antes de la migración · Lo realizado: Quedó el respaldo en el almacenamiento de red.',
         ]);
 });
 
@@ -137,8 +137,8 @@ test('lo realizado es de este mes y no antes del pedido, y el pedido no es futur
         ->assertUnprocessable()->assertJsonValidationErrors(['realizada_en'], 'errores');
     $this->postJson(URL_ACTIVIDAD_RELEVANTE, datosDeActividadRelevante(['pedido_en' => '2026-10-17']))
         ->assertUnprocessable()->assertJsonValidationErrors(['pedido_en'], 'errores');
-    $this->postJson(URL_ACTIVIDAD_RELEVANTE, datosDeActividadRelevante(['medio_pedido' => 'whatsapp', 'realizada' => true]))
-        ->assertUnprocessable()->assertJsonValidationErrors(['medio_pedido', 'realizada_en', 'solucion'], 'errores');
+    $this->postJson(URL_ACTIVIDAD_RELEVANTE, datosDeActividadRelevante(['pedido_en' => null, 'realizada' => true]))
+        ->assertUnprocessable()->assertJsonValidationErrors(['pedido_en', 'realizada_en', 'solucion'], 'errores');
 
     expect(Ticket::count())->toBe(0);
 });
@@ -218,13 +218,28 @@ test('no entra en los indicadores de la mesa ni en «Mis tickets» del jefe; la 
     $this->getJson('/api/v1/helpdesk/tickets?tipo=otra')->assertUnprocessable()->assertJsonValidationErrors(['tipo'], 'errores');
 });
 
-test('la migración se revierte y se vuelve a aplicar', function () {
-    $migracion = require database_path(MIGRACION_ACTIVIDADES_RELEVANTES);
+test('las dos migraciones se revierten y se vuelven a aplicar', function () {
+    $sinMedio = require database_path(MIGRACION_ACTIVIDADES_SIN_MEDIO);
+    $actividades = require database_path(MIGRACION_ACTIVIDADES_RELEVANTES);
 
-    $migracion->down();
-    expect(Schema::hasColumns('tickets', ['medio_pedido', 'referencia_pedido', 'pedido_en']))->toBeFalse();
+    // Una actividad ya registrada queda «de palabra» al volver la columna, y
+    // sigue valiendo cuando la columna se va otra vez.
+    $antes = registrarActividadRelevante();
+    $sinMedio->down();
+    expect(DB::table('tickets')->where('id', $antes->id)->value('medio_pedido'))->toBe('verbal');
+    $sinMedio->up();
+    expect(Ticket::find($antes->id)?->pedido_en?->toDateString())->toBe('2026-10-15');
 
-    $migracion->up();
-    expect(Schema::hasColumns('tickets', ['medio_pedido', 'referencia_pedido', 'pedido_en']))->toBeTrue();
+    // La cadena entera, sin actividades: la 2027_01_23 no se vuelve a aplicar
+    // sobre actividades que perdieron cómo se pidieron.
+    DB::table('tickets')->where('id', $antes->id)->delete();
+    $sinMedio->down();
+    $actividades->down();
+    expect(Schema::hasColumns('tickets', ['referencia_pedido', 'pedido_en']))->toBeFalse();
+
+    $actividades->up();
+    $sinMedio->up();
+    expect(Schema::hasColumns('tickets', ['referencia_pedido', 'pedido_en']))->toBeTrue()
+        ->and(Schema::hasColumn('tickets', 'medio_pedido'))->toBeFalse();
     registrarActividadRelevante();
 });

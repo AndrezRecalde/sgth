@@ -175,20 +175,19 @@ final class ActividadesSoporteService
             ->map(fn (Ticket $t) => $this->fila('actividad', $t->resuelto_en, true, $t->codigo_ticket, $t->id,
                 $t->asunto,
                 collect([
-                    $this->comoSePidio($t),
+                    $this->quienLaPidio($t),
+                    $t->referencia_pedido ? "Referencia: {$t->referencia_pedido}" : null,
                     $t->bien ? "Equipo {$t->bien->codigo_institucional}" : null,
                     $t->solucion ? "Lo realizado: {$t->solucion}" : null,
                 ])->filter()->join(' · ')));
     }
 
-    /** «Lo pidió Estupiñán Jefe por correo («Respaldo de servidores») el 10/12/2026». */
-    private function comoSePidio(Ticket $t): string
+    /** «Lo pidió Estupiñán Mariana el 10/12/2026». */
+    private function quienLaPidio(Ticket $t): string
     {
         return collect([
             'Lo pidió',
             $t->solicitante ? "{$t->solicitante->apellido} {$t->solicitante->nombre}" : null,
-            $t->medio_pedido ? mb_strtolower($t->medio_pedido->etiqueta()) : null,
-            $t->referencia_pedido ? "(«{$t->referencia_pedido}»)" : null,
             $t->pedido_en ? "el {$t->pedido_en->format('d/m/Y')}" : null,
         ])->filter()->join(' ');
     }
