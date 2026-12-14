@@ -6,6 +6,7 @@ use App\Contracts\Helpdesk\TicketEstadoServiceInterface;
 use App\Contracts\Helpdesk\TicketServiceInterface;
 use App\Enums\CanalTicket;
 use App\Enums\EstadoTicket;
+use App\Enums\MedioPedidoActividad;
 use App\Enums\Permiso;
 use App\Enums\PrioridadTicket;
 use App\Exceptions\ReglaNegocioException;
@@ -18,6 +19,7 @@ use App\Models\Helpdesk\Ticket;
 use App\Models\InventarioTi\AsignacionBien;
 use App\Models\User;
 use App\Services\Helpdesk\Sla\SlaTicket;
+use App\Services\Helpdesk\Tickets\JefeDeTic;
 use App\Services\Helpdesk\Tickets\TicketCarga;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -43,6 +45,7 @@ final class TicketService implements TicketServiceInterface
         private readonly TicketCarga $carga,
         private readonly SlaTicket $sla,
         private readonly SubunidadesTic $subunidades,
+        private readonly JefeDeTic $jefeDeTic,
     ) {}
 
     public function listar(User $user, array $filtros): LengthAwarePaginator
@@ -52,7 +55,11 @@ final class TicketService implements TicketServiceInterface
         return Ticket::visiblesPara($user)
             ->with(TicketCarga::LISTADO)
             // «Mis tickets» del Portal: los que abrió, aunque además atienda.
-            ->when(! empty($filtros['propios']), fn (Builder $q) => $q->where('solicitante_id', $user->servidor_id ?? 0))
+            // Las actividades relevantes que pidió el Jefe de TIC no: las ve
+            // en la bandeja (2026-12-14).
+            ->when(! empty($filtros['propios']), fn (Builder $q) => $q->where('solicitante_id', $user->servidor_id ?? 0)->deAtencion())
+            ->when(($filtros['tipo'] ?? null) === 'atencion', fn (Builder $q) => $q->deAtencion())
+            ->when(($filtros['tipo'] ?? null) === Ticket::ACTIVIDAD_RELEVANTE, fn (Builder $q) => $q->actividadesRelevantes())
             ->when($vista === 'sin_asignar', fn (Builder $q) => $q->whereNull('tecnico_id')->whereIn('estado', EstadoTicket::enCurso()))
             ->when($vista === 'mios', fn (Builder $q) => $q->where('tecnico_id', $user->id)->whereIn('estado', EstadoTicket::enCurso()))
             // En la bandeja, «En curso» es lo que ya tiene técnico: lo que nadie
@@ -155,6 +162,71 @@ final class TicketService implements TicketServiceInterface
         return $this->obtener($ticket->id);
     }
 
+    /**
+     * Una actividad relevante (2026-12-14): lo que el Jefe de la Unidad de TIC
+     * le pidió al técnico de palabra, por correo o por memorando. Queda a
+     * nombre de quien la registra, con el jefe como solicitante, sin SLA y en
+     * proceso. Si ya la hizo, se registra hecha y cerrada, con el día en que
+     * la hizo, que es el que lleva el informe de Actividades de soporte.
+     *
+     * @param  array<string, mixed>  $datos
+     */
+    public function registrarActividad(User $user, array $datos, ?UploadedFile $archivo = null): Ticket
+    {
+        $pedidoEn = Carbon::parse($datos['pedido_en']);
+        $jefe = $this->jefeDeTic->en($pedidoEn->toDateString())
+            ?? throw new ReglaNegocioException('La Unidad de TIC no tiene jefe en la estructura orgánica: Talento Humano debe registrarlo antes de anotar actividades relevantes.');
+        if ((int) $jefe->id === (int) $user->servidor_id) {
+            throw new ReglaNegocioException('Usted es quien pide las actividades relevantes: la registra el técnico que la realiza.');
+        }
+
+        $medio = MedioPedidoActividad::from($datos['medio_pedido']);
+        $realizadaEn = ! empty($datos['realizada']) ? Carbon::parse($datos['realizada_en']) : null;
+
+        $ticket = DB::transaction(function () use ($user, $datos, $archivo, $jefe, $medio, $pedidoEn, $realizadaEn) {
+            $ticket = Ticket::create([
+                'codigo_ticket'       => $this->siguienteFolio(),
+                'solicitante_id'      => $jefe->id,
+                'tipo_ticket'         => Ticket::ACTIVIDAD_RELEVANTE,
+                'estado'              => EstadoTicket::EN_PROCESO,
+                'prioridad'           => PrioridadTicket::MEDIA,
+                'canal'               => CanalTicket::TIC,
+                'medio_pedido'        => $medio,
+                'referencia_pedido'   => $datos['referencia_pedido'] ?? null,
+                'pedido_en'           => $pedidoEn->toDateString(),
+                'asunto'              => $datos['asunto'],
+                'descripcion'         => $datos['descripcion'],
+                'bien_informatico_id' => $datos['bien_informatico_id'] ?? null,
+                // Su área de TIC, la de su ficha de técnico si la tiene.
+                'unidad_tic_id'       => TecnicoDtic::where('user_id', $user->id)->value('unidad_tic_id'),
+                'nivel'               => 1,
+                'tecnico_id'          => $user->id,
+                'asignado_en'         => now(),
+                'registrado_por'      => $user->id,
+            ]);
+            $this->carga->anotar($ticket, null, "Actividad relevante que pidió {$jefe->nombre_completo} "
+                . mb_strtolower($medio->etiqueta()) . " el {$pedidoEn->format('d/m/Y')}.");
+
+            if ($archivo) {
+                $this->guardarComentario($ticket, $user, 'Archivo adjunto al registrar la actividad.', false, $archivo);
+            }
+
+            if ($realizadaEn) {
+                // La hora solo ordena el informe: la de ahora si fue hoy, el
+                // mediodía si fue otro día.
+                $cuando = $realizadaEn->isToday() ? now() : $realizadaEn->copy()->setTime(12, 0);
+                $ticket->update(['estado' => EstadoTicket::RESUELTO, 'solucion' => $datos['solucion'], 'resuelto_en' => $cuando, 'resuelto_por' => $user->id]);
+                $this->carga->anotar($ticket, EstadoTicket::EN_PROCESO, "La realizó el {$realizadaEn->format('d/m/Y')}; se registró ya hecha.");
+                $ticket->update(['estado' => EstadoTicket::CERRADO, 'fecha_cierre' => now()]);
+                $this->carga->anotar($ticket, EstadoTicket::RESUELTO, TicketEstadoService::CIERRE_DE_ACTIVIDAD);
+            }
+
+            return $ticket;
+        });
+
+        return $this->obtener($ticket->id);
+    }
+
     public function comentar(Ticket $ticket, User $user, string $texto, bool $interno, ?UploadedFile $archivo = null): ComentarioTicket
     {
         if ($ticket->estado->final()) {
@@ -228,7 +300,18 @@ final class TicketService implements TicketServiceInterface
                     ...($carga !== null ? ['en_curso' => (int) ($carga[$u->id] ?? 0)] : []),
                 ])
                 ->sortBy('nombre')->values()->all(),
+            // Quién pide hoy las actividades relevantes, para quien las
+            // registra; `es_usted` avisa al propio jefe que no le tocan.
+            ...($usuario?->can(Permiso::GESTIONAR_TICKETS->value) ? ['jefe_tic' => $this->jefeParaElFormulario($usuario)] : []),
         ];
+    }
+
+    /** @return array{nombre: string, es_usted: bool}|null */
+    private function jefeParaElFormulario(User $usuario): ?array
+    {
+        $jefe = $this->jefeDeTic->en(now()->toDateString());
+
+        return $jefe ? ['nombre' => $jefe->nombre_completo, 'es_usted' => (int) $jefe->id === (int) $usuario->servidor_id] : null;
     }
 
     /**

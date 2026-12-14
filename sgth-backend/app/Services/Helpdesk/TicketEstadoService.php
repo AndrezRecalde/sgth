@@ -46,6 +46,12 @@ final class TicketEstadoService implements TicketEstadoServiceInterface
         'anulado'           => [],
     ];
 
+    /**
+     * Una actividad relevante (2026-12-14) se cierra al resolverla: no espera
+     * la confirmación del jefe ni lleva encuesta, y no se le avisa por correo.
+     */
+    public const CIERRE_DE_ACTIVIDAD = 'Se cerró sola: una actividad relevante no espera confirmación.';
+
     public function __construct(
         private readonly TicketCarga $carga,
         private readonly MantenimientoServiceInterface $mantenimientos,
@@ -66,8 +72,9 @@ final class TicketEstadoService implements TicketEstadoServiceInterface
             if (! $t->tecnico_id) {
                 throw ValidationException::withMessages(['tecnico_id' => 'Elija el técnico que lo atiende.']);
             }
-            // Otra prioridad, otro plazo: se recalcula desde el alta.
-            if ($t->wasChanged('prioridad')) {
+            // Otra prioridad, otro plazo: se recalcula desde el alta. Una
+            // actividad relevante no tiene plazo.
+            if ($t->wasChanged('prioridad') && ! $t->esActividadRelevante()) {
                 $this->sla->aplicar($t);
             }
 
@@ -94,6 +101,8 @@ final class TicketEstadoService implements TicketEstadoServiceInterface
 
     public function pedirInformacion(Ticket $ticket, User $tecnico, string $pregunta): Ticket
     {
+        $this->noEnActividad($ticket, 'no espera la respuesta de un usuario: escriba en la conversación lo que necesite');
+
         return $this->pasar($ticket, EstadoTicket::PENDIENTE_USUARIO, function (Ticket $t) use ($tecnico, $pregunta) {
             ComentarioTicket::create(['ticket_id' => $t->id, 'user_id' => $tecnico->id, 'comentario' => $pregunta, 'es_interno' => false]);
             $this->sla->marcarRespuesta($t);
@@ -109,7 +118,8 @@ final class TicketEstadoService implements TicketEstadoServiceInterface
 
     public function resolver(Ticket $ticket, User $tecnico, array $datos): Ticket
     {
-        return $this->pasar($ticket, EstadoTicket::RESUELTO, function (Ticket $t) use ($tecnico, $datos) {
+        $actividad = $ticket->esActividadRelevante();
+        $resuelto = $this->pasar($ticket, EstadoTicket::RESUELTO, function (Ticket $t) use ($tecnico, $datos) {
             $t->forceFill(['solucion' => $datos['solucion'], 'resuelto_en' => now(), 'resuelto_por' => $tecnico->id]);
             $this->sla->marcarRespuesta($t);
             $t->loadMissing('categoria');
@@ -137,7 +147,17 @@ final class TicketEstadoService implements TicketEstadoServiceInterface
             }
 
             return $sinEquipo ? "Resuelto sin equipo del inventario: {$sinEquipo}" : null;
-        }, 'resuelto');
+        }, $actividad ? null : 'resuelto');
+
+        if (! $actividad) {
+            return $resuelto;
+        }
+
+        return $this->pasar($resuelto, EstadoTicket::CERRADO, function (Ticket $t) {
+            $t->update(['fecha_cierre' => now()]);
+
+            return self::CIERRE_DE_ACTIVIDAD;
+        });
     }
 
     /**
@@ -181,6 +201,8 @@ final class TicketEstadoService implements TicketEstadoServiceInterface
      */
     public function cambiarCategoria(Ticket $ticket, int $categoriaId, string $motivo): Ticket
     {
+        $this->noEnActividad($ticket, 'no lleva categoría');
+
         DB::transaction(function () use ($ticket, $categoriaId, $motivo) {
             $t = Ticket::with('categoria')->lockForUpdate()->findOrFail($ticket->id);
             if (! in_array($t->estado->value, EstadoTicket::enCurso(), true)) {
@@ -281,6 +303,7 @@ final class TicketEstadoService implements TicketEstadoServiceInterface
 
     public function escalar(Ticket $ticket, int $nivel, string $motivo, ?int $tecnicoId): Ticket
     {
+        $this->noEnActividad($ticket, 'no se escala: si hace falta, la reasigna quien reparte');
         $destino = $tecnicoId ? EstadoTicket::ASIGNADO : EstadoTicket::ABIERTO;
 
         return $this->pasar($ticket, $destino, function (Ticket $t) use ($nivel, $motivo, $tecnicoId) {
@@ -296,8 +319,10 @@ final class TicketEstadoService implements TicketEstadoServiceInterface
 
     public function anular(Ticket $ticket, User $user, string $motivo): Ticket
     {
-        // El solicitante solo anula el suyo mientras nadie lo ha tomado.
-        if (! $user->can(Permiso::ASIGNAR_TICKET->value) && $ticket->estado !== EstadoTicket::ABIERTO) {
+        // El solicitante solo anula el suyo mientras nadie lo ha tomado. Una
+        // actividad relevante mal registrada la anula también quien la tiene.
+        $suActividad = $ticket->esActividadRelevante() && (int) $ticket->tecnico_id === (int) $user->id;
+        if (! $user->can(Permiso::ASIGNAR_TICKET->value) && ! $suActividad && $ticket->estado !== EstadoTicket::ABIERTO) {
             throw new ReglaNegocioException('El ticket ya lo está atendiendo TIC: pida que lo anulen allá, o responda en la conversación.');
         }
 
@@ -361,6 +386,14 @@ final class TicketEstadoService implements TicketEstadoServiceInterface
         }
 
         return $resultado;
+    }
+
+    /** Los pasos de la atención a un usuario que una actividad relevante no tiene. */
+    private function noEnActividad(Ticket $ticket, string $porque): void
+    {
+        if ($ticket->esActividadRelevante()) {
+            throw new ReglaNegocioException("{$ticket->codigo_ticket} es una actividad relevante: {$porque}.");
+        }
     }
 
     /** Solo atiende quien gestiona tickets. */

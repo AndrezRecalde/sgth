@@ -13,6 +13,7 @@ export const clavesActividadesSoporte = {
  */
 export const TIPOS_ACTIVIDAD: { tipo: TipoActividadSoporte; etiqueta: string; singular: string }[] = [
   { tipo: 'ticket', etiqueta: 'Tickets resueltos', singular: 'Ticket resuelto' },
+  { tipo: 'actividad', etiqueta: 'Actividades relevantes', singular: 'Actividad relevante' },
   { tipo: 'mantenimiento', etiqueta: 'Mantenimientos', singular: 'Mantenimiento' },
   { tipo: 'entrega', etiqueta: 'Préstamos entregados', singular: 'Préstamo entregado' },
   { tipo: 'recepcion', etiqueta: 'Préstamos recibidos', singular: 'Préstamo recibido' },

@@ -98,7 +98,10 @@ final class TableroTicService
         $todos = $user->can(Permiso::VER_TICKETS_TODOS->value);
         $delMes = $todos ? Ticket::query() : Ticket::where('tecnico_id', $user->id);
 
-        $porEstado = $enCurso()->selectRaw('estado, count(*) as total')->groupBy('estado')->pluck('total', 'estado');
+        // Las cifras son de la atención a usuarios; las actividades relevantes
+        // que encarga el Jefe de TIC (2026-12-14) solo cuentan en la cola de
+        // cada técnico: «mios» y «mi_cola».
+        $porEstado = $enCurso()->deAtencion()->selectRaw('estado, count(*) as total')->groupBy('estado')->pluck('total', 'estado');
 
         return [
             'alcance'      => $todos ? 'todos' : 'propios',
@@ -109,7 +112,7 @@ final class TableroTicService
             'por_vencer'   => $enCurso()->whereNull('pausado_desde')->whereNotNull('alerta_sla_en')->where('fecha_vencimiento_sla', '>=', now())->count(),
             'por_confirmar' => $visibles()->where('estado', EstadoTicket::RESUELTO)->count(),
             'mes'          => $this->metricas->delPeriodo($delMes, now()->startOfMonth(), now()),
-            'por_categoria' => $this->porCategoria($enCurso()),
+            'por_categoria' => $this->porCategoria($enCurso()->deAtencion()),
             'mi_cola'      => Ticket::where('tecnico_id', $user->id)->whereIn('estado', EstadoTicket::enCurso())
                 ->orderByRaw('fecha_vencimiento_sla ASC NULLS LAST')->orderBy('id')->limit(6)->get()
                 ->map(fn (Ticket $t) => [

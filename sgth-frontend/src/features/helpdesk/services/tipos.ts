@@ -33,6 +33,13 @@ export type Ticket = {
   prioridad_etiqueta: string
   canal: 'portal' | 'tic'
   tipo_ticket: string
+  /**
+   * Lo que el Jefe de TIC le encargó al técnico (2026-12-14): sin SLA, se
+   * cierra al resolverla y va en el informe de Actividades de soporte.
+   */
+  es_actividad_relevante: boolean
+  /** Cómo y cuándo se pidió; solo en una actividad relevante. */
+  pedido: PedidoActividad | null
   nivel: number
   asunto: string
   descripcion: string
@@ -95,6 +102,34 @@ export type CatalogosHelpdesk = {
    * (D6). `en_curso` solo llega a quien reparte.
    */
   tecnicos: { id: number; nombre: string; unidad_tic_id: number | null; nivel: number | null; en_curso?: number }[]
+  /**
+   * Quién pide hoy las actividades relevantes. Solo llega a quien atiende
+   * tickets; `null` si la Unidad de TIC no tiene jefe en la estructura.
+   */
+  jefe_tic?: { nombre: string; es_usted: boolean } | null
+}
+
+export type MedioPedidoActividad = 'verbal' | 'correo' | 'memorando'
+
+/** `TicketResource.pedido`. `fecha` es `YYYY-MM-DD`. */
+export type PedidoActividad = { medio: MedioPedidoActividad; medio_etiqueta: string; referencia: string | null; fecha: string }
+
+/**
+ * Registrar una actividad relevante (2026-12-14). Ya realizada, lleva el día
+ * en que se hizo (de este mes) y lo que se hizo.
+ */
+export type RegistrarActividadData = {
+  asunto: string
+  descripcion: string
+  medio_pedido: MedioPedidoActividad
+  referencia_pedido: string | null
+  /** `YYYY-MM-DD`. */
+  pedido_en: string
+  bien_informatico_id: number | null
+  archivo: File | null
+  realizada: boolean
+  realizada_en: string | null
+  solucion: string | null
 }
 
 /** `GET helpdesk/categorias` (fase 3.5): también las desactivadas. */
@@ -201,6 +236,8 @@ export type FiltrosTickets = {
   /** Por fecha de apertura, `YYYY-MM-DD`, los dos días incluidos (2026-12-12). */
   desde?: string
   hasta?: string
+  /** La atención a usuarios o las actividades relevantes (2026-12-14). */
+  tipo?: 'atencion' | 'actividad_relevante'
 }
 
 /** `GET helpdesk/tickets/resumen`: los contadores de la bandeja de TIC. */

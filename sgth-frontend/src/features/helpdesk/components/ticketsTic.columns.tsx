@@ -31,7 +31,11 @@ export const columnasBandejaTickets: DataTableColumn<Ticket>[] = [
     render: (t) => (
       <Stack gap={0}>
         <Text size="sm">{t.solicitante?.nombre}</Text>
-        <Text size="xs" c="dimmed">{t.solicitante?.unidad ?? ''}{t.canal === 'tic' ? ' · registrado por TIC' : ''}</Text>
+        <Text size="xs" c="dimmed">
+          {t.es_actividad_relevante
+            ? `Lo pidió ${t.pedido?.medio_etiqueta.toLowerCase() ?? ''}`
+            : `${t.solicitante?.unidad ?? ''}${t.canal === 'tic' ? ' · registrado por TIC' : ''}`}
+        </Text>
       </Stack>
     ),
   },
@@ -39,7 +43,10 @@ export const columnasBandejaTickets: DataTableColumn<Ticket>[] = [
     accessor: 'prioridad',
     title: 'Prioridad',
     width: 100,
-    render: (t) => <StatusBadge tone={TONO_PRIORIDAD[t.prioridad]}>{t.prioridad_etiqueta}</StatusBadge>,
+    // Una actividad relevante no tiene prioridad ni SLA (2026-12-14).
+    render: (t) => (t.es_actividad_relevante
+      ? <Text size="sm" c="dimmed">—</Text>
+      : <StatusBadge tone={TONO_PRIORIDAD[t.prioridad]}>{t.prioridad_etiqueta}</StatusBadge>),
   },
   {
     accessor: 'tecnico',

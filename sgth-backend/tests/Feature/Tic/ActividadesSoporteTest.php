@@ -116,8 +116,9 @@ test('el técnico ve lo que hizo en el rango, sin lo anulado ni lo de otros', fu
     $datos = $this->actingAs($this->tecnico, 'sanctum')
         ->getJson(URL_ACTIVIDADES_SOPORTE . '?desde=2026-12-01&hasta=2026-12-31')->assertOk()->json('datos');
 
+    // Las actividades relevantes las cubre ActividadesRelevantesTest (2026-12-14).
     expect($datos['resumen'])->toBe([
-        'ticket' => 1, 'mantenimiento' => 1, 'entrega' => 1, 'recepcion' => 1, 'consumible' => 1, 'baja' => 1, 'constatacion' => 1,
+        'ticket' => 1, 'actividad' => 0, 'mantenimiento' => 1, 'entrega' => 1, 'recepcion' => 1, 'consumible' => 1, 'baja' => 1, 'constatacion' => 1,
     ])
         ->and(collect($datos['actividades'])->pluck('tipo')->all())
         ->toBe(['ticket', 'mantenimiento', 'entrega', 'recepcion', 'consumible', 'baja', 'constatacion'])

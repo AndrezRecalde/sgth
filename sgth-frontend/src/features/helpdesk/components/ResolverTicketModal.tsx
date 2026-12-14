@@ -32,6 +32,8 @@ export function ResolverTicketModal({ ticket, onClose }: { ticket: Ticket; onClo
   const { resolver } = useTicketTicMutations()
   const deHardware = Boolean(ticket.categoria?.es_hardware && !ticket.categoria?.es_consumibles)
   const pideEquipo = deHardware && !ticket.bien
+  // Lo que encargó el Jefe de TIC (2026-12-14): se cierra al resolverla.
+  const actividad = ticket.es_actividad_relevante
 
   const { register, control, handleSubmit, setError, formState: { errors } } = useForm<ResolverFormData>({
     resolver: zodResolver(resolverSchema),
@@ -91,8 +93,9 @@ export function ResolverTicketModal({ ticket, onClose }: { ticket: Ticket; onClo
     <FormModal opened onClose={onClose} title={`Resolver ${ticket.folio}`} onSubmit={handleSubmit(enviar)}
       submitLabel="Resolver" submitting={resolver.isPending} size="lg">
       <Stack gap="md">
-        <Textarea label="Solución" description="La lee el usuario al confirmar: escríbala para él." withAsterisk autosize minRows={3}
-          placeholder="Ej.: Se reemplazó el cable de red del puesto y se probó la navegación."
+        <Textarea label={actividad ? '¿Qué hizo?' : 'Solución'} withAsterisk autosize minRows={3}
+          description={actividad ? 'Va en su informe de Actividades de soporte.' : 'La lee el usuario al confirmar: escríbala para él.'}
+          placeholder={actividad ? 'Ej.: Quedó el respaldo de los buzones en el almacenamiento de red.' : 'Ej.: Se reemplazó el cable de red del puesto y se probó la navegación.'}
           error={errors.solucion?.message} {...contained}
           {...register('solucion')} />
 
@@ -126,7 +129,11 @@ export function ResolverTicketModal({ ticket, onClose }: { ticket: Ticket; onClo
             {mantenimiento && estadoEquipo}
           </>
         )}
-        <Text size="xs" c="dimmed">Si el usuario no confirma ni reabre, el ticket se cierra solo a los 3 días hábiles.</Text>
+        <Text size="xs" c="dimmed">
+          {actividad
+            ? 'Una actividad relevante se cierra al resolverla: no espera confirmación.'
+            : 'Si el usuario no confirma ni reabre, el ticket se cierra solo a los 3 días hábiles.'}
+        </Text>
       </Stack>
     </FormModal>
   )

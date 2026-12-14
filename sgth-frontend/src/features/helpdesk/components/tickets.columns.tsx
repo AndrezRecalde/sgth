@@ -9,7 +9,7 @@ export const celdaAsuntoTicket = (t: Ticket) => (
   <Stack gap={0}>
     <Text size="sm" fw={600} lineClamp={2}>{t.asunto}</Text>
     <Text size="xs" c="dimmed">
-      {t.folio} · {t.categoria?.nombre}{t.bien ? ` · ${t.bien.codigo_institucional}` : ''}
+      {t.folio} · {t.es_actividad_relevante ? 'Actividad relevante' : t.categoria?.nombre}{t.bien ? ` · ${t.bien.codigo_institucional}` : ''}
     </Text>
   </Stack>
 )

@@ -56,6 +56,10 @@ class TicketPolicy
      */
     public function imprimirConstancia(User $user, Ticket $ticket): bool
     {
+        // Una actividad relevante no atiende a un servidor que firme el «Recibí conforme».
+        if ($ticket->esActividadRelevante()) {
+            return false;
+        }
         if ($user->can(Permiso::VER_TICKETS_TODOS->value)) {
             return true;
         }
@@ -87,11 +91,18 @@ class TicketPolicy
     /**
      * Anularlo por duplicado o mal registrado: quien reparte el trabajo, o el
      * propio solicitante mientras nadie lo atiende (el estado lo mira el
-     * servicio).
+     * servicio). Una actividad relevante, también el técnico que la tiene.
      */
     public function anular(User $user, Ticket $ticket): bool
     {
-        return $user->can(Permiso::ASIGNAR_TICKET->value) || $this->esSolicitante($user, $ticket);
+        return $user->can(Permiso::ASIGNAR_TICKET->value) || $this->esSolicitante($user, $ticket)
+            || ($ticket->esActividadRelevante() && (int) $ticket->tecnico_id === (int) $user->id);
+    }
+
+    /** Registrar una actividad relevante que le pidió el Jefe de TIC (2026-12-14): quien atiende tickets. */
+    public function registrarActividad(User $user): bool
+    {
+        return $user->can(Permiso::GESTIONAR_TICKETS->value);
     }
 
     /** Tomarlo, pedir información, resolverlo, escalarlo o vincularle un equipo. */

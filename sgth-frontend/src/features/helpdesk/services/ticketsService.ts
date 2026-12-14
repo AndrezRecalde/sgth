@@ -1,7 +1,8 @@
 import api from '@/lib/axios'
 import type { ApiResponse } from '@/types/api'
 import type {
-  AsignarTicketData, CatalogosHelpdesk, ComentarioTicket, FiltrosTickets, NuevoTicketData, ResolverTicketData, ResumenTickets, Ticket,
+  AsignarTicketData, CatalogosHelpdesk, ComentarioTicket, FiltrosTickets, NuevoTicketData, RegistrarActividadData, ResolverTicketData,
+  ResumenTickets, Ticket,
 } from './tipos'
 
 type MetaPaginada = { total: number; pagina_actual: number }
@@ -31,6 +32,15 @@ export const ticketsService = {
 
   crear: (data: NuevoTicketData) =>
     api.post<ApiResponse<Ticket>>(URL, formulario({ ...data })).then((r) => r.data.datos),
+
+  /** Lo que el Jefe de TIC le pidió a quien la registra (2026-12-14). */
+  registrarActividad: ({ realizada, ...data }: RegistrarActividadData) =>
+    api.post<ApiResponse<Ticket>>(`${URL}/actividades-relevantes`, formulario({
+      ...data,
+      realizada: realizada ? 1 : 0,
+      realizada_en: realizada ? data.realizada_en : null,
+      solucion: realizada ? data.solucion : null,
+    })).then((r) => r.data.datos),
 
   comentar: (id: number, comentario: string, archivo: File | null, esInterno = false) =>
     api.post<ApiResponse<ComentarioTicket>>(`${URL}/${id}/comentarios`, formulario({ comentario, archivo, es_interno: esInterno ? 1 : undefined }))

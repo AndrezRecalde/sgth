@@ -2,7 +2,8 @@ import api from '@/lib/axios'
 import type { ApiResponse } from '@/types/api'
 
 /** Lo que el sistema registró al hacer el trabajo (`ActividadesSoporteService::TIPOS`). */
-export type TipoActividadSoporte = 'ticket' | 'mantenimiento' | 'entrega' | 'recepcion' | 'consumible' | 'baja' | 'constatacion'
+/** `actividad`: lo que encargó el Jefe de TIC y se realizó (2026-12-14). */
+export type TipoActividadSoporte = 'ticket' | 'actividad' | 'mantenimiento' | 'entrega' | 'recepcion' | 'consumible' | 'baja' | 'constatacion'
 
 export type ActividadSoporte = {
   tipo: TipoActividadSoporte

@@ -23,6 +23,8 @@ use Illuminate\Support\Collection;
  * trabajo, sin anotarlo dos veces.
  *
  * - Tickets que resolvió (`resuelto_por`, `resuelto_en`).
+ * - Actividades relevantes que le encargó el Jefe de TIC y realizó
+ *   (2026-12-14), aparte de los tickets y fuera de los indicadores.
  * - Mantenimientos a su nombre, sin los anulados.
  * - Préstamos que entregó y que recibió de vuelta.
  * - Consumibles que entregó, sin las entregas anuladas.
@@ -40,6 +42,7 @@ final class ActividadesSoporteService
 
     public const TIPOS = [
         'ticket'        => 'Ticket resuelto',
+        'actividad'     => 'Actividad relevante',
         'mantenimiento' => 'Mantenimiento',
         'entrega'       => 'Préstamo entregado',
         'recepcion'     => 'Préstamo recibido',
@@ -51,6 +54,7 @@ final class ActividadesSoporteService
     /** Los mismos, como encabezado de un total («Tickets resueltos: 3»). */
     public const TOTALES = [
         'ticket'        => 'Tickets resueltos',
+        'actividad'     => 'Actividades relevantes',
         'mantenimiento' => 'Mantenimientos',
         'entrega'       => 'Préstamos entregados',
         'recepcion'     => 'Préstamos recibidos',
@@ -73,6 +77,7 @@ final class ActividadesSoporteService
     {
         $actividades = collect()
             ->concat($this->tickets($tecnico, $desde, $hasta))
+            ->concat($this->actividadesRelevantes($tecnico, $desde, $hasta))
             ->concat($this->mantenimientos($tecnico, $desde, $hasta))
             ->concat($this->prestamos($tecnico, $desde, $hasta))
             ->concat($this->consumibles($tecnico, $desde, $hasta))
@@ -104,7 +109,8 @@ final class ActividadesSoporteService
      */
     private function indicadores(User $tecnico, Carbon $desde, Carbon $hasta): array
     {
-        $suyos = Ticket::where('resuelto_por', $tecnico->id);
+        // Sin las actividades relevantes: no tienen SLA ni encuesta.
+        $suyos = Ticket::deAtencion()->where('resuelto_por', $tecnico->id);
         $m = $this->metricas->delPeriodo($suyos, $desde, $hasta);
 
         return [
@@ -139,6 +145,7 @@ final class ActividadesSoporteService
     private function tickets(User $tecnico, Carbon $desde, Carbon $hasta): Collection
     {
         return Ticket::with('categoria:id,nombre', 'solicitante:id,nombre,apellido', 'bien:id,codigo_institucional')
+            ->deAtencion()
             ->where('resuelto_por', $tecnico->id)
             ->whereBetween('resuelto_en', [$desde, $hasta])
             ->get()
@@ -150,6 +157,40 @@ final class ActividadesSoporteService
                     $t->bien ? "Equipo {$t->bien->codigo_institucional}" : null,
                     $t->solucion ? "Solución: {$t->solucion}" : null,
                 ])->filter()->join(' · ')));
+    }
+
+    /**
+     * Lo que le encargó el Jefe de TIC y realizó (2026-12-14), el día en que
+     * lo hizo: el de `resuelto_en`, que es el que dio al registrarla ya hecha.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function actividadesRelevantes(User $tecnico, Carbon $desde, Carbon $hasta): Collection
+    {
+        return Ticket::with('solicitante:id,nombre,apellido', 'bien:id,codigo_institucional')
+            ->actividadesRelevantes()
+            ->where('resuelto_por', $tecnico->id)
+            ->whereBetween('resuelto_en', [$desde, $hasta])
+            ->get()
+            ->map(fn (Ticket $t) => $this->fila('actividad', $t->resuelto_en, true, $t->codigo_ticket, $t->id,
+                $t->asunto,
+                collect([
+                    $this->comoSePidio($t),
+                    $t->bien ? "Equipo {$t->bien->codigo_institucional}" : null,
+                    $t->solucion ? "Lo realizado: {$t->solucion}" : null,
+                ])->filter()->join(' · ')));
+    }
+
+    /** «Lo pidió Estupiñán Jefe por correo («Respaldo de servidores») el 10/12/2026». */
+    private function comoSePidio(Ticket $t): string
+    {
+        return collect([
+            'Lo pidió',
+            $t->solicitante ? "{$t->solicitante->apellido} {$t->solicitante->nombre}" : null,
+            $t->medio_pedido ? mb_strtolower($t->medio_pedido->etiqueta()) : null,
+            $t->referencia_pedido ? "(«{$t->referencia_pedido}»)" : null,
+            $t->pedido_en ? "el {$t->pedido_en->format('d/m/Y')}" : null,
+        ])->filter()->join(' ');
     }
 
     /** @return Collection<int, array<string, mixed>> */

@@ -31,6 +31,14 @@ interface TicketServiceInterface
      */
     public function crear(User $user, array $datos, ?UploadedFile $archivo = null): Ticket;
 
+    /**
+     * Una actividad relevante que el Jefe de TIC le pidió a quien la registra:
+     * en proceso, o ya realizada y cerrada con su fecha.
+     *
+     * @param  array<string, mixed>  $datos
+     */
+    public function registrarActividad(User $user, array $datos, ?UploadedFile $archivo = null): Ticket;
+
     /** Si responde el solicitante a un ticket que lo esperaba, el ticket vuelve a quien lo atiende. */
     public function comentar(Ticket $ticket, User $user, string $texto, bool $interno, ?UploadedFile $archivo = null): ComentarioTicket;
 

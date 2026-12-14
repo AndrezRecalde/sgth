@@ -4,6 +4,7 @@ namespace App\Models\Helpdesk;
 
 use App\Enums\CanalTicket;
 use App\Enums\EstadoTicket;
+use App\Enums\MedioPedidoActividad;
 use App\Enums\Permiso;
 use App\Enums\PrioridadTicket;
 use App\Models\Estructura\UnidadAdministrativa;
@@ -31,8 +32,17 @@ class Ticket extends Model
 
     protected $table = 'tickets';
 
+    /**
+     * Lo que el Jefe de TIC le encarga a un técnico (2026-12-14): va por la
+     * mesa de ayuda, pero no es la atención a un usuario. Sin SLA, sin
+     * encuesta y fuera de los indicadores; en el informe de Actividades de
+     * soporte, con tipo propio. Los demás son `incidente` o `solicitud`.
+     */
+    public const ACTIVIDAD_RELEVANTE = 'actividad_relevante';
+
     protected $fillable = [
         'codigo_ticket', 'solicitante_id', 'tipo_ticket', 'categoria_id', 'problema_frecuente_id', 'sla_id', 'estado', 'prioridad', 'canal',
+        'medio_pedido', 'referencia_pedido', 'pedido_en',
         'asunto', 'descripcion', 'bien_informatico_id', 'motivo_sin_equipo', 'tecnico_id', 'asignado_en', 'unidad_tic_id', 'nivel', 'registrado_por',
         'solucion', 'resuelto_en', 'resuelto_por', 'reabierto_veces',
         'anulado_en', 'anulado_por', 'motivo_anulacion', 'fecha_vencimiento_sla', 'fecha_cierre',
@@ -46,6 +56,8 @@ class Ticket extends Model
             'estado'                => EstadoTicket::class,
             'prioridad'             => PrioridadTicket::class,
             'canal'                 => CanalTicket::class,
+            'medio_pedido'          => MedioPedidoActividad::class,
+            'pedido_en'             => 'date',
             'nivel'                 => 'integer',
             'reabierto_veces'       => 'integer',
             'resuelto_en'           => 'datetime',
@@ -163,6 +175,25 @@ class Ticket extends Model
             $this->alerta_sla_en !== null => 'por_vencer',
             default => 'en_plazo',
         };
+    }
+
+    public function esActividadRelevante(): bool
+    {
+        return $this->tipo_ticket === self::ACTIVIDAD_RELEVANTE;
+    }
+
+    /**
+     * La atención a los usuarios, sin las actividades relevantes: lo que miden
+     * el SLA, la encuesta, los indicadores de la mesa y los tableros.
+     */
+    public function scopeDeAtencion(Builder $query): Builder
+    {
+        return $query->where('tickets.tipo_ticket', '!=', self::ACTIVIDAD_RELEVANTE);
+    }
+
+    public function scopeActividadesRelevantes(Builder $query): Builder
+    {
+        return $query->where('tickets.tipo_ticket', self::ACTIVIDAD_RELEVANTE);
     }
 
     /** En curso, sin pausa y con el plazo de resolución pasado. */

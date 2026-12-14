@@ -151,7 +151,8 @@
   {{ $enElPeriodo }}<b>{{ $periodo }}</b>@if ($cargo) como {{ $cargo }}@endif
   @if ($unidad) en <b>{{ $mayus($unidad) }}</b>@endif,
   según quedaron registradas en el sistema al atender cada caso: tickets de la mesa de ayuda,
-  mantenimientos, préstamos de equipos, entregas de consumibles, bajas y constataciones físicas.
+  actividades relevantes encargadas por la jefatura, mantenimientos, préstamos de equipos,
+  entregas de consumibles, bajas y constataciones físicas.
 </p>
 
 <h3>INDICADORES DE CALIDAD</h3>
