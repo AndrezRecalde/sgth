@@ -2,7 +2,10 @@
 
 namespace App\Http\Requests\Helpdesk;
 
+use App\Enums\Permiso;
 use App\Enums\PrioridadTicket;
+use App\Models\User;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -14,13 +17,20 @@ use Illuminate\Validation\Rule;
  * Con un problema frecuente (2026-11-05), la categoría, el asunto, la
  * descripción y el tipo salen de él: solo se manda, si se quiere, un
  * comentario. Sin él, es el formulario libre de siempre.
+ *
+ * Quien reparte puede registrarlo ya asignado (2026-12-14): con `tecnico_id`,
+ * que solo cuenta a nombre de otro.
  */
 final class CrearTicketRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // A nombre de otro, solo quien atiende tickets.
-        return ! $this->filled('servidor_id') || (bool) $this->user()?->can('registrarANombre', \App\Models\Helpdesk\Ticket::class);
+        // A nombre de otro, solo quien atiende tickets; ya asignado, solo quien reparte.
+        if ($this->filled('servidor_id') && ! $this->user()?->can('registrarANombre', \App\Models\Helpdesk\Ticket::class)) {
+            return false;
+        }
+
+        return ! ($this->filled('servidor_id') && $this->filled('tecnico_id')) || (bool) $this->user()?->can(Permiso::ASIGNAR_TICKET->value);
     }
 
     protected function prepareForValidation(): void
@@ -48,6 +58,14 @@ final class CrearTicketRequest extends FormRequest
             'descripcion'         => ['required_without:problema_frecuente_id', 'nullable', 'string', 'min:10', 'max:5000'],
             'bien_informatico_id' => ['nullable', 'integer', Rule::exists('bienes_informaticos', 'id')->whereNull('deleted_at')],
             'archivo'             => ['nullable', 'file', 'max:' . $adjuntos['max_kb'], 'mimes:' . implode(',', $adjuntos['tipos'])],
+            // Ya asignado: un usuario activo que atiende tickets. Sin `servidor_id`
+            // (el Portal) no se toma en cuenta.
+            'tecnico_id'          => ['exclude_without:servidor_id', 'nullable', 'integer', function (string $campo, mixed $valor, Closure $falla) {
+                $tecnico = User::where('activo', true)->find($valor);
+                if (! $tecnico || ! $tecnico->can(Permiso::GESTIONAR_TICKETS->value)) {
+                    $falla('Elija un técnico activo de la mesa de ayuda.');
+                }
+            }],
         ];
     }
 
@@ -67,6 +85,7 @@ final class CrearTicketRequest extends FormRequest
     {
         return [
             'servidor_id'         => 'servidor',
+            'tecnico_id'          => 'técnico',
             'problema_frecuente_id' => 'problema',
             'comentario'          => 'comentario',
             'categoria_id'        => 'categoría',

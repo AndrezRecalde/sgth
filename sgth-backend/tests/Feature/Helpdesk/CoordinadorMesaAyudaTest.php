@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\RegimenLaboral;
+use App\Mail\Helpdesk\TicketAvisoMail;
 use App\Models\Expediente\Servidor;
 use App\Models\Helpdesk\CategoriaTicket;
 use App\Models\Helpdesk\Ticket;
@@ -101,6 +102,33 @@ test('registrar a nombre de otro es del coordinador y del jefe, no del técnico'
     expect($propio['canal'])->toBe('portal')->and($propio['tecnico'])->toBeNull();
     $suyos = collect($this->actingAs($this->tecnico, 'sanctum')->getJson('/api/v1/helpdesk/tickets?propios=1')->json('datos'))->pluck('id');
     expect($suyos)->toContain($propio['id']);
+});
+
+test('quien reparte lo registra ya asignado a un técnico, con su aviso (2026-12-14)', function () {
+    $datos = pedirAyudaComo($this->coordinador, ['servidor_id' => $this->paola->id, 'tecnico_id' => $this->tecnico->id])
+        ->assertCreated()->assertJsonPath('datos.estado', 'asignado')->assertJsonPath('datos.tecnico.id', $this->tecnico->id)->json('datos');
+
+    $ticket = Ticket::findOrFail($datos['id']);
+    expect($ticket->asignado_en)->not->toBeNull()
+        ->and($ticket->historial()->reorder('id')->pluck('estado_nuevo')->map->value->all())->toBe(['abierto', 'asignado']);
+    Mail::assertQueued(TicketAvisoMail::class, fn (TicketAvisoMail $m) => $m->aviso === 'asignado' && $m->hasTo($this->tecnico->email));
+
+    // A quien no atiende tickets no se le asigna, y el ticket no queda a medias.
+    $antes = Ticket::count();
+    pedirAyudaComo($this->coordinador, ['servidor_id' => $this->paola->id, 'tecnico_id' => $this->usuarioPaola->id])
+        ->assertUnprocessable()->assertJsonValidationErrors(['tecnico_id'], 'errores');
+    expect(Ticket::count())->toBe($antes);
+
+    // Registrar a nombre de otro no basta para asignar: hace falta repartir.
+    $soloRegistra = User::factory()->create(['primer_login' => false, 'activo' => true]);
+    $soloRegistra->assignRole('tecnico-dtic');
+    $soloRegistra->givePermissionTo('registrar-ticket-a-nombre');
+    pedirAyudaComo($soloRegistra, ['servidor_id' => $this->paola->id, 'tecnico_id' => $this->tecnico->id])->assertForbidden();
+    pedirAyudaComo($soloRegistra, ['servidor_id' => $this->paola->id])->assertCreated()->assertJsonPath('datos.estado', 'abierto');
+
+    // Desde el Portal, el técnico no se toma en cuenta.
+    $propio = pedirAyudaComo($this->usuarioPaola, ['tecnico_id' => $this->tecnico->id])->assertCreated()->json('datos');
+    expect($propio['estado'])->toBe('abierto')->and($propio['tecnico'])->toBeNull();
 });
 
 test('el técnico ve y toma solo lo que le asignaron', function () {
