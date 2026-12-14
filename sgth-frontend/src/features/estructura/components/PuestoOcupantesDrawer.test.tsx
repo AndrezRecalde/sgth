@@ -115,17 +115,24 @@ describe('las columnas de la lista de ocupantes', () => {
     return textoDe(columna.render!(ocupante, 0))
   }
 
-  it('el nombre lleva la cédula debajo', () => {
-    expect(celda('nombre', ROSA)).toBe('Quiñónez Cortez RosaC.I. 0801111111')
+  it('son dos, para que quepan en el cajón a 375 px, y ninguna con ancho fijo', () => {
+    expect(puestoOcupanteColumns.map((c) => c.accessor)).toEqual(['nombre', 'modalidad'])
+    expect(puestoOcupanteColumns.every((c) => c.width === undefined)).toBe(true)
   })
 
-  it('la modalidad va con su etiqueta entera', () => {
+  it('el nombre lleva la cédula debajo, sin que «C.I.» se separe del número', () => {
+    expect(celda('nombre', ROSA)).toBe('Quiñónez Cortez RosaC.I. 0801111111')
+  })
+
+  it('la modalidad va con su etiqueta entera y la plaza debajo', () => {
     expect(celda('modalidad', { ...ROSA, tipo_nombramiento: 'servicios_ocasionales', modalidad: 'Contrato de Servicios Ocasionales' }))
-      .toBe('Contrato de Servicios Ocasionales')
+      .toBe('Contrato de Servicios OcasionalesOcupa una plaza')
   })
 
-  it('dice si ocupa una plaza o está en reemplazo', () => {
-    expect(celda('ocupa_plaza', ROSA)).toBe('Ocupa una plaza')
-    expect(celda('ocupa_plaza', { ...ROSA, ocupa_plaza: false, es_reemplazo: true })).toBe('En reemplazo')
+  it('dice si ocupa una plaza, si no la ocupa o si está en reemplazo', () => {
+    expect(celda('modalidad', { ...ROSA, modalidad: 'Servicios Profesionales', ocupa_plaza: false }))
+      .toBe('Servicios ProfesionalesNo ocupa plaza')
+    expect(celda('modalidad', { ...ROSA, ocupa_plaza: false, es_reemplazo: true }))
+      .toBe('Nombramiento PermanenteEn reemplazo')
   })
 })
