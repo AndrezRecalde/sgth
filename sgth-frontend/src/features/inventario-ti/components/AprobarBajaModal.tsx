@@ -46,6 +46,7 @@ export function AprobarBajaModal({ baja, onClose }: Props) {
         <Text size="sm">
           Equipo <b>{baja.bien?.codigo_institucional}</b> · {baja.motivo_etiqueta}.
           {bien?.custodio ? <> Se registrará la devolución de la custodia de <b>{bien.custodio.nombre}</b>.</> : null}
+          {' '}Su condición física quedará en «Malo».
         </Text>
         <Grid>
           <Grid.Col span={{ base: 12, sm: 5 }}>
@@ -64,7 +65,7 @@ export function AprobarBajaModal({ baja, onClose }: Props) {
           <Controller name="componentes_baja" control={control} render={({ field }) => (
             <Checkbox.Group
               label="Componentes que salen con el equipo"
-              description="Los que no marque se sueltan del equipo y siguen en servicio."
+              description="Los que marque también quedan en «Malo»; los demás se sueltan del equipo y siguen en servicio."
               error={errors.componentes_baja?.message}
               value={field.value.map(String)}
               onChange={(v) => field.onChange(v.map(Number))}
