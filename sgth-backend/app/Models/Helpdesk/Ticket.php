@@ -4,7 +4,6 @@ namespace App\Models\Helpdesk;
 
 use App\Enums\CanalTicket;
 use App\Enums\EstadoTicket;
-use App\Enums\MedioPedidoActividad;
 use App\Enums\Permiso;
 use App\Enums\PrioridadTicket;
 use App\Models\Estructura\UnidadAdministrativa;
@@ -42,7 +41,7 @@ class Ticket extends Model
 
     protected $fillable = [
         'codigo_ticket', 'solicitante_id', 'tipo_ticket', 'categoria_id', 'problema_frecuente_id', 'sla_id', 'estado', 'prioridad', 'canal',
-        'medio_pedido', 'referencia_pedido', 'pedido_en',
+        'referencia_pedido', 'pedido_en',
         'asunto', 'descripcion', 'bien_informatico_id', 'motivo_sin_equipo', 'tecnico_id', 'asignado_en', 'unidad_tic_id', 'nivel', 'registrado_por',
         'solucion', 'resuelto_en', 'resuelto_por', 'reabierto_veces',
         'anulado_en', 'anulado_por', 'motivo_anulacion', 'fecha_vencimiento_sla', 'fecha_cierre',
@@ -56,7 +55,6 @@ class Ticket extends Model
             'estado'                => EstadoTicket::class,
             'prioridad'             => PrioridadTicket::class,
             'canal'                 => CanalTicket::class,
-            'medio_pedido'          => MedioPedidoActividad::class,
             'pedido_en'             => 'date',
             'nivel'                 => 'integer',
             'reabierto_veces'       => 'integer',

@@ -63,7 +63,7 @@ describe('Acciones del técnico sobre un ticket', () => {
   it('en su actividad relevante: solo el equipo y anular', () => {
     const opciones = abrirComoTecnico(ticket({
       tipo_ticket: 'actividad_relevante', es_actividad_relevante: true, categoria: null,
-      pedido: { medio: 'correo', medio_etiqueta: 'Por correo', referencia: null, fecha: '2026-12-14' },
+      pedido: { referencia: null, fecha: '2026-12-14' },
     }))
 
     expect(opciones).toEqual(['Vincular un equipo', 'Anular'])

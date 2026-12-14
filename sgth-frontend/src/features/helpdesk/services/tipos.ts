@@ -109,10 +109,8 @@ export type CatalogosHelpdesk = {
   jefe_tic?: { nombre: string; es_usted: boolean } | null
 }
 
-export type MedioPedidoActividad = 'verbal' | 'correo' | 'memorando'
-
 /** `TicketResource.pedido`. `fecha` es `YYYY-MM-DD`. */
-export type PedidoActividad = { medio: MedioPedidoActividad; medio_etiqueta: string; referencia: string | null; fecha: string }
+export type PedidoActividad = { referencia: string | null; fecha: string }
 
 /**
  * Registrar una actividad relevante (2026-12-14). Ya realizada, lleva el día
@@ -121,7 +119,6 @@ export type PedidoActividad = { medio: MedioPedidoActividad; medio_etiqueta: str
 export type RegistrarActividadData = {
   asunto: string
   descripcion: string
-  medio_pedido: MedioPedidoActividad
   referencia_pedido: string | null
   /** `YYYY-MM-DD`. */
   pedido_en: string

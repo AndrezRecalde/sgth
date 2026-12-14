@@ -19,8 +19,8 @@ import { useTicket } from '@/features/helpdesk/hooks/useTickets'
 /**
  * Un ticket visto por TIC: la conversación con las notas internas, quién lo
  * pidió y quién lo atiende, el SLA, el equipo y el historial completo, con el
- * paso que toca. Una actividad relevante (2026-12-14) dice cómo y cuándo la
- * pidió el Jefe de TIC, y no tiene prioridad ni SLA.
+ * paso que toca. Una actividad relevante (2026-12-14) dice cuándo la pidió el
+ * Jefe de TIC, con su referencia, y no tiene prioridad ni SLA.
  */
 export function TicketTicView({ id }: { id: number }) {
   const router = useRouter()
@@ -86,7 +86,7 @@ export function TicketTicView({ id }: { id: number }) {
                 <div>
                   <Text size="xs" c="dimmed">
                     {actividad && pedido
-                      ? `Lo que pidió ${t.solicitante?.nombre ?? 'el Jefe de TIC'} ${pedido.medio_etiqueta.toLowerCase()} el ${formatFecha(pedido.fecha)}`
+                      ? `Lo que pidió ${t.solicitante?.nombre ?? 'el Jefe de TIC'} el ${formatFecha(pedido.fecha)}`
                       : `Lo que contó ${t.solicitante?.nombre}, el ${formatFechaHora(t.created_at)}`}
                   </Text>
                   <Text size="sm" style={{ whiteSpace: 'pre-line' }}>{t.descripcion}</Text>
@@ -112,7 +112,7 @@ export function TicketTicView({ id }: { id: number }) {
                     : '—',
                 },
                 actividad && pedido
-                  ? { label: 'Pedido', value: [pedido.medio_etiqueta, pedido.referencia, formatFecha(pedido.fecha)].filter(Boolean).join(' · ') }
+                  ? { label: 'Pedido', value: [formatFecha(pedido.fecha), pedido.referencia].filter(Boolean).join(' · ') }
                   : { label: 'Canal', value: t.canal === 'tic' ? `Registrado por TIC (${t.registrado_por ?? ''})` : 'Portal' },
                 ...(actividad ? [{ label: 'Registrada por', value: t.registrado_por ?? '—' }] : []),
                 ...(t.reabierto_veces > 0 ? [{ label: 'Reabierto', value: plural(t.reabierto_veces, 'vez', 'veces') }] : []),
