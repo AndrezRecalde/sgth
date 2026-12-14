@@ -1,5 +1,5 @@
 import type { SemanticTone } from '@/config/design.tokens'
-import type { EstadoSla, EstadoTicket, PrioridadTicket, TipoTicket } from '../services/tipos'
+import type { EstadoSla, EstadoTicket, MedioPedidoActividad, PrioridadTicket, TipoTicket } from '../services/tipos'
 
 /**
  * El tono de cada estado (regla 06): lo que está en manos de TIC informa, lo
@@ -48,6 +48,20 @@ export const TIPOS_TICKET: { value: TipoTicket; label: string; descripcion: stri
 ]
 
 export const ETIQUETA_TIPO_TICKET: Record<TipoTicket, string> = { incidente: 'Incidente', solicitud: 'Solicitud' }
+
+/** Cómo pidió el Jefe de TIC una actividad relevante (`MedioPedidoActividad`). */
+export const MEDIOS_PEDIDO: { value: MedioPedidoActividad; label: string }[] = [
+  { value: 'verbal', label: 'De palabra' },
+  { value: 'correo', label: 'Por correo' },
+  { value: 'memorando', label: 'Por memorando' },
+]
+
+/** Lo que identifica el pedido escrito; uno de palabra no lleva referencia. */
+export const REFERENCIA_PEDIDO: Record<MedioPedidoActividad, { etiqueta: string; ejemplo: string } | null> = {
+  verbal: null,
+  correo: { etiqueta: 'Asunto del correo', ejemplo: 'Opcional. Ej.: Respaldo antes de la migración' },
+  memorando: { etiqueta: 'Número del memorando', ejemplo: 'Opcional. Ej.: GADPE-TIC-2026-0145-M' },
+}
 
 /** De la más a la menos urgente, como se leen las tablas del SLA. */
 export const PRIORIDADES: PrioridadTicket[] = ['urgente', 'alta', 'media', 'baja']

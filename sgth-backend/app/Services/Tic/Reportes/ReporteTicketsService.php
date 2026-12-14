@@ -62,7 +62,9 @@ final class ReporteTicketsService
     /** @return array{desde: string, hasta: string, metas: array<string, float>, totales: array<string, mixed>, indicadores: list<array<string, mixed>>, por_area: list<array<string, mixed>>, por_tecnico: list<array<string, mixed>>, por_categoria: list<array<string, mixed>>, por_problema: list<array<string, mixed>>} */
     public function generar(CarbonInterface $desde, CarbonInterface $hasta): array
     {
-        $enRango = fn () => Ticket::where(fn ($q) => $q->whereBetween('created_at', [$desde, $hasta])->orWhereBetween('resuelto_en', [$desde, $hasta]));
+        // La atención a usuarios: las actividades relevantes que encarga el
+        // Jefe de TIC van en el informe de Actividades de soporte (2026-12-14).
+        $enRango = fn () => Ticket::deAtencion()->where(fn ($q) => $q->whereBetween('created_at', [$desde, $hasta])->orWhereBetween('resuelto_en', [$desde, $hasta]));
 
         // Las subáreas de TIC que atienden (D6), aunque no hayan tenido casos,
         // y cualquier otra a la que se haya mandado un ticket del rango.
@@ -85,7 +87,7 @@ final class ReporteTicketsService
             ->map(fn (User $u) => [
                 'tecnico'  => $u->nombre_completo,
                 ...$this->cifras(Ticket::where('tecnico_id', $u->id), $desde, $hasta),
-                'en_curso' => Ticket::where('tecnico_id', $u->id)->whereIn('estado', EstadoTicket::enCurso())->count(),
+                'en_curso' => Ticket::deAtencion()->where('tecnico_id', $u->id)->whereIn('estado', EstadoTicket::enCurso())->count(),
             ])
             ->values();
 
@@ -134,6 +136,7 @@ final class ReporteTicketsService
      */
     private function cifras(Builder $base, CarbonInterface $desde, CarbonInterface $hasta): array
     {
+        $base = (clone $base)->deAtencion();
         $cifras = $this->metricas->delPeriodo($base, $desde, $hasta);
         // Volvieron a abrirse después de darse por resueltos.
         $reabiertos = (clone $base)->whereBetween('resuelto_en', [$desde, $hasta])->where('reabierto_veces', '>', 0)->count();

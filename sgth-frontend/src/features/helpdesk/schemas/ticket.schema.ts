@@ -50,6 +50,29 @@ export const registroTicketSchema = z.object({
 })
 export type RegistroTicketFormData = z.infer<typeof registroTicketSchema>
 
+/**
+ * Una actividad relevante que pidió el Jefe de TIC (2026-12-14). Ya realizada,
+ * lleva el día y lo que se hizo; que ese día sea de este mes y no anterior al
+ * pedido lo comprueba el backend, y su respuesta cae en el campo.
+ */
+export const actividadSchema = z.object({
+  asunto: z.string().trim().min(5, 'Resuma lo que le pidieron (mínimo 5 caracteres)').max(200),
+  descripcion: z.string().trim().min(10, 'Cuente qué le pidieron (mínimo 10 caracteres)').max(5000),
+  medio_pedido: z.enum(['verbal', 'correo', 'memorando'], { message: 'Elija cómo se la pidieron' }),
+  referencia_pedido: z.string().trim().max(150),
+  pedido_en: z.string().min(1, 'Indique cuándo se la pidieron'),
+  bien_informatico_id: z.number().nullable(),
+  archivo: z.instanceof(File).nullable(),
+  realizada: z.boolean(),
+  realizada_en: z.string().nullable(),
+  solucion: z.string().trim().max(5000),
+}).superRefine((v, ctx) => {
+  if (!v.realizada) return
+  if (!v.realizada_en) ctx.addIssue({ code: 'custom', message: 'Indique el día en que la realizó', path: ['realizada_en'] })
+  if (v.solucion.length < 10) ctx.addIssue({ code: 'custom', message: 'Cuente qué hizo (mínimo 10 caracteres)', path: ['solucion'] })
+})
+export type ActividadFormData = z.infer<typeof actividadSchema>
+
 export const mensajeSchema = z.object({
   comentario: z.string().trim().min(1, 'Escriba el mensaje').max(2000, 'Máximo 2000 caracteres'),
   archivo: z.instanceof(File).nullable(),

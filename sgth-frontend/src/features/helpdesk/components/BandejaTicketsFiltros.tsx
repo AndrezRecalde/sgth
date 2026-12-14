@@ -14,6 +14,11 @@ import type { FiltrosTickets, PrioridadTicket } from '../services/tipos'
 
 type Filtros = Omit<FiltrosTickets, 'vista' | 'search'>
 
+const TIPOS_BANDEJA: { value: NonNullable<FiltrosTickets['tipo']>; label: string }[] = [
+  { value: 'atencion', label: 'Atención a usuarios' },
+  { value: 'actividad_relevante', label: 'Actividades relevantes' },
+]
+
 interface Props {
   busqueda: string
   onBusqueda: (v: string) => void
@@ -35,7 +40,7 @@ export function BandejaTicketsFiltros({ busqueda, onBusqueda, filtros, onCambiar
   const [abierto, { toggle }] = useDisclosure(false)
   const { data: catalogos } = useCatalogosHelpdesk()
   const opciones = (lista: { id: number; nombre: string }[]) => lista.map((x) => ({ value: String(x.id), label: x.nombre }))
-  const puestos = [filtros.unidad_tic_id, filtros.categoria_id, filtros.prioridad, filtros.tecnico_id, filtros.desde, filtros.hasta]
+  const puestos = [filtros.tipo, filtros.unidad_tic_id, filtros.categoria_id, filtros.prioridad, filtros.tecnico_id, filtros.desde, filtros.hasta]
     .filter((v) => v !== undefined).length
 
   const buscador = (
@@ -44,6 +49,9 @@ export function BandejaTicketsFiltros({ busqueda, onBusqueda, filtros, onCambiar
   )
   const demas = (
     <>
+      {/* La atención a usuarios o lo que encargó el Jefe de TIC (2026-12-14). */}
+      <Select label="Tipo" placeholder="Todos" clearable data={TIPOS_BANDEJA} {...compacto}
+        value={filtros.tipo ?? null} onChange={(v) => onCambiar({ tipo: TIPOS_BANDEJA.find((t) => t.value === v)?.value })} />
       <Select label="Área de TIC" placeholder="Todas" clearable data={opciones(catalogos?.subunidades ?? [])} {...compacto}
         value={filtros.unidad_tic_id ? String(filtros.unidad_tic_id) : null} onChange={(v) => onCambiar({ unidad_tic_id: v ? Number(v) : undefined })} />
       <Select label="Categoría" placeholder="Todas" clearable data={opciones(catalogos?.categorias ?? [])} {...compacto}

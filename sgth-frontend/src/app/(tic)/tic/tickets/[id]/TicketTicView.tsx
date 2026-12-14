@@ -7,7 +7,7 @@ import { IconHeadset } from '@tabler/icons-react'
 import { DetailList, EmptyState, PageHeader, PageShell, SectionCard, StatusBadge } from '@/components/ui'
 import { ROUTES } from '@/config/routes'
 import { useAuth } from '@/hooks/useAuth'
-import { formatFechaHora } from '@/lib/fecha'
+import { formatFecha, formatFechaHora } from '@/lib/fecha'
 import { plural } from '@/lib/plural'
 import { SolicitudesDelTicket } from '@/features/consumibles-ti/components/SolicitudesDelTicket'
 import { AccionesTicketTic } from '@/features/helpdesk/components/AccionesTicketTic'
@@ -19,7 +19,8 @@ import { useTicket } from '@/features/helpdesk/hooks/useTickets'
 /**
  * Un ticket visto por TIC: la conversación con las notas internas, quién lo
  * pidió y quién lo atiende, el SLA, el equipo y el historial completo, con el
- * paso que toca.
+ * paso que toca. Una actividad relevante (2026-12-14) dice cómo y cuándo la
+ * pidió el Jefe de TIC, y no tiene prioridad ni SLA.
  */
 export function TicketTicView({ id }: { id: number }) {
   const router = useRouter()
@@ -44,16 +45,18 @@ export function TicketTicView({ id }: { id: number }) {
   }
 
   const final = t.estado === 'cerrado' || t.estado === 'anulado'
+  const actividad = t.es_actividad_relevante
+  const pedido = t.pedido
 
   return (
     <PageShell>
       <PageHeader
         title={t.asunto}
-        description={`${t.folio} · ${t.categoria?.nombre ?? ''}`}
+        description={`${t.folio} · ${actividad ? 'Actividad relevante' : t.categoria?.nombre ?? ''}`}
         estado={(
           <Group gap={6}>
             <StatusBadge tone={TONO_ESTADO_TICKET[t.estado]}>{t.estado_etiqueta}</StatusBadge>
-            <StatusBadge tone={TONO_PRIORIDAD[t.prioridad]}>Prioridad {t.prioridad_etiqueta.toLowerCase()}</StatusBadge>
+            {!actividad && <StatusBadge tone={TONO_PRIORIDAD[t.prioridad]}>Prioridad {t.prioridad_etiqueta.toLowerCase()}</StatusBadge>}
           </Group>
         )}
         onBack={() => router.back()}
@@ -64,9 +67,10 @@ export function TicketTicView({ id }: { id: number }) {
         <Grid.Col span={{ base: 12, md: 8 }}>
           <Stack gap="md">
             {t.solucion && (
-              <SectionCard title="Solución">
+              <SectionCard title={actividad ? 'Lo realizado' : 'Solución'}>
                 <Text size="sm" style={{ whiteSpace: 'pre-line' }}>{t.solucion}</Text>
-                <Text size="xs" c="dimmed" mt={4}>{t.resuelto_por} · {formatFechaHora(t.resuelto_en)}</Text>
+                {/* De una actividad, el día: registrada ya hecha, la hora no la dio nadie. */}
+                <Text size="xs" c="dimmed" mt={4}>{t.resuelto_por} · {formatFechaHora(t.resuelto_en, { conHora: !actividad })}</Text>
               </SectionCard>
             )}
             {t.categoria?.es_consumibles && (
@@ -80,7 +84,11 @@ export function TicketTicView({ id }: { id: number }) {
             <SectionCard title="Conversación">
               <Stack gap="md">
                 <div>
-                  <Text size="xs" c="dimmed">Lo que contó {t.solicitante?.nombre}, el {formatFechaHora(t.created_at)}</Text>
+                  <Text size="xs" c="dimmed">
+                    {actividad && pedido
+                      ? `Lo que pidió ${t.solicitante?.nombre ?? 'el Jefe de TIC'} ${pedido.medio_etiqueta.toLowerCase()} el ${formatFecha(pedido.fecha)}`
+                      : `Lo que contó ${t.solicitante?.nombre}, el ${formatFechaHora(t.created_at)}`}
+                  </Text>
                   <Text size="sm" style={{ whiteSpace: 'pre-line' }}>{t.descripcion}</Text>
                 </div>
                 <ConversacionTicket ticket={t} usuarioId={usuario?.id ?? null} puedeEscribir={!final} conNotasInternas={conNotasInternas} />
@@ -92,8 +100,10 @@ export function TicketTicView({ id }: { id: number }) {
           <Stack gap="md">
             <SectionCard title="Datos">
               <DetailList columnas={1} items={[
-                { label: 'Solicitante', value: `${t.solicitante?.nombre ?? '—'}${t.solicitante?.unidad ? ` · ${t.solicitante.unidad}` : ''}` },
-                { label: 'Lo atiende', value: `${t.tecnico?.nombre ?? 'Sin asignar'} · nivel ${t.nivel}` },
+                { label: actividad ? 'La pidió' : 'Solicitante', value: `${t.solicitante?.nombre ?? '—'}${t.solicitante?.unidad ? ` · ${t.solicitante.unidad}` : ''}` },
+                actividad
+                  ? { label: 'La realiza', value: t.tecnico?.nombre ?? 'Sin asignar' }
+                  : { label: 'Lo atiende', value: `${t.tecnico?.nombre ?? 'Sin asignar'} · nivel ${t.nivel}` },
                 { label: 'Área de TIC', value: t.unidad_tic?.nombre ?? '—' },
                 {
                   label: 'Equipo',
@@ -101,22 +111,27 @@ export function TicketTicView({ id }: { id: number }) {
                     ? <Anchor size="sm" component={Link} href={ROUTES.TIC.EQUIPO(t.bien.id)}>{t.bien.codigo_institucional} · {[t.bien.tipo, t.bien.modelo].filter(Boolean).join(' ')}</Anchor>
                     : '—',
                 },
-                { label: 'Canal', value: t.canal === 'tic' ? `Registrado por TIC (${t.registrado_por ?? ''})` : 'Portal' },
+                actividad && pedido
+                  ? { label: 'Pedido', value: [pedido.medio_etiqueta, pedido.referencia, formatFecha(pedido.fecha)].filter(Boolean).join(' · ') }
+                  : { label: 'Canal', value: t.canal === 'tic' ? `Registrado por TIC (${t.registrado_por ?? ''})` : 'Portal' },
+                ...(actividad ? [{ label: 'Registrada por', value: t.registrado_por ?? '—' }] : []),
                 ...(t.reabierto_veces > 0 ? [{ label: 'Reabierto', value: plural(t.reabierto_veces, 'vez', 'veces') }] : []),
                 ...(t.encuesta ? [{ label: 'Calificación', value: `${t.encuesta.calificacion} de 5${t.encuesta.comentarios ? ` · ${t.encuesta.comentarios}` : ''}` }] : []),
                 ...(t.motivo_anulacion ? [{ label: 'Anulado', value: `${t.motivo_anulacion} (${t.anulado_por ?? ''})` }] : []),
               ]} />
             </SectionCard>
-            <SectionCard title="SLA">
-              <Stack gap="xs">
-                <SlaBadge ticket={t} conVencimiento={false} />
-                <DetailList columnas={1} items={[
-                  { label: 'Primera respuesta', value: t.sla.primera_respuesta_en ? formatFechaHora(t.sla.primera_respuesta_en) : `Vence ${formatFechaHora(t.sla.vence_respuesta_en)}` },
-                  { label: 'Resolución', value: `${t.sla.resolucion_horas ?? '—'} h hábiles · vence ${formatFechaHora(t.sla.vence_en)}` },
-                  ...(t.sla.pausado_desde ? [{ label: 'En pausa desde', value: formatFechaHora(t.sla.pausado_desde) }] : []),
-                ]} />
-              </Stack>
-            </SectionCard>
+            {!actividad && (
+              <SectionCard title="SLA">
+                <Stack gap="xs">
+                  <SlaBadge ticket={t} conVencimiento={false} />
+                  <DetailList columnas={1} items={[
+                    { label: 'Primera respuesta', value: t.sla.primera_respuesta_en ? formatFechaHora(t.sla.primera_respuesta_en) : `Vence ${formatFechaHora(t.sla.vence_respuesta_en)}` },
+                    { label: 'Resolución', value: `${t.sla.resolucion_horas ?? '—'} h hábiles · vence ${formatFechaHora(t.sla.vence_en)}` },
+                    ...(t.sla.pausado_desde ? [{ label: 'En pausa desde', value: formatFechaHora(t.sla.pausado_desde) }] : []),
+                  ]} />
+                </Stack>
+              </SectionCard>
+            )}
             <SectionCard title="Historial">
               <Timeline bulletSize={12} lineWidth={2} active={(t.historial ?? []).length - 1}>
                 {(t.historial ?? []).map((h, n) => (

@@ -27,6 +27,14 @@ class TicketResource extends JsonResource
             'prioridad_etiqueta'  => $this->prioridad->etiqueta(),
             'canal'               => $this->canal->value,
             'tipo_ticket'         => $this->tipo_ticket,
+            // Lo que el Jefe de TIC le pidió al técnico (2026-12-14): cómo y cuándo.
+            'es_actividad_relevante' => $this->esActividadRelevante(),
+            'pedido'              => $this->esActividadRelevante() ? [
+                'medio'          => $this->medio_pedido?->value,
+                'medio_etiqueta' => $this->medio_pedido?->etiqueta(),
+                'referencia'     => $this->referencia_pedido,
+                'fecha'          => $this->pedido_en?->toDateString(),
+            ] : null,
             'nivel'               => $this->nivel,
             'asunto'              => $this->asunto,
             'descripcion'         => $this->descripcion,

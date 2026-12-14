@@ -100,7 +100,8 @@ class ReporteriaService implements ReporteriaServiceInterface
         $mes = app(MetricasTickets::class)->delPeriodo(Ticket::query(), now()->startOfMonth(), now());
 
         return [
-            'tickets_abiertos' => Ticket::whereIn('estado', EstadoTicket::enCurso())->count(),
+            // La atención a usuarios, sin las actividades que encarga el Jefe de TIC.
+            'tickets_abiertos' => Ticket::deAtencion()->whereIn('estado', EstadoTicket::enCurso())->count(),
             'tickets_vencidos_sla' => Ticket::vencidos()->count(),
             'tiempo_promedio_resolucion' => $mes['horas_resolucion'] ?? 0,
             'satisfaccion_promedio' => $mes['satisfaccion'] ?? 0,

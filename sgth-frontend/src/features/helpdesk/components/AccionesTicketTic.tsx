@@ -33,6 +33,9 @@ export function AccionesTicketTic({ ticket: t }: { ticket: Ticket }) {
   const reparte = hasPermiso('asignar-ticket')
   const esMio = t.tecnico_id === usuario?.id
   const enCurso = ['abierto', 'asignado', 'en_proceso', 'pendiente_usuario'].includes(t.estado)
+  // Lo que el Jefe de TIC encargó (2026-12-14): no se pregunta a un usuario,
+  // no se escala ni lleva categoría o constancia, y quien la tiene la anula.
+  const actividad = t.es_actividad_relevante
   const cerrar = () => setAccion(null)
 
   // El técnico toma solo lo que le asignaron; lo que nadie tiene lo reparte el
@@ -47,17 +50,17 @@ export function AccionesTicketTic({ ticket: t }: { ticket: Ticket }) {
   // La constancia física desde que está resuelto: el técnico la lleva y el
   // servidor firma en el sitio (2026-12-11). Del técnico del ticket o de quien
   // ve toda la mesa; el backend lo vuelve a mirar.
-  const imprime = ['resuelto', 'cerrado'].includes(t.estado) && (hasPermiso('ver-tickets-todos') || (atiende && esMio))
+  const imprime = !actividad && ['resuelto', 'cerrado'].includes(t.estado) && (hasPermiso('ver-tickets-todos') || (atiende && esMio))
 
   const secundarias = [
     { key: 'tomar', label: 'Tomarlo yo', icon: IconHandGrab, visible: puedeTomar && asignarPrimero },
     { key: 'asignar', label: t.tecnico_id ? 'Reasignar' : 'Asignar', icon: IconUserShare, visible: reparte && enCurso && t.estado !== 'pendiente_usuario' && !asignarPrimero },
-    { key: 'preguntar', label: 'Pedir información', icon: IconMessageQuestion, visible: trabajando && t.estado === 'en_proceso' },
-    { key: 'escalar', label: 'Escalar', icon: IconArrowUpRight, visible: atiende && ['asignado', 'en_proceso'].includes(t.estado) && t.nivel < 3 && (esMio || reparte) },
+    { key: 'preguntar', label: 'Pedir información', icon: IconMessageQuestion, visible: !actividad && trabajando && t.estado === 'en_proceso' },
+    { key: 'escalar', label: 'Escalar', icon: IconArrowUpRight, visible: !actividad && atiende && ['asignado', 'en_proceso'].includes(t.estado) && t.nivel < 3 && (esMio || reparte) },
     { key: 'equipo', label: t.bien ? 'Cambiar el equipo' : 'Vincular un equipo', icon: IconDevices, visible: atiende && enCurso },
     // Quien lo atiende corrige un ticket mal clasificado (2026-11-05).
-    { key: 'categoria', label: 'Cambiar la categoría', icon: IconCategory, visible: atiende && enCurso && (esMio || reparte) },
-    { key: 'anular', label: 'Anular', icon: IconBan, visible: reparte && enCurso },
+    { key: 'categoria', label: 'Cambiar la categoría', icon: IconCategory, visible: !actividad && atiende && enCurso && (esMio || reparte) },
+    { key: 'anular', label: 'Anular', icon: IconBan, visible: enCurso && (reparte || (actividad && esMio)) },
   ].filter((a) => a.visible)
 
   return (
@@ -108,7 +111,9 @@ export function AccionesTicketTic({ ticket: t }: { ticket: Ticket }) {
         opened={accion === 'anular'}
         onClose={cerrar}
         title={`Anular ${t.folio}`}
-        descripcion="Duplicado o mal registrado: el ticket deja de atenderse y el usuario verá el motivo."
+        descripcion={actividad
+          ? 'Duplicada o mal registrada: la actividad queda anulada y no va en el informe.'
+          : 'Duplicado o mal registrado: el ticket deja de atenderse y el usuario verá el motivo.'}
         confirmLabel="Anular"
         destructiva
         cargando={anular.isPending}

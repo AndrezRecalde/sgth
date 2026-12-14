@@ -9,6 +9,8 @@ const actividad = (tipo: TipoActividadSoporte, id: number | null): ActividadSopo
 describe('enlaceDeActividad', () => {
   it('lleva a lo que se atendió: el ticket, el equipo, el préstamo, la constatación o el consumible', () => {
     expect(enlaceDeActividad(actividad('ticket', 6))).toBe('/tic/tickets/6')
+    // La actividad relevante también es un ticket de la mesa de ayuda (2026-12-14).
+    expect(enlaceDeActividad(actividad('actividad', 9))).toBe('/tic/tickets/9')
     expect(enlaceDeActividad(actividad('mantenimiento', 756))).toBe('/tic/inventario/equipos/756')
     expect(enlaceDeActividad(actividad('baja', 756))).toBe('/tic/inventario/equipos/756')
     expect(enlaceDeActividad(actividad('recepcion', 3))).toBe('/tic/prestamos/3')

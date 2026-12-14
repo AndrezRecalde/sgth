@@ -3,7 +3,7 @@ import type { TipoActividadSoporte } from '../services/actividadesSoporteService
 import { otrasActividades } from './otrasActividades'
 
 const resumen = (cambios: Partial<Record<TipoActividadSoporte, number>>): Record<TipoActividadSoporte, number> => ({
-  ticket: 0, mantenimiento: 0, entrega: 0, recepcion: 0, consumible: 0, baja: 0, constatacion: 0, ...cambios,
+  ticket: 0, actividad: 0, mantenimiento: 0, entrega: 0, recepcion: 0, consumible: 0, baja: 0, constatacion: 0, ...cambios,
 })
 
 describe('otrasActividades', () => {
@@ -14,8 +14,8 @@ describe('otrasActividades', () => {
       .toEqual({ total: 6, desglose: '2 préstamos entregados · 1 baja propuesta · 3 constataciones' })
   })
 
-  it('no cuenta tickets ni mantenimientos, ni nombra lo que está en cero', () => {
-    expect(otrasActividades(resumen({ ticket: 4, mantenimiento: 2, recepcion: 1 })))
+  it('no cuenta tickets, actividades relevantes ni mantenimientos, ni nombra lo que está en cero', () => {
+    expect(otrasActividades(resumen({ ticket: 4, actividad: 3, mantenimiento: 2, recepcion: 1 })))
       .toEqual({ total: 1, desglose: '1 préstamo recibido' })
   })
 

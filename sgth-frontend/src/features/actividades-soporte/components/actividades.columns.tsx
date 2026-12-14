@@ -10,7 +10,8 @@ import type { ActividadSoporte } from '../services/actividadesSoporteService'
 export function enlaceDeActividad(a: ActividadSoporte): string | null {
   if (a.id === null) return null
   switch (a.tipo) {
-    case 'ticket': return ROUTES.TIC.TICKET(a.id)
+    case 'ticket':
+    case 'actividad': return ROUTES.TIC.TICKET(a.id)
     case 'mantenimiento':
     case 'baja': return ROUTES.TIC.EQUIPO(a.id)
     case 'entrega':

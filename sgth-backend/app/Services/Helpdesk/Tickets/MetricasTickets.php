@@ -33,6 +33,9 @@ final class MetricasTickets
      */
     public function delPeriodo(Builder $base, CarbonInterface $desde, CarbonInterface $hasta): array
     {
+        // Solo la atención a usuarios: las actividades relevantes que encarga
+        // el Jefe de TIC no tienen SLA ni encuesta (2026-12-14).
+        $base = (clone $base)->deAtencion();
         $resueltos = (clone $base)->whereBetween('resuelto_en', [$desde, $hasta])
             ->get(['id', 'created_at', 'resuelto_en', 'fecha_vencimiento_sla', 'minutos_pausados']);
 

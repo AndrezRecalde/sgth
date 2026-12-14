@@ -3,7 +3,7 @@ import { notificar } from '@/components/ui'
 import { abrirOGuardarArchivo } from '@/lib/archivo'
 import { clavesHelpdesk } from '../constants/claves'
 import { ticketsService } from '../services/ticketsService'
-import type { AsignarTicketData, NuevoTicketData, ResolverTicketData } from '../services/tipos'
+import type { AsignarTicketData, NuevoTicketData, RegistrarActividadData, ResolverTicketData } from '../services/tipos'
 
 /** Los contadores de las pestañas de la bandeja. Se refrescan cada minuto. */
 export function useResumenTickets() {
@@ -28,6 +28,13 @@ export function useTicketTicMutations() {
     onSuccess: (t) => hecho('Ticket registrado', `${t.folio} a nombre de ${t.solicitante?.nombre ?? 'el servidor'}.`),
     onError: notificar.alFallarSalvoCampos('No se pudo registrar el ticket'),
   })
+  const registrarActividad = useMutation({
+    mutationFn: (data: RegistrarActividadData) => ticketsService.registrarActividad(data),
+    onSuccess: (t) => hecho('Actividad registrada', t.estado === 'cerrado'
+      ? `${t.folio} queda realizada y va en su informe de actividades.`
+      : `${t.folio} queda en proceso a su nombre: resuélvala cuando la termine.`),
+    onError: notificar.alFallarSalvoCampos('No se pudo registrar la actividad'),
+  })
   const asignar = useMutation({
     mutationFn: ({ id, data }: { id: number; data: AsignarTicketData }) => ticketsService.asignar(id, data),
     onSuccess: (t) => hecho('Ticket asignado', `${t.folio} queda con ${t.tecnico?.nombre ?? 'el técnico'}.`),
@@ -45,7 +52,9 @@ export function useTicketTicMutations() {
   })
   const resolver = useMutation({
     mutationFn: ({ id, data }: { id: number; data: ResolverTicketData }) => ticketsService.resolver(id, data),
-    onSuccess: (t) => hecho('Ticket resuelto', `${t.folio}: el usuario confirmará la solución.`),
+    onSuccess: (t) => (t.es_actividad_relevante
+      ? hecho('Actividad realizada', `${t.folio} queda cerrada y va en su informe de actividades.`)
+      : hecho('Ticket resuelto', `${t.folio}: el usuario confirmará la solución.`)),
     onError: notificar.alFallarSalvoCampos('No se pudo resolver el ticket'),
   })
   const escalar = useMutation({
@@ -56,7 +65,9 @@ export function useTicketTicMutations() {
   })
   const anular = useMutation({
     mutationFn: ({ id, motivo }: { id: number; motivo: string }) => ticketsService.anular(id, motivo),
-    onSuccess: (t) => hecho('Ticket anulado', `${t.folio} ya no se atenderá.`),
+    onSuccess: (t) => (t.es_actividad_relevante
+      ? hecho('Actividad anulada', `${t.folio} no va en el informe de actividades.`)
+      : hecho('Ticket anulado', `${t.folio} ya no se atenderá.`)),
     onError: notificar.alFallar('No se pudo anular el ticket'),
   })
   const vincularBien = useMutation({
@@ -72,7 +83,7 @@ export function useTicketTicMutations() {
     onError: notificar.alFallarSalvoCampos('No se pudo cambiar la categoría'),
   })
 
-  return { registrar, asignar, tomar, pedirInformacion, resolver, escalar, anular, vincularBien, cambiarCategoria }
+  return { registrar, registrarActividad, asignar, tomar, pedirInformacion, resolver, escalar, anular, vincularBien, cambiarCategoria }
 }
 
 /**

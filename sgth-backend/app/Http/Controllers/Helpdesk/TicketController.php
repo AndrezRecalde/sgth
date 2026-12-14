@@ -10,6 +10,7 @@ use App\Enums\PrioridadTicket;
 use App\Enums\TipoMantenimiento;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Helpdesk\CrearTicketRequest;
+use App\Http\Requests\Helpdesk\RegistrarActividadRequest;
 use App\Http\Resources\Helpdesk\TicketResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Helpdesk\Ticket;
@@ -40,7 +41,9 @@ final class TicketController extends Controller
         $request->validate([
             'desde' => ['nullable', 'date'],
             'hasta' => ['nullable', 'date', 'after_or_equal:desde'],
-        ], [], ['desde' => 'desde', 'hasta' => 'hasta']);
+            // La atención a usuarios o las actividades relevantes (2026-12-14).
+            'tipo'  => ['nullable', Rule::in(['atencion', Ticket::ACTIVIDAD_RELEVANTE])],
+        ], [], ['desde' => 'desde', 'hasta' => 'hasta', 'tipo' => 'tipo']);
         $pagina = $this->tickets->listar($request->user(), $request->query());
 
         return ApiResponse::paginadoDe($pagina, TicketResource::collection($pagina->getCollection())->resolve($request), 'Tickets.');
@@ -73,6 +76,14 @@ final class TicketController extends Controller
         $ticket = $this->tickets->crear($request->user(), $request->safe()->except('archivo'), $request->file('archivo'));
 
         return ApiResponse::created(new TicketResource($ticket), "Ticket {$ticket->codigo_ticket} registrado.");
+    }
+
+    /** Una actividad relevante que el Jefe de TIC le pidió a quien la registra (2026-12-14). */
+    public function registrarActividad(RegistrarActividadRequest $request): JsonResponse
+    {
+        $ticket = $this->tickets->registrarActividad($request->user(), $request->safe()->except('archivo'), $request->file('archivo'));
+
+        return ApiResponse::created(new TicketResource($ticket), "Actividad relevante {$ticket->codigo_ticket} registrada.");
     }
 
     /** Los contadores de las pestañas de la bandeja de TIC. */

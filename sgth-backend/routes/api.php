@@ -1906,6 +1906,9 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
                 ->middleware('permission:gestionar-tickets|ver-tickets-todos');
             Route::get('tickets', [TicketController::class, 'index'])->middleware($verTickets);
             Route::post('tickets', [TicketController::class, 'store'])->middleware('permission:crear-ticket|gestionar-tickets');
+            // Lo que el Jefe de TIC le pide al técnico (2026-12-14).
+            Route::post('tickets/actividades-relevantes', [TicketController::class, 'registrarActividad'])
+                ->middleware('permission:gestionar-tickets');
             Route::get('tickets/{id}', [TicketController::class, 'show'])->whereNumber('id')->middleware($verTickets);
             // La constancia de atención técnica (2026-12-11): de TIC, no del
             // solicitante. Quién, en `TicketPolicy::imprimirConstancia`.
