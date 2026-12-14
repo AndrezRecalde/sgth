@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\CondicionFisicaBien;
 use App\Enums\EstadoBien;
 use App\Enums\RegimenLaboral;
 use App\Models\Expediente\Servidor;
@@ -112,7 +113,8 @@ test('el indice no deja dos bajas vigentes aunque se salte el servicio', functio
 });
 
 test('aprobar devuelve la custodia, saca al equipo del servicio y decide sobre sus componentes', function () {
-    $this->equipo->update(['prestable' => false]);
+    // En «Bueno», para ver que la baja lo deja en «Malo» (2026-12-14).
+    $this->equipo->update(['prestable' => false, 'condicion_fisica' => 'bueno']);
     $this->postJson('/api/v1/inventario/asignaciones', [
         'bien_informatico_id' => $this->equipo->id, 'servidor_id' => $this->servidor->id,
         'fecha_asignacion'    => now()->subMonths(2)->toDateString(),
@@ -129,16 +131,20 @@ test('aprobar devuelve la custodia, saca al equipo del servicio y decide sobre s
 
     $equipo = $this->equipo->fresh();
     expect($equipo->estado_operativo)->toBe(EstadoBien::DADO_DE_BAJA)
+        ->and($equipo->condicion_fisica)->toBe(CondicionFisicaBien::MALO)
         ->and($equipo->asignacionVigente)->toBeNull();
 
     $custodia = AsignacionBien::where('bien_informatico_id', $equipo->id)->latest('id')->first();
     expect($custodia->estado)->toBe('devuelta')
         ->and($custodia->fecha_devolucion->toDateString())->toBe(now()->subDay()->toDateString());
 
-    // El monitor sale con él; el teclado se suelta y sigue en servicio.
+    // El monitor sale con él, también en «Malo»; el teclado se suelta y sigue
+    // en servicio con la condición que tenía.
     expect($this->monitor->fresh()->estado_operativo)->toBe(EstadoBien::DADO_DE_BAJA)
+        ->and($this->monitor->fresh()->condicion_fisica)->toBe(CondicionFisicaBien::MALO)
         ->and($this->monitor->fresh()->bien_padre_id)->toBeNull()
         ->and($this->teclado->fresh()->estado_operativo)->toBe(EstadoBien::DISPONIBLE)
+        ->and($this->teclado->fresh()->condicion_fisica)->toBe(CondicionFisicaBien::BUENO)
         ->and($this->teclado->fresh()->bien_padre_id)->toBeNull();
 
     // El historial del equipo lleva la baja.
@@ -169,6 +175,7 @@ test('el tecnico no aprueba ni rechaza', function () {
 });
 
 test('rechazar deja el equipo como estaba y permite volver a proponer', function () {
+    $this->equipo->update(['condicion_fisica' => 'regular']);
     $id = proponerBaja()->json('datos.id');
 
     $this->actingAs($this->jefe, 'sanctum')->postJson("/api/v1/inventario/bajas/{$id}/rechazar", ['motivo' => ''])->assertStatus(422);
@@ -177,7 +184,8 @@ test('rechazar deja el equipo como estaba y permite volver a proponer', function
 
     expect($datos['estado'])->toBe('rechazada')
         ->and($datos['rechazado_por'])->toBe($this->jefe->nombre_completo)
-        ->and($this->equipo->fresh()->estado_operativo)->toBe(EstadoBien::DISPONIBLE);
+        ->and($this->equipo->fresh()->estado_operativo)->toBe(EstadoBien::DISPONIBLE)
+        ->and($this->equipo->fresh()->condicion_fisica)->toBe(CondicionFisicaBien::REGULAR);
 
     // Ya resuelta, no se vuelve a resolver.
     aprobarBaja($id)->assertStatus(422);

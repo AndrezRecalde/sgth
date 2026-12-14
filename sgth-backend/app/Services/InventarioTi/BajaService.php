@@ -4,6 +4,7 @@ namespace App\Services\InventarioTi;
 
 use App\Contracts\InventarioTi\BajaServiceInterface;
 use App\Contracts\InventarioTi\CustodiaServiceInterface;
+use App\Enums\CondicionFisicaBien;
 use App\Enums\EstadoBaja;
 use App\Enums\EstadoBien;
 use App\Enums\EstadoPrestamo;
@@ -29,9 +30,10 @@ use Illuminate\Support\Facades\Storage;
  * 2. El jefe de TIC la aprueba con el memorando de Quipux (D4), o la rechaza
  *    con su motivo.
  * 3. Al aprobarla: si alguien tiene el equipo en custodia, se registra la
- *    devolución; el equipo queda dado de baja y deja el grupo de préstamo; los
- *    componentes que se eligen salen con él y los demás se desenlazan y siguen
- *    en servicio.
+ *    devolución; el equipo queda dado de baja, con la condición física en
+ *    «Malo» (2026-12-14), y deja el grupo de préstamo; los componentes que se
+ *    eligen salen con él igual y los demás se desenlazan y siguen en servicio
+ *    con la condición que tenían.
  * 4. Después se anota la entrega a Activos Fijos y Bodega.
  */
 final class BajaService implements BajaServiceInterface
@@ -212,7 +214,11 @@ final class BajaService implements BajaServiceInterface
         }
     }
 
-    /** Devolución de la custodia, si la hay, y el equipo fuera del servicio. */
+    /**
+     * Devolución de la custodia, si la hay, y el equipo fuera del servicio.
+     * Sale en «Malo» sea cual sea el motivo (2026-12-14): un equipo dado de
+     * baja no vuelve a usarse, y «Bueno» en su ficha contradecía el informe.
+     */
     private function sacarDelServicio(BienInformatico $bien, string $fecha, string $numero): void
     {
         $vigente = $bien->asignacionVigente()->first();
@@ -220,6 +226,10 @@ final class BajaService implements BajaServiceInterface
             $this->custodia->devolver($vigente, max($fecha, $vigente->fecha_asignacion->toDateString()), "Por la baja del equipo ({$numero}).");
         }
 
-        $bien->update(['estado_operativo' => EstadoBien::DADO_DE_BAJA, 'prestable' => false]);
+        $bien->update([
+            'estado_operativo' => EstadoBien::DADO_DE_BAJA,
+            'condicion_fisica' => CondicionFisicaBien::MALO,
+            'prestable'        => false,
+        ]);
     }
 }

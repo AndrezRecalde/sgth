@@ -52,7 +52,8 @@ function Formulario({ bien, onClose }: { bien: BienInformatico; onClose: () => v
         <Text size="sm">Equipo <b>{bien.codigo_institucional}</b> · {[bien.tipo?.nombre, bien.marca?.nombre, bien.modelo].filter(Boolean).join(' ')}</Text>
         <Alert color={SEMANTIC_COLOR.info} variant="light">
           El equipo sigue en servicio hasta que el jefe de TIC apruebe la baja. Al aprobarla se registra la
-          devolución de su custodia{bien.componentes_count > 0 ? ' y se decide qué componentes salen con él' : ''}.
+          devolución de su custodia y su condición física queda en «Malo».
+          {bien.componentes_count > 0 ? ' Ahí también se decide qué componentes salen con él.' : ''}
         </Alert>
         <Grid>
           <Grid.Col span={{ base: 12, sm: 6 }}>
