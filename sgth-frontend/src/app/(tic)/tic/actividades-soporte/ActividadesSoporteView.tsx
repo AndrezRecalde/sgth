@@ -67,7 +67,10 @@ export function ActividadesSoporteView() {
         )}
       </Toolbar>
 
-      <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }}>
+      {/* Por el ancho del contenedor, no de la ventana (2026-12-14): cada
+          tarjeta pide unos 220 px para que «MANTENIMIENTOS» no quede bajo su
+          icono, y el menú lateral cambia lo que queda para la fila. */}
+      <SimpleGrid type="container" cols={{ base: 1, '460px': 2, '700px': 3, '1170px': 5 }}>
         <StatCard label="Actividades" value={filas.length} icon={IconListCheck} loading={isLoading}
           hint={propio ? 'Las suyas en el rango' : data?.tecnico.nombre} />
         <StatCard label="Tickets resueltos" value={r?.ticket ?? 0} icon={IconHeadset} loading={isLoading} />

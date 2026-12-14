@@ -76,14 +76,15 @@ function Formulario({ onClose, onCreado }: { onClose: () => void; onCreado: (t: 
             <Textarea label="¿Qué le pidieron?" placeholder="Lo que encargó el jefe: qué, para quién y para cuándo" withAsterisk
               autosize minRows={3} error={errors.descripcion?.message} {...contained} {...register('descripcion')} />
           </Grid.Col>
-          <Grid.Col span={{ base: 12, sm: 5 }}>
+          {/* Todo a lo ancho (2026-12-14): las fechas a media fila se veían a la mitad. */}
+          <Grid.Col span={12}>
             <Controller name="pedido_en" control={control} render={({ field }) => (
               <DatePickerInput label="¿Cuándo se la pidió?" valueFormat="DD/MM/YYYY" withAsterisk maxDate={new Date()} {...contained}
                 value={toDateValue(field.value)} onChange={(d) => field.onChange(fromDateValue(d ?? null))}
                 error={errors.pedido_en?.message} />
             )} />
           </Grid.Col>
-          <Grid.Col span={{ base: 12, sm: 7 }}>
+          <Grid.Col span={12}>
             <TextInput label="Referencia" placeholder="Asunto del correo o n.º de memorando"
               error={errors.referencia_pedido?.message} {...contained} {...register('referencia_pedido')} />
           </Grid.Col>
@@ -109,7 +110,7 @@ function Formulario({ onClose, onCreado }: { onClose: () => void; onCreado: (t: 
           </Grid.Col>
           {realizada && (
             <>
-              <Grid.Col span={{ base: 12, sm: 5 }}>
+              <Grid.Col span={12}>
                 {/* De este mes y no antes del pedido: lo anterior ya va en informes entregados. */}
                 <Controller name="realizada_en" control={control} render={({ field }) => (
                   <DatePickerInput label="Día en que la realizó" valueFormat="DD/MM/YYYY" withAsterisk {...contained}
