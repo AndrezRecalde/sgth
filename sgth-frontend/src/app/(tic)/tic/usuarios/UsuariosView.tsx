@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Button, Group } from '@mantine/core'
+import { Button } from '@mantine/core'
 import { useDebouncedValue, useDisclosure } from '@mantine/hooks'
 import { IconUsers, IconUserPlus, IconSearchOff } from '@tabler/icons-react'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -157,17 +157,16 @@ export function UsuariosView() {
       <PageHeader
         title="Gestión de usuarios"
         description="Administración de accesos al sistema SGTH"
+        actions={
+          <Button
+            variant="light"
+            leftSection={<IconUserPlus size={16} />}
+            onClick={handleNuevo}
+          >
+            Nuevo usuario
+          </Button>
+        }
       />
-
-      <Group justify="flex-end">
-        <Button
-          variant="light"
-          leftSection={<IconUserPlus size={16} />}
-          onClick={handleNuevo}
-        >
-          Nuevo usuario
-        </Button>
-      </Group>
 
       <UsuarioToolbar
         search={search}

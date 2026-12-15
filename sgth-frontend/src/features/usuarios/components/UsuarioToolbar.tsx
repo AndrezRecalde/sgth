@@ -1,9 +1,9 @@
 'use client'
 
-import { TextInput, Select, Group, Stack, ActionIcon } from '@mantine/core'
+import { TextInput, Select, ActionIcon } from '@mantine/core'
 import { IconX } from '@tabler/icons-react'
+import { Toolbar } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
-import { useMobileBreakpoint } from '@/hooks/useMobileBreakpoint'
 import { useTodasUnidades } from '@/features/estructura/hooks/useUnidades'
 import { useRoles } from '../hooks/useRoles'
 
@@ -40,8 +40,7 @@ export function UsuarioToolbar({
   onEstadoChange,
   onUnidadChange,
 }: Props) {
-  const contained    = useContainedInput()
-  const { isMobile } = useMobileBreakpoint()
+  const contained = useContainedInput('sm')
   const { data: roles = [] } = useRoles()
   const { data: unidades = [] } = useTodasUnidades()
 
@@ -52,8 +51,8 @@ export function UsuarioToolbar({
     .map(u => ({ value: String(u.id), label: u.nombre ?? `Unidad ${u.id}` }))
     .sort((a, b) => a.label.localeCompare(b.label, 'es'))
 
-  const fields = (
-    <>
+  return (
+    <Toolbar>
       <TextInput
         label="Buscar usuario"
         placeholder="Nombre, cédula, correo o usuario"
@@ -107,10 +106,6 @@ export function UsuarioToolbar({
         {...contained}
         style={{ minWidth: 140 }}
       />
-    </>
+    </Toolbar>
   )
-
-  return isMobile
-    ? <Stack gap="sm" mb="md">{fields}</Stack>
-    : <Group gap="sm" mb="md" align="flex-end">{fields}</Group>
 }
