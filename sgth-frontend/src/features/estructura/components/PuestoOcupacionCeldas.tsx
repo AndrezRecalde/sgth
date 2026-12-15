@@ -11,8 +11,10 @@ import classes from './PuestoOcupacionCeldas.module.css'
 
 /**
  * «Vacante», o cuántos lo ocupan por modalidad: «2 permanentes · 1 ocasional
- * en reemplazo». Los nombres no van en la tabla, sino en «Ver ocupantes».
- * Cada grupo no se parte: la línea se corta solo en el separador.
+ * en reemplazo». Los nombres no van en la tabla, sino en «Ver ocupantes»,
+ * que repite este resumen.
+ * Cada grupo no se parte, y el «·» va pegado al grupo anterior con un espacio
+ * duro: la línea se corta solo después del separador, nunca antes.
  */
 export function PuestoOcupantes({ puesto }: { puesto: PuestoConRelaciones }) {
   const grupos = ocupantesPorModalidad(puesto.ocupantes ?? [])
@@ -25,7 +27,7 @@ export function PuestoOcupantes({ puesto }: { puesto: PuestoConRelaciones }) {
     <Text size="sm">
       {grupos.map((g, i) => (
         <Fragment key={g.clave}>
-          {i > 0 && ' · '}
+          {i > 0 && <>&nbsp;· </>}
           <span className={classes.grupo}>{g.texto}</span>
         </Fragment>
       ))}

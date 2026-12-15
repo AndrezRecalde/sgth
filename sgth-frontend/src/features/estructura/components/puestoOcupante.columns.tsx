@@ -18,7 +18,7 @@ export const puestoOcupanteColumns: DataTableColumn<OcupanteDelPuesto>[] = [
       <Stack gap={0}>
         <Text size="sm">{nombre || '—'}</Text>
         {/* Espacio duro: «C.I.» no se separa del número al partir la línea. */}
-        <Text size="xs" c="dimmed">{cedula ? `C.I. ${cedula}` : 'Sin cédula registrada'}</Text>
+        <Text size="xs" c="dimmed">{cedula ? <>C.I.&nbsp;{cedula}</> : 'Sin cédula registrada'}</Text>
       </Stack>
     ),
   },

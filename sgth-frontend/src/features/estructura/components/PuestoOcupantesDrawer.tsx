@@ -3,8 +3,8 @@
 import { Stack } from '@mantine/core'
 import { DetailList, ModalFooter, SgthDrawer, SgthTable } from '@/components/ui'
 import type { PuestoConRelaciones } from '@/types/api'
-import { ordenarOcupantes, resumenDeOcupantes } from '../utils/ocupantesPorModalidad'
-import { PuestoPlazas } from './PuestoOcupacionCeldas'
+import { ordenarOcupantes } from '../utils/ocupantesPorModalidad'
+import { PuestoOcupantes, PuestoPlazas } from './PuestoOcupacionCeldas'
 import { puestoOcupanteColumns } from './puestoOcupante.columns'
 
 type Props = {
@@ -29,7 +29,8 @@ export function PuestoOcupantesDrawer({ opened, onClose, puesto }: Props) {
         <Stack gap="md">
           <DetailList
             items={[
-              { label: 'Ocupantes', value: resumenDeOcupantes(ocupantes) },
+              // El mismo resumen de la columna: sus grupos no se parten al final de la línea.
+              { label: 'Ocupantes', value: <PuestoOcupantes puesto={puesto} /> },
               { label: 'Plazas', value: <PuestoPlazas puesto={puesto} /> },
             ]}
           />
