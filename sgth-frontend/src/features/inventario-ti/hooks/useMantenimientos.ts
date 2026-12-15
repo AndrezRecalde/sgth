@@ -12,6 +12,15 @@ export function useMantenimientos(filtros: FiltrosMantenimientos, page: number) 
   })
 }
 
+/** El ticket del equipo resuelto en los últimos 7 días, para el aviso al registrar (2026-12-15). */
+export function useTicketRecienteDelEquipo(bienId: number | null) {
+  return useQuery({
+    queryKey: clavesInventario.mantenimientos.ticketReciente(bienId ?? 0),
+    queryFn: () => mantenimientosService.ticketReciente(bienId as number),
+    enabled: bienId !== null,
+  })
+}
+
 /** Quiénes pueden figurar como técnico: los que registran mantenimientos. */
 export function useTecnicosTic(enabled = true) {
   return useQuery({

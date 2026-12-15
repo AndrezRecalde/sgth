@@ -203,6 +203,83 @@ test('el tecnico anula solo los sueltos que registro el; el jefe y el coordinado
     }
 });
 
+// ── El aviso del ticket reciente del equipo (2026-12-15) ─────────────────
+
+/** Un ticket del equipo, resuelto hace `$diasAtras` días (o sin resolver). */
+function ticketDelEquipo(int $bienId, string $estado = 'cerrado', ?int $diasAtras = 2, ?int $tecnicoId = null): int
+{
+    static $n = 970;
+    $n++;
+    $solicitante = \App\Models\Expediente\Servidor::firstOrCreate(['cedula' => '0807777773'], [
+        'nombre' => 'Rosa', 'apellido' => 'Cortez', 'regimen_laboral' => \App\Enums\RegimenLaboral::LOSEP, 'estado' => true,
+    ]);
+
+    return DB::table('tickets')->insertGetId([
+        'codigo_ticket' => "TIC-2026-00{$n}", 'solicitante_id' => $solicitante->id, 'tipo_ticket' => 'incidente',
+        'asunto' => 'No enciende', 'descripcion' => 'No enciende.', 'estado' => $estado, 'bien_informatico_id' => $bienId,
+        'tecnico_id' => $tecnicoId, 'resuelto_por' => $diasAtras === null ? null : $tecnicoId,
+        'resuelto_en' => $diasAtras === null ? null : now()->subDays($diasAtras), 'solucion' => $diasAtras === null ? null : 'Se cambió la fuente.',
+        'created_at' => now()->subDays(12), 'updated_at' => now(),
+    ]);
+}
+
+test('el aviso trae el ticket del equipo resuelto en los ultimos 7 dias, con su mantenimiento si lo dejo', function () {
+    $url = "/api/v1/inventario/mantenimientos/ticket-reciente?bien_informatico_id={$this->equipo->id}";
+    expect($this->getJson($url)->assertOk()->json('datos'))->toBeNull();
+
+    // Uno de hace más de 7 días y uno que sigue en curso no cuentan.
+    ticketDelEquipo($this->equipo->id, 'cerrado', 9, $this->tecnico->id);
+    ticketDelEquipo($this->equipo->id, 'en_proceso', null, $this->tecnico->id);
+    expect($this->getJson($url)->json('datos'))->toBeNull();
+
+    $ticket = ticketDelEquipo($this->equipo->id, 'resuelto', 2, $this->tecnico->id);
+    $datos = $this->getJson($url)->json('datos');
+    expect($datos)->toMatchArray([
+        'id' => $ticket, 'resuelto_en' => now()->subDays(2)->toDateString(), 'equipo' => '001774', 'mantenimiento' => null, 'puede_ver' => true,
+    ]);
+
+    MantenimientoBien::create([
+        'bien_informatico_id' => $this->equipo->id, 'ticket_id' => $ticket, 'tipo_mantenimiento' => 'correctivo', 'realizado_por' => 'tic',
+        'fecha_mantenimiento' => now()->subDays(2)->toDateString(), 'tecnico_id' => $this->tecnico->id, 'descripcion' => 'Del ticket.',
+    ]);
+    expect($this->getJson($url)->json('datos.mantenimiento'))->toBe('Correctivo');
+
+    // Otro técnico ve el aviso, pero no abre un ticket que no tiene asignado.
+    $this->actingAs(tecnicoDeCampo(), 'sanctum');
+    expect($this->getJson($url)->assertOk()->json('datos'))->toMatchArray(['id' => $ticket, 'puede_ver' => false]);
+
+    // El auditor no registra mantenimientos: tampoco pide el aviso.
+    $auditor = User::factory()->create(['primer_login' => false]);
+    $auditor->assignRole('auditor');
+    $this->actingAs($auditor, 'sanctum')->getJson($url)->assertForbidden();
+});
+
+test('el mantenimiento se liga al ticket que se resolvio sin uno, y no al que ya lo tiene ni al de otro equipo', function () {
+    $sinMantenimiento = ticketDelEquipo($this->equipo->id);
+    $this->actingAs(tecnicoDeCampo(), 'sanctum');
+
+    $datos = mantenimientoDePrueba(['ticket_id' => $sinMantenimiento])->assertCreated()->json('datos');
+    expect($datos['ticket_id'])->toBe($sinMantenimiento)
+        // Ligado a un ticket ya no es suelto: lo anula el jefe o el coordinador.
+        ->and($datos['puede_anular'])->toBeFalse();
+
+    mantenimientoDePrueba(['ticket_id' => $sinMantenimiento])->assertStatus(422)
+        ->assertJsonValidationErrors(['ticket_id' => 'ya dejó su mantenimiento'], 'errores');
+
+    $otroEquipo = BienInformatico::create([
+        'codigo_qr' => '1775-QR', 'codigo_institucional' => '001775', 'tipo_bien_id' => $this->equipo->tipo_bien_id,
+        'marca_id' => $this->equipo->marca_id, 'estado_operativo' => 'en_uso', 'condicion_fisica' => 'bueno',
+    ]);
+    mantenimientoDePrueba(['ticket_id' => ticketDelEquipo($otroEquipo->id)])->assertStatus(422)
+        ->assertJsonValidationErrors(['ticket_id' => 'Ese ticket no es de este equipo'], 'errores');
+    mantenimientoDePrueba(['ticket_id' => ticketDelEquipo($this->equipo->id, 'cerrado', 9)])->assertStatus(422)
+        ->assertJsonValidationErrors(['ticket_id' => 'resuelto en los últimos 7 días'], 'errores');
+    mantenimientoDePrueba(['ticket_id' => ticketDelEquipo($this->equipo->id, 'en_proceso', null)])->assertStatus(422)
+        ->assertJsonValidationErrors(['ticket_id' => 'resuelto en los últimos 7 días'], 'errores');
+
+    expect(MantenimientoBien::where('ticket_id', $sinMantenimiento)->count())->toBe(1);
+});
+
 test('los tecnicos son quienes registran mantenimientos y el auditor solo consulta', function () {
     $servidor = User::factory()->create(['primer_login' => false, 'activo' => true]);
     $servidor->assignRole('servidor');

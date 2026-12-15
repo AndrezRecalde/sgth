@@ -27,6 +27,13 @@ class MantenimientoBien extends Model
 
     public const POR_PROVEEDOR = 'proveedor';
 
+    /**
+     * Cuántos días atrás mira «Registrar mantenimiento» por un ticket del mismo
+     * equipo (2026-12-15): para avisar que ese trabajo ya quedó con el ticket,
+     * o para ligarlo al que se resolvió sin mantenimiento.
+     */
+    public const DIAS_TICKET_RECIENTE = 7;
+
     protected $table = 'mantenimientos_bien';
 
     protected $fillable = [

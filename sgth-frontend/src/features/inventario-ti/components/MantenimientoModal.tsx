@@ -5,14 +5,16 @@ import { DatePickerInput } from '@mantine/dates'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal } from '@/components/ui'
+import { SEMANTIC_COLOR } from '@/config/design.tokens'
 import { useAuth } from '@/hooks/useAuth'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { erroresAlFormulario } from '@/lib/erroresAlFormulario'
 import { fromDateValueOrNull, hoyIso, toDateValue } from '@/lib/fecha'
 import { useCatalogosFormulario } from '../hooks/useCatalogosInventario'
-import { useMantenimientoMutations, useTecnicosTic } from '../hooks/useMantenimientos'
+import { useMantenimientoMutations, useTecnicosTic, useTicketRecienteDelEquipo } from '../hooks/useMantenimientos'
 import { mantenimientoSchema, type MantenimientoFormData } from '../schemas/mantenimiento.schema'
 import type { BienInformatico } from '../services/tipos'
+import { AvisoTicketReciente } from './AvisoTicketReciente'
 import { BuscarEquipoSelect } from './BuscarEquipoSelect'
 import { numeroDe } from '@/lib/numero'
 
@@ -40,6 +42,9 @@ interface Props {
  * coordinador, a nombre de cualquier técnico y de cualquier fecha; el técnico
  * (2026-12-14), a su nombre y de este mes: lo anterior ya va en informes de
  * actividades entregados. Lo valida también el backend.
+ *
+ * Al elegir el equipo avisa si tiene un ticket resuelto en los últimos 7 días
+ * (2026-12-15), para no registrar dos veces el mismo trabajo.
  */
 export function MantenimientoModal({ opened, ...props }: Props) {
   return opened ? <Formulario {...props} /> : null
@@ -54,15 +59,17 @@ function Formulario({ onClose, bien }: Omit<Props, 'opened'>) {
   const { data: tecnicos = [] } = useTecnicosTic(controla)
   const hoy = hoyIso()
 
-  const { register, control, handleSubmit, setError, formState: { errors } } = useForm<MantenimientoFormData>({
+  const { register, control, handleSubmit, setError, setValue, formState: { errors } } = useForm<MantenimientoFormData>({
     resolver: zodResolver(mantenimientoSchema),
     defaultValues: {
       bien_informatico_id: bien?.id ?? Number.NaN, tipo_mantenimiento: 'correctivo', realizado_por: 'tic',
       contrato_vigencia_id: bien?.contrato_vigencia_id ?? null, fecha_mantenimiento: hoy,
-      tecnico_id: usuario?.id ?? null, descripcion: '', costo: 0, estado_equipo: null,
+      tecnico_id: usuario?.id ?? null, descripcion: '', costo: 0, estado_equipo: null, ticket_id: null,
     },
   })
   const porProveedor = useWatch({ control, name: 'realizado_por' }) === 'proveedor'
+  const equipoElegido = useWatch({ control, name: 'bien_informatico_id' })
+  const { data: reciente } = useTicketRecienteDelEquipo(Number.isNaN(equipoElegido) ? null : equipoElegido)
 
   const enviar = (v: MantenimientoFormData) =>
     registrar.mutateAsync(v)
@@ -81,10 +88,22 @@ function Formulario({ onClose, bien }: Omit<Props, 'opened'>) {
         ) : (
           <Controller name="bien_informatico_id" control={control} render={({ field }) => (
             <BuscarEquipoSelect label="Equipo" required soloPrincipales={false} placeholder="Código, serie o modelo"
-              value={Number.isNaN(field.value) ? null : field.value} onChange={(id) => field.onChange(id ?? Number.NaN)}
+              value={Number.isNaN(field.value) ? null : field.value}
+              onChange={(id) => {
+                field.onChange(id ?? Number.NaN)
+                // Otro equipo, otro ticket: la marca no se arrastra.
+                setValue('ticket_id', null)
+              }}
               error={errors.bien_informatico_id?.message} />
           )} />
         )}
+        {reciente && (
+          <Controller name="ticket_id" control={control} render={({ field }) => (
+            <AvisoTicketReciente reciente={reciente} ligado={field.value === reciente.id}
+              onLigar={(ligar) => field.onChange(ligar ? reciente.id : null)} />
+          )} />
+        )}
+        {errors.ticket_id && <Text size="xs" c={SEMANTIC_COLOR.danger}>{errors.ticket_id.message}</Text>}
         <Controller name="realizado_por" control={control} render={({ field }) => (
           <SegmentedControl fullWidth value={field.value} onChange={field.onChange}
             data={[{ value: 'tic', label: 'Lo hizo TIC' }, { value: 'proveedor', label: 'Lo hizo el proveedor' }]} />

@@ -1757,6 +1757,10 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
             Route::get('mantenimientos/tecnicos',
                 [MantenimientoBienController::class, 'tecnicos'])
                 ->middleware($mantener);
+            // El aviso del ticket reciente del equipo (2026-12-15).
+            Route::get('mantenimientos/ticket-reciente',
+                [MantenimientoBienController::class, 'ticketReciente'])
+                ->middleware($mantener);
             Route::apiResource('mantenimientos', MantenimientoBienController::class)
                 ->only(['index', 'show'])
                 ->middleware($ver);
