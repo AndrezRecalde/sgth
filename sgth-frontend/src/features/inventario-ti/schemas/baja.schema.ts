@@ -18,7 +18,7 @@ export type ProponerBajaFormData = z.infer<typeof proponerBajaSchema>
 /** Que la fecha no sea anterior al informe lo comprueba el backend. */
 export const aprobarBajaSchema = z.object({
   fecha_baja: z.string().min(1, 'Indique la fecha de la baja'),
-  memorando_numero: z.string().trim().min(1, 'Indique el número del memorando de Quipux').max(60, 'Máximo 60 caracteres'),
+  memorando_numero: z.string().trim().min(1, 'Indique el número del memorando').max(60, 'Máximo 60 caracteres'),
   componentes_baja: z.array(z.number()),
 })
 export type AprobarBajaFormData = z.infer<typeof aprobarBajaSchema>

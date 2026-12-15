@@ -57,7 +57,7 @@ export function AprobarBajaModal({ baja, onClose }: Props) {
             )} />
           </Grid.Col>
           <Grid.Col span={{ base: 12, sm: 7 }}>
-            <TextInput label="Memorando de Quipux" placeholder="Ej.: Memorando Nº 120 GADPE-GTIC-2026" withAsterisk
+            <TextInput label="Memorando" placeholder="Ej.: Memorando Nº 120 GADPE-GTIC-2026" withAsterisk
               error={errors.memorando_numero?.message} {...contained} {...register('memorando_numero')} />
           </Grid.Col>
         </Grid>
