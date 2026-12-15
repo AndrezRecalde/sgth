@@ -1,6 +1,6 @@
 'use client'
 
-import { SgthTable } from '@/components/ui/SgthTable'
+import { PAGINACION_ES, SgthTable } from '@/components/ui/SgthTable'
 import { useAuth } from '@/hooks/useAuth'
 import { getUsuarioColumns } from './usuario.columns'
 import type { Usuario } from '@/types/api'
@@ -45,6 +45,7 @@ export function UsuarioTable({
       page={page}
       onPageChange={onPageChange}
       minHeight={200}
+      {...PAGINACION_ES}
     />
   )
 }
