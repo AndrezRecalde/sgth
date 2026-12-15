@@ -10,10 +10,8 @@ use App\Models\InventarioTi\AsignacionBien;
 use App\Models\InventarioTi\BienInformatico;
 use App\Models\InventarioTi\Constatacion;
 use App\Models\InventarioTi\MantenimientoBien;
-use App\Models\InventarioTi\OrigenBien;
 use App\Models\InventarioTi\PrestamoItem;
 use App\Models\InventarioTi\SubtipoBien;
-use App\Models\InventarioTi\TipoBien;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -36,7 +34,10 @@ use Illuminate\Validation\ValidationException;
  */
 final class BienInformaticoService implements BienInformaticoServiceInterface
 {
-    public function __construct(private readonly UbicacionesBienService $ubicaciones) {}
+    public function __construct(
+        private readonly UbicacionesBienService $ubicaciones,
+        private readonly VidaUtilBien $vidaUtil,
+    ) {}
 
     /** Lo que el listado y la ficha muestran de cada equipo. */
     private const RELACIONES = [
@@ -377,20 +378,9 @@ final class BienInformaticoService implements BienInformaticoServiceInterface
      *
      * @param  array<string, mixed>  $datos
      */
+    /** El cálculo vive en `VidaUtilBien`, que también lo rehace al cambiar los años del tipo. */
     private function finDeVidaUtil(array $datos): ?Carbon
     {
-        $tipo = empty($datos['tipo_bien_id']) ? null : TipoBien::find($datos['tipo_bien_id']);
-
-        if (! $tipo || $tipo->anios_vida_util <= 0) {
-            return null;
-        }
-
-        $desde = $datos['fecha_compra'] ?? null;
-
-        if (empty($desde) && ! empty($datos['origen_bien_id'])) {
-            $desde = OrigenBien::find($datos['origen_bien_id'])?->fecha_adquisicion;
-        }
-
-        return empty($desde) ? null : Carbon::parse($desde)->addYears($tipo->anios_vida_util);
+        return $this->vidaUtil->fin($datos['tipo_bien_id'] ?? null, $datos['fecha_compra'] ?? null, $datos['origen_bien_id'] ?? null);
     }
 }

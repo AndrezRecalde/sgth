@@ -1,7 +1,7 @@
 'use client'
 
-import { Grid, NumberInput, Select, TextInput } from '@mantine/core'
-import { Controller, useForm } from 'react-hook-form'
+import { Grid, NumberInput, Select, Text, TextInput } from '@mantine/core'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
@@ -31,6 +31,11 @@ function Formulario({ onClose, tipo }: Omit<Props, 'opened'>) {
     resolver: zodResolver(tipoSchema),
     defaultValues: { nombre: tipo?.nombre ?? '', anios_vida_util: tipo?.anios_vida_util ?? 0, ficha: tipo?.ficha ?? 'general' },
   })
+  // Al cambiar los años se recalculan sus equipos (2026-12-16): que se sepa
+  // antes de guardar.
+  const anios = useWatch({ control, name: 'anios_vida_util' })
+  const equipos = tipo?.bienes_count ?? 0
+  const recalcula = tipo !== null && equipos > 0 && anios !== tipo.anios_vida_util
 
   const enviar = (v: TipoFormData) =>
     guardar.mutateAsync({ id: tipo?.id, data: v })
@@ -58,6 +63,13 @@ function Formulario({ onClose, tipo }: Omit<Props, 'opened'>) {
               value={field.value} onChange={(v) => field.onChange(numeroDe(v) ?? Number.NaN)} />
           )} />
         </Grid.Col>
+        {recalcula && (
+          <Grid.Col span={12}>
+            <Text size="xs" c="dimmed">
+              Al guardar se recalcula el fin de la vida útil de {equipos === 1 ? 'su equipo' : `sus ${equipos} equipos`}: fecha de compra más estos años.
+            </Text>
+          </Grid.Col>
+        )}
         <Grid.Col span={12}>
           <Controller name="ficha" control={control} render={({ field }) => (
             <Select label="Ficha de características" allowDeselect={false} {...contained}
