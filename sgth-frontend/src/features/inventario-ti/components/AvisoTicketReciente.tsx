@@ -25,9 +25,11 @@ export function AvisoTicketReciente({ reciente, ligado, onLigar }: Props) {
   // Abre en otra pestaña, para no perder el formulario; el técnico abre solo
   // los tickets que tiene asignados.
   const folio = reciente.puede_ver
-    ? <Anchor component={Link} href={ROUTES.TIC.TICKET(reciente.id)} target="_blank" size="sm" fw={700}>{reciente.folio}</Anchor>
-    : <b>{reciente.folio}</b>
-  const equipo = reciente.equipo ? <>el equipo <b>{reciente.equipo}</b></> : 'este equipo'
+    ? <Anchor component={Link} href={ROUTES.TIC.TICKET(reciente.id)} target="_blank" size="sm" fw={700}
+        style={{ whiteSpace: 'nowrap' }}>{reciente.folio}</Anchor>
+    : <b style={{ whiteSpace: 'nowrap' }}>{reciente.folio}</b>
+  // «del equipo 903001», no «de el equipo».
+  const delEquipo = reciente.equipo ? <>del equipo <b>{reciente.equipo}</b></> : 'de este equipo'
   const fecha = <b>{formatFecha(reciente.resuelto_en)}</b>
 
   return (
@@ -41,7 +43,7 @@ export function AvisoTicketReciente({ reciente, ligado, onLigar }: Props) {
       ) : (
         <Stack gap="xs">
           <Text size="sm">
-            El ticket {folio} de {equipo} se resolvió el {fecha} sin dejar mantenimiento. Si es ese trabajo, márquelo aquí abajo.
+            El ticket {folio} {delEquipo} se resolvió el {fecha} sin dejar mantenimiento. Si es ese trabajo, márquelo aquí abajo.
           </Text>
           <Checkbox label={`Es del ticket ${reciente.folio}`} checked={ligado} onChange={(e) => onLigar(e.currentTarget.checked)} />
         </Stack>
