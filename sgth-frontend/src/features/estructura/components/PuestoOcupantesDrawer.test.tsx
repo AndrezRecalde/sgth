@@ -19,6 +19,9 @@ import { puestoOcupanteColumns } from './puestoOcupante.columns'
 
 const pintar = (nodo: ReactNode) => render(<MantineProvider theme={theme} env="test">{nodo}</MantineProvider>)
 
+/** El espacio que no se parte: pega el «·» al grupo anterior y «C.I.» a su número. */
+const DURO = String.fromCharCode(0xa0)
+
 /** El texto de lo pintado, sin la hoja de estilos que Mantine pone al lado. */
 const textoDe = (nodo: ReactNode) => {
   const { container } = pintar(<div data-testid="pintado">{nodo}</div>)
@@ -51,8 +54,17 @@ const VACANTE: PuestoConRelaciones = { id: 2, tipo: 'plantilla', plazas: 5, plaz
 
 describe('la columna «Ocupantes»', () => {
   it('cuenta por modalidad y no enseña los nombres', () => {
-    expect(textoDe(<PuestoOcupantes puesto={ANALISTA} />)).toBe('2 permanentes · 1 profesional')
+    expect(textoDe(<PuestoOcupantes puesto={ANALISTA} />)).toBe(`2 permanentes${DURO}· 1 profesional`)
     expect(screen.queryByText(/Quiñónez/)).toBeNull()
+  })
+
+  it('cada grupo va entero en su elemento y el «·» se pega al anterior', () => {
+    pintar(<PuestoOcupantes puesto={ANALISTA} />)
+
+    // La línea solo puede cortarse después del «·»: ni dentro de un grupo ni antes del separador.
+    expect(screen.getByText('2 permanentes').tagName).toBe('SPAN')
+    expect(screen.getByText('1 profesional').tagName).toBe('SPAN')
+    expect(screen.getByText('2 permanentes').nextSibling?.textContent).toBe(`${DURO}· `)
   })
 
   it('sin nadie, dice «Vacante»', () => {
@@ -102,7 +114,9 @@ describe('PuestoOcupantesDrawer', () => {
 
     expect(screen.getByText('Ocupantes del puesto')).toBeTruthy()
     expect(screen.getByText('Analista de TIC · Dirección de TIC')).toBeTruthy()
-    expect(screen.getByText('2 permanentes · 1 profesional')).toBeTruthy()
+    // El mismo resumen de la columna, con sus grupos que no se parten.
+    expect(screen.getByText('2 permanentes').parentElement?.textContent).toBe(`2 permanentes${DURO}· 1 profesional`)
+    expect(screen.getByText('1 profesional').tagName).toBe('SPAN')
     expect(screen.getByText('2 de 5 ocupadas')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Cerrar' })).toBeTruthy()
   })
@@ -121,7 +135,7 @@ describe('las columnas de la lista de ocupantes', () => {
   })
 
   it('el nombre lleva la cédula debajo, sin que «C.I.» se separe del número', () => {
-    expect(celda('nombre', ROSA)).toBe('Quiñónez Cortez RosaC.I. 0801111111')
+    expect(celda('nombre', ROSA)).toBe(`Quiñónez Cortez RosaC.I.${DURO}0801111111`)
   })
 
   it('la modalidad va con su etiqueta entera y la plaza debajo', () => {
