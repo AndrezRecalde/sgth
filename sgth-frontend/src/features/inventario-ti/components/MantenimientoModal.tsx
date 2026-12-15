@@ -1,6 +1,6 @@
 'use client'
 
-import { Grid, NumberInput, SegmentedControl, Select, Stack, Text, Textarea } from '@mantine/core'
+import { Grid, NumberInput, SegmentedControl, Select, Stack, Text, TextInput, Textarea } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -35,23 +35,30 @@ interface Props {
   bien?: BienInformatico | null
 }
 
-/** Registrar lo que se le hizo a un equipo, y en qué estado queda. */
+/**
+ * Registrar lo que se le hizo a un equipo, y en qué estado queda. El jefe y el
+ * coordinador, a nombre de cualquier técnico y de cualquier fecha; el técnico
+ * (2026-12-14), a su nombre y de este mes: lo anterior ya va en informes de
+ * actividades entregados. Lo valida también el backend.
+ */
 export function MantenimientoModal({ opened, ...props }: Props) {
   return opened ? <Formulario {...props} /> : null
 }
 
 function Formulario({ onClose, bien }: Omit<Props, 'opened'>) {
   const contained = useContainedInput()
-  const { usuario } = useAuth()
+  const { usuario, hasPermiso } = useAuth()
+  const controla = hasPermiso('gestionar-inventario-ti')
   const { registrar } = useMantenimientoMutations()
   const { data: catalogos } = useCatalogosFormulario()
-  const { data: tecnicos = [] } = useTecnicosTic()
+  const { data: tecnicos = [] } = useTecnicosTic(controla)
+  const hoy = hoyIso()
 
   const { register, control, handleSubmit, setError, formState: { errors } } = useForm<MantenimientoFormData>({
     resolver: zodResolver(mantenimientoSchema),
     defaultValues: {
       bien_informatico_id: bien?.id ?? Number.NaN, tipo_mantenimiento: 'correctivo', realizado_por: 'tic',
-      contrato_vigencia_id: bien?.contrato_vigencia_id ?? null, fecha_mantenimiento: hoyIso(),
+      contrato_vigencia_id: bien?.contrato_vigencia_id ?? null, fecha_mantenimiento: hoy,
       tecnico_id: usuario?.id ?? null, descripcion: '', costo: 0, estado_equipo: null,
     },
   })
@@ -91,7 +98,8 @@ function Formulario({ onClose, bien }: Omit<Props, 'opened'>) {
           </Grid.Col>
           <Grid.Col span={{ base: 12, sm: 6 }}>
             <Controller name="fecha_mantenimiento" control={control} render={({ field }) => (
-              <DatePickerInput label="Fecha" valueFormat="DD/MM/YYYY" withAsterisk maxDate={hoyIso()}
+              <DatePickerInput label="Fecha" valueFormat="DD/MM/YYYY" withAsterisk maxDate={hoy}
+                minDate={controla ? undefined : `${hoy.slice(0, 8)}01`}
                 error={errors.fecha_mantenimiento?.message} {...contained}
                 value={toDateValue(field.value)} onChange={(d) => field.onChange(fromDateValueOrNull(d) ?? '')} />
             )} />
@@ -103,11 +111,14 @@ function Formulario({ onClose, bien }: Omit<Props, 'opened'>) {
                   clearable searchable error={errors.contrato_vigencia_id?.message} {...contained}
                   value={field.value ? String(field.value) : null} onChange={(v) => field.onChange(v ? Number(v) : null)} />
               )} />
-            ) : (
+            ) : controla ? (
               <Controller name="tecnico_id" control={control} render={({ field }) => (
                 <Select label="Técnico" data={opcionNumero(tecnicos)} searchable error={errors.tecnico_id?.message}
                   {...contained} value={field.value ? String(field.value) : null} onChange={(v) => field.onChange(v ? Number(v) : null)} />
               )} />
+            ) : (
+              <TextInput label="Técnico" value={usuario?.nombre_completo || usuario?.usuario_ti || ''} readOnly
+                error={errors.tecnico_id?.message} {...contained} />
             )}
           </Grid.Col>
           <Grid.Col span={{ base: 12, sm: 6 }}>

@@ -1748,22 +1748,24 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
                 ->middleware($ver);
 
             // Mantenimientos (fase 1.5). «tecnicos» antes del recurso, o
-            // `{mantenimiento}` se lo come. Desde el 2026-12-12 el técnico no
-            // registra uno suelto: el correctivo sale de su ticket y el
-            // preventivo de su campaña. El suelto (proveedor, garantía,
-            // contrato) y anular son del jefe y el coordinador.
+            // `{mantenimiento}` se lo come. El correctivo sale del ticket y el
+            // preventivo de la campaña; el suelto, desde el 2026-12-14, también
+            // lo registra el técnico, a su nombre y de este mes, y anula el que
+            // registró él (StoreMantenimientoRequest, MantenimientoBien::anulablePor).
+            // El jefe y el coordinador, el de cualquiera.
+            $mantener = 'permission:registrar-mantenimiento|gestionar-inventario-ti';
             Route::get('mantenimientos/tecnicos',
                 [MantenimientoBienController::class, 'tecnicos'])
-                ->middleware('permission:registrar-mantenimiento|gestionar-inventario-ti');
+                ->middleware($mantener);
             Route::apiResource('mantenimientos', MantenimientoBienController::class)
                 ->only(['index', 'show'])
                 ->middleware($ver);
             Route::post('mantenimientos',
                 [MantenimientoBienController::class, 'store'])
-                ->middleware($gestionar);
+                ->middleware($mantener);
             Route::post('mantenimientos/{mantenimiento}/anular',
                 [MantenimientoBienController::class, 'anular'])
-                ->middleware($gestionar);
+                ->middleware($mantener);
 
             // Constatación física por QR (fase 5.2). Reemplaza `auditoria/*`,
             // que era simulada. La hace solo TIC; el auditor la consulta.

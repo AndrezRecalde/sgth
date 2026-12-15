@@ -24,12 +24,12 @@ import { columnasCustodia, columnasMantenimiento, columnasUbicaciones } from './
  */
 export function BienHistorial({ bien }: { bien: BienInformatico }) {
   const { hasPermiso } = useAuth()
-  // Desde el 2026-12-12: entregar, traspasar y devolver, también el técnico;
-  // el mantenimiento suelto y anular, solo el control (el técnico registra el
-  // suyo al resolver el ticket o en su campaña).
+  // Desde el 2026-12-12: entregar, traspasar y devolver, también el técnico.
+  // El mantenimiento suelto, desde el 2026-12-14, también: el suyo y de este
+  // mes. Anular, lo que dice cada fila (`puede_anular`).
   const controla = hasPermiso('gestionar-inventario-ti')
   const puedeGestionar = controla || hasPermiso('operar-inventario-ti')
-  const puedeMantener = controla && bien.estado_operativo !== 'dado_de_baja'
+  const puedeMantener = (controla || hasPermiso('registrar-mantenimiento')) && bien.estado_operativo !== 'dado_de_baja'
   const { anular } = useMantenimientoMutations()
   const [mantenimiento, setMantenimiento] = useState(false)
   const [anularMant, setAnularMant] = useState<Mantenimiento | null>(null)
@@ -80,7 +80,7 @@ export function BienHistorial({ bien }: { bien: BienInformatico }) {
             columns={columnasMantenimiento((m) => [
               {
                 label: 'Anular', icon: <IconBan size={14} />, color: 'red',
-                hidden: !controla, disabled: m.anulado, onClick: () => setAnularMant(m),
+                hidden: !m.puede_anular, onClick: () => setAnularMant(m),
               },
             ])}
             minHeight={120}

@@ -2,12 +2,14 @@
 
 namespace App\Models\InventarioTi;
 
+use App\Enums\Permiso;
 use App\Enums\TipoMantenimiento;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -71,8 +73,42 @@ class MantenimientoBien extends Model
         return $this->belongsTo(User::class, 'anulado_por');
     }
 
+    /** El equipo de la campaña de preventivo que lo dejó, si salió de una. */
+    public function campaniaEquipo(): HasOne
+    {
+        return $this->hasOne(CampaniaEquipo::class, 'mantenimiento_bien_id');
+    }
+
     public function scopeVigentes(Builder $query): Builder
     {
         return $query->whereNull('anulado_en');
+    }
+
+    /**
+     * Quién lo anula (2026-12-14): el jefe y el coordinador, cualquiera; el
+     * técnico, solo uno suelto que registró él. El que salió de un ticket o de
+     * una campaña es parte de ese trabajo y no se le quita por aquí.
+     */
+    public function anulablePor(User $user): bool
+    {
+        if ($this->anulado_en !== null) {
+            return false;
+        }
+        if ($user->can(Permiso::GESTIONAR_INVENTARIO_TI->value)) {
+            return true;
+        }
+
+        return $user->can(Permiso::REGISTRAR_MANTENIMIENTO->value)
+            && (int) $this->created_by === (int) $user->id
+            && $this->ticket_id === null
+            && ! $this->esDeCampania();
+    }
+
+    /** Con `withExists('campaniaEquipo as de_campania')` no vuelve a preguntar. */
+    public function esDeCampania(): bool
+    {
+        return array_key_exists('de_campania', $this->getAttributes())
+            ? (bool) $this->getAttribute('de_campania')
+            : $this->campaniaEquipo()->exists();
     }
 }

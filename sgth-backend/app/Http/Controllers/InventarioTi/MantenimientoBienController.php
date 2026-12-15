@@ -46,6 +46,13 @@ final class MantenimientoBienController extends Controller
 
     public function anular(Request $request, MantenimientoBien $mantenimiento): JsonResponse
     {
+        // Ya anulado, el servicio lo dice con su mensaje; lo demás es de quién es.
+        abort_if(
+            $mantenimiento->anulado_en === null && ! $mantenimiento->anulablePor($request->user()),
+            403,
+            'Usted anula solo los mantenimientos sueltos que registró: el de otro, o el que salió de un ticket o de una campaña, lo anula el jefe de TIC o el coordinador.',
+        );
+
         $datos = $request->validate(
             ['motivo' => ['required', 'string', 'min:5', 'max:500']],
             [],

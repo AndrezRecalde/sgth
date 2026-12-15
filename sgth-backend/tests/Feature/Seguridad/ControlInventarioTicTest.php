@@ -76,6 +76,8 @@ test('el técnico hace el trabajo de campo', function () {
         'inventario/bajas',
         'inventario/consumibles/entregas',
         'inventario/solicitudes-bodega',
+        // El suyo, desde el 2026-12-14 (MantenimientoTest).
+        'inventario/mantenimientos',
     ] as $ruta) {
         $this->actingAs($tecnico, 'sanctum')->postJson("/api/v1/{$ruta}", [])->assertStatus(422);
     }
@@ -90,7 +92,6 @@ test('el técnico no controla el inventario; el jefe y el coordinador sí', func
         ['post', 'inventario/campanias'],
         ['post', 'inventario/consumibles'],
         ['post', 'inventario/consumibles/ingresos'],
-        ['post', 'inventario/mantenimientos'],
     ];
 
     $tecnico = usuarioDeInventario('tecnico-dtic');

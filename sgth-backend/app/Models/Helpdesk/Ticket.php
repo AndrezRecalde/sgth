@@ -9,6 +9,7 @@ use App\Enums\PrioridadTicket;
 use App\Models\Estructura\UnidadAdministrativa;
 use App\Models\Expediente\Servidor;
 use App\Models\InventarioTi\BienInformatico;
+use App\Models\InventarioTi\MantenimientoBien;
 use App\Models\User;
 use App\Observers\Helpdesk\TicketObserver;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -98,6 +99,12 @@ class Ticket extends Model
     public function bien(): BelongsTo
     {
         return $this->belongsTo(BienInformatico::class, 'bien_informatico_id');
+    }
+
+    /** Lo que dejó en la ficha del equipo al resolverlo. Reabierto y vuelto a resolver, puede ser más de uno. */
+    public function mantenimientos(): HasMany
+    {
+        return $this->hasMany(MantenimientoBien::class);
     }
 
     public function tecnico(): BelongsTo

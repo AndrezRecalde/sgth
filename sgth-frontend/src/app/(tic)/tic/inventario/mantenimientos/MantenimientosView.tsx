@@ -27,10 +27,9 @@ export function MantenimientosView() {
   const router = useRouter()
   const compacto = useContainedInput('sm')
   const { hasPermiso } = useAuth()
-  // El mantenimiento suelto (proveedor, garantía, contrato) y anular, solo el
-  // control (2026-12-12): el técnico registra el suyo al resolver el ticket o
-  // en su campaña.
-  const puedeRegistrar = hasPermiso('gestionar-inventario-ti')
+  // El mantenimiento suelto: el jefe y el coordinador, el de cualquiera; el
+  // técnico (2026-12-14), el suyo y de este mes. Anular, lo que dice cada fila.
+  const puedeRegistrar = hasPermiso('gestionar-inventario-ti') || hasPermiso('registrar-mantenimiento')
 
   const [page, setPage] = useState(1)
   const [filtros, setFiltros] = useState<FiltrosMantenimientos>({})
@@ -54,7 +53,7 @@ export function MantenimientosView() {
 
   const accionesDe = (m: Mantenimiento): TableAction[] => [
     { label: 'Ver el equipo', icon: <IconEye size={14} />, onClick: () => router.push(ROUTES.TIC.EQUIPO(m.bien_informatico_id)) },
-    { label: 'Anular', icon: <IconBan size={14} />, color: 'red', hidden: !puedeRegistrar, disabled: m.anulado, onClick: () => setAnularMant(m) },
+    { label: 'Anular', icon: <IconBan size={14} />, color: 'red', hidden: !m.puede_anular, onClick: () => setAnularMant(m) },
   ]
 
   return (

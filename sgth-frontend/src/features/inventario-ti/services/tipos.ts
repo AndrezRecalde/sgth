@@ -238,6 +238,10 @@ export type Mantenimiento = {
   anulado: boolean
   anulado_en: string | null
   motivo_anulacion: string | null
+  /** Salió de una campaña de preventivo (2026-12-14). */
+  de_campania: boolean
+  /** Quien lo ve lo puede anular: el jefe y el coordinador, cualquiera; el técnico, el suelto que registró él. */
+  puede_anular: boolean
   tecnico?: { id: number; nombre: string } | null
   contrato_vigencia?: { id: number; proceso: string; proveedor: string | null } | null
   registrado_por?: string | null
