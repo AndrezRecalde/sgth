@@ -25,6 +25,7 @@ export function UsuariosView() {
   const [search, setSearch] = useState('')
   const [rol,    setRol]    = useState<string | null>(null)
   const [estado, setEstado] = useState<string | null>(null)
+  const [unidad, setUnidad] = useState<string | null>(null)
 
   const [usuarioSel,  setUsuarioSel]  = useState<Usuario | null>(null)
   const [permisosUsr, setPermisosUsr] = useState<Usuario | null>(null)
@@ -57,12 +58,18 @@ export function UsuariosView() {
     setPage(1)
   }
 
+  const filtrarPorUnidad = (v: string | null) => {
+    setUnidad(v)
+    setPage(1)
+  }
+
   const { data, isLoading } = useUsuarios({
     page,
     per_page: 15,
-    search:   searchConRetardo || undefined,
-    rol:      rol              || undefined,
-    activo:   estado === null ? undefined : estado === 'true',
+    search:    searchConRetardo || undefined,
+    rol:       rol              || undefined,
+    activo:    estado === null ? undefined : estado === 'true',
+    unidad_id: unidad === null ? undefined : Number(unidad),
   })
 
   const { toggleActivo, restablecerContrasena, desvincularServidor } =
@@ -73,7 +80,7 @@ export function UsuariosView() {
   // Se mira el término ya retardado, que es el que se consultó: con el texto en
   // crudo el mensaje cambiaría antes de que llegue el resultado.
   const hayFiltros =
-    searchConRetardo !== '' || rol !== null || estado !== null
+    searchConRetardo !== '' || rol !== null || estado !== null || unidad !== null
 
   const handleNuevo = () => {
     setUsuarioSel(null)
@@ -141,6 +148,7 @@ export function UsuariosView() {
     setSearch('')
     setRol(null)
     setEstado(null)
+    setUnidad(null)
     setPage(1)
   }
 
@@ -165,9 +173,11 @@ export function UsuariosView() {
         search={search}
         rol={rol}
         estado={estado}
+        unidad={unidad}
         onSearch={buscar}
         onRolChange={filtrarPorRol}
         onEstadoChange={filtrarPorEstado}
+        onUnidadChange={filtrarPorUnidad}
       />
 
       {!isLoading && usuarios.length === 0 ? (

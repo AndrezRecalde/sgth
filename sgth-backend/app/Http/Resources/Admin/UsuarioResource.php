@@ -28,6 +28,10 @@ class UsuarioResource extends JsonResource
                     ($this->servidor?->nombre   ?? '') . ' ' .
                     ($this->servidor?->apellido ?? '')
                 ),
+                // La unidad sale de servidores.unidad_administrativa_id, que es
+                // de donde la lee el resto de la aplicación, y no del puesto.
+                // Un servidor sin puesto conserva su unidad; al revés no pasa.
+                'unidad' => $this->servidor?->unidadAdministrativa?->nombre,
             ]),
             'created_at' => $this->created_at?->toDateTimeString(),
         ];

@@ -16,7 +16,7 @@ final class UsuarioService implements UsuarioServiceInterface
     public function listar(array $filtros): LengthAwarePaginator
     {
         return User::query()
-            ->with(['roles', 'servidor'])
+            ->with(['roles', 'servidor.unidadAdministrativa'])
             ->when(
                 !empty($filtros['search']),
                 fn($q) => $q->where(function ($q) use ($filtros) {
@@ -38,6 +38,19 @@ final class UsuarioService implements UsuarioServiceInterface
                 fn($q) => $q->where('activo', filter_var(
                     $filtros['activo'], FILTER_VALIDATE_BOOLEAN
                 ))
+            )
+            ->when(
+                !empty($filtros['unidad_id']),
+                // Un usuario sin ficha de servidor no pertenece a ninguna
+                // unidad, así que whereHas lo deja fuera: es lo que se espera
+                // al filtrar por una unidad concreta.
+                fn($q) => $q->whereHas(
+                    'servidor',
+                    fn($sq) => $sq->where(
+                        'unidad_administrativa_id',
+                        $filtros['unidad_id']
+                    )
+                )
             )
             ->when(
                 !empty($filtros['sin_servidor']),
@@ -84,13 +97,13 @@ final class UsuarioService implements UsuarioServiceInterface
                 $user->givePermissionTo($datos['permisos']);
             }
 
-            return $user->load(['roles', 'servidor']);
+            return $user->load(['roles', 'servidor.unidadAdministrativa']);
         });
     }
 
     public function obtener(int $id): User
     {
-        return User::with(['roles', 'servidor'])->findOrFail($id);
+        return User::with(['roles', 'servidor.unidadAdministrativa'])->findOrFail($id);
     }
 
     public function actualizar(int $id, array $datos, User $actor): User
@@ -131,7 +144,7 @@ final class UsuarioService implements UsuarioServiceInterface
                 $user->tokens()->delete();
             }
 
-            return $user->fresh(['roles', 'servidor']);
+            return $user->fresh(['roles', 'servidor.unidadAdministrativa']);
         });
     }
 
@@ -202,7 +215,7 @@ final class UsuarioService implements UsuarioServiceInterface
             $user->tokens()->delete();
         }
 
-        return $user->fresh(['roles', 'servidor']);
+        return $user->fresh(['roles', 'servidor.unidadAdministrativa']);
     }
 
     public function asignarServidor(int $id, int $servidorId): User
@@ -234,7 +247,7 @@ final class UsuarioService implements UsuarioServiceInterface
                 'activo'      => true,
             ]);
 
-            return $user->fresh(['roles', 'servidor']);
+            return $user->fresh(['roles', 'servidor.unidadAdministrativa']);
         });
     }
 
@@ -256,7 +269,7 @@ final class UsuarioService implements UsuarioServiceInterface
         // Queda inactivo, así que el token vigente tiene que caer con él.
         $user->tokens()->delete();
 
-        return $user->fresh(['roles', 'servidor']);
+        return $user->fresh(['roles', 'servidor.unidadAdministrativa']);
     }
 
     public function sincronizarPermisos(int $id, array $permisos, User $actor): void
