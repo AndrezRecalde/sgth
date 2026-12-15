@@ -130,6 +130,110 @@ test('el listado busca por cédula del servidor vinculado', function () {
         ->and($datos[0]['usuario_ti'])->toBe('vinculado');
 });
 
+test('el listado trae la unidad administrativa del servidor vinculado', function () {
+    $servidor = servidorDePrueba('0801212121', 'ConUnidad');
+    User::create([
+        'email' => 'conunidad@example.com', 'usuario_ti' => 'conunidad',
+        'password' => bcrypt('x'), 'primer_login' => false,
+        'servidor_id' => $servidor->id,
+    ]);
+
+    $datos = $this->actingAs($this->admin, 'sanctum')
+        ->getJson('/api/v1/admin/usuarios?search=0801212121')
+        ->assertOk()
+        ->json('datos');
+
+    expect($datos[0]['servidor']['unidad'])->toBe('Dirección de TI');
+});
+
+test('un servidor sin unidad administrativa la devuelve nula, no rompe el listado', function () {
+    $servidor = servidorDePrueba('0801313131', 'SinUnidad');
+    $servidor->update(['unidad_administrativa_id' => null]);
+
+    User::create([
+        'email' => 'sinunidad@example.com', 'usuario_ti' => 'sinunidad',
+        'password' => bcrypt('x'), 'primer_login' => false,
+        'servidor_id' => $servidor->id,
+    ]);
+
+    $datos = $this->actingAs($this->admin, 'sanctum')
+        ->getJson('/api/v1/admin/usuarios?search=0801313131')
+        ->assertOk()
+        ->json('datos');
+
+    expect($datos[0]['servidor']['unidad'])->toBeNull();
+});
+
+test('listar usuarios no dispara una consulta por fila para la unidad', function () {
+    // La unidad se añadió al recurso; sin cargarla con el servidor cada fila
+    // haría su propia consulta y el listado crecería con el número de usuarios.
+    foreach (range(1, 4) as $i) {
+        $servidor = servidorDePrueba('08014141'.str_pad((string) $i, 2, '0', STR_PAD_LEFT), "Fila{$i}");
+        User::create([
+            'email' => "fila{$i}@example.com", 'usuario_ti' => "fila{$i}",
+            'password' => bcrypt('x'), 'primer_login' => false,
+            'servidor_id' => $servidor->id,
+        ]);
+    }
+
+    DB::enableQueryLog();
+    $this->actingAs($this->admin, 'sanctum')
+        ->getJson('/api/v1/admin/usuarios')
+        ->assertOk();
+    $aUnidades = collect(DB::getQueryLog())
+        ->filter(fn($q) => str_contains($q['query'], 'unidades_administrativas'))
+        ->count();
+    DB::disableQueryLog();
+
+    // Se cuentan las consultas a unidades_administrativas y no el total: así la
+    // comprobación no depende de cuántas filas haya. Con carga ansiosa es una;
+    // sin ella sería una por servidor listado.
+    expect($aUnidades)->toBe(1);
+});
+
+test('el listado filtra por unidad administrativa', function () {
+    $otraUnidad = unidadDePrueba(['nombre' => 'Dirección Financiera']);
+
+    $deTi = servidorDePrueba('0801515151', 'DeTi');
+    User::create([
+        'email' => 'deti@example.com', 'usuario_ti' => 'deti',
+        'password' => bcrypt('x'), 'primer_login' => false,
+        'servidor_id' => $deTi->id,
+    ]);
+
+    $deFinanciero = servidorDePrueba('0801616161', 'DeFinanciero');
+    $deFinanciero->update(['unidad_administrativa_id' => $otraUnidad->id]);
+    User::create([
+        'email' => 'definanciero@example.com', 'usuario_ti' => 'definanciero',
+        'password' => bcrypt('x'), 'primer_login' => false,
+        'servidor_id' => $deFinanciero->id,
+    ]);
+
+    $datos = $this->actingAs($this->admin, 'sanctum')
+        ->getJson("/api/v1/admin/usuarios?unidad_id={$otraUnidad->id}")
+        ->assertOk()
+        ->json('datos');
+
+    expect(collect($datos)->pluck('usuario_ti'))
+        ->toContain('definanciero')
+        ->not->toContain('deti');
+});
+
+test('filtrar por unidad deja fuera a los usuarios sin ficha de servidor', function () {
+    // Es la consecuencia buscada: sin ficha no se pertenece a ninguna unidad.
+    User::create([
+        'email' => 'huerfano@example.com', 'usuario_ti' => 'huerfano',
+        'password' => bcrypt('x'), 'primer_login' => false,
+    ]);
+
+    $datos = $this->actingAs($this->admin, 'sanctum')
+        ->getJson("/api/v1/admin/usuarios?unidad_id={$this->unidad->id}")
+        ->assertOk()
+        ->json('datos');
+
+    expect(collect($datos)->pluck('usuario_ti'))->not->toContain('huerfano');
+});
+
 // ── Alta ─────────────────────────────────────────────────────────────
 
 test('crear un usuario deja la cédula del servidor como contraseña inicial', function () {

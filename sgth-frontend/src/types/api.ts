@@ -1324,6 +1324,8 @@ export type Usuario = {
     id: number
     cedula?: string
     nombre?: string
+    /** Unidad administrativa a la que pertenece el servidor. */
+    unidad?: string | null
   } | null
   created_at?: string
 }
@@ -1335,6 +1337,8 @@ export type UsuarioParams = {
   rol?: string
   activo?: boolean
   sin_servidor?: boolean
+  /** Unidad administrativa del servidor vinculado. */
+  unidad_id?: number
 }
 
 export type UsuarioFormData = {

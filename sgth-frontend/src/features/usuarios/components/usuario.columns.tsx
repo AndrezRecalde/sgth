@@ -56,6 +56,21 @@ export const getUsuarioColumns = ({
     },
   },
   {
+    accessor: 'unidad',
+    title:    'Unidad administrativa',
+    render: ({ servidor, servidor_id }) => {
+      // Sin ficha la unidad no aplica —la columna «Servidor» ya lo dice—; con
+      // ficha pero sin unidad sí falta un dato, y conviene que se note.
+      if (!servidor_id) {
+        return <Text size="sm" c="dimmed">—</Text>
+      }
+
+      return servidor?.unidad
+        ? <Text size="sm">{servidor.unidad}</Text>
+        : <Text size="sm" c="dimmed">Sin unidad</Text>
+    },
+  },
+  {
     accessor: 'usuario_ti',
     title:    'Usuario TI',
     render: ({ usuario_ti, email, primer_login }) => (
