@@ -29,6 +29,9 @@ class MantenimientoBienResource extends JsonResource
             'anulado'              => $this->anulado_en !== null,
             'anulado_en'           => $this->anulado_en,
             'motivo_anulacion'     => $this->motivo_anulacion,
+            // De dónde salió y si quien lo ve lo puede anular (2026-12-14).
+            'de_campania'          => $this->esDeCampania(),
+            'puede_anular'         => $request->user() !== null && $this->anulablePor($request->user()),
             'tecnico'              => $this->whenLoaded('tecnico', fn () => $this->tecnico ? [
                 'id' => $this->tecnico->id, 'nombre' => $this->tecnico->nombre_completo,
             ] : null),

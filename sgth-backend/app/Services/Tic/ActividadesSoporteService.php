@@ -22,10 +22,13 @@ use Illuminate\Support\Collection;
  * fechas (pedido del 2026-12-11): lo que ya registró el sistema al hacer el
  * trabajo, sin anotarlo dos veces.
  *
- * - Tickets que resolvió (`resuelto_por`, `resuelto_en`).
+ * - Tickets que resolvió (`resuelto_por`, `resuelto_en`), con el tipo del
+ *   mantenimiento que dejaron en la ficha del equipo, si dejaron uno.
  * - Actividades relevantes que le encargó el Jefe de TIC y realizó
  *   (2026-12-14), aparte de los tickets y fuera de los indicadores.
- * - Mantenimientos a su nombre, sin los anulados.
+ * - Mantenimientos a su nombre, sin los anulados ni los de un ticket que ya
+ *   está en el informe (2026-12-14): salían dos veces, como ticket y como
+ *   mantenimiento. Quedan los de las campañas de preventivo y los sueltos.
  * - Préstamos que entregó y que recibió de vuelta.
  * - Consumibles que entregó, sin las entregas anuladas.
  * - Bajas que propuso con su informe técnico.
@@ -75,10 +78,14 @@ final class ActividadesSoporteService
      */
     public function generar(User $tecnico, Carbon $desde, Carbon $hasta): array
     {
+        // Los tickets y las actividades ya llevan el tipo del mantenimiento que
+        // dejaron: ese mantenimiento no se repite como fila aparte.
+        $tickets = $this->tickets($tecnico, $desde, $hasta);
+        $relevantes = $this->actividadesRelevantes($tecnico, $desde, $hasta);
         $actividades = collect()
-            ->concat($this->tickets($tecnico, $desde, $hasta))
-            ->concat($this->actividadesRelevantes($tecnico, $desde, $hasta))
-            ->concat($this->mantenimientos($tecnico, $desde, $hasta))
+            ->concat($tickets)
+            ->concat($relevantes)
+            ->concat($this->mantenimientos($tecnico, $desde, $hasta, $tickets->concat($relevantes)->pluck('id')->all()))
             ->concat($this->prestamos($tecnico, $desde, $hasta))
             ->concat($this->consumibles($tecnico, $desde, $hasta))
             ->concat($this->bajas($tecnico, $desde, $hasta))
@@ -144,7 +151,10 @@ final class ActividadesSoporteService
     /** @return Collection<int, array<string, mixed>> */
     private function tickets(User $tecnico, Carbon $desde, Carbon $hasta): Collection
     {
-        return Ticket::with('categoria:id,nombre', 'solicitante:id,nombre,apellido', 'bien:id,codigo_institucional')
+        return Ticket::with([
+            'categoria:id,nombre', 'solicitante:id,nombre,apellido', 'bien:id,codigo_institucional',
+            'mantenimientos' => fn ($q) => $q->vigentes()->select('id', 'ticket_id', 'tipo_mantenimiento')->orderBy('id'),
+        ])
             ->deAtencion()
             ->where('resuelto_por', $tecnico->id)
             ->whereBetween('resuelto_en', [$desde, $hasta])
@@ -155,8 +165,17 @@ final class ActividadesSoporteService
                     $t->categoria?->nombre,
                     $t->solicitante ? "Solicitante: {$t->solicitante->apellido} {$t->solicitante->nombre}" : null,
                     $t->bien ? "Equipo {$t->bien->codigo_institucional}" : null,
+                    $this->mantenimientoDelTicket($t),
                     $t->solucion ? "Solución: {$t->solucion}" : null,
                 ])->filter()->join(' · ')));
+    }
+
+    /** «Mantenimiento correctivo», o «… correctivo y preventivo» si se resolvió dos veces. */
+    private function mantenimientoDelTicket(Ticket $t): ?string
+    {
+        $tipos = $t->mantenimientos->map(fn (MantenimientoBien $m) => mb_strtolower($m->tipo_mantenimiento->etiqueta()))->unique()->values();
+
+        return $tipos->isEmpty() ? null : 'Mantenimiento ' . $tipos->join(', ', ' y ');
     }
 
     /**
@@ -167,7 +186,10 @@ final class ActividadesSoporteService
      */
     private function actividadesRelevantes(User $tecnico, Carbon $desde, Carbon $hasta): Collection
     {
-        return Ticket::with('solicitante:id,nombre,apellido', 'bien:id,codigo_institucional')
+        return Ticket::with([
+            'solicitante:id,nombre,apellido', 'bien:id,codigo_institucional',
+            'mantenimientos' => fn ($q) => $q->vigentes()->select('id', 'ticket_id', 'tipo_mantenimiento')->orderBy('id'),
+        ])
             ->actividadesRelevantes()
             ->where('resuelto_por', $tecnico->id)
             ->whereBetween('resuelto_en', [$desde, $hasta])
@@ -178,6 +200,7 @@ final class ActividadesSoporteService
                     $this->quienLaPidio($t),
                     $t->referencia_pedido ? "Referencia: {$t->referencia_pedido}" : null,
                     $t->bien ? "Equipo {$t->bien->codigo_institucional}" : null,
+                    $this->mantenimientoDelTicket($t),
                     $t->solucion ? "Lo realizado: {$t->solucion}" : null,
                 ])->filter()->join(' · ')));
     }
@@ -192,12 +215,20 @@ final class ActividadesSoporteService
         ])->filter()->join(' ');
     }
 
-    /** @return Collection<int, array<string, mixed>> */
-    private function mantenimientos(User $tecnico, Carbon $desde, Carbon $hasta): Collection
+    /**
+     * Sin los de los tickets que ya van en el informe: el del ticket lleva su
+     * tipo. Si el ticket no está (otro lo resolvió, u otra fecha), el
+     * mantenimiento sí sale, para no perderlo.
+     *
+     * @param  list<int>  $ticketsDelInforme
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function mantenimientos(User $tecnico, Carbon $desde, Carbon $hasta, array $ticketsDelInforme): Collection
     {
         return MantenimientoBien::with('bien:id,codigo_institucional,modelo,tipo_bien_id', 'bien.tipo:id,nombre')
             ->where('tecnico_id', $tecnico->id)
             ->whereNull('anulado_en')
+            ->where(fn ($q) => $q->whereNull('ticket_id')->orWhereNotIn('ticket_id', $ticketsDelInforme))
             ->whereBetween('fecha_mantenimiento', [$desde->toDateString(), $hasta->toDateString()])
             ->get()
             ->map(fn (MantenimientoBien $m) => $this->fila('mantenimiento', $m->fecha_mantenimiento, false,

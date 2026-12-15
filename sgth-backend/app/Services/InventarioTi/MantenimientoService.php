@@ -42,7 +42,7 @@ final class MantenimientoService implements MantenimientoServiceInterface
 
     public function listar(array $filtros): LengthAwarePaginator
     {
-        $query = MantenimientoBien::with(self::RELACIONES)
+        $query = MantenimientoBien::with(self::RELACIONES)->withExists('campaniaEquipo as de_campania')
             ->when(empty($filtros['incluir_anulados']), fn (Builder $q) => $q->whereNull('anulado_en'))
             ->when($filtros['bien_informatico_id'] ?? null, fn (Builder $q, $id) => $q->where('bien_informatico_id', $id))
             ->when($filtros['tipo_mantenimiento'] ?? null, fn (Builder $q, $t) => $q->where('tipo_mantenimiento', $t))
@@ -63,7 +63,7 @@ final class MantenimientoService implements MantenimientoServiceInterface
 
     public function obtener(int $id): MantenimientoBien
     {
-        return MantenimientoBien::with(self::RELACIONES)->findOrFail($id);
+        return MantenimientoBien::with(self::RELACIONES)->withExists('campaniaEquipo as de_campania')->findOrFail($id);
     }
 
     public function registrar(array $datos): MantenimientoBien

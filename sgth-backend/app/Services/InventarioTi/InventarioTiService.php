@@ -56,6 +56,7 @@ final class InventarioTiService implements InventarioTiServiceInterface
                 'registradoPor:id,usuario_ti,email,servidor_id', 'registradoPor.servidor:id,nombre,apellido',
                 'anuladoPor:id,usuario_ti,email,servidor_id', 'anuladoPor.servidor:id,nombre,apellido',
             ])
+                ->withExists('campaniaEquipo as de_campania')
                 ->where('bien_informatico_id', $bien->id)
                 ->orderByRaw('fecha_mantenimiento DESC NULLS LAST')
                 ->orderByDesc('id')

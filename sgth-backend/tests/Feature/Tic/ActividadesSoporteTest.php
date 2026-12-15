@@ -132,6 +132,41 @@ test('el técnico ve lo que hizo en el rango, sin lo anulado ni lo de otros', fu
         ->and($datos['actividades'][6])->toMatchArray(['referencia' => 'Piso 2, diciembre', 'descripcion' => 'Escaneó 3 equipos en la constatación física']);
 });
 
+test('el mantenimiento que dejó un ticket no sale dos veces: lo lleva el ticket (2026-12-14)', function () {
+    $ticket = fn (User $quien, string $folio, string $asunto) => DB::table('tickets')->insertGetId([
+        'codigo_ticket' => $folio, 'solicitante_id' => $this->solicitante->id, 'tipo_ticket' => 'incidente',
+        'asunto' => $asunto, 'descripcion' => 'No enciende.', 'estado' => 'cerrado', 'bien_informatico_id' => $this->equipo,
+        'tecnico_id' => $quien->id, 'resuelto_por' => $quien->id, 'resuelto_en' => '2026-12-03 10:15:00', 'solucion' => 'Se cambió la fuente.',
+        'created_at' => '2026-12-03 09:00:00', 'updated_at' => '2026-12-03 10:15:00',
+    ]);
+    $propio = $ticket($this->tecnico, 'TIC-2026-00950', 'El equipo no enciende');
+    // Lo cerró otro: ese ticket no está en su informe, así que el mantenimiento sí.
+    $ajeno = $ticket($this->otroTecnico, 'TIC-2026-00951', 'Lo resolvió otro técnico');
+    $mantenimiento = fn (?int $ticketId, string $tipo, string $descripcion, ?string $anulado = null) => [
+        'bien_informatico_id' => $this->equipo, 'ticket_id' => $ticketId, 'tipo_mantenimiento' => $tipo, 'descripcion' => $descripcion,
+        'fecha_mantenimiento' => '2026-12-03', 'tecnico_id' => $this->tecnico->id, 'anulado_en' => $anulado,
+    ];
+    DB::table('mantenimientos_bien')->insert([
+        $mantenimiento($propio, 'correctivo', 'Del ticket'),
+        // Reabierto y vuelto a resolver: dos mantenimientos, uno anulado.
+        $mantenimiento($propio, 'preventivo', 'Del ticket, la segunda vez'),
+        $mantenimiento($propio, 'repotenciacion', 'Anulado', '2026-12-04 08:00:00'),
+        $mantenimiento($ajeno, 'correctivo', 'Del ticket de otro'),
+        $mantenimiento(null, 'preventivo', 'Suelto'),
+    ]);
+
+    $datos = $this->actingAs($this->tecnico, 'sanctum')
+        ->getJson(URL_ACTIVIDADES_SOPORTE . '?desde=2026-12-01&hasta=2026-12-31')->assertOk()->json('datos');
+    $filas = collect($datos['actividades']);
+
+    expect($datos['resumen']['ticket'])->toBe(1)
+        ->and($datos['resumen']['mantenimiento'])->toBe(2)
+        ->and($filas->where('tipo', 'mantenimiento')->pluck('descripcion')->all())
+        ->toEqualCanonicalizing(['Correctivo: Del ticket de otro', 'Preventivo: Suelto'])
+        ->and($filas->firstWhere('tipo', 'ticket')['detalle'])
+        ->toContain('Equipo 904001 · Mantenimiento correctivo y preventivo · Solución: Se cambió la fuente.');
+});
+
 test('los indicadores de calidad son de los tickets que resolvió en el rango', function () {
     // Jueves y viernes, dentro de la jornada de 08:00 a 17:00.
     $ticket = fn (string $creado, string $resuelto, string $vence, int $reabierto) => DB::table('tickets')->insertGetId([

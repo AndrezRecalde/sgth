@@ -76,7 +76,9 @@ export function ActividadesSoporteView() {
         <StatCard label="Tickets resueltos" value={r?.ticket ?? 0} icon={IconHeadset} loading={isLoading} />
         <StatCard label="Actividades relevantes" value={r?.actividad ?? 0} icon={IconClipboardText} loading={isLoading}
           hint="Encargadas por el Jefe de TIC" />
-        <StatCard label="Mantenimientos" value={r?.mantenimiento ?? 0} icon={IconTool} loading={isLoading} />
+        {/* Los de un ticket van en su fila (2026-12-14): aquí, los de campañas y los sueltos. */}
+        <StatCard label="Mantenimientos" value={r?.mantenimiento ?? 0} icon={IconTool} loading={isLoading}
+          hint="De campañas y sueltos" />
         <StatCard label="Préstamos, consumibles y más" value={otros.total} icon={IconPackages} loading={isLoading}
           hint={otros.desglose || undefined} />
       </SimpleGrid>
