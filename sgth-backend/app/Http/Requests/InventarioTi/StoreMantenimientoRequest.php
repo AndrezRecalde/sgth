@@ -3,8 +3,10 @@
 namespace App\Http\Requests\InventarioTi;
 
 use App\Enums\EstadoBien;
+use App\Enums\EstadoTicket;
 use App\Enums\Permiso;
 use App\Enums\TipoMantenimiento;
+use App\Models\Helpdesk\Ticket;
 use App\Models\InventarioTi\MantenimientoBien;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -68,7 +70,29 @@ final class StoreMantenimientoRequest extends FormRequest
             'estado_equipo'        => ['nullable', Rule::enum(EstadoBien::class)->only([
                 EstadoBien::DISPONIBLE, EstadoBien::EN_USO, EstadoBien::EN_MANTENIMIENTO, EstadoBien::EN_GARANTIA,
             ])],
+            // «Es del ticket…» (2026-12-15): el que se resolvió sin mantenimiento.
+            'ticket_id'            => ['nullable', 'integer', $this->ticketQueLoLleva(...)],
         ];
+    }
+
+    /**
+     * Se liga solo al ticket del mismo equipo, resuelto en los últimos
+     * `DIAS_TICKET_RECIENTE` días y sin mantenimiento: el que ya dejó uno no
+     * lleva otro, que es justo el duplicado que el aviso quiere evitar.
+     */
+    private function ticketQueLoLleva(string $atributo, mixed $valor, \Closure $fail): void
+    {
+        $ticket = Ticket::withCount(['mantenimientos as vigentes' => fn ($q) => $q->vigentes()])->find($valor);
+        $dias = MantenimientoBien::DIAS_TICKET_RECIENTE;
+
+        if (! $ticket || (int) $ticket->bien_informatico_id !== (int) $this->input('bien_informatico_id')) {
+            $fail('Ese ticket no es de este equipo.');
+        } elseif (! in_array($ticket->estado, [EstadoTicket::RESUELTO, EstadoTicket::CERRADO], true)
+            || ! $ticket->resuelto_en || $ticket->resuelto_en->lt(now()->subDays($dias))) {
+            $fail("Se liga solo a un ticket de este equipo resuelto en los últimos {$dias} días.");
+        } elseif ($ticket->vigentes > 0) {
+            $fail("El ticket {$ticket->codigo_ticket} ya dejó su mantenimiento: si es el mismo trabajo, no hace falta registrarlo otra vez.");
+        }
     }
 
     /** @return array<string, string> */
@@ -92,6 +116,7 @@ final class StoreMantenimientoRequest extends FormRequest
             'descripcion'          => 'qué se hizo',
             'soporte_anterior'     => 'número de soporte anterior',
             'estado_equipo'        => 'estado en que queda el equipo',
+            'ticket_id'            => 'ticket',
         ];
     }
 }

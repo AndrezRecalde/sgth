@@ -1,6 +1,6 @@
 import api from '@/lib/axios'
 import type { ApiResponse } from '@/types/api'
-import type { FiltrosMantenimientos, Mantenimiento, RegistrarMantenimientoData } from './tipos'
+import type { FiltrosMantenimientos, Mantenimiento, RegistrarMantenimientoData, TicketRecienteEquipo } from './tipos'
 
 type MetaPaginada = { total: number; pagina_actual: number }
 
@@ -17,6 +17,11 @@ export const mantenimientosService = {
 
   anular: (id: number, motivo: string) =>
     api.post<ApiResponse<Mantenimiento>>(`${URL}/${id}/anular`, { motivo }).then((r) => r.data.datos),
+
+  /** El ticket reciente del equipo, o null (2026-12-15). */
+  ticketReciente: (bienId: number) =>
+    api.get<ApiResponse<TicketRecienteEquipo | null>>(`${URL}/ticket-reciente`, { params: { bien_informatico_id: bienId } })
+      .then((r) => r.data.datos ?? null),
 
   tecnicos: () =>
     api.get<ApiResponse<{ id: number; nombre: string }[]>>(`${URL}/tecnicos`).then((r) => r.data.datos ?? []),

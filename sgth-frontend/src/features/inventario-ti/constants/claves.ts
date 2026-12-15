@@ -17,6 +17,7 @@ export const clavesInventario = {
     todos: ['inventario-ti', 'mantenimientos'] as const,
     lista: (filtros: unknown, page: number) => ['inventario-ti', 'mantenimientos', 'lista', filtros, page] as const,
     tecnicos: ['inventario-ti', 'mantenimientos', 'tecnicos'] as const,
+    ticketReciente: (bienId: number) => ['inventario-ti', 'mantenimientos', 'ticket-reciente', bienId] as const,
   },
 
   bajas: {

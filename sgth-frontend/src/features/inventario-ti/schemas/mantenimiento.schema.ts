@@ -14,6 +14,8 @@ export const mantenimientoSchema = z.object({
   descripcion: z.string().trim().min(5, 'Describa lo que se hizo (mínimo 5 caracteres)').max(2000, 'Máximo 2000 caracteres'),
   costo: z.number({ message: 'Indique el costo (0 si no tuvo)' }).min(0, 'No puede ser negativo'),
   estado_equipo: z.enum(['disponible', 'en_mantenimiento', 'en_garantia']).nullable(),
+  /** «Es del ticket…» (2026-12-15): lo comprueba el backend. */
+  ticket_id: z.number().nullable(),
 })
 
 export type MantenimientoFormData = z.infer<typeof mantenimientoSchema>

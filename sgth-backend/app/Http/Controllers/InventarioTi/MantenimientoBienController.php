@@ -65,6 +65,25 @@ final class MantenimientoBienController extends Controller
         );
     }
 
+    /**
+     * El ticket del equipo resuelto en los últimos días (2026-12-15): con él,
+     * «Registrar mantenimiento» avisa que el trabajo ya quedó o deja ligarlo.
+     * Sin ticket, `datos` es null.
+     */
+    public function ticketReciente(Request $request): JsonResponse
+    {
+        $datos = $request->validate(
+            ['bien_informatico_id' => ['required', 'integer', 'exists:bienes_informaticos,id']],
+            [],
+            ['bien_informatico_id' => 'equipo'],
+        );
+
+        return ApiResponse::ok(
+            $this->mantenimientos->ticketReciente((int) $datos['bien_informatico_id'], $request->user()),
+            'Ticket reciente del equipo.'
+        );
+    }
+
     /** Quiénes pueden figurar como técnico: los que registran mantenimientos. */
     public function tecnicos(): JsonResponse
     {
