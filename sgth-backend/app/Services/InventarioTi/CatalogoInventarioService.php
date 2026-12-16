@@ -28,6 +28,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class CatalogoInventarioService implements CatalogoInventarioServiceInterface
 {
+    public function __construct(private readonly VidaUtilBien $vidaUtil) {}
+
     public function paraFormularios(): array
     {
         return [
@@ -64,9 +66,21 @@ final class CatalogoInventarioService implements CatalogoInventarioServiceInterf
             ->get();
     }
 
+    /**
+     * Si cambian los años de vida útil (2026-12-16), sus equipos se recalculan
+     * en la misma transacción: el reporte de obsolescencia y el tablero los ven
+     * de inmediato, sin editar equipo por equipo.
+     */
     public function guardarTipo(?TipoBien $tipo, array $datos): TipoBien
     {
-        return $this->guardar($tipo ?? new TipoBien, $datos);
+        return DB::transaction(function () use ($tipo, $datos) {
+            $tipo = $this->guardar($tipo ?? new TipoBien, $datos);
+            if ($tipo->wasChanged('anios_vida_util')) {
+                $this->vidaUtil->recalcularDelTipo($tipo);
+            }
+
+            return $tipo;
+        });
     }
 
     public function eliminarTipo(TipoBien $tipo): void

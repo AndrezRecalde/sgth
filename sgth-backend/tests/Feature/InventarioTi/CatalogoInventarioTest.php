@@ -134,6 +134,39 @@ test('un contrato que cubre equipos no se borra', function () {
     $this->deleteJson("/api/v1/inventario/contratos-vigencia/{$contrato->id}")->assertStatus(422);
 });
 
+test('cambiar los anios de vida util de un tipo recalcula sus equipos (2026-12-16)', function () {
+    $computador = TipoBien::create(['nombre' => 'Computador', 'anios_vida_util' => 0]);
+    $impresora = TipoBien::create(['nombre' => 'Impresora', 'anios_vida_util' => 3]);
+    $marca = ['marca_id' => Marca::create(['nombre' => 'DELL'])->id];
+    $origen = \App\Models\InventarioTi\OrigenBien::create([
+        'tipo_origen' => 'donacion_nacional', 'entidad_origen' => 'MINTEL', 'fecha_adquisicion' => '2021-06-30',
+    ]);
+    $comprado = equipoDeCatalogo([...$marca, 'tipo_bien_id' => $computador->id, 'fecha_compra' => '2022-03-10']);
+    // Sin fecha de compra, cuenta desde la adquisición de su origen.
+    $donado = equipoDeCatalogo([...$marca, 'tipo_bien_id' => $computador->id, 'origen_bien_id' => $origen->id]);
+    $sinFecha = equipoDeCatalogo([...$marca, 'tipo_bien_id' => $computador->id]);
+    $deOtroTipo = equipoDeCatalogo([...$marca, 'tipo_bien_id' => $impresora->id, 'fecha_compra' => '2022-03-10', 'fecha_fin_vida_util' => '2025-03-10']);
+    $fin = fn (BienInformatico $b) => $b->fresh()->fecha_fin_vida_util?->toDateString();
+
+    $this->putJson("/api/v1/inventario/tipos/{$computador->id}", ['nombre' => 'Computador', 'anios_vida_util' => 5])->assertOk();
+
+    expect($fin($comprado))->toBe('2027-03-10')
+        ->and($fin($donado))->toBe('2026-06-30')
+        ->and($fin($sinFecha))->toBeNull()
+        ->and($fin($deOtroTipo))->toBe('2025-03-10');
+    // Se ve sin editar el equipo: la del donado ya se cumplió.
+    expect($this->getJson("/api/v1/inventario/bienes/{$donado->id}")->assertOk()->json('datos.vida_util_cumplida'))->toBeTrue();
+
+    // A 0 años, sus equipos quedan sin fecha.
+    $this->putJson("/api/v1/inventario/tipos/{$computador->id}", ['nombre' => 'Computador', 'anios_vida_util' => 0])->assertOk();
+    expect($fin($comprado))->toBeNull()->and($fin($donado))->toBeNull();
+
+    // Si los años no cambian, no se recalcula: renombrar el tipo no toca las fechas.
+    $comprado->update(['fecha_fin_vida_util' => '2030-01-01']);
+    $this->putJson("/api/v1/inventario/tipos/{$computador->id}", ['nombre' => 'Computadora', 'anios_vida_util' => 0])->assertOk();
+    expect($fin($comprado))->toBe('2030-01-01');
+});
+
 test('el formulario recibe los catalogos y los estados en una consulta', function () {
     $this->seed(InventarioTiCatalogoSeeder::class);
 
