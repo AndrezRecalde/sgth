@@ -86,10 +86,34 @@ describe('buildNav', () => {
     // 403 a Recepción.
     expect(pantallas('sgth', 'admin-ti')).not.toContain(ROUTES.SGTH.ESTRUCTURA)
     expect(pantallas('sgth', 'recepcion')).not.toContain(ROUTES.SGTH.ASISTENCIA_CONSOLIDADO)
+    // Trabajo Social: lo suyo de Asistencia y, desde el 2026-12-16, las cargas
+    // familiares, sin el expediente.
     expect(pantallas('sgth', 'trabajo-social')).toEqual([
+      ROUTES.SGTH.CARGAS_POR_VALIDAR,
+      ROUTES.SGTH.FAMILIA_Y_CONDICION,
       ROUTES.SGTH.ASISTENCIA_PERMISOS,
       ROUTES.SGTH.ASISTENCIA_LICENCIAS,
     ])
+  })
+
+  it('sinPermiso esconde la entrada a quien tiene ese permiso', () => {
+    // «Familia y condición» repetiría el expediente a quien lo abre.
+    const soloCargas = flattenNav('sgth', ['gestionar-cargas-familiares'], []).map((p) => p.href)
+    const conExpediente = flattenNav('sgth', ['gestionar-cargas-familiares', 'ver-expediente-todos'], []).map((p) => p.href)
+
+    expect(soloCargas).toContain(ROUTES.SGTH.FAMILIA_Y_CONDICION)
+    expect(conExpediente).not.toContain(ROUTES.SGTH.FAMILIA_Y_CONDICION)
+    expect(conExpediente).toContain(ROUTES.SGTH.CARGAS_POR_VALIDAR)
+  })
+
+  it('«Familia y condición» la ve Trabajo Social y no Talento Humano, que tiene el expediente', () => {
+    for (const rol of ROLES) {
+      const ve = pantallas('sgth', rol).includes(ROUTES.SGTH.FAMILIA_Y_CONDICION)
+      expect(ve, rol).toBe(rol === 'trabajo-social')
+    }
+
+    expect(puedeAbrirPantalla('sgth', ROUTES.SGTH.FAMILIA_Y_CONDICION, ...sesion('trabajo-social'))).toBe(true)
+    expect(puedeAbrirPantalla('sgth', ROUTES.SGTH.EXPEDIENTE_SERVIDOR(7), ...sesion('trabajo-social'))).toBe(false)
   })
 
   it('ofrece Usuarios en Tecnologías, solo a quien gestiona las cuentas', () => {
@@ -230,7 +254,6 @@ describe('buildNav', () => {
     const expediente = [
       ROUTES.SGTH.EXPEDIENTE,
       ROUTES.SGTH.FORMACION_POR_VALIDAR,
-      ROUTES.SGTH.CARGAS_POR_VALIDAR,
       ROUTES.SGTH.BRECHAS_PERFIL,
     ]
 
@@ -240,10 +263,13 @@ describe('buildNav', () => {
       for (const href of expediente) {
         expect(sgth.includes(href), `${rol} ${href}`).toBe(deTalentoHumano)
       }
+      // «Cargas por validar» la tiene también Trabajo Social (2026-12-16).
+      expect(sgth.includes(ROUTES.SGTH.CARGAS_POR_VALIDAR), rol)
+        .toBe(deTalentoHumano || rol === 'trabajo-social')
     }
 
     expect(flattenNav('sgth', ['gestionar-cargas-familiares'], []).map((p) => p.href))
-      .toEqual([ROUTES.SGTH.CARGAS_POR_VALIDAR])
+      .toEqual([ROUTES.SGTH.CARGAS_POR_VALIDAR, ROUTES.SGTH.FAMILIA_Y_CONDICION])
   })
 
   it('régimen disciplinario va por ver-sumarios y lo ve solo admin-uath', () => {

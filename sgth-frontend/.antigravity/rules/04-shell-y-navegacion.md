@@ -124,6 +124,11 @@ vuelvas a introducir listas de ese tipo.**
   el mundo y quien la abría se encontraba un 403.
 - Se usa `roles` cuando el backend protege la ruta por rol y no por permiso,
   que es el caso de todo el Dispensario. Basta con tener uno de los listados.
+- `sinPermiso` esconde una entrada a quien SÍ tiene ese permiso. Es para un
+  atajo que repetiría lo que la persona ya ve en otra pantalla: «Familia y
+  condición» (las cargas y la condición de un servidor, para Trabajo Social)
+  no sale a quien tiene `ver-expediente-todos`, que las ve en el expediente
+  (2026-12-16). No sustituye a la guarda: la entrada sigue llevando la suya.
 - La jefatura (`JEFATURA`) es la única guarda que no sale del seeder: la da el
   puesto de la persona (`servidor.jefaturas` en la sesión, desde el
   2026-11-13). `rolesDelMenu(usuario)` la suma a los roles, y **toda pieza del

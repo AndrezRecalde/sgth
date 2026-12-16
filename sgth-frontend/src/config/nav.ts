@@ -18,6 +18,12 @@ export interface NavItem {
    * por permiso —como todo el Dispensario—. Basta con tener uno de ellos.
    */
   roles?:     string[]
+  /**
+   * El permiso que la esconde: la entrada sale solo a quien NO lo tiene. Para
+   * un atajo que repetiría lo que la persona ya ve en otra pantalla, como
+   * «Familia y condición», que es parte del expediente para quien lo abre.
+   */
+  sinPermiso?: string
   badge?:     string
   children?:  Omit<NavItem, 'children'>[]
 }
@@ -152,6 +158,17 @@ export const NAV_SGTH: NavGroup[] = [
             href:    ROUTES.SGTH.CARGAS_POR_VALIDAR,
             icon:    'IconUsers',
             permiso: 'gestionar-cargas-familiares',
+          },
+          {
+            // Las cargas familiares y la condición de un servidor, sin el
+            // resto del expediente: es como las lleva Trabajo Social
+            // (decisión de Talento Humano del 2026-12-16). Quien abre el
+            // expediente las tiene ahí, así que no la ve repetida.
+            label:      'Familia y condición',
+            href:       ROUTES.SGTH.FAMILIA_Y_CONDICION,
+            icon:       'IconHeartHandshake',
+            permiso:    'gestionar-cargas-familiares',
+            sinPermiso: 'ver-expediente-todos',
           },
           {
             // La cédula y la papeleta que los servidores entregan desde el
@@ -1020,13 +1037,17 @@ const NAV_POR_SUBSISTEMA: Record<Subsistema, NavGroup[]> = {
  */
 const SIN_PANTALLA_DE_INICIO: Subsistema[] = ['sgth']
 
-type Guarda = Pick<NavItem, 'permiso' | 'permisos' | 'roles'>
+type Guarda = Pick<NavItem, 'permiso' | 'permisos' | 'roles' | 'sinPermiso'>
 
-/** Cumple la guarda de una entrada: su `permiso`, alguno de sus `permisos` y alguno de sus `roles`. */
+/**
+ * Cumple la guarda de una entrada: su `permiso`, alguno de sus `permisos` y
+ * alguno de sus `roles`, y no tener su `sinPermiso`.
+ */
 function cumple(item: Guarda, permisos: string[], roles: string[]): boolean {
   return (!item.permiso || permisos.includes(item.permiso))
     && (!item.permisos || item.permisos.some(p => permisos.includes(p)))
     && (!item.roles || item.roles.some(rol => roles.includes(rol)))
+    && (!item.sinPermiso || !permisos.includes(item.sinPermiso))
 }
 
 // ── Helper: nav filtrado por permisos ─
