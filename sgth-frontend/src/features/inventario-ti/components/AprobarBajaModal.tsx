@@ -44,7 +44,8 @@ export function AprobarBajaModal({ baja, onClose }: Props) {
       submitLabel="Aprobar la baja" submitting={aprobar.isPending} size="lg">
       <Stack gap="md">
         <Text size="sm">
-          Equipo <b>{baja.bien?.codigo_institucional}</b> · {baja.motivo_etiqueta}.
+          Equipo <b>{baja.bien?.codigo_institucional}</b> · {baja.motivo_etiqueta}
+          {baja.ticket ? <> · del ticket {baja.ticket.folio}</> : null}.
           {bien?.custodio ? <> Se registrará la devolución de la custodia de <b>{bien.custodio.nombre}</b>.</> : null}
           {' '}Su condición física quedará en «Malo».
         </Text>

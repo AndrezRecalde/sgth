@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Helpdesk;
 use App\Contracts\Helpdesk\TicketEstadoServiceInterface;
 use App\Contracts\Helpdesk\TicketServiceInterface;
 use App\Enums\EstadoBien;
+use App\Enums\MotivoBaja;
 use App\Enums\Permiso;
 use App\Enums\PrioridadTicket;
 use App\Enums\TipoMantenimiento;
@@ -139,12 +140,28 @@ final class TicketController extends Controller
             // El de hardware sin equipo: el que se atendió, o por qué no es uno del inventario.
             'bien_informatico_id'     => ['nullable', 'integer'],
             'motivo_sin_equipo'       => ['nullable', 'string', 'min:5', 'max:300'],
+            // El equipo que no tiene arreglo (2026-12-16): la baja se propone al
+            // resolver, con lo mismo que pide la ficha del equipo.
+            'proponer_baja'           => ['nullable', 'boolean'],
+            'baja_motivo'             => ['exclude_unless:proponer_baja,true', 'required', Rule::enum(MotivoBaja::class)],
+            'baja_diagnostico'        => ['exclude_unless:proponer_baja,true', 'required', 'string', 'min:20', 'max:3000'],
+            'baja_recomendacion'      => ['exclude_unless:proponer_baja,true', 'nullable', 'string', 'max:2000'],
         ], [], [
             'solucion' => 'solución', 'estado_equipo' => 'estado en que queda el equipo',
             'bien_informatico_id' => 'equipo', 'motivo_sin_equipo' => 'motivo',
+            'baja_motivo' => 'motivo de la baja', 'baja_diagnostico' => 'diagnóstico técnico', 'baja_recomendacion' => 'recomendación',
         ]);
+        // Proponer una baja es trabajo de inventario, como desde la ficha.
+        abort_if(
+            ! empty($datos['proponer_baja'])
+                && ! $request->user()->canAny([Permiso::OPERAR_INVENTARIO_TI->value, Permiso::GESTIONAR_INVENTARIO_TI->value]),
+            403,
+            'Usted no propone bajas de equipos: lo hace quien trabaja el inventario de TIC.',
+        );
 
-        return $this->respuesta($request, $this->estados->resolver($ticket, $request->user(), $datos), 'Ticket resuelto.');
+        $mensaje = ! empty($datos['proponer_baja']) ? 'Ticket resuelto; la baja del equipo queda esperando la aprobación del jefe de TIC.' : 'Ticket resuelto.';
+
+        return $this->respuesta($request, $this->estados->resolver($ticket, $request->user(), $datos), $mensaje);
     }
 
     public function confirmar(Request $request, Ticket $ticket): JsonResponse

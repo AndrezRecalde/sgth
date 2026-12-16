@@ -67,7 +67,7 @@ final class InventarioTiService implements InventarioTiServiceInterface
                 'informadoPor:id,usuario_ti,email,servidor_id', 'informadoPor.servidor:id,nombre,apellido',
                 'aprobadoPor:id,usuario_ti,email,servidor_id', 'aprobadoPor.servidor:id,nombre,apellido',
                 'rechazadoPor:id,usuario_ti,email,servidor_id', 'rechazadoPor.servidor:id,nombre,apellido',
-                'principal.bien:id,codigo_institucional',
+                'principal.bien:id,codigo_institucional', 'ticket:id,codigo_ticket',
             ])
                 ->where('bien_informatico_id', $bien->id)
                 ->orderByDesc('fecha_informe')

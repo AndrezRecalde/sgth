@@ -4,6 +4,7 @@ namespace App\Models\InventarioTi;
 
 use App\Enums\EstadoBaja;
 use App\Enums\MotivoBaja;
+use App\Models\Helpdesk\Ticket;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,7 +19,7 @@ class BajaBien extends Model
     protected $table = 'bajas_bien';
 
     protected $fillable = [
-        'bien_informatico_id', 'estado', 'motivo', 'diagnostico', 'recomendacion', 'fecha_informe',
+        'bien_informatico_id', 'ticket_id', 'estado', 'motivo', 'diagnostico', 'recomendacion', 'fecha_informe',
         'informado_por', 'baja_principal_id', 'fecha_baja', 'aprobado_por', 'aprobado_en',
         'memorando_numero', 'memorando_archivo', 'memorando_nombre', 'soporte_anterior', 'entregado_activos_en',
         'rechazado_por', 'rechazado_en', 'motivo_rechazo',
@@ -40,6 +41,12 @@ class BajaBien extends Model
     public function bien(): BelongsTo
     {
         return $this->belongsTo(BienInformatico::class, 'bien_informatico_id');
+    }
+
+    /** El ticket al resolver el cual se propuso (2026-12-16); sin él, salió de la ficha del equipo. */
+    public function ticket(): BelongsTo
+    {
+        return $this->belongsTo(Ticket::class);
     }
 
     public function informadoPor(): BelongsTo

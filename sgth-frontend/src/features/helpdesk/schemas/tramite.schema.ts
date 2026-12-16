@@ -25,7 +25,16 @@ export const resolverSchema = z.object({
   bien_informatico_id: z.number().nullable(),
   sin_equipo: z.boolean(),
   motivo_sin_equipo: z.string().trim().max(300, 'Máximo 300 caracteres'),
+  // Proponer la baja del equipo al resolver (2026-12-16): lo mismo que pide la ficha.
+  proponer_baja: z.boolean(),
+  baja_motivo: z.enum(['dano_irreparable', 'obsolescencia', 'robo_o_perdida', 'siniestro', 'otro']),
+  baja_diagnostico: z.string().trim().max(3000, 'Máximo 3000 caracteres'),
+  baja_recomendacion: z.string().trim().max(2000, 'Máximo 2000 caracteres'),
 }).superRefine((v, ctx) => {
+  // Antes de la salida de abajo: la baja se pide también con el equipo que ya tenía.
+  if (v.proponer_baja && v.baja_diagnostico.length < 20) {
+    ctx.addIssue({ code: 'custom', message: 'Explique el diagnóstico (mínimo 20 caracteres): es lo que sostiene la baja', path: ['baja_diagnostico'] })
+  }
   if (!v.pide_equipo) return
   if (v.sin_equipo) {
     if (v.motivo_sin_equipo.length < 5) ctx.addIssue({ code: 'custom', message: 'Diga por qué (mínimo 5 caracteres)', path: ['motivo_sin_equipo'] })

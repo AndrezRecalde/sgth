@@ -51,7 +51,7 @@ const celdaEstado = (b: BajaBien) => (
 
 const celdaMotivo = (b: BajaBien) => (
   <Stack gap={0}>
-    <Text size="sm">{b.motivo_etiqueta}</Text>
+    <Text size="sm">{b.motivo_etiqueta}{b.ticket ? ` · Del ticket ${b.ticket.folio}` : ''}</Text>
     <Text size="xs" c="dimmed" lineClamp={2}>
       {b.principal ? `Salió con el equipo ${b.principal.codigo_institucional} (${b.principal.numero})` : b.diagnostico}
     </Text>

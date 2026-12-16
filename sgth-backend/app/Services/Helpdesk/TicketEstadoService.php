@@ -3,6 +3,7 @@
 namespace App\Services\Helpdesk;
 
 use App\Contracts\Helpdesk\TicketEstadoServiceInterface;
+use App\Contracts\InventarioTi\BajaServiceInterface;
 use App\Contracts\InventarioTi\MantenimientoServiceInterface;
 use App\Enums\EstadoTicket;
 use App\Enums\Permiso;
@@ -57,6 +58,7 @@ final class TicketEstadoService implements TicketEstadoServiceInterface
         private readonly MantenimientoServiceInterface $mantenimientos,
         private readonly SlaTicket $sla,
         private readonly AvisoTicketService $avisos,
+        private readonly BajaServiceInterface $bajas,
     ) {}
 
     public function asignar(Ticket $ticket, array $datos): Ticket
@@ -131,6 +133,7 @@ final class TicketEstadoService implements TicketEstadoServiceInterface
             // Desde el 2026-12-12 puede quedar como preventivo, si el pedido era
             // una limpieza: así el técnico no registra mantenimientos sueltos.
             $registrar = $datos['registrar_mantenimiento'] ?? $deHardware;
+            $detalle = $sinEquipo ? "Resuelto sin equipo del inventario: {$sinEquipo}" : null;
             if ($t->bien_informatico_id && $registrar) {
                 $this->mantenimientos->registrar([
                     'bien_informatico_id' => $t->bien_informatico_id,
@@ -142,11 +145,29 @@ final class TicketEstadoService implements TicketEstadoServiceInterface
                     'descripcion'         => "{$t->codigo_ticket}: {$datos['solucion']}",
                     'estado_equipo'       => $datos['estado_equipo'] ?? null,
                 ]);
-
-                return 'Resuelto; el mantenimiento quedó en la ficha del equipo.';
+                $detalle = 'Resuelto; el mantenimiento quedó en la ficha del equipo.';
             }
 
-            return $sinEquipo ? "Resuelto sin equipo del inventario: {$sinEquipo}" : null;
+            // El equipo que no tiene arreglo (2026-12-16): la baja se propone
+            // aquí mismo, ligada al ticket, y espera al jefe de TIC como la que
+            // sale de la ficha. Si no se puede (ya tiene una propuesta, está de
+            // baja), no se resuelve: todo va en la misma transacción.
+            if (! empty($datos['proponer_baja'])) {
+                if (! $t->bien_informatico_id) {
+                    throw ValidationException::withMessages(['proponer_baja' => 'Para proponer la baja, indique el equipo del inventario que se atendió.']);
+                }
+                $baja = $this->bajas->proponer([
+                    'bien_informatico_id' => $t->bien_informatico_id,
+                    'ticket_id'           => $t->id,
+                    'motivo'              => $datos['baja_motivo'],
+                    'diagnostico'         => $datos['baja_diagnostico'],
+                    'recomendacion'       => $datos['baja_recomendacion'] ?? null,
+                    'fecha_informe'       => now()->toDateString(),
+                ]);
+                $detalle = trim(($detalle ?? 'Resuelto.') . " Se propuso la baja del equipo ({$baja->numero()}).");
+            }
+
+            return $detalle;
         }, $actividad ? null : 'resuelto');
 
         if (! $actividad) {
