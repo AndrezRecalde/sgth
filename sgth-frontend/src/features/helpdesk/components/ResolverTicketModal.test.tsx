@@ -11,7 +11,8 @@ import { ResolverTicketModal } from './ResolverTicketModal'
 /*
 | Proponer la baja del equipo al resolver el ticket (2026-12-16): un
 | interruptor para quien trabaja el inventario, con lo que pide la ficha del
-| equipo. El diagnóstico arranca con la solución y se corrige aparte.
+| equipo. La solución es para el usuario y el diagnóstico para el informe que
+| se firma: el diagnóstico no se copia de la solución.
 */
 
 const mocks = vi.hoisted(() => ({ resolver: vi.fn() }))
@@ -26,7 +27,8 @@ const TICKET = {
   bien: { id: 756, codigo_institucional: '903001', tipo: 'Computador', marca: 'DELL', modelo: 'OptiPlex 3000' },
 } as Ticket
 
-const SOLUCION = 'Se revisó la placa madre: no enciende y el repuesto ya no se fabrica.'
+const SOLUCION = 'Su computador no tiene reparación; se propuso su baja al jefe de TIC.'
+const DIAGNOSTICO = 'La placa madre no enciende; el repuesto ya no se fabrica.'
 
 function abrir(permisos: string[], ticket: Ticket = TICKET) {
   useAuthStore.setState({
@@ -52,22 +54,25 @@ afterEach(() => {
 })
 
 describe('ResolverTicketModal: proponer la baja', () => {
-  it('el diagnóstico arranca con la solución, y la baja va con el resto al resolver', async () => {
+  it('cada campo dice para quién es, y la baja va con el resto al resolver', async () => {
     mocks.resolver.mockResolvedValue({})
     abrir(permisosPorRol['tecnico-dtic'])
 
+    expect(screen.getByText('La lee el usuario al confirmar: escríbala para él.')).toBeTruthy()
     fireEvent.change(screen.getByLabelText('Solución', { exact: false }), { target: { value: SOLUCION } })
     fireEvent.click(interruptor() as HTMLElement)
 
-    expect(diagnostico().value).toBe(SOLUCION)
-    fireEvent.change(diagnostico(), { target: { value: 'La placa madre no enciende; el repuesto ya no se fabrica.' } })
+    // Con la baja, al usuario se le dice qué pasa con su equipo; lo técnico va aparte, sin copiarse.
+    expect(screen.getByText('La lee el usuario: dígale qué pasa con su equipo. El detalle técnico va en el diagnóstico.')).toBeTruthy()
+    expect(diagnostico().value).toBe('')
+    fireEvent.change(diagnostico(), { target: { value: DIAGNOSTICO } })
     fireEvent.click(screen.getByRole('button', { name: 'Resolver' }))
 
     await waitFor(() => expect(mocks.resolver).toHaveBeenCalledWith({
       id: 41,
       data: expect.objectContaining({
         solucion: SOLUCION, proponer_baja: true, baja_motivo: 'dano_irreparable',
-        baja_diagnostico: 'La placa madre no enciende; el repuesto ya no se fabrica.', baja_recomendacion: null,
+        baja_diagnostico: DIAGNOSTICO, baja_recomendacion: null,
       }),
     }))
   })
@@ -75,8 +80,9 @@ describe('ResolverTicketModal: proponer la baja', () => {
   it('un diagnóstico corto no se manda', async () => {
     abrir(permisosPorRol['tecnico-dtic'])
 
-    fireEvent.change(screen.getByLabelText('Solución', { exact: false }), { target: { value: 'No tiene arreglo.' } })
+    fireEvent.change(screen.getByLabelText('Solución', { exact: false }), { target: { value: SOLUCION } })
     fireEvent.click(interruptor() as HTMLElement)
+    fireEvent.change(diagnostico(), { target: { value: 'No tiene arreglo.' } })
     fireEvent.click(screen.getByRole('button', { name: 'Resolver' }))
 
     expect(await screen.findByText(/Explique el diagnóstico \(mínimo 20 caracteres\)/)).toBeTruthy()

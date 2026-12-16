@@ -33,8 +33,10 @@ const CAMPOS = [
  * cualquiera para poder cerrar.
  *
  * Si el equipo no tiene arreglo (2026-12-16), aquí mismo se propone su baja,
- * ligada al ticket, con lo que pide la ficha: motivo, diagnóstico técnico
- * —arranca con la solución— y recomendación. Espera al jefe de TIC.
+ * ligada al ticket, con lo que pide la ficha: motivo, diagnóstico técnico y
+ * recomendación. Espera al jefe de TIC. La solución y el diagnóstico son para
+ * lectores distintos —el usuario y el informe que se firma—, así que el
+ * diagnóstico no se copia de la solución: copiado, quedaba igual.
  */
 export function ResolverTicketModal({ ticket, onClose }: { ticket: Ticket; onClose: () => void }) {
   const contained = useContainedInput()
@@ -45,7 +47,7 @@ export function ResolverTicketModal({ ticket, onClose }: { ticket: Ticket; onClo
   // Lo que encargó el Jefe de TIC (2026-12-14): se cierra al resolverla.
   const actividad = ticket.es_actividad_relevante
 
-  const { register, control, handleSubmit, setError, getValues, setValue, formState: { errors } } = useForm<ResolverFormData>({
+  const { register, control, handleSubmit, setError, formState: { errors } } = useForm<ResolverFormData>({
     resolver: zodResolver(resolverSchema),
     defaultValues: {
       solucion: '', registrar_mantenimiento: Boolean(ticket.bien && ticket.categoria?.es_hardware), tipo_mantenimiento: 'correctivo',
@@ -61,6 +63,13 @@ export function ResolverTicketModal({ ticket, onClose }: { ticket: Ticket; onClo
   // Proponer la baja es trabajo de inventario, como desde la ficha del equipo.
   const puedeProponerBaja = conEquipo && (hasPermiso('operar-inventario-ti') || hasPermiso('gestionar-inventario-ti'))
   const proponerBaja = useWatch({ control, name: 'proponer_baja' }) && puedeProponerBaja
+  // Con la baja, al usuario se le dice qué pasa con su equipo; lo técnico va en el diagnóstico.
+  const ayudaSolucion = actividad ? 'Va en su informe de Actividades de soporte.'
+    : proponerBaja ? 'La lee el usuario: dígale qué pasa con su equipo. El detalle técnico va en el diagnóstico.'
+      : 'La lee el usuario al confirmar: escríbala para él.'
+  const ejemploSolucion = actividad ? 'Ej.: Quedó el respaldo de los buzones en el almacenamiento de red.'
+    : proponerBaja ? 'Ej.: Su impresora no tiene reparación; se propuso su baja al jefe de TIC.'
+      : 'Ej.: Se reemplazó el cable de red del puesto y se probó la navegación.'
 
   const enviar = (v: ResolverFormData) =>
     resolver.mutateAsync({
@@ -112,8 +121,7 @@ export function ResolverTicketModal({ ticket, onClose }: { ticket: Ticket; onClo
       submitLabel="Resolver" submitting={resolver.isPending} size="lg">
       <Stack gap="md">
         <Textarea label={actividad ? '¿Qué hizo?' : 'Solución'} withAsterisk autosize minRows={3}
-          description={actividad ? 'Va en su informe de Actividades de soporte.' : 'La lee el usuario al confirmar: escríbala para él.'}
-          placeholder={actividad ? 'Ej.: Quedó el respaldo de los buzones en el almacenamiento de red.' : 'Ej.: Se reemplazó el cable de red del puesto y se probó la navegación.'}
+          description={ayudaSolucion} placeholder={ejemploSolucion}
           error={errors.solucion?.message} {...contained}
           {...register('solucion')} />
 
@@ -153,13 +161,7 @@ export function ResolverTicketModal({ ticket, onClose }: { ticket: Ticket; onClo
             <Controller name="proponer_baja" control={control} render={({ field }) => (
               <Switch label="Proponer la baja de este equipo"
                 description="Si no tiene arreglo. Sigue en servicio hasta que el jefe de TIC apruebe la baja."
-                checked={field.value}
-                onChange={(e) => {
-                  const encender = e.currentTarget.checked
-                  field.onChange(encender)
-                  // El diagnóstico arranca con la solución; se corrige para el informe que se firma.
-                  if (encender && !getValues('baja_diagnostico').trim()) setValue('baja_diagnostico', getValues('solucion'))
-                }} />
+                checked={field.value} onChange={(e) => field.onChange(e.currentTarget.checked)} />
             )} />
             {proponerBaja && (
               <>
@@ -169,7 +171,8 @@ export function ResolverTicketModal({ ticket, onClose }: { ticket: Ticket; onClo
                     value={field.value} onChange={(v) => v && field.onChange(v)} />
                 )} />
                 <Textarea label="Diagnóstico técnico" withAsterisk autosize minRows={3}
-                  description="Va en el informe técnico de baja, que se firma."
+                  description="Va en el informe técnico de baja, que se firma: la causa y lo que se probó."
+                  placeholder="Ej.: El motor de arrastre está quemado y el repuesto ya no se fabrica. Se probó con otro cable y otra toma."
                   error={errors.baja_diagnostico?.message} {...contained} {...register('baja_diagnostico')} />
                 <Textarea label="Recomendación" autosize minRows={2} placeholder="Ej.: Dar de baja y reponer el equipo."
                   error={errors.baja_recomendacion?.message} {...contained} {...register('baja_recomendacion')} />
