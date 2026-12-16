@@ -1,11 +1,13 @@
 <?php
 
+use App\Enums\EstadoBaja;
 use App\Enums\RegimenLaboral;
 use App\Models\Expediente\Servidor;
 use App\Models\Helpdesk\CategoriaTicket;
 use App\Models\Helpdesk\HistorialEstadoTicket;
 use App\Models\Helpdesk\ProblemaFrecuente;
 use App\Models\Helpdesk\Ticket;
+use App\Models\InventarioTi\BajaBien;
 use App\Models\InventarioTi\BienInformatico;
 use App\Models\InventarioTi\MantenimientoBien;
 use App\Models\InventarioTi\Marca;
@@ -92,6 +94,91 @@ test('con el equipo atendido, queda vinculado y con el correctivo en su ficha', 
 
     expect(Ticket::find($id)->bien_informatico_id)->toBe($this->equipo->id)
         ->and(MantenimientoBien::sole()->bien_informatico_id)->toBe($this->equipo->id);
+});
+
+// ── El equipo que no tiene arreglo: proponer su baja al resolver (2026-12-16) ──
+
+/** Lo que pide proponer la baja, como desde la ficha del equipo. */
+function conPropuestaDeBaja(array $datos = []): array
+{
+    return [
+        'bien_informatico_id' => test()->equipo->id, 'proponer_baja' => true, 'baja_motivo' => 'dano_irreparable',
+        'baja_diagnostico' => 'La placa madre no enciende; el repuesto ya no se fabrica.', 'baja_recomendacion' => 'Reponer el equipo.',
+        ...$datos,
+    ];
+}
+
+test('al resolver se propone la baja del equipo, ligada al ticket, y espera al jefe de TIC', function () {
+    $id = ticketTomado('El equipo no enciende o está muy lento');
+
+    resolverTicket($id, conPropuestaDeBaja(['baja_diagnostico' => 'No sirve.']))->assertStatus(422)
+        ->assertJsonStructure(['errores' => ['baja_diagnostico']]);
+    resolverTicket($id, conPropuestaDeBaja(['baja_motivo' => 'capricho']))->assertStatus(422)->assertJsonStructure(['errores' => ['baja_motivo']]);
+    expect(Ticket::find($id)->estado->value)->toBe('en_proceso');
+
+    resolverTicket($id, conPropuestaDeBaja())->assertOk()
+        ->assertJsonPath('datos.estado', 'resuelto')
+        ->assertJsonPath('mensaje', 'Ticket resuelto; la baja del equipo queda esperando la aprobación del jefe de TIC.');
+
+    $baja = BajaBien::sole();
+    expect($baja->estado)->toBe(EstadoBaja::PROPUESTA)
+        ->and($baja->ticket_id)->toBe($id)
+        ->and($baja->motivo->value)->toBe('dano_irreparable')
+        ->and($baja->diagnostico)->toBe('La placa madre no enciende; el repuesto ya no se fabrica.')
+        ->and($baja->recomendacion)->toBe('Reponer el equipo.')
+        ->and($baja->informado_por)->toBe($this->tecnico->id)
+        ->and($baja->fecha_informe->toDateString())->toBe('2026-11-05')
+        // El correctivo también queda, y el equipo sigue en servicio hasta que se apruebe.
+        ->and(MantenimientoBien::sole()->ticket_id)->toBe($id)
+        ->and($this->equipo->fresh()->estado_operativo->value)->toBe('en_uso')
+        ->and(HistorialEstadoTicket::where('ticket_id', $id)->latest('id')->value('detalle'))
+        ->toBe("Resuelto; el mantenimiento quedó en la ficha del equipo. Se propuso la baja del equipo ({$baja->numero()}).");
+
+    // La baja dice de qué ticket salió, también en el informe técnico que se firma.
+    $folio = Ticket::find($id)->codigo_ticket;
+    $this->tecnico->givePermissionTo('gestionar-inventario-ti');
+    expect($this->getJson("/api/v1/inventario/bajas/{$baja->id}")->assertOk()->json('datos.ticket'))
+        ->toBe(['id' => $id, 'folio' => $folio]);
+
+    $datos = null;
+    Illuminate\Support\Facades\View::composer('pdf.inventario.informe-baja', function ($vista) use (&$datos) {
+        $datos = $vista->getData();
+    });
+    $this->get("/api/v1/inventario/bajas/{$baja->id}/informe")->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    expect(view('pdf.inventario.informe-baja', $datos)->render())->toContain("Daño irreparable · Del ticket {$folio}");
+});
+
+test('si la baja no se puede proponer, el ticket no se resuelve ni deja mantenimiento', function () {
+    $id = ticketTomado('El equipo no enciende o está muy lento');
+    // Ya tiene una baja propuesta desde su ficha.
+    BajaBien::create([
+        'bien_informatico_id' => $this->equipo->id, 'estado' => 'propuesta', 'motivo' => 'obsolescencia',
+        'diagnostico' => 'Ya no tiene repuestos en el mercado.', 'fecha_informe' => now()->toDateString(),
+    ]);
+
+    resolverTicket($id, conPropuestaDeBaja())->assertStatus(422)
+        ->assertJsonPath('mensaje', 'El equipo ya tiene una baja propuesta, esperando la aprobación del jefe de TIC.');
+    // Sin un equipo del inventario no hay a qué proponerle la baja.
+    resolverTicket($id, conPropuestaDeBaja(['bien_informatico_id' => null, 'motivo_sin_equipo' => 'Laptop personal del servidor']))
+        ->assertStatus(422)->assertJsonStructure(['errores' => ['proponer_baja']]);
+
+    expect(Ticket::find($id)->estado->value)->toBe('en_proceso')
+        ->and(MantenimientoBien::count())->toBe(0)
+        ->and(BajaBien::count())->toBe(1);
+});
+
+test('quien atiende tickets sin trabajar el inventario no propone bajas al resolver', function () {
+    $id = ticketTomado('El equipo no enciende o está muy lento');
+    $soloMesa = User::factory()->create(['primer_login' => false, 'activo' => true]);
+    $soloMesa->givePermissionTo('gestionar-tickets');
+    asignarTicketA($id, $soloMesa);
+    Ticket::whereKey($id)->update(['estado' => 'en_proceso']);
+
+    $this->actingAs($soloMesa, 'sanctum')->postJson("/api/v1/helpdesk/tickets/{$id}/resolver", [
+        'solucion' => 'Se revisó y no tiene arreglo.', ...conPropuestaDeBaja(),
+    ])->assertForbidden();
+
+    expect(BajaBien::count())->toBe(0)->and(Ticket::find($id)->estado->value)->toBe('en_proceso');
 });
 
 test('«No es un equipo del inventario»: se resuelve sin mantenimiento y el motivo queda en la línea de tiempo', function () {

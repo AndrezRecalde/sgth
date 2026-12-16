@@ -36,6 +36,8 @@ export type BajaBien = {
     tipo: string | null; marca: string | null; modelo: string | null
   } | null
   principal?: { id: number; numero: string; codigo_institucional: string | null } | null
+  /** El ticket al resolver el cual se propuso (2026-12-16); sin él, salió de la ficha del equipo. */
+  ticket?: { id: number; folio: string } | null
   componentes?: { id: number; bien_informatico_id: number; codigo_institucional: string | null; tipo: string | null }[]
 }
 

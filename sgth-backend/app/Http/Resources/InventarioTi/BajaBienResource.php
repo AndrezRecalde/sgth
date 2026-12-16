@@ -44,6 +44,10 @@ class BajaBienResource extends JsonResource
                 'codigo_anterior' => $this->bien->codigo_anterior, 'numero_serie' => $this->bien->numero_serie,
                 'tipo' => $this->bien->tipo?->nombre, 'marca' => $this->bien->marca?->nombre, 'modelo' => $this->bien->modelo,
             ] : null),
+            // El ticket del que salió, si se propuso al resolverlo (2026-12-16).
+            'ticket'               => $this->whenLoaded('ticket', fn () => $this->ticket ? [
+                'id' => $this->ticket->id, 'folio' => $this->ticket->codigo_ticket,
+            ] : null),
             'principal'            => $this->whenLoaded('principal', fn () => $this->principal ? [
                 'id' => $this->principal->id, 'numero' => $this->principal->numero(),
                 'codigo_institucional' => $this->principal->bien?->codigo_institucional,

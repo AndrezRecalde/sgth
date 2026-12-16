@@ -279,12 +279,14 @@ final class ActividadesSoporteService
     /** @return Collection<int, array<string, mixed>> */
     private function bajas(User $tecnico, Carbon $desde, Carbon $hasta): Collection
     {
-        return BajaBien::with('bien:id,codigo_institucional,modelo,tipo_bien_id', 'bien.tipo:id,nombre')
+        return BajaBien::with('bien:id,codigo_institucional,modelo,tipo_bien_id', 'bien.tipo:id,nombre', 'ticket:id,codigo_ticket')
             ->where('informado_por', $tecnico->id)
             ->whereBetween('fecha_informe', [$desde->toDateString(), $hasta->toDateString()])
             ->get()
+            // La que se propuso al resolver un ticket dice cuál (2026-12-16).
             ->map(fn (BajaBien $b) => $this->fila('baja', $b->fecha_informe, false, $b->numero(), $b->bien_informatico_id,
-                "Propuso la baja por {$b->motivo->etiqueta()}", $this->equipo($b->bien)));
+                "Propuso la baja por {$b->motivo->etiqueta()}" . ($b->ticket ? " (del ticket {$b->ticket->codigo_ticket})" : ''),
+                $this->equipo($b->bien)));
     }
 
     /** Una fila por constatación y día: equipo por equipo llenaban el informe. */

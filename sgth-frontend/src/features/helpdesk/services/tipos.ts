@@ -251,6 +251,11 @@ export type ResolverTicketData = {
   /** Uno de hardware sin equipo: el que se atendió, o por qué no es del inventario (2026-11-05). */
   bien_informatico_id?: number | null
   motivo_sin_equipo?: string | null
+  /** El equipo que no tiene arreglo (2026-12-16): la baja se propone al resolver, ligada al ticket. */
+  proponer_baja?: boolean
+  baja_motivo?: string
+  baja_diagnostico?: string
+  baja_recomendacion?: string | null
 }
 
 /**

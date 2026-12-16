@@ -128,8 +128,21 @@ test('el técnico ve lo que hizo en el rango, sin lo anulado ni lo de otros', fu
         ->and($datos['actividades'][0]['detalle'])->toContain('Solicitante: Cortez Rosa')
         ->and($datos['actividades'][2])->toMatchArray(['referencia' => 'PRE-2026-00777', 'descripcion' => 'Entregó en préstamo a Cortez Rosa'])
         ->and($datos['actividades'][4]['descripcion'])->toBe('Entregó 1 × Tóner HP 85A')
+        ->and($datos['actividades'][5]['descripcion'])->toBe('Propuso la baja por Obsolescencia')
         // Las constataciones van por recorrido y día, no equipo por equipo.
         ->and($datos['actividades'][6])->toMatchArray(['referencia' => 'Piso 2, diciembre', 'descripcion' => 'Escaneó 3 equipos en la constatación física']);
+});
+
+test('la baja que se propuso al resolver un ticket dice cuál (2026-12-16)', function () {
+    trabajoDeDiciembre();
+    $ticket = DB::table('tickets')->where('asunto', 'El equipo no enciende')->first();
+    DB::table('bajas_bien')->update(['ticket_id' => $ticket->id]);
+
+    $baja = collect($this->actingAs($this->tecnico, 'sanctum')
+        ->getJson(URL_ACTIVIDADES_SOPORTE . '?desde=2026-12-01&hasta=2026-12-31')->assertOk()->json('datos.actividades'))
+        ->firstWhere('tipo', 'baja');
+
+    expect($baja['descripcion'])->toBe("Propuso la baja por Obsolescencia (del ticket {$ticket->codigo_ticket})");
 });
 
 test('el mantenimiento que dejó un ticket no sale dos veces: lo lleva el ticket (2026-12-14)', function () {

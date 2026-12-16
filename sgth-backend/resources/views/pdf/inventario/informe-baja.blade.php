@@ -62,7 +62,8 @@
 <div class="seccion">
     <h2>Motivo de la baja</h2>
     <table class="datos">
-        <tr><td>{{ $baja->motivo->etiqueta() }}</td></tr>
+        {{-- La que se propuso al resolver un ticket dice cuál (2026-12-16). --}}
+        <tr><td>{{ $baja->motivo->etiqueta() }}@if ($baja->ticket) · Del ticket {{ $baja->ticket->codigo_ticket }}@endif</td></tr>
     </table>
 </div>
 

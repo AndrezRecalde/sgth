@@ -389,6 +389,9 @@ test('el sumario avanza hito por hito y registra sus fechas', function () {
 
 test('el término del período de prueba se puede fijar a mano', function () {
     $servidor = ($this->servidorCon)(TipoNombramiento::PERMANENTE);
+    // Relativa a hoy: no puede terminar antes de la notificación, que es hoy.
+    // Fija en el 2026-12-15, caducó el 16 y rompió main y los PR abiertos.
+    $termino = now()->addDays(30)->toDateString();
 
     $sumario = $this->disciplinarioService->abrirSumario($servidor->id, [
         'motivo' => 'Presunta falta grave',
@@ -400,11 +403,11 @@ test('el término del período de prueba se puede fijar a mano', function () {
     $sumario = $this->disciplinarioService->avanzarSumario(
         $sumario,
         EstadoSumario::EN_PRUEBA->value,
-        ['fecha_termino_prueba' => '2026-12-15'],
+        ['fecha_termino_prueba' => $termino],
         $this->user->id
     );
 
-    expect($sumario->fecha_termino_prueba->toDateString())->toBe('2026-12-15');
+    expect($sumario->fecha_termino_prueba->toDateString())->toBe($termino);
 });
 
 // ── Sumario: control de plazos ──────────────────────────────────

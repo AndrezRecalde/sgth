@@ -46,6 +46,7 @@ final class BajaService implements BajaServiceInterface
         'rechazadoPor:id,usuario_ti,email,servidor_id', 'rechazadoPor.servidor:id,nombre,apellido',
         'componentes.bien:id,codigo_institucional,tipo_bien_id', 'componentes.bien.tipo:id,nombre',
         'principal.bien:id,codigo_institucional',
+        'ticket:id,codigo_ticket',
     ];
 
     public function __construct(private readonly CustodiaServiceInterface $custodia) {}
@@ -83,6 +84,8 @@ final class BajaService implements BajaServiceInterface
 
             $baja = BajaBien::create([
                 'bien_informatico_id' => $bien->id,
+                // Si se propone al resolver un ticket (2026-12-16).
+                'ticket_id'           => $datos['ticket_id'] ?? null,
                 'estado'              => EstadoBaja::PROPUESTA,
                 'motivo'              => $datos['motivo'],
                 'diagnostico'         => $datos['diagnostico'],
@@ -195,7 +198,7 @@ final class BajaService implements BajaServiceInterface
             'bien.tipo', 'bien.marca', 'bien.ubicacion', 'bien.unidadAdministrativa',
             'bien.asignaciones' => fn ($q) => $q->orderByDesc('fecha_asignacion')->orderByDesc('id')->limit(1),
             'bien.asignaciones.servidor', 'informadoPor.servidor.puesto.cargo', 'aprobadoPor.servidor.puesto.cargo',
-            'componentes.bien.tipo',
+            'componentes.bien.tipo', 'ticket:id,codigo_ticket',
         ])->findOrFail($id);
 
         $pdf = Pdf::loadView('pdf.inventario.informe-baja', [
