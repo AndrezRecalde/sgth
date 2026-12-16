@@ -10,11 +10,26 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 #[ObservedBy(CargaFamiliarObserver::class)]
 class CargaFamiliar extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, LogsActivity, SoftDeletes;
+
+    /**
+     * Desde el 2026-12-16 las cargas las llevan Talento Humano y Trabajo
+     * Social: queda quién registró, cambió, activó o borró cada una, y cuándo.
+     * Sin la cédula ni los nombres del familiar: la bitácora la lee también el
+     * Auditor, que no ve las cargas. Se registra cada evento, aunque no cambie
+     * ninguno de estos campos, para que conste quién tocó la carga.
+     */
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['servidor_id', 'parentesco', 'estado']);
+    }
 
     protected $table = 'cargas_familiares';
 

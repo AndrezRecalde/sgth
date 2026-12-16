@@ -145,6 +145,9 @@ class RolPermisoSeeder extends Seeder
         Permiso::GESTIONAR_EXPEDIENTE,
         Permiso::CARGAR_DOCUMENTOS,
         Permiso::GESTIONAR_CARGAS_FAMILIARES,
+        // La pestaña Condición, que hasta el 2026-12-16 iba con
+        // `gestionar-expediente`.
+        Permiso::GESTIONAR_CONDICION_SERVIDOR,
     ];
 
     /**
@@ -463,6 +466,13 @@ class RolPermisoSeeder extends Seeder
         // TRABAJO_SOCIAL
         $this->crearRol(Rol::TRABAJO_SOCIAL, array_merge($permisosBase, [
             Permiso::VALIDAR_TRABAJO_SOCIAL,
+            // Las cargas familiares de todos, con sus discapacidades y
+            // enfermedades, la condición del servidor y «Cargas por validar»
+            // (decisión de Talento Humano del 2026-12-16). Sin el expediente:
+            // lo lleva desde «Familia y condición», y busca al servidor.
+            Permiso::GESTIONAR_CARGAS_FAMILIARES,
+            Permiso::GESTIONAR_CONDICION_SERVIDOR,
+            Permiso::BUSCAR_SERVIDORES,
         ]));
 
         // TECNICO_ASISTENCIA

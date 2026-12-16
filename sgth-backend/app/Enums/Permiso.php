@@ -72,8 +72,15 @@ enum Permiso: string
     // (docs/diseno-actualizacion-documentos-identidad.md, D1).
     case GESTIONAR_CAMPANAS_DOCUMENTOS = 'gestionar-campanas-documentos';
     // Las cargas familiares del expediente, sus condiciones de salud y las que
-    // piden los servidores desde «Mi perfil» («Cargas por validar»).
+    // piden los servidores desde «Mi perfil» («Cargas por validar»). Lo tiene
+    // también Trabajo Social desde el 2026-12-16, que lo usa en «Familia y
+    // condición», sin abrir el expediente.
     case GESTIONAR_CARGAS_FAMILIARES = 'gestionar-cargas-familiares';
+    // Las discapacidades y enfermedades catastróficas del propio servidor (la
+    // pestaña Condición del expediente). Hasta el 2026-12-16 iban con
+    // `gestionar-expediente`, que abre también títulos, declaraciones y plazos
+    // de contratos; se separaron para dárselas a Trabajo Social sin el resto.
+    case GESTIONAR_CONDICION_SERVIDOR = 'gestionar-condicion-servidor';
     // El trámite de una acción de personal, paso por paso (diseño de Acciones
     // de Personal, 6.3; TH 22). El asistente prepara y notifica; el director
     // suscribe, registra y anula. Hasta la fase 1.3 lo decidía el rol, y el
