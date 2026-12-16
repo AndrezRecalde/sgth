@@ -689,9 +689,10 @@ export type DatosPersonalesServidor = Pick<ServidorConRelaciones,
 
 /**
  * Lo que devuelve `datos-personales`: las dos tarjetas de Personal y lo que
- * pinta la cabecera del expediente, sin la remuneración ni la RMU.
+ * pinta la cabecera del expediente, con la foto vigente, sin la remuneración
+ * ni la RMU.
  */
-export type DatosPersonalesConEncabezado = DatosPersonalesServidor & Omit<EncabezadoServidor, 'fotografia'>
+export type DatosPersonalesConEncabezado = DatosPersonalesServidor & EncabezadoServidor
 
 export type ContratoConRelaciones = ContratoServidor & {
   unidad_administrativa?: {

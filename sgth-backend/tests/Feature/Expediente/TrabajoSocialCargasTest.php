@@ -241,6 +241,7 @@ test('Trabajo Social ve la identificación, el contacto y la cabecera del servid
         'telefono_celular', 'telefono_convencional', 'correo_personal', 'direccion_domicilio',
         'contacto_emergencia_nombre', 'contacto_emergencia_parentesco', 'contacto_emergencia_telefono',
         'regimen_laboral', 'anios_servicio', 'unidad_administrativa', 'puesto', 'contrato_vigente',
+        'fotografia',
     ])
         ->and(array_keys($datos['puesto']))->toBe(['id', 'cargo'])
         ->and(array_keys($datos['contrato_vigente']))->toBe(['tipo_nombramiento', 'unidad_administrativa', 'puesto'])

@@ -28,6 +28,7 @@ class DatosPersonalesServidorController extends Controller
             'puesto.cargo',
             'contratoVigente.puesto.cargo',
             'contratoVigente.unidadAdministrativa',
+            'fotografiaVigente',
         ])->findOrFail($servidorId);
 
         return ApiResponse::ok(

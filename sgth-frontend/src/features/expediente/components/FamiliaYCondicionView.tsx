@@ -70,8 +70,8 @@ export function FamiliaYCondicionView({ servidorId }: Props) {
         >
           {servidor && (
             <Stack gap="md">
-              {/* La cabecera del expediente, con el nombre: aquí el título
-                  es el de la pantalla. */}
+              {/* La cabecera del expediente, con la foto y el nombre: aquí el
+                  título es el de la pantalla. */}
               <ServidorEncabezado servidor={servidor} conNombre />
 
               {/* En pestañas, como en el expediente. keepMounted={false}:

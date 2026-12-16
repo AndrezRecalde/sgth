@@ -10,8 +10,8 @@ import { ServidorEncabezado } from './ServidorEncabezado'
 /*
 | La cabecera del expediente. Desde el 2026-12-16 la usa también «Familia y
 | condición» de Trabajo Social, con lo que trae `datos-personales`: el cargo,
-| la unidad, el régimen, el nombramiento y los años de servicio, sin foto
-| (la ve quien abre el expediente) y con el nombre como primera línea.
+| la unidad, el régimen, el nombramiento, los años de servicio y la foto, con
+| el nombre como primera línea. Sin foto vigente, las iniciales.
 */
 
 const deTrabajoSocial: EncabezadoServidor = {

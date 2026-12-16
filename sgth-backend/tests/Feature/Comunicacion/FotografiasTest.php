@@ -253,6 +253,18 @@ test('la imagen vigente la ven el propio servidor, talento humano y quien consul
     expect(getimagesize($miniatura->baseResponse->getFile()->getPathname())[0])->toBe(160);
 });
 
+test('Trabajo Social ve la foto vigente, para la cabecera de «Familia y condición»', function () {
+    // Pedido del 2026-12-16: va con `ver-datos-personales-servidor`.
+    $id = subirFotoDePrueba($this, $this->ana)->json('datos.id');
+
+    $this->actingAs(usuarioDePruebaFotografia('trabajo-social'), 'sanctum')
+        ->get("/api/v1/comunicacion/fotografias/{$id}/imagen")
+        ->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+    // Pero no gestiona ni lista las fotos.
+    $this->actingAs(usuarioDePruebaFotografia('trabajo-social'), 'sanctum')
+        ->getJson('/api/v1/comunicacion/fotografias')->assertForbidden();
+});
+
 test('una foto que ya no es vigente solo la ve comunicacion', function () {
     $id = subirFotoDePrueba($this, $this->ana)->json('datos.id');
     $this->actingAs($this->comunicacion, 'sanctum')
@@ -262,6 +274,7 @@ test('una foto que ya no es vigente solo la ve comunicacion', function () {
 
     $this->actingAs(usuarioDePruebaFotografia('servidor', $this->ana->id), 'sanctum')->getJson($url)->assertForbidden();
     $this->actingAs(usuarioDePruebaFotografia('auditor'), 'sanctum')->getJson($url)->assertForbidden();
+    $this->actingAs(usuarioDePruebaFotografia('trabajo-social'), 'sanctum')->getJson($url)->assertForbidden();
     $this->actingAs($this->comunicacion, 'sanctum')->get($url)->assertOk();
 });
 

@@ -10,8 +10,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * La identificación y el contacto de un servidor —lo que muestran las tarjetas
  * «Identificación» y «Contacto» de la pestaña Personal— y lo que pinta la
- * cabecera del expediente: el cargo, la unidad, el régimen, el nombramiento y
- * los años de servicio.
+ * cabecera del expediente: la foto, el cargo, la unidad, el régimen, el
+ * nombramiento y los años de servicio.
  *
  * Es para Trabajo Social, que gestiona las cargas y la condición del servidor
  * sin abrir el expediente (2026-12-16). Por eso no lleva la remuneración, la
@@ -78,6 +78,13 @@ class DatosPersonalesServidorResource extends JsonResource
                 'tipo_nombramiento'     => $this->resource->contratoVigente->tipo_nombramiento,
                 'unidad_administrativa' => $this->unidadDe($this->resource->contratoVigente->unidadAdministrativa),
                 'puesto'                => $this->cargoDe($this->resource->contratoVigente->puesto),
+            ] : null,
+            // La foto vigente, como en la ficha: la imagen la sirve
+            // FotografiaServidorPolicy, que se la deja ver a quien tiene
+            // `ver-datos-personales-servidor` (2026-12-16).
+            'fotografia' => $this->resource->fotografiaVigente ? [
+                'id'          => $this->resource->fotografiaVigente->id,
+                'activada_en' => $this->resource->fotografiaVigente->activada_en?->toIso8601String(),
             ] : null,
         ];
     }
