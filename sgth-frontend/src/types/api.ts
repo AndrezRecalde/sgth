@@ -643,6 +643,23 @@ export type ServidorConRelaciones = Servidor & {
   puede_marcar?: boolean | null
 }
 
+/**
+ * La identificación y el contacto de un servidor: lo que pintan las tarjetas
+ * de la pestaña Personal (`DatosPersonalesTab`). Lo da entero la ficha del
+ * expediente y, sin el resto, `expediente/servidores/{id}/datos-personales`
+ * (`DatosPersonalesServidorResource`), que es lo que ve Trabajo Social en
+ * «Familia y condición». Las marcas de condición solo vienen en la ficha.
+ */
+export type DatosPersonalesServidor = Pick<ServidorConRelaciones,
+  | 'id' | 'cedula' | 'nombre' | 'segundo_nombre' | 'apellido' | 'segundo_apellido'
+  | 'fecha_nacimiento' | 'genero' | 'estado_civil' | 'tipo_sangre' | 'es_extranjero'
+  | 'nacionalidad' | 'pais_origen' | 'provincia_nacimiento' | 'canton_nacimiento'
+  | 'numero_papeleta_votacion' | 'pasaporte_numero' | 'pasaporte_vencimiento' | 'codigo_medico'
+  | 'telefono_celular' | 'telefono_convencional' | 'correo_personal' | 'direccion_domicilio'
+  | 'contacto_emergencia_nombre' | 'contacto_emergencia_parentesco' | 'contacto_emergencia_telefono'
+  | 'tiene_discapacidad' | 'tiene_enfermedad_catastrofica'
+>
+
 export type ContratoConRelaciones = ContratoServidor & {
   unidad_administrativa?: {
     id:     number

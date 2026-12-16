@@ -473,6 +473,9 @@ class RolPermisoSeeder extends Seeder
             Permiso::GESTIONAR_CARGAS_FAMILIARES,
             Permiso::GESTIONAR_CONDICION_SERVIDOR,
             Permiso::BUSCAR_SERVIDORES,
+            // La identificación y el contacto del servidor, sin el resto de
+            // la ficha (Talento Humano lo confirmó el mismo día).
+            Permiso::VER_DATOS_PERSONALES_SERVIDOR,
         ]));
 
         // TECNICO_ASISTENCIA

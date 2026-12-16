@@ -3,7 +3,7 @@ import { FamiliaYCondicionView } from '@/features/expediente/components/FamiliaY
 
 export const metadata: Metadata = {
   title: 'Familia y condición',
-  description: 'Las cargas familiares de un servidor y su condición, sin el resto del expediente',
+  description: 'La identificación, el contacto, las cargas familiares y la condición de un servidor, sin el resto del expediente',
 }
 
 interface Props {

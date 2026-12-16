@@ -30,6 +30,18 @@ export function useServidorDeBusqueda(id: number | null | undefined) {
 }
 
 /**
+ * La identificación y el contacto del servidor, sin el resto de la ficha: la
+ * pestaña Personal de «Familia y condición», para Trabajo Social.
+ */
+export function useDatosPersonalesServidor(id: number | null | undefined) {
+  return useQuery({
+    queryKey: ['expediente', 'servidor', 'datos-personales', id ?? null],
+    queryFn: () => servidorService.datosPersonales(Number(id)),
+    enabled: !!id,
+  })
+}
+
+/**
  * Los servidores que coinciden con lo escrito, para `BuscarServidorSelect`. Con
  * menos de dos caracteres no se pregunta: devolvería media institución. La
  * consulta vivía dentro del componente (regla 08: la pantalla no llama al API).

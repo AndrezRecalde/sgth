@@ -3,11 +3,15 @@
 import { Group, Stack, Text } from '@mantine/core'
 import { DetailList, SectionCard, StatusBadge } from '@/components/ui'
 import { edadEnAnios, formatFecha } from '@/lib/fecha'
-import type { ServidorConRelaciones } from '@/types/api'
+import type { DatosPersonalesServidor } from '@/types/api'
 import { ESTADO_CIVIL_LABELS, GENERO_LABELS } from '../../constants/servidor'
 
 interface Props {
-  servidor: ServidorConRelaciones
+  /**
+   * La ficha del expediente, o solo su identificación y contacto: lo que ve
+   * Trabajo Social en «Familia y condición», sin el resto de la ficha.
+   */
+  servidor: DatosPersonalesServidor
   /**
    * La condición de salud remite a la pestaña Condición del expediente. «Mi
    * perfil» del portal no la tiene, así que la oculta.

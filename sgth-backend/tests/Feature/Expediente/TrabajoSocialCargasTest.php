@@ -200,6 +200,61 @@ test('la condición del servidor va con su propio permiso, ya no con gestionar-e
     $this->actingAs($conPermiso('gestionar-condicion-servidor'), 'sanctum')->getJson($base)->assertOk();
 });
 
+// ── La identificación y el contacto ──────────────────────────────
+
+test('Trabajo Social ve la identificación y el contacto del servidor, sin el resto de la ficha', function () {
+    $this->otro->forceFill([
+        'telefono_celular'    => '0991234567',
+        'direccion_domicilio' => 'Barrio Las Palmas, calle 3',
+        'tipo_sangre'         => 'O+',
+    ])->save();
+
+    $datos = $this->actingAs($this->trabajoSocial, 'sanctum')
+        ->getJson("/api/v1/expediente/servidores/{$this->otro->id}/datos-personales")
+        ->assertOk()
+        ->assertJsonPath('datos.telefono_celular', '0991234567')
+        ->assertJsonPath('datos.direccion_domicilio', 'Barrio Las Palmas, calle 3')
+        ->assertJsonPath('datos.tipo_sangre', 'O+')
+        ->json('datos');
+
+    // Lo de las dos tarjetas y nada del vínculo, la RMU, los documentos ni
+    // las marcas de condición.
+    expect(array_keys($datos))->toEqualCanonicalizing([
+        'id', 'cedula', 'nombre', 'segundo_nombre', 'apellido', 'segundo_apellido',
+        'fecha_nacimiento', 'genero', 'estado_civil', 'tipo_sangre', 'es_extranjero',
+        'nacionalidad', 'pais_origen', 'provincia_nacimiento', 'canton_nacimiento',
+        'numero_papeleta_votacion', 'pasaporte_numero', 'pasaporte_vencimiento', 'codigo_medico',
+        'telefono_celular', 'telefono_convencional', 'correo_personal', 'direccion_domicilio',
+        'contacto_emergencia_nombre', 'contacto_emergencia_parentesco', 'contacto_emergencia_telefono',
+    ]);
+});
+
+test('la identificación y el contacto van con su permiso: el servidor y el auditor no los ven', function () {
+    $auditor = User::factory()->create();
+    $auditor->assignRole('auditor');
+    $url = "/api/v1/expediente/servidores/{$this->deTrabajoSocial->id}/datos-personales";
+
+    $this->actingAs($this->usuarioOtro, 'sanctum')->getJson($url)->assertForbidden();
+    $this->actingAs($auditor, 'sanctum')->getJson($url)->assertForbidden();
+    $this->actingAs($this->trabajoSocial, 'sanctum')
+        ->getJson('/api/v1/expediente/servidores/999999/datos-personales')->assertNotFound();
+});
+
+test('la migración de los datos personales se los da a Trabajo Social, y vuelve atrás', function () {
+    Permission::where('name', 'ver-datos-personales-servidor')->delete();
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+    $migracion = require database_path('migrations/2027_01_27_000000_trabajo_social_ve_datos_personales.php');
+    $migracion->up();
+
+    expect(Role::findByName('trabajo-social', 'sanctum')->fresh()->hasPermissionTo('ver-datos-personales-servidor'))->toBeTrue()
+        ->and(Role::findByName('admin-uath', 'sanctum')->fresh()->hasPermissionTo('ver-datos-personales-servidor'))->toBeFalse();
+
+    $migracion->down();
+
+    expect(Permission::where('name', 'ver-datos-personales-servidor')->exists())->toBeFalse();
+});
+
 // ── Nadie gestiona lo suyo ───────────────────────────────────────
 
 test('Trabajo Social no registra ni cambia sus propias cargas, pero las ve', function () {

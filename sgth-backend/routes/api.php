@@ -109,6 +109,7 @@ use App\Http\Controllers\Expediente\ExportServidoresController;
 use App\Http\Controllers\Expediente\ContratoServidorController;
 use App\Http\Controllers\Expediente\CuentaBancariaServidorController;
 use App\Http\Controllers\Expediente\DeclaracionJuramentadaController;
+use App\Http\Controllers\Expediente\DatosPersonalesServidorController;
 use App\Http\Controllers\Expediente\DiscapacidadCargaFamiliarController;
 use App\Http\Controllers\Expediente\DiscapacidadServidorController;
 use App\Http\Controllers\Expediente\CampanaDocumentosController;
@@ -1037,6 +1038,14 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
                 Route::apiResource('discapacidades', DiscapacidadServidorController::class)->except(['show']);
                 Route::apiResource('enfermedades', EnfermedadCatastroficaServidorController::class)->except(['show']);
             });
+
+        // La identificación y el contacto del servidor, sin el resto de la
+        // ficha, para «Familia y condición» de Trabajo Social (Talento Humano
+        // lo confirmó el 2026-12-16). Solo lectura.
+        Route::get('servidores/{servidorId}/datos-personales', DatosPersonalesServidorController::class)
+            ->whereNumber('servidorId')
+            ->middleware('permission:ver-datos-personales-servidor')
+            ->name('servidores.datosPersonales');
 
         // Cuentas bancarias. Deciden a dónde va el sueldo: hasta el 2026-09-19
         // no pedían rol y cualquier usuario autenticado podía listar, crear o

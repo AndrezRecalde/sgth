@@ -1,6 +1,7 @@
 import api from '@/lib/axios'
 import type {
   ApiResponse,
+  DatosPersonalesServidor,
   Servidor,
   ServidorBusqueda,
   ServidorConRelaciones,
@@ -20,6 +21,15 @@ export const servidorService = {
   buscarPorId: (id: number) =>
     api
       .get<ApiResponse<ServidorBusqueda>>(`/expediente/servidores/buscar/${id}`)
+      .then((r) => r.data.datos),
+
+  /**
+   * La identificación y el contacto, sin el resto de la ficha: lo de Trabajo
+   * Social en «Familia y condición» (`ver-datos-personales-servidor`).
+   */
+  datosPersonales: (id: number) =>
+    api
+      .get<ApiResponse<DatosPersonalesServidor>>(`/expediente/servidores/${id}/datos-personales`)
       .then((r) => r.data.datos),
 
   // Lista lo justo para elegir a una persona, sin abrir su expediente: quien

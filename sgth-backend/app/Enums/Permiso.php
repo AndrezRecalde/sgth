@@ -81,6 +81,11 @@ enum Permiso: string
     // `gestionar-expediente`, que abre también títulos, declaraciones y plazos
     // de contratos; se separaron para dárselas a Trabajo Social sin el resto.
     case GESTIONAR_CONDICION_SERVIDOR = 'gestionar-condicion-servidor';
+    // La identificación y el contacto de un servidor (las tarjetas de la
+    // pestaña Personal), sin el resto de la ficha: ni el vínculo, ni la RMU,
+    // ni los documentos. Para Trabajo Social, que no abre el expediente
+    // (Talento Humano lo confirmó el 2026-12-16).
+    case VER_DATOS_PERSONALES_SERVIDOR = 'ver-datos-personales-servidor';
     // El trámite de una acción de personal, paso por paso (diseño de Acciones
     // de Personal, 6.3; TH 22). El asistente prepara y notifica; el director
     // suscribe, registra y anula. Hasta la fase 1.3 lo decidía el rol, y el
