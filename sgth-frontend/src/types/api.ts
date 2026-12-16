@@ -643,6 +643,33 @@ export type ServidorConRelaciones = Servidor & {
   puede_marcar?: boolean | null
 }
 
+/** El cargo de un puesto, como lo leen las cabeceras. */
+type CargoDelPuesto = { cargo?: { nombre?: string } | null } | null
+
+/**
+ * Lo que lee la cabecera del expediente (`ServidorEncabezado`): el nombre, el
+ * cargo, la unidad, el régimen, el nombramiento, los años de servicio y la
+ * foto. Lo da la ficha del expediente y, sin la remuneración ni la RMU,
+ * `datos-personales` para Trabajo Social. Por eso es estructural: las dos
+ * formas encajan.
+ */
+export type EncabezadoServidor = {
+  nombre?: string | null
+  segundo_nombre?: string | null
+  apellido?: string | null
+  segundo_apellido?: string | null
+  regimen_laboral?: RegimenServidor | null
+  anios_servicio?: number | null
+  unidad_administrativa?: { nombre?: string } | null
+  puesto?: CargoDelPuesto
+  contrato_vigente?: {
+    tipo_nombramiento?: string | null
+    unidad_administrativa?: { nombre?: string } | null
+    puesto?: CargoDelPuesto
+  } | null
+  fotografia?: { id: number } | null
+}
+
 /**
  * La identificación y el contacto de un servidor: lo que pintan las tarjetas
  * de la pestaña Personal (`DatosPersonalesTab`). Lo da entero la ficha del
@@ -659,6 +686,12 @@ export type DatosPersonalesServidor = Pick<ServidorConRelaciones,
   | 'contacto_emergencia_nombre' | 'contacto_emergencia_parentesco' | 'contacto_emergencia_telefono'
   | 'tiene_discapacidad' | 'tiene_enfermedad_catastrofica'
 >
+
+/**
+ * Lo que devuelve `datos-personales`: las dos tarjetas de Personal y lo que
+ * pinta la cabecera del expediente, sin la remuneración ni la RMU.
+ */
+export type DatosPersonalesConEncabezado = DatosPersonalesServidor & Omit<EncabezadoServidor, 'fotografia'>
 
 export type ContratoConRelaciones = ContratoServidor & {
   unidad_administrativa?: {

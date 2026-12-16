@@ -9,16 +9,26 @@ use App\Models\Expediente\Servidor;
 use Illuminate\Http\JsonResponse;
 
 /**
- * La identificación y el contacto de un servidor, sin el resto de la ficha,
- * para «Familia y condición» de Trabajo Social (2026-12-16). Lo protege su
- * permiso en la ruta (`ver-datos-personales-servidor`), no ServidorPolicy:
- * esa abre el expediente entero.
+ * La identificación, el contacto y lo de la cabecera de un servidor, sin el
+ * resto de la ficha, para «Familia y condición» de Trabajo Social
+ * (2026-12-16). Lo protege su permiso en la ruta
+ * (`ver-datos-personales-servidor`), no ServidorPolicy: esa abre el
+ * expediente entero.
  */
 class DatosPersonalesServidorController extends Controller
 {
     public function __invoke(int $servidorId): JsonResponse
     {
-        $servidor = Servidor::with(['provinciaNacimiento', 'cantonNacimiento'])->findOrFail($servidorId);
+        $servidor = Servidor::with([
+            'provinciaNacimiento',
+            'cantonNacimiento',
+            // La cabecera, como en `obtenerExpedienteCompleto`: el cargo y la
+            // unidad del vínculo, y los del puesto de respaldo.
+            'unidadAdministrativa',
+            'puesto.cargo',
+            'contratoVigente.puesto.cargo',
+            'contratoVigente.unidadAdministrativa',
+        ])->findOrFail($servidorId);
 
         return ApiResponse::ok(
             new DatosPersonalesServidorResource($servidor),

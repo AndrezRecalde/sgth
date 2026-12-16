@@ -5,9 +5,9 @@ import { Stack, Tabs } from '@mantine/core'
 import { IconHeart, IconUser, IconUserSearch } from '@tabler/icons-react'
 import { DataState, EmptyState, PageHeader, PageShell, Toolbar } from '@/components/ui'
 import { ROUTES } from '@/config/routes'
-import { useDatosPersonalesServidor, useServidorDeBusqueda } from '../hooks/useServidorDeBusqueda'
+import { useDatosPersonalesServidor } from '../hooks/useServidorDeBusqueda'
 import { BuscarServidorSelect } from './BuscarServidorSelect'
-import { ServidorEncabezadoBasico } from './ServidorEncabezadoBasico'
+import { ServidorEncabezado } from './ServidorEncabezado'
 import { CondicionTab } from './tabs/CondicionTab'
 import { DatosPersonalesTab } from './tabs/DatosPersonalesTab'
 import { FamiliaTab } from './tabs/FamiliaTab'
@@ -18,45 +18,22 @@ interface Props {
 }
 
 /**
- * Las tarjetas «Identificación» y «Contacto» del expediente, con lo que trae
- * `datos-personales` y no la ficha entera. Sin la tarjeta de condición: aquí
- * la condición tiene su propia pestaña.
- */
-function IdentificacionYContacto({ servidorId }: { servidorId: number }) {
-  const { data, isLoading, error, refetch } = useDatosPersonalesServidor(servidorId)
-
-  return (
-    <DataState
-      loading={isLoading}
-      error={error}
-      empty={!data}
-      errorTitle="No se pudieron cargar la identificación y el contacto"
-      onRetry={() => void refetch()}
-      emptyProps={{
-        icon: IconUser,
-        title: 'Sin datos personales',
-        description: 'No se encontró la ficha del servidor. Búsquelo de nuevo.',
-      }}
-    >
-      {data && <DatosPersonalesTab servidor={data} conCondicion={false} />}
-    </DataState>
-  )
-}
-
-/**
  * «Familia y condición»: la identificación, el contacto y las cargas
  * familiares de un servidor, con sus discapacidades y enfermedades, y la
  * condición del propio servidor. Es como lo lleva Trabajo Social, que no abre
- * el expediente (decisiones de Talento Humano del 2026-12-16): las mismas
- * tarjetas del expediente, sin el resto, y en pestañas como allí: «Personal»
- * y «Condición».
+ * el expediente (decisiones de Talento Humano del 2026-12-16): la misma
+ * cabecera y las mismas tarjetas del expediente, sin el resto, y en pestañas
+ * como allí: «Personal» y «Condición».
+ *
+ * Todo sale de `datos-personales`, que trae lo de la cabecera y de las dos
+ * tarjetas sin la remuneración ni la RMU; la ficha del expediente no se pide.
  *
  * El servidor va en la URL, para que el enlace de «Cargas por validar» y el
  * botón de volver del navegador lleven al mismo.
  */
 export function FamiliaYCondicionView({ servidorId }: Props) {
   const router = useRouter()
-  const { data: servidor, isLoading, error, refetch } = useServidorDeBusqueda(servidorId)
+  const { data: servidor, isLoading, error, refetch } = useDatosPersonalesServidor(servidorId)
 
   const elegir = (id: number | null) =>
     router.replace(id ? ROUTES.SGTH.FAMILIA_Y_CONDICION_DE(id) : ROUTES.SGTH.FAMILIA_Y_CONDICION)
@@ -93,7 +70,10 @@ export function FamiliaYCondicionView({ servidorId }: Props) {
         >
           {servidor && (
             <Stack gap="md">
-              <ServidorEncabezadoBasico servidor={servidor} />
+              {/* La cabecera del expediente, con el nombre: aquí el título
+                  es el de la pantalla. */}
+              <ServidorEncabezado servidor={servidor} conNombre />
+
               {/* En pestañas, como en el expediente. keepMounted={false}:
                   cada pestaña pide sus consultas solo cuando se abre. */}
               <Tabs defaultValue="personal" keepMounted={false}>
@@ -107,10 +87,11 @@ export function FamiliaYCondicionView({ servidorId }: Props) {
                 </Tabs.List>
 
                 {/* Quién es: identidad, contacto y familia, como la pestaña
-                    Personal del expediente. */}
+                    Personal del expediente. Sin la tarjeta de condición: aquí
+                    la condición tiene su propia pestaña. */}
                 <Tabs.Panel value="personal" pt="md">
                   <Stack gap="md">
-                    <IdentificacionYContacto servidorId={servidor.id} />
+                    <DatosPersonalesTab servidor={servidor} conCondicion={false} />
                     <FamiliaTab servidorId={servidor.id} />
                   </Stack>
                 </Tabs.Panel>

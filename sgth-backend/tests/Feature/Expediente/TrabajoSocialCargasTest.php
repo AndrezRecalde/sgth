@@ -13,7 +13,9 @@
 */
 
 use App\Enums\RegimenLaboral;
+use App\Enums\TipoNombramiento;
 use App\Models\Expediente\CargaFamiliar;
+use App\Models\Expediente\ContratoServidor;
 use App\Models\Expediente\DiscapacidadCargaFamiliar;
 use App\Models\Expediente\DiscapacidadServidor;
 use App\Models\Expediente\Servidor;
@@ -202,23 +204,35 @@ test('la condición del servidor va con su propio permiso, ya no con gestionar-e
 
 // ── La identificación y el contacto ──────────────────────────────
 
-test('Trabajo Social ve la identificación y el contacto del servidor, sin el resto de la ficha', function () {
+test('Trabajo Social ve la identificación, el contacto y la cabecera del servidor, sin la remuneración ni el resto de la ficha', function () {
     $this->otro->forceFill([
         'telefono_celular'    => '0991234567',
         'direccion_domicilio' => 'Barrio Las Palmas, calle 3',
         'tipo_sangre'         => 'O+',
     ])->save();
+    ContratoServidor::create([
+        'servidor_id'              => $this->otro->id,
+        'tipo_nombramiento'        => TipoNombramiento::PERMANENTE->value,
+        'unidad_administrativa_id' => $this->otro->unidad_administrativa_id,
+        'puesto_id'                => $this->otro->puesto_id,
+        'fecha_inicio'             => '2018-05-02',
+        'estado'                   => 'vigente',
+        'remuneracion'             => 1234.56,
+    ]);
 
-    $datos = $this->actingAs($this->trabajoSocial, 'sanctum')
+    $respuesta = $this->actingAs($this->trabajoSocial, 'sanctum')
         ->getJson("/api/v1/expediente/servidores/{$this->otro->id}/datos-personales")
         ->assertOk()
         ->assertJsonPath('datos.telefono_celular', '0991234567')
         ->assertJsonPath('datos.direccion_domicilio', 'Barrio Las Palmas, calle 3')
         ->assertJsonPath('datos.tipo_sangre', 'O+')
-        ->json('datos');
+        ->assertJsonPath('datos.regimen_laboral', 'losep')
+        ->assertJsonPath('datos.contrato_vigente.tipo_nombramiento', TipoNombramiento::PERMANENTE->value)
+        ->assertJsonPath('datos.contrato_vigente.unidad_administrativa.nombre', 'Unidad de Trabajo Social');
+    $datos = $respuesta->json('datos');
 
-    // Lo de las dos tarjetas y nada del vínculo, la RMU, los documentos ni
-    // las marcas de condición.
+    // Lo de las dos tarjetas y lo de la cabecera; nada de la RMU, las
+    // partidas, los documentos ni las marcas de condición.
     expect(array_keys($datos))->toEqualCanonicalizing([
         'id', 'cedula', 'nombre', 'segundo_nombre', 'apellido', 'segundo_apellido',
         'fecha_nacimiento', 'genero', 'estado_civil', 'tipo_sangre', 'es_extranjero',
@@ -226,7 +240,17 @@ test('Trabajo Social ve la identificación y el contacto del servidor, sin el re
         'numero_papeleta_votacion', 'pasaporte_numero', 'pasaporte_vencimiento', 'codigo_medico',
         'telefono_celular', 'telefono_convencional', 'correo_personal', 'direccion_domicilio',
         'contacto_emergencia_nombre', 'contacto_emergencia_parentesco', 'contacto_emergencia_telefono',
-    ]);
+        'regimen_laboral', 'anios_servicio', 'unidad_administrativa', 'puesto', 'contrato_vigente',
+    ])
+        ->and(array_keys($datos['puesto']))->toBe(['id', 'cargo'])
+        ->and(array_keys($datos['contrato_vigente']))->toBe(['tipo_nombramiento', 'unidad_administrativa', 'puesto'])
+        ->and($datos['anios_servicio'])->toBeInt();
+
+    $json = $respuesta->getContent();
+    expect($json)->not->toContain('remuneracion')
+        ->and($json)->not->toContain('1234.56')
+        ->and($json)->not->toContain('"rmu"')
+        ->and($json)->not->toContain('partida');
 });
 
 test('la identificación y el contacto van con su permiso: el servidor y el auditor no los ven', function () {

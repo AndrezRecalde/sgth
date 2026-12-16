@@ -30,8 +30,9 @@ export function useServidorDeBusqueda(id: number | null | undefined) {
 }
 
 /**
- * La identificación y el contacto del servidor, sin el resto de la ficha: la
- * pestaña Personal de «Familia y condición», para Trabajo Social.
+ * La identificación, el contacto y lo de la cabecera del servidor, sin la
+ * remuneración ni el resto de la ficha: «Familia y condición», para Trabajo
+ * Social.
  */
 export function useDatosPersonalesServidor(id: number | null | undefined) {
   return useQuery({

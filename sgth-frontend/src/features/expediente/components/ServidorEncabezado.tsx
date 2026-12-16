@@ -5,14 +5,21 @@ import { StatusBadge } from '@/components/ui'
 import { FotoServidor } from '@/features/comunicacion/components/FotoServidor'
 import { REGIMEN_LABELS } from '@/lib/regimen'
 import { etiquetaNombramiento } from '../utils/tipoNombramientoOptions'
-import type { ServidorConRelaciones } from '@/types/api'
+import type { EncabezadoServidor } from '@/types/api'
 import classes from './ServidorEncabezado.module.css'
 
 interface Props {
-  servidor: ServidorConRelaciones
+  /** La ficha del expediente, o lo que ve Trabajo Social en «Familia y condición». */
+  servidor: EncabezadoServidor
+  /**
+   * El nombre como primera línea. En el expediente va en el título de la
+   * página; en «Familia y condición» el título es el de la pantalla, así que
+   * lo lleva la cabecera.
+   */
+  conNombre?: boolean
 }
 
-export function nombreCompletoDe(servidor: ServidorConRelaciones): string {
+export function nombreCompletoDe(servidor: EncabezadoServidor): string {
   return [
     servidor.apellido,
     servidor.segundo_apellido,
@@ -21,7 +28,7 @@ export function nombreCompletoDe(servidor: ServidorConRelaciones): string {
   ].filter(Boolean).join(' ')
 }
 
-const iniciales = (servidor: ServidorConRelaciones): string =>
+const iniciales = (servidor: EncabezadoServidor): string =>
   [servidor.nombre?.charAt(0), servidor.apellido?.charAt(0)]
     .filter(Boolean).join('').toUpperCase() || '?'
 
@@ -32,7 +39,7 @@ const iniciales = (servidor: ServidorConRelaciones): string =>
  * que aquí no se repiten: esto responde lo siguiente que pregunta Talento
  * Humano —qué puesto ocupa, en qué unidad y con qué vínculo—.
  */
-export function ServidorEncabezado({ servidor }: Props) {
+export function ServidorEncabezado({ servidor, conNombre = false }: Props) {
   const anios = servidor.anios_servicio
   const cargo = servidor.contrato_vigente?.puesto?.cargo?.nombre
     ?? servidor.puesto?.cargo?.nombre
@@ -59,6 +66,7 @@ export function ServidorEncabezado({ servidor }: Props) {
       />
 
       <Stack gap={4} style={{ flex: 1, minWidth: 0 }}>
+        {conNombre && <Text fw={700} size="lg">{nombreCompletoDe(servidor)}</Text>}
         <Text fw={600}>
           {cargo ?? 'Sin puesto asignado'}
         </Text>
