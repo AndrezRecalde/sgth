@@ -3,11 +3,11 @@
 import { useRouter } from 'next/navigation'
 import { Stack, Tabs } from '@mantine/core'
 import { IconHeart, IconUser, IconUserSearch } from '@tabler/icons-react'
-import { DataState, DetailList, EmptyState, PageHeader, PageShell, SectionCard, Toolbar } from '@/components/ui'
+import { DataState, EmptyState, PageHeader, PageShell, Toolbar } from '@/components/ui'
 import { ROUTES } from '@/config/routes'
-import type { ServidorBusqueda } from '@/types/api'
 import { useDatosPersonalesServidor, useServidorDeBusqueda } from '../hooks/useServidorDeBusqueda'
 import { BuscarServidorSelect } from './BuscarServidorSelect'
+import { ServidorEncabezadoBasico } from './ServidorEncabezadoBasico'
 import { CondicionTab } from './tabs/CondicionTab'
 import { DatosPersonalesTab } from './tabs/DatosPersonalesTab'
 import { FamiliaTab } from './tabs/FamiliaTab'
@@ -16,9 +16,6 @@ interface Props {
   /** El servidor que llega en `?servidor=`, desde el buscador o la bandeja. */
   servidorId: number | null
 }
-
-const nombreDe = (s: ServidorBusqueda) =>
-  [s.nombre, s.segundo_nombre, s.apellido, s.segundo_apellido].filter(Boolean).join(' ')
 
 /**
  * Las tarjetas «Identificación» y «Contacto» del expediente, con lo que trae
@@ -96,15 +93,7 @@ export function FamiliaYCondicionView({ servidorId }: Props) {
         >
           {servidor && (
             <Stack gap="md">
-              <SectionCard title={nombreDe(servidor)}>
-                <DetailList
-                  columnas={2}
-                  items={[
-                    { label: 'Cédula', value: servidor.cedula },
-                    { label: 'Unidad', value: servidor.unidad_administrativa?.nombre ?? 'Sin unidad' },
-                  ]}
-                />
-              </SectionCard>
+              <ServidorEncabezadoBasico servidor={servidor} />
               {/* En pestañas, como en el expediente. keepMounted={false}:
                   cada pestaña pide sus consultas solo cuando se abre. */}
               <Tabs defaultValue="personal" keepMounted={false}>
