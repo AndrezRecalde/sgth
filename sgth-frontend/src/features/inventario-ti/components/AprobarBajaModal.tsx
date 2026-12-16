@@ -45,7 +45,7 @@ export function AprobarBajaModal({ baja, onClose }: Props) {
       <Stack gap="md">
         <Text size="sm">
           Equipo <b>{baja.bien?.codigo_institucional}</b> · {baja.motivo_etiqueta}
-          {baja.ticket ? <> · del ticket {baja.ticket.folio}</> : null}.
+          {baja.ticket ? <> · del ticket <span style={{ whiteSpace: 'nowrap' }}>{baja.ticket.folio}</span></> : null}.
           {bien?.custodio ? <> Se registrará la devolución de la custodia de <b>{bien.custodio.nombre}</b>.</> : null}
           {' '}Su condición física quedará en «Malo».
         </Text>
