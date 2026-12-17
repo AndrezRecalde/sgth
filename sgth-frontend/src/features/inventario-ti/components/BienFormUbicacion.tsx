@@ -1,9 +1,11 @@
 'use client'
 
 import { Grid, Select, Switch } from '@mantine/core'
-import { Controller, type UseFormReturn } from 'react-hook-form'
+import { Controller, useWatch, type UseFormReturn } from 'react-hook-form'
 import { SectionCard } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { unidadesPorDireccion } from '@/features/estructura/utils/unidadesPorDireccion'
+import type { UnidadAdministrativa } from '@/types/api'
 import { CONDICION_LABELS, ESTADOS_MANUALES } from '../constants/estados'
 import type { BienFormData } from '../schemas/bien.schema'
 import type { BienInformatico, CatalogosInventario, CondicionFisica } from '../services/tipos'
@@ -13,7 +15,7 @@ import { BuscarEquipoSelect } from './BuscarEquipoSelect'
 interface Props {
   form: UseFormReturn<BienFormData>
   catalogos: CatalogosInventario
-  unidades: { id: number; nombre?: string }[]
+  unidades: UnidadAdministrativa[]
   bien: BienInformatico | null
 }
 
@@ -38,6 +40,8 @@ export function BienFormUbicacion({ form, catalogos, unidades, bien }: Props) {
   }
   const deBaja = bien?.estado_operativo === 'dado_de_baja'
   const conCustodio = !!bien?.custodio
+  // Al registrar con su custodio, cuenta la unidad de esa persona.
+  const entregarAhora = useWatch({ control, name: 'entregar_ahora' }) && !bien
 
   return (
     <SectionCard title="Estado y ubicación">
@@ -89,22 +93,24 @@ export function BienFormUbicacion({ form, catalogos, unidades, bien }: Props) {
             />
           )} />
         </Grid.Col>
-        <Grid.Col span={{ base: 12, sm: 6 }}>
-          <Controller name="unidad_administrativa_id" control={control} render={({ field }) => (
-            <Select
-              label="Unidad"
-              placeholder={conCustodio ? 'La de su custodio' : 'Donde está mientras nadie lo tenga'}
-              description={conCustodio ? 'Mientras tenga custodio, cuenta la unidad de esa persona.' : undefined}
-              data={unidades.map((u) => ({ value: String(u.id), label: u.nombre ?? '' }))}
-              searchable
-              clearable
-              error={errors.unidad_administrativa_id?.message}
-              {...contained}
-              value={field.value ? String(field.value) : null}
-              onChange={(v) => { field.onChange(aNumero(v)); proponerUbicacion(aNumero(v)) }}
-            />
-          )} />
-        </Grid.Col>
+        {!entregarAhora && (
+          <Grid.Col span={{ base: 12, sm: 6 }}>
+            <Controller name="unidad_administrativa_id" control={control} render={({ field }) => (
+              <Select
+                label="Unidad"
+                placeholder={conCustodio ? 'La de su custodio' : 'Donde está mientras nadie lo tenga'}
+                description={conCustodio ? 'Mientras tenga custodio, cuenta la unidad de esa persona.' : undefined}
+                data={unidadesPorDireccion(unidades, field.value)}
+                searchable
+                clearable
+                error={errors.unidad_administrativa_id?.message}
+                {...contained}
+                value={field.value ? String(field.value) : null}
+                onChange={(v) => { field.onChange(aNumero(v)); proponerUbicacion(aNumero(v)) }}
+              />
+            )} />
+          </Grid.Col>
+        )}
 
         <Grid.Col span={{ base: 12, sm: 6 }}>
           <Controller name="bien_padre_id" control={control} render={({ field }) => (
@@ -140,8 +146,10 @@ export function BienFormUbicacion({ form, catalogos, unidades, bien }: Props) {
               label="Equipo de préstamo"
               description={conCustodio
                 ? 'Tiene custodio: para prestarlo, primero debe devolverse a TIC.'
-                : 'Lo podrán pedir prestado los servidores desde el Portal.'}
-              disabled={conCustodio || deBaja}
+                : entregarAhora
+                  ? 'Se entrega en custodia: un equipo de préstamo se queda en TIC.'
+                  : 'Lo podrán pedir prestado los servidores desde el Portal.'}
+              disabled={conCustodio || deBaja || entregarAhora}
               checked={field.value}
               onChange={(e) => field.onChange(e.currentTarget.checked)}
             />

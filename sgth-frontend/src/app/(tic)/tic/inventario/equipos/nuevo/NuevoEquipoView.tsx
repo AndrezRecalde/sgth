@@ -55,7 +55,7 @@ export function NuevoEquipoView({ copiarId, enSitio }: Props) {
     <PageShell>
       <PageHeader
         title="Registrar equipo"
-        description="El código institucional es el que asignó Activos Fijos. La custodia se registra después, desde la ficha."
+        description="El código institucional es el que asignó Activos Fijos. Si ya tiene custodio, puede entregárselo al registrarlo."
         backHref={volver}
       />
 
@@ -77,7 +77,7 @@ export function NuevoEquipoView({ copiarId, enSitio }: Props) {
               <Anchor key={b.id} size="sm" component={Link} href={ROUTES.TIC.EQUIPO(b.id)}>{b.codigo_institucional}</Anchor>
             ))}
           </Group>
-          <Text size="xs" c="dimmed" mt="xs">El formulario conserva tipo, marca, modelo, ubicación y características para el siguiente.</Text>
+          <Text size="xs" c="dimmed" mt="xs">El formulario conserva tipo, marca, modelo, ubicación, características y custodio para el siguiente.</Text>
         </SectionCard>
       )}
 

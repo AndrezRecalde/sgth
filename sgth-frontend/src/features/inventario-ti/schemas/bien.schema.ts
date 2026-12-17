@@ -7,7 +7,7 @@ const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/
  * la serie no se repitan, que el subtipo sea del tipo y lo del equipo
  * principal lo comprueba el backend, y su respuesta cae en el campo.
  */
-export const bienSchema = z.object({
+const bienBase = z.object({
   codigo_institucional: z.string().trim().min(1, 'Indique el código institucional').max(50, 'Máximo 50 caracteres'),
   codigo_anterior: z.string().trim().max(50, 'Máximo 50 caracteres'),
   numero_serie: z.string().trim().max(100, 'Máximo 100 caracteres'),
@@ -40,8 +40,29 @@ export const bienSchema = z.object({
   entradas_video: z.string().trim().max(100, 'Máximo 100 caracteres'),
   alimentacion: z.string(),
   observaciones: z.string().trim().max(2000, 'Máximo 2000 caracteres'),
+
+  // Al registrar: entregarlo ya en custodia (2026-12-17). Los nombres de
+  // `custodia` son los del API, para que sus errores caigan en su campo.
+  entregar_ahora: z.boolean(),
+  custodia: z.object({
+    servidor_id: z.number().nullable(),
+    usuario_servidor_id: z.number().nullable(),
+    fecha_asignacion: z.string(),
+    memorando_numero: z.string().trim().max(100, 'Máximo 100 caracteres'),
+    observaciones: z.string().trim().max(2000, 'Máximo 2000 caracteres'),
+  }),
+})
+
+export const bienSchema = bienBase.superRefine((v, ctx) => {
+  // Uno de préstamo no se entrega en custodia: el interruptor queda apagado.
+  if (!v.entregar_ahora || v.prestable) return
+  if (!v.custodia.servidor_id) ctx.addIssue({ code: 'custom', path: ['custodia', 'servidor_id'], message: 'Elija el custodio' })
+  if (!v.custodia.fecha_asignacion) ctx.addIssue({ code: 'custom', path: ['custodia', 'fecha_asignacion'], message: 'Indique la fecha de la entrega' })
 })
 
 export type BienFormData = z.infer<typeof bienSchema>
 
-export const CAMPOS_BIEN = Object.keys(bienSchema.shape)
+export const CAMPOS_BIEN = [
+  ...Object.keys(bienBase.shape),
+  'custodia.servidor_id', 'custodia.usuario_servidor_id', 'custodia.fecha_asignacion', 'custodia.memorando_numero', 'custodia.observaciones',
+]

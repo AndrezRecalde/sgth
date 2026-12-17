@@ -15,6 +15,7 @@ import type { BienInformatico } from '../services/tipos'
 import { BienFormIdentificacion } from './BienFormIdentificacion'
 import { BienFormUbicacion } from './BienFormUbicacion'
 import { BienFormCaracteristicas } from './BienFormCaracteristicas'
+import { BienFormCustodia } from './BienFormCustodia'
 
 interface Props {
   /** El que se corrige; sin él, se registra uno nuevo. */
@@ -86,6 +87,7 @@ export function BienForm({ bien, plantilla = null, iniciales, constatacionAltaId
           unidades={unidades.data ?? []}
           bien={bien}
         />
+        {!bien && <BienFormCustodia form={form} />}
         <BienFormCaracteristicas form={form} ficha={ficha} />
 
         <Group justify="flex-end">

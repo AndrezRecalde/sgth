@@ -34,12 +34,14 @@ interface Props {
   onSelect?: (servidor: ServidorBusqueda) => void
   required?: boolean
   error?:    string
+  /** La ayuda bajo la etiqueta, como en los demás campos. */
+  description?: string
   /** `sm` para la variante compacta de una barra de filtros (regla 06). */
   size?:     ContainedSize
 }
 
 export function BuscarServidorSelect({
-  label, value, onChange, onSelect, required, error, size = 'md',
+  label, value, onChange, onSelect, required, error, description, size = 'md',
 }: Props) {
   const contained   = useContainedInput(size)
   const combobox    = useCombobox()
@@ -97,6 +99,7 @@ export function BuscarServidorSelect({
           label={label}
           required={required}
           error={error}
+          description={description}
           placeholder="Buscar por nombre o cédula..."
           rightSection={buscando ? <Loader size="xs" /> : <Combobox.Chevron />}
           {...contained}

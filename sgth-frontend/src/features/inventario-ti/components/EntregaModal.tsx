@@ -15,6 +15,7 @@ import { useCustodiaMutations } from '../hooks/useCustodia'
 import { useUbicacionSugerida } from '../hooks/useUbicaciones'
 import { entregaSchema, type EntregaFormData } from '../schemas/custodia.schema'
 import type { Asignacion, BienInformatico } from '../services/tipos'
+import { AYUDA_QUIEN_LO_USA } from '../utils/custodia'
 
 const CAMPOS = Object.keys(entregaSchema.shape)
 
@@ -96,7 +97,8 @@ function Formulario({ onClose, bien, traspasarDe }: Omit<Props, 'opened'>) {
         </Grid.Col>
         <Grid.Col span={12}>
           <Controller name="usuario_servidor_id" control={control} render={({ field }) => (
-            <BuscarServidorSelect label="Usuario del equipo, si no es el custodio" value={field.value}
+            <BuscarServidorSelect label="Quién lo usa, si no es el custodio" value={field.value}
+              description={AYUDA_QUIEN_LO_USA}
               onChange={field.onChange} error={errors.usuario_servidor_id?.message} />
           )} />
         </Grid.Col>
