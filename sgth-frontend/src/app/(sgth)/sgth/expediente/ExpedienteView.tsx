@@ -14,7 +14,7 @@ import { usePuedeVincularInicial } from '@/features/expediente/hooks/useVinculac
 import { usePendientesVinculacion } from '@/features/expediente/hooks/usePendientesVinculacion'
 import { MovimientoModal } from '@/features/expediente/components/MovimientoModal'
 import { useServidores } from '@/features/expediente/hooks/useServidores'
-import { useFiltrosServidores } from '@/features/expediente/hooks/useFiltrosServidores'
+import { situacionDeLaUrl, useFiltrosServidores } from '@/features/expediente/hooks/useFiltrosServidores'
 import { servidorService } from '@/features/expediente/services/servidorService'
 import { getApiErrorMessage } from '@/types/api'
 import { guardarArchivo } from '@/lib/archivo'
@@ -24,7 +24,15 @@ import { ROUTES } from '@/config/routes'
 import type { ServidorConRelaciones } from '@/types/api'
 import { DataState, PageHeader, PageShell, notificar } from '@/components/ui'
 
-export function ExpedienteView() {
+interface Props {
+  /**
+   * `?situacion=` de la URL, tal cual: la fila «N contratos terminan» del
+   * Inicio llega así. Se valida aquí, en el cliente, donde vive la lista.
+   */
+  situacion?: string
+}
+
+export function ExpedienteView({ situacion: situacionDeLaPagina }: Props) {
   const { hasPermiso } = useAuth()
   const router = useRouter()
   const puedeVincularInicial = usePuedeVincularInicial()
@@ -36,7 +44,7 @@ export function ExpedienteView() {
     page, setPage, filtros, hayFiltros, filtrosSecundarios, situacion,
     setSearch, setSituacion, setContratoEstado, setUnidadId,
     setTipoNombramiento, setAnioIngreso,
-  } = useFiltrosServidores()
+  } = useFiltrosServidores(situacionDeLaUrl(situacionDeLaPagina))
   const [exportando, setExportando]         = useState<'excel' | 'pdf' | null>(null)
   const [selectedRecords, setSelectedRecords] =
     useState<ServidorConRelaciones[]>([])

@@ -462,6 +462,8 @@ export type ServidorParams = {
   anio_ingreso?: number
   /** Solo quienes ocupan un puesto de jefatura. */
   es_jefe?: boolean
+  /** Con un vínculo vigente que termina en los próximos N días. */
+  contrato_vence_en_dias?: number
 }
 
 export type AgendaParams = {
@@ -1164,6 +1166,8 @@ export type Subrogacion = {
 export type SubrogacionParams = {
   unidad_administrativa_id?: number
   tipo?: TipoSubrogacion
+  /** Solo las activas que terminan en los próximos N días. */
+  vence_en_dias?: number
   page?: number
   per_page?: number
 }

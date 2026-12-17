@@ -180,9 +180,7 @@ final class PlazosTh
     /** @return list<array{tipo: string, fecha: string, dias_restantes: int, servidor: ?array{id: int, nombre: string}, unidad: ?string, detalle: ?string, referencia_id: int}> */
     private function subrogaciones(Carbon $hoy, Carbon $hasta): array
     {
-        return Subrogacion::activaEnFecha($hoy)
-            ->whereNotNull('fecha_fin')
-            ->whereDate('fecha_fin', '<=', $hasta->toDateString())
+        return Subrogacion::porTerminarHasta($hoy, $hasta)
             ->with(['subrogante:id,nombre,apellido', 'unidadAdministrativa:id,nombre'])
             ->orderBy('fecha_fin')
             ->orderBy('id')

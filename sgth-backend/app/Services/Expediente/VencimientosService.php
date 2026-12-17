@@ -46,8 +46,7 @@ class VencimientosService
      */
     public function contratosPorVencer(string $desde, string $hasta): Collection
     {
-        return ContratoServidor::where('estado', 'vigente')
-            ->whereBetween('fecha_fin', [$desde, $hasta])
+        return ContratoServidor::porVencerEntre($desde, $hasta)
             ->with(['servidor:id,nombre,apellido', 'unidadAdministrativa:id,nombre'])
             ->orderBy('fecha_fin')
             ->orderBy('id')

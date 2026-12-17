@@ -1077,6 +1077,15 @@ class SubrogacionService implements SubrogacionServiceInterface
             $query->where('tipo', $filtros['tipo']);
         }
 
+        // Las que terminan en los próximos N días: a donde lleva el plazo de
+        // subrogaciones del Inicio de Talento Humano, con su misma regla
+        // (Subrogacion::porTerminarHasta). Deja fuera las pendientes, que
+        // todavía no surten efecto, y los encargos sin fin.
+        if (!empty($filtros['vence_en_dias'])) {
+            $dias = min(max((int) $filtros['vence_en_dias'], 1), 366);
+            $query->porTerminarHasta(now(), now()->addDays($dias));
+        }
+
         // Las pendientes primero: son las que exigen una decisión.
         return $query->orderByRaw("CASE WHEN estado = 'pendiente' THEN 0 ELSE 1 END")
             ->orderByDesc('fecha_inicio')

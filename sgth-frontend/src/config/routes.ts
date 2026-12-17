@@ -42,7 +42,11 @@ export const ROUTES = {
     // que un enlace guardado dejaría de funcionar, y es un dato personal que
     // quedaría en el historial del navegador y en los registros del servidor.
     EXPEDIENTE_SERVIDOR: (id: string | number) => `/sgth/expediente/${id}`,
+    /** El listado con un valor de «Situación» ya puesto (el Inicio de Talento Humano). */
+    EXPEDIENTE_EN_SITUACION: (situacion: string) => `/sgth/expediente?situacion=${situacion}`,
     SUBROGACIONES:    '/sgth/expediente/subrogaciones',
+    /** Solo las activas que terminan en los próximos `dias` (el Inicio de Talento Humano). */
+    SUBROGACIONES_POR_TERMINAR: (dias: number) => `/sgth/expediente/subrogaciones?vence=${dias}`,
     /** Los títulos y cursos que los servidores registran desde «Mi perfil». */
     FORMACION_POR_VALIDAR: '/sgth/expediente/formacion-por-validar',
     BRECHAS_PERFIL: '/sgth/expediente/brechas-de-perfil',
@@ -68,6 +72,15 @@ export const ROUTES = {
     CAMPANAS_DOCUMENTOS: '/sgth/expediente/campanas-documentos',
     CAMPANA_DOCUMENTOS: (id: number) => `/sgth/expediente/campanas-documentos/${id}`,
     ACCIONES_PERSONAL: '/sgth/expediente/acciones-personal',
+    /**
+     * Una sección de Acciones de Personal, y en la bandeja un estado (el
+     * Inicio de Talento Humano). La sección que el permiso esconde abre la
+     * bandeja.
+     */
+    ACCIONES_PERSONAL_EN: ({ seccion, estado }: { seccion?: string; estado?: string }) => {
+      const query = new URLSearchParams({ ...(seccion ? { seccion } : {}), ...(estado ? { estado } : {}) }).toString()
+      return query ? `/sgth/expediente/acciones-personal?${query}` : '/sgth/expediente/acciones-personal'
+    },
     // Los estudiantes de pasantía y prácticas (docs/diseno-pasantias.md): no
     // son servidores, así que no cuelgan del Expediente.
     PASANTIAS:               '/sgth/pasantias',
@@ -79,6 +92,8 @@ export const ROUTES = {
     NOMINA:           '/sgth/nomina',
     ASISTENCIA:       '/sgth/asistencia',
     ASISTENCIA_PERMISOS:    '/sgth/asistencia/permisos',
+    /** La pestaña «Certificados médicos» de Permisos, para quien los aprueba. */
+    ASISTENCIA_CERTIFICADOS: '/sgth/asistencia/permisos?pestana=certificados',
 
     // A donde lleva el QR impreso en el formulario: Talento Humano escanea el
     // papel firmado y resuelve el permiso ahí mismo. La arma el PDF a partir

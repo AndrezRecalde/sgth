@@ -19,6 +19,11 @@ import type { EstadoAccionPersonal, InstrumentoActo } from '@/types/api'
 const ESTADO_OPTIONS = (Object.keys(ESTADO_LABELS) as EstadoAccionPersonal[])
   .map((e) => ({ value: e, label: ESTADO_LABELS[e] }))
 
+/** El estado con que abre la bandeja: el de la URL si es uno conocido; si no, los borradores. */
+export function estadoInicialDeLaBandeja(estado: string | undefined): EstadoAccionPersonal {
+  return estado && Object.hasOwn(ESTADO_LABELS, estado) ? (estado as EstadoAccionPersonal) : 'borrador'
+}
+
 /**
  * «1 acción notificada sin acuse», «3 acciones en borrador». Decía «1 acción(es)
  * notificadas», que se leía a medias (regla 08; revisión de diseño, 2026-12-02).
@@ -37,14 +42,16 @@ export function cuentaDeLaBandeja(
 /**
  * Bandeja transversal de acciones de personal. Existe para revisar y aprobar
  * sin entrar expediente por expediente: por defecto muestra los borradores,
- * que son los que esperan decisión de Talento Humano.
+ * que son los que esperan decisión de Talento Humano. Con `estado` (el
+ * `?estado=` de la URL) abre en otro: así llegan las filas «Acciones por
+ * registrar» y «por notificar» del Inicio de Talento Humano.
  */
-export function BandejaAccionesPersonal() {
+export function BandejaAccionesPersonal({ estado: estadoDeLaUrl }: { estado?: string } = {}) {
   // Compacta, que es la altura del patrón contained dentro de una `Toolbar`:
   // así el filtro convive con el resto de la barra sin el aire de un formulario
   // de captura.
   const contained = useContainedInput('sm')
-  const [estado, setEstado] = useState<EstadoAccionPersonal | null>('borrador')
+  const [estado, setEstado] = useState<EstadoAccionPersonal | null>(() => estadoInicialDeLaBandeja(estadoDeLaUrl))
   const [instrumento, setInstrumento] = useState<InstrumentoActo | null>(null)
   const [lote, setLote] = useState<string | null>(null)
   // Lo notificado por el portal que espera el acuse (fase 6.3a).
