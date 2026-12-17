@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\RegimenLaboral;
+use App\Models\Expediente\Servidor;
 use App\Models\InventarioTi\BienInformatico;
 use App\Models\InventarioTi\ContratoVigencia;
 use App\Models\InventarioTi\MantenimientoBien;
@@ -106,6 +108,31 @@ test('al crearla entran los equipos principales en servicio del lugar', function
         ->and($c['resumen'])->toMatchArray(['total' => 2, 'pendientes' => 2, 'hechos' => 0])
         ->and($c['situacion'])->toBe('en_curso')
         ->and($c['tecnicos'])->toBe([['id' => $this->tecnico->id, 'nombre' => $this->tecnico->nombre_completo]]);
+});
+
+test('con una dirección entran también los equipos de sus subunidades; una subunidad suelta no se elige', function () {
+    Servidor::unguard();
+    $gadpe = unidadDePrueba(['nombre' => 'GADPE']);
+    $tic = unidadDePrueba(['nombre' => 'Gestión de TIC', 'nivel' => 2, 'unidad_padre_id' => $gadpe->id]);
+    $soporte = unidadDePrueba(['nombre' => 'Soporte Técnico', 'nivel' => 3, 'unidad_padre_id' => $tic->id]);
+    $obras = unidadDePrueba(['nombre' => 'Dirección de Obras', 'nivel' => 2, 'unidad_padre_id' => $gadpe->id]);
+    $ana = Servidor::create(['cedula' => '0805555551', 'nombre' => 'Ana', 'apellido' => 'Quiñónez', 'unidad_administrativa_id' => $soporte->id, 'regimen_laboral' => RegimenLaboral::LOSEP, 'estado' => true]);
+
+    $deAna = equipoDePreventivo(['unidad_administrativa_id' => $obras->id]);
+    $this->postJson('/api/v1/inventario/asignaciones', ['bien_informatico_id' => $deAna->id, 'servidor_id' => $ana->id, 'fecha_asignacion' => now()->toDateString()])->assertCreated();
+    $bodegaSoporte = equipoDePreventivo(['unidad_administrativa_id' => $soporte->id]);
+    $deTic = equipoDePreventivo(['unidad_administrativa_id' => $tic->id]);
+    equipoDePreventivo(['unidad_administrativa_id' => $obras->id]);
+
+    $c = campania(crearCampania(['unidad_administrativa_id' => $tic->id]));
+    expect(collect($c['filas'])->pluck('bien_id')->sort()->values()->all())->toBe(collect([$deAna->id, $bodegaSoporte->id, $deTic->id])->sort()->values()->all());
+
+    foreach ([$soporte->id, $gadpe->id] as $unidad) {
+        $this->postJson('/api/v1/inventario/campanias', [
+            'nombre' => 'Preventivo', 'ubicacion_id' => $this->piso3->id, 'tecnicos' => [$this->tecnico->id],
+            'fecha_inicio' => '2026-10-12', 'fecha_fin' => '2026-10-23', 'unidad_administrativa_id' => $unidad,
+        ])->assertStatus(422)->assertJsonPath('errores.unidad_administrativa_id.0', 'Elija una dirección: incluye sus subunidades.');
+    }
 });
 
 test('marcar como hecho registra el preventivo en la ficha; anulado desde la ficha, vuelve a pendiente', function () {

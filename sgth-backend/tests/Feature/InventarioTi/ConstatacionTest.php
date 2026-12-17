@@ -13,6 +13,8 @@ use App\Models\InventarioTi\Ubicacion;
 use App\Models\User;
 use Database\Seeders\RolPermisoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 
 /*
@@ -41,8 +43,10 @@ beforeEach(function () {
 
     $this->piso2 = Ubicacion::where('sede', 'Edificio Central')->where('piso', 'Piso 2')->sole();
     $this->sanMateo = Ubicacion::where('sede', 'San Mateo')->sole();
-    $this->tic = unidadDePrueba(['nombre' => 'Gestión de TIC']);
-    $this->obras = unidadDePrueba(['nombre' => 'Dirección de Obras']);
+    // Las direcciones son el nivel 2: lo único que se puede elegir para acotar.
+    $this->gadpe = unidadDePrueba(['nombre' => 'GADPE']);
+    $this->tic = unidadDePrueba(['nombre' => 'Gestión de TIC', 'nivel' => 2, 'unidad_padre_id' => $this->gadpe->id]);
+    $this->obras = unidadDePrueba(['nombre' => 'Dirección de Obras', 'nivel' => 2, 'unidad_padre_id' => $this->gadpe->id]);
     $this->computador = TipoBien::create(['nombre' => 'Computador']);
     $this->hp = Marca::create(['nombre' => 'HP']);
     $this->actingAs($this->tecnico, 'sanctum');
@@ -158,18 +162,114 @@ test('el alta en sitio va a una constatación abierta y en su ubicación', funct
     $alta([])->assertStatus(422)->assertJsonValidationErrors(['constatacion_alta_id'], 'errores');
 });
 
+/** Un servidor de prueba en esa unidad. */
+function servidorDeUnidad(int $unidadId, string $cedula): Servidor
+{
+    return Servidor::create(['cedula' => $cedula, 'nombre' => 'Servidor', 'apellido' => "De {$cedula}", 'unidad_administrativa_id' => $unidadId, 'regimen_laboral' => RegimenLaboral::LOSEP, 'estado' => true]);
+}
+
+function entregarA(BienInformatico $bien, Servidor $s): void
+{
+    test()->postJson('/api/v1/inventario/asignaciones', ['bien_informatico_id' => $bien->id, 'servidor_id' => $s->id, 'fecha_asignacion' => now()->toDateString()])->assertCreated();
+}
+
+/** @return list<string> */
+function codigosEsperados(int $id): array
+{
+    return collect(test()->getJson("/api/v1/inventario/constataciones/{$id}")->json('datos.filas'))
+        ->where('esperado', true)->pluck('codigo_institucional')->sort()->values()->all();
+}
+
 test('con unidad, solo se espera lo de esa unidad: la de quien lo tiene o, sin custodio, la del equipo', function () {
-    $paola = Servidor::create(['cedula' => '0804444441', 'nombre' => 'Paola', 'apellido' => 'Benavides', 'unidad_administrativa_id' => $this->tic->id, 'regimen_laboral' => RegimenLaboral::LOSEP, 'estado' => true]);
     $dePaola = equipoConstatado(['unidad_administrativa_id' => $this->obras->id]);
-    $this->postJson('/api/v1/inventario/asignaciones', ['bien_informatico_id' => $dePaola->id, 'servidor_id' => $paola->id, 'fecha_asignacion' => now()->toDateString()])->assertCreated();
+    entregarA($dePaola, servidorDeUnidad($this->tic->id, '0804444441'));
     $bodegaTic = equipoConstatado(['unidad_administrativa_id' => $this->tic->id]);
     equipoConstatado(['unidad_administrativa_id' => $this->obras->id]);
 
-    $id = abrirConstatacion(['unidad_administrativa_id' => $this->tic->id]);
-    $filas = collect($this->getJson("/api/v1/inventario/constataciones/{$id}")->json('datos.filas'));
+    $id = abrirConstatacion(['unidades' => [$this->tic->id]]);
 
-    expect($filas->pluck('codigo_institucional')->sort()->values()->all())
-        ->toBe(collect([$dePaola->codigo_institucional, $bodegaTic->codigo_institucional])->sort()->values()->all());
+    expect(codigosEsperados($id))->toBe(collect([$dePaola->codigo_institucional, $bodegaTic->codigo_institucional])->sort()->values()->all())
+        ->and($this->getJson("/api/v1/inventario/constataciones/{$id}")->json('datos.unidades'))->toBe([['id' => $this->tic->id, 'nombre' => 'Gestión de TIC']]);
+});
+
+test('una dirección trae los equipos de sus subunidades, a cualquier profundidad', function () {
+    $soporte = unidadDePrueba(['nombre' => 'Soporte Técnico', 'nivel' => 3, 'unidad_padre_id' => $this->tic->id]);
+    $redes = unidadDePrueba(['nombre' => 'Redes', 'nivel' => 4, 'unidad_padre_id' => $soporte->id]);
+    // Una subunidad inactiva también cuenta: si alguien sigue en ella, su equipo sigue en la dirección.
+    $vieja = unidadDePrueba(['nombre' => 'Desarrollo (antigua)', 'nivel' => 3, 'unidad_padre_id' => $this->tic->id, 'estado' => false]);
+
+    $deSoporte = equipoConstatado(['unidad_administrativa_id' => $this->obras->id]);
+    entregarA($deSoporte, servidorDeUnidad($soporte->id, '0804444442'));
+    $bodegaRedes = equipoConstatado(['unidad_administrativa_id' => $redes->id]);
+    $deLaVieja = equipoConstatado();
+    entregarA($deLaVieja, servidorDeUnidad($vieja->id, '0804444443'));
+    // De Obras, aunque esté en el mismo piso: no se espera.
+    equipoConstatado(['unidad_administrativa_id' => $this->obras->id]);
+    // De TIC, pero en otro piso: tampoco.
+    equipoConstatado(['unidad_administrativa_id' => $soporte->id, 'ubicacion_id' => $this->sanMateo->id]);
+
+    $id = abrirConstatacion(['unidades' => [$this->tic->id]]);
+
+    expect(codigosEsperados($id))->toBe(collect([$deSoporte, $bodegaRedes, $deLaVieja])->pluck('codigo_institucional')->sort()->values()->all());
+});
+
+test('se pueden constatar varias direcciones del mismo piso a la vez; sin ninguna, el piso entero', function () {
+    $legal = unidadDePrueba(['nombre' => 'Asesoría Legal', 'nivel' => 2, 'unidad_padre_id' => $this->gadpe->id]);
+    $deTic = equipoConstatado(['unidad_administrativa_id' => $this->tic->id]);
+    $deObras = equipoConstatado(['unidad_administrativa_id' => $this->obras->id]);
+    $deLegal = equipoConstatado(['unidad_administrativa_id' => $legal->id]);
+    $sinUnidad = equipoConstatado();
+
+    $dos = abrirConstatacion(['unidades' => [$this->tic->id, $this->obras->id]]);
+    $todo = abrirConstatacion(['unidades' => []]);
+
+    expect(codigosEsperados($dos))->toBe(collect([$deTic, $deObras])->pluck('codigo_institucional')->sort()->values()->all())
+        // Por nombre: el acta y la ficha las nombran en ese orden.
+        ->and(collect($this->getJson("/api/v1/inventario/constataciones/{$dos}")->json('datos.unidades'))->pluck('nombre')->all())->toBe(['Dirección de Obras', 'Gestión de TIC'])
+        ->and(codigosEsperados($todo))->toBe(collect([$deTic, $deObras, $deLegal, $sinUnidad])->pluck('codigo_institucional')->sort()->values()->all())
+        ->and($this->getJson("/api/v1/inventario/constataciones/{$todo}")->json('datos.unidades'))->toBe([])
+        // La lista también las trae.
+        ->and(collect($this->getJson('/api/v1/inventario/constataciones')->json('datos'))->firstWhere('id', $dos)['unidades'])
+        ->toBe([['id' => $this->obras->id, 'nombre' => 'Dirección de Obras'], ['id' => $this->tic->id, 'nombre' => 'Gestión de TIC']]);
+});
+
+test('solo se eligen direcciones activas: ni una subunidad suelta ni la institución entera', function () {
+    $soporte = unidadDePrueba(['nombre' => 'Soporte Técnico', 'nivel' => 3, 'unidad_padre_id' => $this->tic->id]);
+    $cerrada = unidadDePrueba(['nombre' => 'Dirección Cerrada', 'nivel' => 2, 'unidad_padre_id' => $this->gadpe->id, 'estado' => false]);
+    $abrir = fn (array $unidades) => $this->postJson('/api/v1/inventario/constataciones', [
+        'nombre' => 'Piso 2, octubre de 2026', 'ubicacion_id' => $this->piso2->id, 'unidades' => $unidades,
+    ]);
+
+    foreach ([[$soporte->id], [$this->gadpe->id], [$cerrada->id], [$this->tic->id, $soporte->id]] as $unidades) {
+        $abrir($unidades)->assertStatus(422)->assertJsonPath('errores.unidades.0', 'Elija solo direcciones: cada una incluye sus subunidades.');
+    }
+    $abrir([$this->tic->id, $this->tic->id])->assertStatus(422)->assertJsonValidationErrors(['unidades.0'], 'errores');
+
+    expect(Constatacion::count())->toBe(0);
+});
+
+test('el acta nombra las direcciones con sus subunidades, o «Todas» si es el piso entero', function () {
+    $dos = abrirConstatacion(['unidades' => [$this->tic->id, $this->obras->id]]);
+    $una = abrirConstatacion(['unidades' => [$this->tic->id]]);
+    $todo = abrirConstatacion();
+
+    expect(actaDeConstatacionEnHtml($dos))->toContain('Piso 2, de Dirección de Obras y Gestión de TIC, con sus subunidades')->toContain('Unidades</td>')
+        ->and(actaDeConstatacionEnHtml($una))->toContain('Piso 2, de Gestión de TIC, con sus subunidades')->toContain('Unidad</td>')
+        ->and(actaDeConstatacionEnHtml($todo))->toContain('<td>Todas</td>')->not->toContain('con sus subunidades');
+});
+
+test('la migración copia la unidad de cada constatación a su lista, y al deshacerse vuelve la primera', function () {
+    $id = abrirConstatacion(['unidades' => [$this->tic->id, $this->obras->id]]);
+    $primera = DB::table('constatacion_unidades')->where('constatacion_id', $id)->orderBy('id')->value('unidad_administrativa_id');
+    $migracion = require database_path('migrations/2027_01_29_000000_constatacion_por_unidades.php');
+
+    $migracion->down();
+    expect(Schema::hasTable('constatacion_unidades'))->toBeFalse()
+        ->and(DB::table('constataciones')->where('id', $id)->value('unidad_administrativa_id'))->toBe($primera);
+
+    $migracion->up();
+    expect(Schema::hasColumn('constataciones', 'unidad_administrativa_id'))->toBeFalse()
+        ->and(DB::table('constatacion_unidades')->where('constatacion_id', $id)->pluck('unidad_administrativa_id')->all())->toBe([$primera]);
 });
 
 // ── Activos Fijos y Bodega (5.2b, P13) ─────────────────────────────────────

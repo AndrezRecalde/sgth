@@ -379,7 +379,9 @@ abierto ───────────► asignado ────────�
 
 **Hecho en la fase 5.2** (constatación física por QR) [D11]
 
-- **La constatación** (`constataciones`, `constatacion_items`, migración `2026_10_30`). TIC la abre para una ubicación —un piso, una sede— y, si quiere, para una unidad. Lo esperado son los equipos principales en servicio que el sistema tiene en esa ubicación; con unidad, solo los de esa unidad, contando la de quien tiene el equipo o, sin custodio, la del equipo.
+- **La constatación** (`constataciones`, `constatacion_items`, migración `2026_10_30`). TIC la abre para una ubicación —un piso, una sede— y elige si recorre el piso entero o solo algunas unidades. Lo esperado son los equipos principales en servicio que el sistema tiene en esa ubicación. Con unidades, solo los de esas unidades y sus subunidades, contando la de quien tiene el equipo o, sin custodio, la del equipo.
+  - Desde el 2026-12-17 (migración `2027_01_29`, tabla `constatacion_unidades`) se eligen una o varias direcciones (nivel 2), nunca una subunidad suelta ni la institución. En el GADPE se constata la dirección entera, a veces dos del mismo piso a la vez. Antes había una sola unidad opcional, de cualquier nivel, que se comparaba exacta: una dirección no traía los equipos de quien está en una de sus subunidades, y esos nunca salían «no encontrados».
+  - El acta y la ficha las nombran («Gestión Administrativa y Gestión de TIC, con sus subunidades»); sin ninguna, «Todas». Una constatación ya abierta con una dirección pasa a esperar también lo de sus subunidades; las cerradas no cambian, porque sus equipos quedaron guardados.
 - **Escanear**, desde `/tic/inventario/constataciones/{id}`:
   - con la cámara del celular (`qr-scanner`, que usa el lector nativo del navegador cuando lo hay; la cámara exige HTTPS) o escribiendo el código institucional;
   - la etiqueta trae la URL de la ficha, y el sistema la reconoce;
@@ -396,7 +398,7 @@ abierto ───────────► asignado ────────�
 
 **Hecho en la fase 5.1** (plan de mantenimiento preventivo por campaña) [D11]
 
-- **La campaña** (`campanias_mantenimiento`, `campania_equipos`, migración `2026_10_31`), como el «Planificador de proyectos» del Excel de TIC. Lleva nombre, qué se hace en cada equipo, ubicación (y unidad, si se quiere), técnico responsable (alguien con `registrar-mantenimiento`) y período.
+- **La campaña** (`campanias_mantenimiento`, `campania_equipos`, migración `2026_10_31`), como el «Planificador de proyectos» del Excel de TIC. Lleva nombre, qué se hace en cada equipo, ubicación (y unidad, si se quiere: desde el 2026-12-17, solo una dirección, que trae los equipos de sus subunidades), técnico responsable (alguien con `registrar-mantenimiento`) y período.
 - **Los equipos.** Al crearla entran los principales en servicio del lugar, con la misma regla que lo esperado en la constatación (`UbicacionesBienService::principalesEn`). Después se agregan equipos de cualquier lugar (no componentes, que van con su equipo, ni dados de baja) o se quitan los no atendidos.
 - **Marcar como hechos**, uno o varios a la vez:
   - a cada equipo se le registra un mantenimiento preventivo hecho por TIC en su ficha;

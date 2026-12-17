@@ -45,7 +45,7 @@
     La Dirección de Tecnologías de la Información y Comunicación del Gobierno Autónomo Descentralizado
     Provincial de Esmeraldas{{ $activosFijos ? ', con la participación de la Unidad de Activos Fijos y Bodega,' : '' }}
     realizó la constatación física de los bienes informáticos registrados en
-    {{ $c->ubicacion?->nombre }}{{ $c->unidad ? ', de ' . $c->unidad->nombre : '' }}, mediante la lectura de
+    {{ $c->ubicacion?->nombre }}{{ $unidades ? ', de ' . $unidades : '' }}, mediante la lectura de
     sus etiquetas, con el resultado que se detalla.
     @unless($c->enCurso())
         Los bienes registrados en la ubicación que no se hallaron constan como no encontrados.
@@ -60,7 +60,7 @@
         <tr><td class="rotulo">Nombre</td><td colspan="3">{{ $c->nombre }}</td></tr>
         <tr>
             <td class="rotulo">Ubicación</td><td>{{ $c->ubicacion?->nombre }}</td>
-            <td class="rotulo">Unidad</td><td>{{ $c->unidad?->nombre ?? 'Todas' }}</td>
+            <td class="rotulo">{{ $c->unidades->count() > 1 ? 'Unidades' : 'Unidad' }}</td><td>{{ $unidades ?? 'Todas' }}</td>
         </tr>
         <tr>
             <td class="rotulo">Iniciada</td><td>{{ $fecha($c->created_at) }}<br>{{ $c->iniciadaPor?->nombre_completo }}</td>

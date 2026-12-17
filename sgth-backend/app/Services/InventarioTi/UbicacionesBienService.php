@@ -50,22 +50,50 @@ final class UbicacionesBienService
 
     /**
      * Los equipos principales en servicio que el sistema tiene en una ubicación
-     * y, si se acota, de una unidad: la de quien lo tiene o, sin custodio, la
-     * del equipo. Es lo que se espera encontrar en una constatación (5.2) y lo
-     * que entra en una campaña de preventivo (5.1).
+     * y, si se acota, de unas unidades con sus subunidades. La unidad de un
+     * equipo es la de quien lo tiene o, sin custodio, la del equipo. Es lo que
+     * se espera encontrar en una constatación (5.2) y lo que entra en una
+     * campaña de preventivo (5.1).
      *
+     * Hasta el 2026-12-17 la unidad se comparaba exacta: una dirección no traía
+     * los equipos de quien está en una de sus subunidades, y esos nunca salían
+     * «no encontrados».
+     *
+     * @param  list<int>  $unidadIds
      * @return Builder<BienInformatico>
      */
-    public function principalesEn(?int $ubicacionId, ?int $unidadId = null): Builder
+    public function principalesEn(?int $ubicacionId, array $unidadIds = []): Builder
     {
+        $unidades = $this->conSubunidades($unidadIds);
+
         return BienInformatico::whereNull('bien_padre_id')
             ->where('estado_operativo', '<>', EstadoBien::DADO_DE_BAJA->value)
             // Sin lugar, de todas partes: la campaña del proveedor recorre todo su contrato (5.1b).
             ->when($ubicacionId, fn (Builder $q) => $q->where('ubicacion_id', $ubicacionId))
-            ->when($unidadId, fn (Builder $q) => $q->where(fn (Builder $w) => $w
-                ->whereHas('asignacionVigente.servidor', fn (Builder $s) => $s->where('unidad_administrativa_id', $unidadId))
-                ->orWhere(fn (Builder $sin) => $sin->whereDoesntHave('asignacionVigente')->where('unidad_administrativa_id', $unidadId))))
+            ->when($unidades !== [], fn (Builder $q) => $q->where(fn (Builder $w) => $w
+                ->whereHas('asignacionVigente.servidor', fn (Builder $s) => $s->whereIn('unidad_administrativa_id', $unidades))
+                ->orWhere(fn (Builder $sin) => $sin->whereDoesntHave('asignacionVigente')->whereIn('unidad_administrativa_id', $unidades))))
             ->orderBy('codigo_institucional');
+    }
+
+    /**
+     * Las unidades y todas las que cuelgan de ellas, a cualquier profundidad.
+     * Entran también las inactivas o eliminadas: si alguien sigue en una, sus
+     * equipos siguen en esa dirección.
+     *
+     * @param  list<int>  $unidadIds
+     * @return list<int>
+     */
+    public function conSubunidades(array $unidadIds): array
+    {
+        $todas = $nivel = array_values(array_unique(array_map('intval', $unidadIds)));
+        while ($nivel !== []) {
+            $nivel = UnidadAdministrativa::withTrashed()->whereIn('unidad_padre_id', $nivel)->whereNotIn('id', $todas)
+                ->pluck('id')->map(fn ($id) => (int) $id)->all();
+            $todas = [...$todas, ...$nivel];
+        }
+
+        return $todas;
     }
 
     /** @return list<array{unidad_id: int, unidad: string, ubicacion_id: ?int, ubicacion: ?string}> */

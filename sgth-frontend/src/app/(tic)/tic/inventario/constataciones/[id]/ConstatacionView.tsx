@@ -14,6 +14,7 @@ import { EscaneoConstatacion } from '@/features/inventario-ti/components/Escaneo
 import { FirmasActaConstatacion } from '@/features/inventario-ti/components/FirmasActaConstatacion'
 import { useConstatacion, useConstatacionMutations } from '@/features/inventario-ti/hooks/useConstataciones'
 import type { FilaConstatacion } from '@/features/inventario-ti/services/constatacionesService'
+import { unidadesDeConstatacion } from '@/features/inventario-ti/utils/constatacion'
 
 type Filtro = 'todos' | 'pendientes' | 'encontrados' | 'revisar'
 
@@ -60,7 +61,7 @@ export function ConstatacionView({ id }: { id: number }) {
     <PageShell>
       <PageHeader
         title={c.nombre}
-        description={`${c.ubicacion ?? ''}${c.unidad ? ` · ${c.unidad}` : ''}`}
+        description={`${c.ubicacion ?? ''} · ${unidadesDeConstatacion(c)}`}
         estado={<StatusBadge tone={enCurso ? 'info' : 'neutral'}>{enCurso ? 'En curso' : 'Cerrada'}</StatusBadge>}
         backHref={ROUTES.TIC.CONSTATACIONES}
         actions={(

@@ -12,8 +12,8 @@ export type Constatacion = {
   estado: EstadoConstatacion
   ubicacion_id: number
   ubicacion: string | null
-  unidad_id: number | null
-  unidad: string | null
+  /** Las direcciones que se constatan, con sus subunidades, por nombre. Vacío, el piso entero. */
+  unidades: { id: number; nombre: string | null }[]
   observaciones: string | null
   /** Si Activos Fijos y Bodega participa en el recorrido y firma el acta (5.2b). */
   participa_activos_fijos: boolean
@@ -74,7 +74,8 @@ export type ResultadoEscaneo = {
 export type NuevaConstatacionData = {
   nombre: string
   ubicacion_id: number
-  unidad_administrativa_id: number | null
+  /** Las direcciones; vacío, el piso entero. */
+  unidades: number[]
   participa_activos_fijos: boolean
   observaciones: string | null
 }
