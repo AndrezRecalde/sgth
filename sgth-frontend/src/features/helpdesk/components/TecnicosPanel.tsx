@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Button, Text } from '@mantine/core'
+import { Button } from '@mantine/core'
 import { IconEdit, IconPlus, IconTrash, IconUsersGroup } from '@tabler/icons-react'
 import { DataState, SectionCard, SgthTable, confirmar } from '@/components/ui'
 import { useConfiguracionMutations, useTecnicosHelpdesk } from '../hooks/useConfiguracionHelpdesk'
@@ -42,7 +42,6 @@ export function TecnicosPanel() {
           ])}
         />
       </DataState>
-      <Text size="xs" c="dimmed" mt="xs">Nivel 1 atiende primero; un ticket escalado o vencido pasa al 2 y luego al 3.</Text>
       <TecnicoModal opened={edicion.abierta} onClose={() => setEdicion({ abierta: false, tecnico: null })}
         tecnico={edicion.tecnico} registrados={data.map((t) => t.user_id)} />
     </SectionCard>
