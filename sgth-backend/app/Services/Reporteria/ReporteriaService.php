@@ -3,129 +3,14 @@
 namespace App\Services\Reporteria;
 
 use App\Contracts\Reporteria\ReporteriaServiceInterface;
-use App\Enums\EstadoTicket;
-use App\Enums\RegimenLaboral;
 use App\Exceptions\ReporteNoDisponibleException;
-use App\Models\Dispensario\InventarioMedicina;
-use App\Models\Dispensario\LoteMedicina;
-use App\Models\Helpdesk\Ticket;
 use App\Services\Estructura\MasaSalarialService;
-use App\Services\Helpdesk\Tickets\MetricasTickets;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class ReporteriaService implements ReporteriaServiceInterface
 {
-    public function obtenerKpisDashboard(): array
-    {
-        // TTL de 5 minutos como indica el requerimiento
-        return Cache::remember('sgth:dashboard:kpis', 300, function () {
-            return [
-                'personal' => $this->calcularKpisPersonal(),
-                'asistencia' => $this->calcularKpisAsistencia(),
-                'helpdesk' => $this->calcularKpisHelpdesk(),
-                'dispensario' => $this->calcularKpisDispensario()
-            ];
-        });
-    }
-
-    private function calcularKpisPersonal(): array
-    {
-        // Mock de datos calculados
-        // Aquí irían las consultas Eloquent como: Servidor::where('estado', true)->count()
-        return [
-            'total_servidores_activos' => DB::table('servidores')->whereNull('deleted_at')->count(),
-            // Se arma desde el enum en vez de enumerar dos claves a mano.
-            // Estaban escritas en MAYÚSCULAS contra una columna que guarda
-            // minúsculas, así que ambos contadores devolvían cero desde
-            // siempre; y al agregarse el tercer régimen en 2026 nadie se
-            // acordó de este archivo. Recorriendo los casos, un régimen nuevo
-            // aparece solo.
-            'servidores_por_regimen' => collect(RegimenLaboral::cases())
-                ->mapWithKeys(fn (RegimenLaboral $regimen) => [
-                    $regimen->value => DB::table('servidores')
-                        ->whereNull('deleted_at')
-                        ->where('regimen_laboral', $regimen->value)
-                        ->count(),
-                ])
-                ->all(),
-            'servidores_por_unidad' => DB::table('servidores')
-                ->join('unidades_administrativas', 'servidores.unidad_administrativa_id', '=', 'unidades_administrativas.id')
-                ->select('unidades_administrativas.nombre', DB::raw('count(*) as total'))
-                ->groupBy('unidades_administrativas.nombre')
-                ->pluck('total', 'nombre')
-                ->toArray(),
-            'nuevos_ingresos_mes' => DB::table('movimientos_personal')
-                ->where('tipo_movimiento', 'ingreso')
-                ->whereMonth('fecha_efectiva', now()->month)
-                ->whereYear('fecha_efectiva', now()->year)
-                ->count()
-        ];
-    }
-
-    private function calcularKpisAsistencia(): array
-    {
-        return [
-            'faltas_injustificadas_mes' => DB::table('permisos_servidor')
-                ->where('estado', 'falta_injustificada')
-                ->whereMonth('fecha', now()->month)
-                ->whereYear('fecha', now()->year)
-                ->count(),
-            'permisos_pendientes' => DB::table('permisos_servidor')
-                ->where('estado', 'pendiente')
-                ->count(),
-            // Quienes llegan al 75 % de su tope de acumulación: 45 de 60 en
-            // LOSEP, o de tres años de vacaciones en el Código del Trabajo.
-            // Antes era «45 días» para todos, calculado servidor por servidor
-            // con varias consultas cada uno; ahora es una consulta agregada.
-            'vacaciones_proximas_vencer' => app(\App\Services\Asistencia\TopeAcumulacionService::class)
-                ->enSeguimiento()
-                ->map(fn (array $f) => ['servidor_id' => $f['servidor_id']])
-                ->values()
-                ->toArray(),
-            'servidores_en_comision' => DB::table('viaticos')
-                ->where('estado', 'en_comision')
-                ->count()
-        ];
-    }
-
-    /**
-     * El tiempo de resolución era un 3.5 fijo, y los vencidos contaban los
-     * tickets en pausa esperando al usuario (fase 4.1). Ahora salen de las
-     * mismas cifras que el tablero de TIC: el mes en curso, en horas hábiles.
-     */
-    private function calcularKpisHelpdesk(): array
-    {
-        $mes = app(MetricasTickets::class)->delPeriodo(Ticket::query(), now()->startOfMonth(), now());
-
-        return [
-            // La atención a usuarios, sin las actividades que encarga el Jefe de TIC.
-            'tickets_abiertos' => Ticket::deAtencion()->whereIn('estado', EstadoTicket::enCurso())->count(),
-            'tickets_vencidos_sla' => Ticket::vencidos()->count(),
-            'tiempo_promedio_resolucion' => $mes['horas_resolucion'] ?? 0,
-            'satisfaccion_promedio' => $mes['satisfaccion'] ?? 0,
-        ];
-    }
-
-    private function calcularKpisDispensario(): array
-    {
-        return [
-            'citas_hoy' => DB::table('agendas_medicas')
-                ->whereDate('fecha', now()->toDateString())
-                ->count(),
-            // Los dos se miden sobre los lotes, que es donde están ahora las
-            // existencias y su caducidad. El crítico cuenta lo entregable: unas
-            // unidades vencidas no evitan una rotura de stock, la disimulan.
-            'medicamentos_stock_critico' => InventarioMedicina::bajoMinimo()
-                ->count(),
-            'medicamentos_por_caducar' => LoteMedicina::conStock()
-                ->whereNotNull('fecha_caducidad')
-                ->whereDate('fecha_caducidad', '<', now()->addDays(60))
-                ->count()
-        ];
-    }
-
     private function cacheReporte(string $tipo, array $parametros, \Closure $callback): array
     {
         $hash = md5(json_encode($parametros));

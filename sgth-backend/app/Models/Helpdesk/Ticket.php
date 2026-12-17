@@ -11,8 +11,6 @@ use App\Models\Expediente\Servidor;
 use App\Models\InventarioTi\BienInformatico;
 use App\Models\InventarioTi\MantenimientoBien;
 use App\Models\User;
-use App\Observers\Helpdesk\TicketObserver;
-use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -25,7 +23,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * quién lo abrió, qué pasa, quién lo atiende y en qué subunidad de TIC, y su
  * trámite. `codigo_ticket` es el folio `TIC-AAAA-00001`.
  */
-#[ObservedBy(TicketObserver::class)]
 class Ticket extends Model
 {
     use SoftDeletes;

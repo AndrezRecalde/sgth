@@ -3803,22 +3803,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/reporteria/dashboard": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["dashboard.kpis"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/dispensario/dashboard/kpis": {
         parameters: {
             query?: never;
@@ -3864,6 +3848,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["dashboardSso.resumen"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/expediente/servidores/{servidorId}/datos-personales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["servidores.datosPersonales"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5926,6 +5926,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sgth/inicio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["sgth.inicio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sso/inspecciones": {
         parameters: {
             query?: never;
@@ -6591,6 +6607,27 @@ export interface paths {
         };
         /** Quiénes pueden figurar como técnico: los que registran mantenimientos */
         get: operations["mantenimientoBien.tecnicos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventario/mantenimientos/ticket-reciente": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * El ticket del equipo resuelto en los últimos días (2026-12-15): con él,
+         *     «Registrar mantenimiento» avisa que el trabajo ya quedó o deja ligarlo.
+         *     Sin ticket, `datos` es null
+         */
+        get: operations["mantenimientoBien.ticketReciente"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11267,6 +11304,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/helpdesk/tickets/actividades-relevantes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Una actividad relevante que el Jefe de TIC le pidió a quien la registra (2026-12-14) */
+        post: operations["ticket.registrarActividad"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/helpdesk/tickets/{id}": {
         parameters: {
             query?: never;
@@ -12812,6 +12866,11 @@ export interface components {
                 marca: string;
                 modelo: string | null;
             } | null;
+            /** @description El ticket del que salió, si se propuso al resolverlo (2026-12-16). */
+            ticket?: {
+                id: number;
+                folio: string;
+            } | null;
             principal?: {
                 id: number;
                 numero: string;
@@ -13843,6 +13902,9 @@ export interface components {
          *     Con un problema frecuente (2026-11-05), la categoría, el asunto, la
          *     descripción y el tipo salen de él: solo se manda, si se quiere, un
          *     comentario. Sin él, es el formulario libre de siempre.
+         *
+         *     Quien reparte puede registrarlo ya asignado (2026-12-14): con `tecnico_id`,
+         *     que solo cuenta a nombre de otro.
          */
         CrearTicketRequest: {
             servidor_id?: number | null;
@@ -13857,6 +13919,11 @@ export interface components {
             bien_informatico_id?: number | null;
             /** Format: binary */
             archivo?: string | null;
+            /**
+             * @description Ya asignado: un usuario activo que atiende tickets. Sin `servidor_id`
+             *     (el Portal) no se toma en cuenta.
+             */
+            tecnico_id?: number | null;
         };
         /** CredencialResource */
         CredencialResource: {
@@ -13982,6 +14049,78 @@ export interface components {
             actualizado_por?: {
                 id: number;
                 nombre: string;
+            } | null;
+        };
+        /** DatosPersonalesServidorResource */
+        DatosPersonalesServidorResource: {
+            id: number;
+            cedula: string;
+            nombre: string;
+            segundo_nombre: string | null;
+            apellido: string;
+            segundo_apellido: string | null;
+            /**
+             * Format: date-time
+             * @description Identificación
+             */
+            fecha_nacimiento: string | null;
+            genero: string | null;
+            estado_civil: string | null;
+            tipo_sangre: string | null;
+            es_extranjero: boolean;
+            nacionalidad: string | null;
+            pais_origen: string | null;
+            provincia_nacimiento?: string;
+            canton_nacimiento?: string;
+            numero_papeleta_votacion: string | null;
+            pasaporte_numero: string | null;
+            /** Format: date-time */
+            pasaporte_vencimiento: string | null;
+            /** @description Solo lo tiene el personal de salud; la tarjeta lo pinta si existe. */
+            codigo_medico: string | null;
+            /** @description Contacto */
+            telefono_celular: string | null;
+            telefono_convencional: string | null;
+            correo_personal: string | null;
+            direccion_domicilio: string | null;
+            contacto_emergencia_nombre: string | null;
+            contacto_emergencia_parentesco: string | null;
+            contacto_emergencia_telefono: string | null;
+            regimen_laboral: components["schemas"]["RegimenLaboral"] | null;
+            anios_servicio: string;
+            unidad_administrativa: {
+                id: number;
+                nombre: string;
+            } | null;
+            puesto: {
+                id: number;
+                cargo: {
+                    id: number;
+                    nombre: string;
+                } | null;
+            } | null;
+            contrato_vigente: {
+                tipo_nombramiento: components["schemas"]["TipoNombramiento"];
+                unidad_administrativa: {
+                    id: number;
+                    nombre: string;
+                } | null;
+                puesto: {
+                    id: number;
+                    cargo: {
+                        id: number;
+                        nombre: string;
+                    } | null;
+                } | null;
+            } | null;
+            /**
+             * @description La foto vigente, como en la ficha: la imagen la sirve
+             *     FotografiaServidorPolicy, que se la deja ver a quien tiene
+             *     `ver-datos-personales-servidor` (2026-12-16).
+             */
+            fotografia: {
+                id: number;
+                activada_en: string;
             } | null;
         };
         /** DeclaracionJuramentada */
@@ -15409,6 +15548,9 @@ export interface components {
             /** Format: date-time */
             anulado_en: string | null;
             motivo_anulacion: string | null;
+            /** @description De dónde salió y si quien lo ve lo puede anular (2026-12-14). */
+            de_campania: boolean;
+            puede_anular: string;
             tecnico?: {
                 id: number;
                 nombre: string;
@@ -16980,6 +17122,28 @@ export interface components {
          */
         RegionExamenFisico: "piel" | "ojos" | "oido" | "orofaringe" | "nariz" | "cuello" | "torax_1" | "torax_2" | "abdomen" | "columna" | "pelvis" | "extremidades" | "neurologico";
         /**
+         * RegistrarActividadRequest
+         * @description Registrar una actividad relevante (2026-12-14): qué le pidió el Jefe de TIC
+         *     al técnico y cuándo, con una referencia opcional (el asunto del correo, el
+         *     número del memorando). Ya no se pregunta cómo se la pidió (2026-12-14). Si
+         *     ya la hizo, el día y lo que hizo: un día de este mes, para que caiga en el
+         *     informe que todavía no se ha entregado.
+         */
+        RegistrarActividadRequest: {
+            asunto: string;
+            descripcion: string;
+            referencia_pedido?: string | null;
+            /** Format: date-time */
+            pedido_en: string;
+            bien_informatico_id?: number | null;
+            /** Format: binary */
+            archivo?: string | null;
+            realizada?: boolean;
+            /** Format: date-time */
+            realizada_en: string;
+            solucion: string;
+        };
+        /**
          * RegistrarDevolucionCredencialRequest
          * @description La tarjeta impresa volvió a Comunicación Social (docs/diseno-comunicacion-social.md,
          *     6.5): el paso «Devolución de la credencial» de la desvinculación.
@@ -18464,6 +18628,8 @@ export interface components {
              * @enum {string}
              */
             estado_equipo?: "en_uso" | "disponible" | "en_mantenimiento" | "en_garantia";
+            /** @description «Es del ticket…» (2026-12-15): el que se resolvió sin mantenimiento. */
+            ticket_id?: number | null;
         };
         /**
          * StoreMiFormacionRequest
@@ -19291,6 +19457,12 @@ export interface components {
             prioridad_etiqueta: "Baja" | "Media" | "Alta" | "Urgente";
             canal: string;
             tipo_ticket: string;
+            /** @description Lo que el Jefe de TIC le pidió al técnico (2026-12-14): cuándo, y su referencia. */
+            es_actividad_relevante: boolean;
+            pedido: {
+                referencia: string | null;
+                fecha: string;
+            } | null;
             nivel: number;
             asunto: string;
             descripcion: string;
@@ -20379,6 +20551,12 @@ export interface components {
                 id: string;
                 cedula: string;
                 nombre: string;
+                /**
+                 * @description La unidad sale de servidores.unidad_administrativa_id, que es
+                 *     de donde la lee el resto de la aplicación, y no del puesto.
+                 *     Un servidor sin puesto conserva su unidad; al revés no pasa.
+                 */
+                unidad: string;
             };
             created_at: string;
         };
@@ -31254,32 +31432,6 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    "dashboard.kpis": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        exito: boolean;
-                        /** @constant */
-                        mensaje: "KPIs del dashboard ejecutivo obtenidos correctamente.";
-                        datos: unknown[];
-                        meta: null;
-                    };
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-        };
-    };
     "dashboardDispensario.kpis": {
         parameters: {
             query?: never;
@@ -31503,6 +31655,35 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "servidores.datosPersonales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                servidorId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Datos personales del servidor.";
+                        datos: components["schemas"]["DatosPersonalesServidorResource"];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "declaracionJuramentada.index": {
@@ -37085,6 +37266,165 @@ export interface operations {
             403: components["responses"]["AuthorizationException"];
         };
     };
+    "sgth.inicio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Inicio de Talento Humano.";
+                        datos: {
+                            hoy: {
+                                servidores_activos: {
+                                    total: number;
+                                    sin_vinculo: number;
+                                } | null;
+                                ausentes_hoy: {
+                                    total: number;
+                                    vacaciones: string;
+                                    licencias: string;
+                                    permisos: string;
+                                    actos: string;
+                                } | null;
+                                ocupacion: {
+                                    porcentaje: number;
+                                    vacantes: number;
+                                } | null;
+                                vencen_en_30_dias: {
+                                    total: number;
+                                    vencidos: number;
+                                    proximos_7_dias: number;
+                                } | null;
+                            } | null;
+                            por_atender: unknown[] | null;
+                            plazos: {
+                                proximos: [
+                                    {
+                                        /** @constant */
+                                        tipo: "contrato";
+                                        fecha: string;
+                                        dias_restantes: number;
+                                        servidor: {
+                                            id: number;
+                                            nombre: string;
+                                        } | null;
+                                        unidad: string;
+                                        detalle: string;
+                                        referencia_id: number;
+                                    }[],
+                                    {
+                                        /** @constant */
+                                        tipo: "periodo_de_prueba";
+                                        fecha: string;
+                                        dias_restantes: number;
+                                        servidor: {
+                                            id: string;
+                                            nombre: string;
+                                        };
+                                        unidad: string | null;
+                                        /** @enum {string} */
+                                        detalle: "Puesto de un servidor suspendido o destituido" | "Puesto vacante" | "Puesto del nivel jerárquico superior" | "De prueba" | "De prueba por ascenso";
+                                        referencia_id: number;
+                                    }[],
+                                    {
+                                        /** @constant */
+                                        tipo: "reintegro";
+                                        fecha: string;
+                                        dias_restantes: number;
+                                        servidor: {
+                                            id: number;
+                                            nombre: string;
+                                        } | null;
+                                        unidad: null;
+                                        detalle: string;
+                                        referencia_id: number;
+                                    }[],
+                                    {
+                                        /** @constant */
+                                        tipo: "subrogacion";
+                                        fecha: string;
+                                        dias_restantes: number;
+                                        servidor: {
+                                            id: number;
+                                            nombre: string;
+                                        } | null;
+                                        unidad: string;
+                                        detalle: string;
+                                        referencia_id: number;
+                                    }[],
+                                    {
+                                        /** @constant */
+                                        tipo: "convenio_de_pasantia";
+                                        fecha: string;
+                                        dias_restantes: number;
+                                        servidor: null;
+                                        unidad: null;
+                                        detalle: string;
+                                        referencia_id: number;
+                                    }[],
+                                    unknown[]
+                                ];
+                                en_seguimiento: unknown[];
+                            } | null;
+                            plantilla: {
+                                plazas: unknown;
+                                por_regimen: unknown;
+                                por_modalidad: unknown;
+                                movimientos: {
+                                    ingresos: number;
+                                    salidas: number;
+                                    traslados: number;
+                                } | null;
+                            } | null;
+                            asistencia_mes: {
+                                desde: string;
+                                hasta: string;
+                                por_tipo: {
+                                    tipo: string;
+                                    etiqueta: string;
+                                    mes: number;
+                                    mes_anterior: number;
+                                }[];
+                                faltas_injustificadas: number;
+                            } | null;
+                            procesos: {
+                                reclutamiento: {
+                                    publicadas: number;
+                                    en_evaluacion: number;
+                                    en_evaluacion_medica: number;
+                                } | null;
+                                pasantias: {
+                                    en_curso: number;
+                                    por_iniciar: number;
+                                    por_cerrar: number;
+                                    sin_tutor: number;
+                                } | null;
+                                disciplinario: {
+                                    sumarios_en_tramite: number;
+                                    con_plazo_vencido: number;
+                                    vistos_buenos_en_tramite: number;
+                                } | null;
+                                certificaciones: unknown[] | null;
+                            } | null;
+                        };
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
     "inspecciones.index": {
         parameters: {
             query?: {
@@ -39129,6 +39469,42 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "mantenimientoBien.ticketReciente": {
+        parameters: {
+            query: {
+                bien_informatico_id: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        /** @constant */
+                        mensaje: "Ticket reciente del equipo.";
+                        datos: {
+                            id: number;
+                            folio: string;
+                            resuelto_en: string;
+                            equipo: string;
+                            mantenimiento: string;
+                            puede_ver: boolean;
+                        } | null;
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "mantenimientos.index": {
         parameters: {
             query?: never;
@@ -39254,6 +39630,21 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example Usted anula solo los mantenimientos sueltos que registró: el de otro, o el que salió de un ticket o de una campaña, lo anula el jefe de TIC o el coordinador.
+                         */
+                        message: string;
+                    };
+                };
+            };
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
         };
@@ -50826,7 +51217,6 @@ export interface operations {
                             usuario_ti: string;
                             unidad_tic_id: number | null;
                             unidad_tic: string;
-                            nivel: number;
                             estado: boolean;
                         }[];
                         meta: null;
@@ -50861,7 +51251,6 @@ export interface operations {
                             usuario_ti: string;
                             unidad_tic_id: number | null;
                             unidad_tic: string;
-                            nivel: number;
                             estado: boolean;
                         };
                         meta: null;
@@ -50898,7 +51287,6 @@ export interface operations {
                             usuario_ti: string;
                             unidad_tic_id: number | null;
                             unidad_tic: string;
-                            nivel: number;
                             estado: boolean;
                         };
                         meta: null;
@@ -50936,7 +51324,6 @@ export interface operations {
                             usuario_ti: string;
                             unidad_tic_id: number | null;
                             unidad_tic: string;
-                            nivel: number;
                             estado: boolean;
                         };
                         meta: null;
@@ -51156,6 +51543,8 @@ export interface operations {
             query?: {
                 desde?: string | null;
                 hasta?: string | null;
+                /** @description La atención a usuarios o las actividades relevantes (2026-12-14). */
+                tipo?: "atencion" | "actividad_relevante" | null;
             };
             header?: never;
             path?: never;
@@ -51199,6 +51588,37 @@ export interface operations {
         requestBody?: {
             content: {
                 "multipart/form-data": components["schemas"]["CrearTicketRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exito: boolean;
+                        mensaje: string;
+                        datos: components["schemas"]["TicketResource"];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "ticket.registrarActividad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["RegistrarActividadRequest"];
             };
         };
         responses: {
@@ -51407,6 +51827,14 @@ export interface operations {
                     /** @description El de hardware sin equipo: el que se atendió, o por qué no es uno del inventario. */
                     bien_informatico_id?: number | null;
                     motivo_sin_equipo?: string | null;
+                    /**
+                     * @description El equipo que no tiene arreglo (2026-12-16): la baja se propone al
+                     *     resolver, con lo mismo que pide la ficha del equipo.
+                     */
+                    proponer_baja?: boolean | null;
+                    baja_motivo: components["schemas"]["MotivoBaja"];
+                    baja_diagnostico: string;
+                    baja_recomendacion?: string | null;
                 };
             };
         };
@@ -51418,8 +51846,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         exito: boolean;
-                        /** @constant */
-                        mensaje: "Ticket resuelto.";
+                        /** @enum {string} */
+                        mensaje: "Ticket resuelto; la baja del equipo queda esperando la aprobación del jefe de TIC." | "Ticket resuelto.";
                         datos: components["schemas"]["TicketResource"];
                         meta: null;
                     };

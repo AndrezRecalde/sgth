@@ -1309,7 +1309,6 @@ POST /inventario-ti/mantenimientos
 
 ### Endpoints a consumir
 ```
-GET  /reporteria/dashboard
 GET  /reporteria/configuraciones
 POST /reporteria/configuraciones
 POST /reporteria/ad-hoc
@@ -1317,6 +1316,8 @@ POST /reporteria/background
 GET  /reporteria/background/{job_id}
 GET  /dispensario/dashboard/kpis
 ```
+
+`GET /reporteria/dashboard` se retiró el 2026-12-16 (D9 de `docs/diseno-inicio-talento-humano.md`): tenía cálculos con fallas y mezclaba la mesa de ayuda y el Dispensario. Los indicadores de Talento Humano están en su Inicio (`GET /sgth/inicio`).
 
 ### Componentes clave
 ```

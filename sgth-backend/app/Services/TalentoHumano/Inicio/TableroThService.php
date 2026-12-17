@@ -203,7 +203,8 @@ final class TableroThService
     /**
      * Ingresos, salidas y traslados del mes, contando solo las acciones
      * registradas o notificadas: los borradores y las anuladas no son
-     * movimientos (la falla de `nuevos_ingresos_mes` en reporteria/dashboard).
+     * movimientos. Así fallaba `nuevos_ingresos_mes` en el tablero viejo,
+     * `reporteria/dashboard`, que se retiró el 2026-12-16 (D9 del diseño).
      *
      * @return array{ingresos: int, salidas: int, traslados: int}
      */

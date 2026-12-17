@@ -3,7 +3,6 @@
 namespace App\Observers\Dispensario;
 
 use App\Models\Dispensario\InventarioMedicina;
-use Illuminate\Support\Facades\Cache;
 
 class InventarioMedicinaObserver
 {
@@ -28,13 +27,6 @@ class InventarioMedicinaObserver
                 'cantidad_ingresada' => $inventario->stock_actual,
                 'stock_actual'       => $inventario->stock_actual,
             ]);
-        }
-    }
-
-    public function updated(InventarioMedicina $inventario): void
-    {
-        if ($inventario->wasChanged('stock_actual')) {
-            Cache::forget('sgth:dashboard:kpis');
         }
     }
 }

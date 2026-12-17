@@ -66,13 +66,10 @@ class ServidorObserver
     }
 
     /**
-     * Invalida los cachés del dashboard y los reportes que dependan del personal.
+     * Invalida los cachés de los reportes que dependan del personal.
      */
     private function limpiarCachesRelacionados(): void
     {
-        // Limpiamos explícitamente el dashboard ejecutivo
-        Cache::forget('sgth:dashboard:kpis');
-
         // Como usamos tags en Redis, podemos limpiar todos los reportes de una sola vez
         if (Cache::supportsTags()) {
             Cache::tags(['reporteria'])->flush();
