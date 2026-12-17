@@ -27,7 +27,8 @@ interface Props {
  * (`puedeAbrirPantalla`), así que no hay una segunda lista que mantener.
  *
  * Y lleva al inicio: el `home` de un subsistema que el usuario no tiene en el
- * menú —el panel del SGTH, el tablero del Dispensario para el médico— lo manda
+ * menú —el Inicio del SGTH para el técnico de SSO, el tablero del Dispensario
+ * para el médico— lo manda
  * a su primera pantalla, para que la marca, la miga y el conmutador no dejen
  * a nadie en una página en blanco.
  *

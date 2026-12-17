@@ -147,8 +147,11 @@ vuelvas a introducir listas de ese tipo.**
   las vuelvas a introducir**: el menú ya es la respuesta.
 - `inicioDelSubsistema(subsistema, permisos, roles)`: el `home` si el usuario
   lo tiene en el menú, o si no es una entrada del menú (la portada del
-  Portal); si no, la primera pantalla visible. El SGTH no tiene pantalla de
-  inicio y siempre entra por la primera.
+  Portal); si no, la primera pantalla visible. Desde el 2026-12-16 el SGTH
+  tiene Inicio (`/sgth`) como los demás: entra por él quien tiene alguno de
+  sus bloques, y por su primera pantalla quien no (el técnico de SSO,
+  Financiero). Como `/sgth` contiene a todo el SGTH, una pantalla nueva que no
+  cuelgue de otra entrada quedaría con la guarda del Inicio.
 - `GuardaDePantalla` pinta «No tiene acceso» en una ruta cuyo destino del menú
   completo (el más largo que la contiene) no está en el menú del usuario. Una
   ruta que no cuelga de ninguno no se juzga. En el `home` de un subsistema
