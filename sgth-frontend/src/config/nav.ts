@@ -66,13 +66,30 @@ export function rolesDelMenu(
 // ── SGTH ─────────────────────────────
 // Toda entrada declara su guarda: el subsistema se ofrece a quien ve al menos
 // una, y una entrada sin guarda lo abría a cualquiera (docs/plan-roles-y-
-// accesos.md, PR 9). Aquí estaba el «Dashboard»: está en construcción, así
-// que sale del menú y se entra por la primera pantalla que cada quien ve. Y
-// el grupo «Administración», con Usuarios, que se mudó a Tecnologías (PR 10).
+// accesos.md, PR 9). Aquí estaba el grupo «Administración», con Usuarios, que
+// se mudó a Tecnologías (PR 10).
 export const NAV_SGTH: NavGroup[] = [
   {
     label: 'Talento Humano',
     items: [
+      {
+        // El Inicio (docs/diseno-inicio-talento-humano.md, D3): lo ve quien
+        // tiene el permiso de alguno de sus bloques, el mismo que pide
+        // `sgth/inicio`. Sin `ver-certificaciones-medicas`, que tienen también
+        // roles del Dispensario. El «Dashboard» en construcción que había
+        // aquí salió del menú el 2026-10-26; este lo reemplaza.
+        label:    'Inicio',
+        href:     ROUTES.SGTH.HOME,
+        icon:     'IconHome',
+        permisos: [
+          'ver-estructura', 'ver-asistencia-todos', 'ver-permisos-todos', 'ver-expediente-todos',
+          'confirmar-recepcion', 'aprobar-permiso-sirha7', 'validar-trabajo-social',
+          'aprobar-vacaciones', 'gestionar-vacaciones', 'gestionar-licencias',
+          'gestionar-expediente', 'gestionar-cargas-familiares', 'cargar-documentos', 'gestionar-campanas-documentos',
+          'preparar-accion-personal', 'suscribir-accion-personal', 'registrar-accion-personal', 'notificar-accion-personal',
+          'entregar-novedades-nomina', 'ver-pasantias', 'ver-sumarios', 'ver-postulantes',
+        ],
+      },
       {
         label: 'Estructura',
         href:  ROUTES.SGTH.ESTRUCTURA,
@@ -1030,13 +1047,6 @@ const NAV_POR_SUBSISTEMA: Record<Subsistema, NavGroup[]> = {
   portal:       NAV_PORTAL,
 }
 
-/**
- * Subsistemas cuyo `home` no es una pantalla de trabajo. El panel del SGTH
- * está en construcción, así que se entra por la primera pantalla del menú, y
- * su página queda para quien no tiene ninguna.
- */
-const SIN_PANTALLA_DE_INICIO: Subsistema[] = ['sgth']
-
 type Guarda = Pick<NavItem, 'permiso' | 'permisos' | 'roles' | 'sinPermiso'>
 
 /**
@@ -1102,10 +1112,10 @@ export function inicioDelSubsistema(
   const home = SUBSISTEMAS[subsistema].home
   const visibles = flattenNav(subsistema, permisos, roles)
 
-  if (!SIN_PANTALLA_DE_INICIO.includes(subsistema)) {
-    const esEntrada = hojas(NAV_POR_SUBSISTEMA[subsistema]).some(h => h.href === home)
-    if (!esEntrada || visibles.some(h => h.href === home)) return home
-  }
+  // Hasta el 2026-12-16 el SGTH entraba siempre por la primera pantalla: su
+  // panel estaba en construcción. Ahora tiene Inicio, como los demás.
+  const esEntrada = hojas(NAV_POR_SUBSISTEMA[subsistema]).some(h => h.href === home)
+  if (!esEntrada || visibles.some(h => h.href === home)) return home
 
   return visibles[0]?.href ?? home
 }
@@ -1165,13 +1175,21 @@ export function flattenNav(
 }
 
 /**
+ * El `home` de cada subsistema. Su entrada —el «Inicio»— vale solo para esa
+ * ruta: es el prefijo de todo el subsistema, y como contenedor hacía de
+ * Inicio cualquier pantalla que no colgara de otra entrada, con su guarda y
+ * su miga (2026-12-16, cuando el SGTH tuvo Inicio).
+ */
+const HOMES = new Set(Object.values(SUBSISTEMAS).map((s) => s.home))
+
+/**
  * El destino que contiene a `pathname`. Elige la coincidencia MÁS LARGA:
  * `/sgth/expediente/subrogaciones` gana sobre `/sgth/expediente`, que también
- * es prefijo válido.
+ * es prefijo válido. El Inicio de un subsistema solo contiene su propia ruta.
  */
 function contenedorDe(leaves: NavLeaf[], pathname: string): NavLeaf | null {
   const candidatos = leaves.filter(
-    (leaf) => pathname === leaf.href || pathname.startsWith(`${leaf.href}/`),
+    (leaf) => pathname === leaf.href || (!HOMES.has(leaf.href) && pathname.startsWith(`${leaf.href}/`)),
   )
 
   if (!candidatos.length) return null

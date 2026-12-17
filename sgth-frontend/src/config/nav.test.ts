@@ -64,7 +64,8 @@ describe('buildNav', () => {
     const items = grupos.flatMap((grupo) => grupo.items.map((item) => item.label))
 
     expect(items).not.toContain('Estructura')
-    expect(pantallas('sgth', 'recepcion')).toEqual([ROUTES.SGTH.ASISTENCIA_PERMISOS])
+    // El Inicio, por `confirmar-recepcion`, y Permisos.
+    expect(pantallas('sgth', 'recepcion')).toEqual([ROUTES.SGTH.HOME, ROUTES.SGTH.ASISTENCIA_PERMISOS])
   })
 
   it('con permisos alternativos, basta con tener uno', () => {
@@ -89,6 +90,7 @@ describe('buildNav', () => {
     // Trabajo Social: lo suyo de Asistencia y, desde el 2026-12-16, las cargas
     // familiares, sin el expediente.
     expect(pantallas('sgth', 'trabajo-social')).toEqual([
+      ROUTES.SGTH.HOME,
       ROUTES.SGTH.CARGAS_POR_VALIDAR,
       ROUTES.SGTH.FAMILIA_Y_CONDICION,
       ROUTES.SGTH.ASISTENCIA_PERMISOS,
@@ -222,6 +224,7 @@ describe('buildNav', () => {
   it('al técnico de Asistencia le ofrece Asistencia entera y nada más del SGTH', () => {
     // Decisión del 2026-10-30: el módulo con sus acciones, sin el resto de TH.
     expect(pantallas('sgth', 'tecnico-asistencia')).toEqual([
+      ROUTES.SGTH.HOME,
       ROUTES.SGTH.ASISTENCIA,
       ROUTES.SGTH.ASISTENCIA_PERMISOS,
       ROUTES.SGTH.ASISTENCIA_VACACIONES,
@@ -229,7 +232,8 @@ describe('buildNav', () => {
       ROUTES.SGTH.ASISTENCIA_PERIODOS,
       ROUTES.SGTH.ASISTENCIA_CONSOLIDADO,
     ])
-    expect(inicioDelSubsistema('sgth', ...sesion('tecnico-asistencia'))).toBe(ROUTES.SGTH.ASISTENCIA)
+    // Desde el 2026-12-16 entra por el Inicio, con «Ausentes hoy» y sus bandejas.
+    expect(inicioDelSubsistema('sgth', ...sesion('tecnico-asistencia'))).toBe(ROUTES.SGTH.HOME)
   })
 
   it('el expediente y la asistencia propios del Portal van con sus permisos', () => {
@@ -269,7 +273,7 @@ describe('buildNav', () => {
     }
 
     expect(flattenNav('sgth', ['gestionar-cargas-familiares'], []).map((p) => p.href))
-      .toEqual([ROUTES.SGTH.CARGAS_POR_VALIDAR, ROUTES.SGTH.FAMILIA_Y_CONDICION])
+      .toEqual([ROUTES.SGTH.HOME, ROUTES.SGTH.CARGAS_POR_VALIDAR, ROUTES.SGTH.FAMILIA_Y_CONDICION])
   })
 
   it('régimen disciplinario va por ver-sumarios y lo ve solo admin-uath', () => {
@@ -277,7 +281,7 @@ describe('buildNav', () => {
     for (const rol of ROLES) {
       expect(pantallas('sgth', rol).includes(ROUTES.SGTH.DISCIPLINARIO), rol).toBe(rol === 'admin-uath')
     }
-    expect(flattenNav('sgth', ['ver-sumarios'], []).map((p) => p.href)).toEqual([ROUTES.SGTH.DISCIPLINARIO])
+    expect(flattenNav('sgth', ['ver-sumarios'], []).map((p) => p.href)).toEqual([ROUTES.SGTH.HOME, ROUTES.SGTH.DISCIPLINARIO])
   })
 
   it('la farmacia va por permiso: uno suelto basta, sin el rol', () => {
@@ -406,13 +410,22 @@ describe('inicioDelSubsistema', () => {
     }
   })
 
-  it('entra al SGTH por la primera pantalla, porque no tiene una de inicio', () => {
-    expect(inicioDelSubsistema('sgth', ...sesion('recepcion'))).toBe(ROUTES.SGTH.ASISTENCIA_PERMISOS)
+  it('entra al SGTH por el Inicio quien tiene alguno de sus bloques, y por su primera pantalla quien no', () => {
+    // docs/diseno-inicio-talento-humano.md, sección 5.
+    const conInicio = ['admin-uath', 'asistente-uath', 'auditor', 'tecnico-asistencia', 'trabajo-social', 'recepcion']
+    for (const rol of conInicio) {
+      expect(inicioDelSubsistema('sgth', ...sesion(rol as Rol)), rol).toBe(ROUTES.SGTH.HOME)
+    }
+
+    // El técnico de SSO entra por Riesgos laborales, Financiero por la masa
+    // salarial y admin-ti por los comunicados: ninguno tiene un bloque.
+    expect(inicioDelSubsistema('sgth', ...sesion('tecnico-sso'))).toBe(ROUTES.SGTH.RIESGOS_LABORALES)
+    expect(inicioDelSubsistema('sgth', ...sesion('financiero'))).toBe(ROUTES.SGTH.ESTRUCTURA_MASA_SALARIAL)
     expect(inicioDelSubsistema('sgth', ...sesion('admin-ti'))).toBe(ROUTES.SGTH.COMUNICADOS)
 
-    for (const rol of ROLES.filter((r) => getSubsistemasDisponibles(...sesion(r)).includes('sgth'))) {
-      expect(inicioDelSubsistema('sgth', ...sesion(rol))).not.toBe(ROUTES.SGTH.HOME)
-    }
+    // Los del Dispensario no entran al Inicio por las certificaciones.
+    expect(pantallas('sgth', 'admin-dispensario')).not.toContain(ROUTES.SGTH.HOME)
+    expect(pantallas('sgth', 'medico-ocupacional')).not.toContain(ROUTES.SGTH.HOME)
   })
 
   it('sin pantallas en el subsistema, devuelve su home', () => {
@@ -460,7 +473,10 @@ describe('puedeAbrirPantalla', () => {
   })
 
   it('no juzga las rutas que no cuelgan de ninguna entrada', () => {
-    expect(puedeAbrirPantalla('sgth', ROUTES.SGTH.HOME, [], [])).toBe(true)
+    // El Inicio de un subsistema solo contiene su propia ruta: lo que no
+    // cuelga de otra entrada no queda con su guarda.
+    expect(puedeAbrirPantalla('sgth', '/sgth/usuarios', [], [])).toBe(true)
+    expect(puedeAbrirPantalla('sgth', ROUTES.SGTH.HOME, [], [])).toBe(false)
     expect(puedeAbrirPantalla('portal', ROUTES.PORTAL.HOME, [], [])).toBe(true)
   })
 

@@ -92,12 +92,20 @@ describe('GuardaDePantalla', () => {
     expect(navegacion.replace).not.toHaveBeenCalled()
   })
 
-  it('lleva del home del SGTH a la primera pantalla del menú', () => {
-    entrarComo('recepcion')
+  it('lleva del Inicio del SGTH a la primera pantalla de quien no tiene ninguno de sus bloques', () => {
+    entrarComo('tecnico-sso')
     abrir('sgth', ROUTES.SGTH.HOME)
 
     expect(screen.queryByText('Contenido de la pantalla')).toBeNull()
-    expect(navegacion.replace).toHaveBeenCalledWith(ROUTES.SGTH.ASISTENCIA_PERMISOS)
+    expect(navegacion.replace).toHaveBeenCalledWith(ROUTES.SGTH.RIESGOS_LABORALES)
+  })
+
+  it('deja en el Inicio del SGTH a quien tiene alguno de sus bloques', () => {
+    entrarComo('recepcion')
+    abrir('sgth', ROUTES.SGTH.HOME)
+
+    expect(screen.getByText('Contenido de la pantalla')).toBeTruthy()
+    expect(navegacion.replace).not.toHaveBeenCalled()
   })
 
   it('lleva del tablero del Dispensario a la pantalla de trabajo de quien no lo tiene', () => {
