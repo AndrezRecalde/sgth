@@ -15,10 +15,18 @@ import { PermisosTab } from '@/features/asistencia/components/PermisosTab'
 | Social solo tiene en el menú Asistencia › Permisos, y la viñeta la ven TH y
 | Trabajo Social, los que aprueban (decisión del 2026-10-08).
 */
-export function PermisosView() {
+interface Props {
+  /**
+   * `?pestana=` de la URL, tal cual. Con «certificados» abre esa viñeta: así
+   * llega la fila «Certificados médicos por aprobar» del Inicio de TH.
+   */
+  pestana?: string
+}
+
+export function PermisosView({ pestana }: Props) {
   const { hasPermiso } = useAuth()
   const apruebaCertificados = hasPermiso('aprobar-permiso-sirha7') || hasPermiso('validar-trabajo-social')
-  const [vineta, setVineta] = useState<string | null>('permisos')
+  const [vineta, setVineta] = useState<string | null>(pestana === 'certificados' ? 'certificados' : 'permisos')
 
   return (
     <PageShell>

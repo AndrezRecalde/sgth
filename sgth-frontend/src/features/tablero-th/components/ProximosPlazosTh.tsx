@@ -6,7 +6,7 @@ import { Anchor, Button, Divider, Group, Stack, Text } from '@mantine/core'
 import { SectionCard } from '@/components/ui'
 import { SEMANTIC_COLOR } from '@/config/design.tokens'
 import { formatFechaMes } from '@/lib/fecha'
-import { PLAZOS, SEGUIMIENTO, hrefDelPlazo } from '../constants/etiquetas'
+import { PLAZOS, SEGUIMIENTO, hrefDelPlazo, hrefDelTipoDePlazo } from '../constants/etiquetas'
 import { usePuedeAbrir } from '../hooks/usePuedeAbrir'
 import type { Plazo, PlazosTh } from '../services/inicioThService'
 
@@ -45,7 +45,7 @@ function RenglonPlazo({ renglon }: { renglon: Renglon }) {
   const titulo = varios
     ? `${renglon.plazos.length} ${PLAZOS[primero.tipo].varios}`
     : primero.servidor?.nombre ?? primero.detalle ?? PLAZOS[primero.tipo].uno
-  const href = varios ? null : hrefDelPlazo(primero)
+  const href = varios ? hrefDelTipoDePlazo(primero.tipo) : hrefDelPlazo(primero)
   const detalle = varios
     ? renglon.plazos.map((p) => p.servidor?.nombre ?? p.detalle).filter(Boolean).join(', ')
     : [PLAZOS[primero.tipo].uno, primero.servidor ? primero.detalle : null, primero.unidad].filter(Boolean).join(' · ')
@@ -53,7 +53,7 @@ function RenglonPlazo({ renglon }: { renglon: Renglon }) {
   return (
     <Group justify="space-between" gap="sm" wrap="nowrap" align="flex-start">
       <Stack gap={0} style={{ minWidth: 0 }}>
-        {href && puedeAbrir(href)
+        {puedeAbrir(href)
           ? <Anchor size="sm" fw={500} component={Link} href={href} lineClamp={1}>{titulo}</Anchor>
           : <Text size="sm" fw={500} lineClamp={1}>{titulo}</Text>}
         <Text size="xs" c="dimmed" lineClamp={2}>{detalle}</Text>

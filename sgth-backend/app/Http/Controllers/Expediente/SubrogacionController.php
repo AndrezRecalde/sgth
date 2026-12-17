@@ -77,7 +77,7 @@ class SubrogacionController extends Controller
         $this->authorize('verAny', Subrogacion::class);
 
         $vigentes = $this->subrogacionService->listarVigentes(
-            $request->only(['unidad_administrativa_id', 'tipo', 'per_page', 'page'])
+            $request->only(['unidad_administrativa_id', 'tipo', 'vence_en_dias', 'per_page', 'page'])
         );
 
         // `datos` y `meta` por separado, como el resto de los listados

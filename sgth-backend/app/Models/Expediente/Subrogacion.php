@@ -115,4 +115,19 @@ class Subrogacion extends Model
                      ->whereDate('fecha_inicio', '<=', $dia)
                      ->where(fn (Builder $q) => $q->whereNull('fecha_fin')->orWhereDate('fecha_fin', '>=', $dia));
     }
+
+    /**
+     * Las que surten efecto hoy y terminan a más tardar `$hasta`. El encargo
+     * sin fin no está por terminar: dura hasta que se designe al titular.
+     *
+     * La leen los plazos del Inicio de Talento Humano y el filtro
+     * `vence_en_dias` del listado de vigentes, al que esa fila lleva: con la
+     * regla en un solo sitio, la cifra y la lista cuentan lo mismo.
+     */
+    public function scopePorTerminarHasta(Builder $query, Carbon $hoy, Carbon $hasta): Builder
+    {
+        return $query->activaEnFecha($hoy)
+                     ->whereNotNull('fecha_fin')
+                     ->whereDate('fecha_fin', '<=', $hasta->toDateString());
+    }
 }

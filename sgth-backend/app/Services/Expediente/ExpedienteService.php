@@ -20,6 +20,9 @@ class ExpedienteService implements ExpedienteServiceInterface
 {
     private const MAXIMO_POR_PAGINA = 500;
 
+    /** El filtro `contrato_vence_en_dias` mira, como mucho, un año adelante. */
+    private const MAXIMO_DIAS_POR_VENCER = 366;
+
     /** Dónde se busca el texto del buscador del listado. */
     private const COLUMNAS_BUSQUEDA = [
         'cedula', 'nombre', 'segundo_nombre', 'apellido', 'segundo_apellido',
@@ -427,6 +430,18 @@ class ExpedienteService implements ExpedienteServiceInterface
             filter_var($filtros['en_funciones'], FILTER_VALIDATE_BOOLEAN)
                 ? $query->where('estado', true)->whereHas('contratoVigente')
                 : $query->where(fn ($q) => $q->where('estado', false)->orWhereDoesntHave('contratoVigente'));
+        }
+
+        // Con un vínculo vigente que termina en los próximos N días. Es a donde
+        // lleva la fila «N contratos terminan» del Inicio de Talento Humano, y
+        // la regla es la de esa fila (ContratoServidor::porVencerEntre). Con
+        // tope, para que un número cualquiera no se vuelva una fecha absurda.
+        if (!empty($filtros['contrato_vence_en_dias'])) {
+            $dias = min(max((int) $filtros['contrato_vence_en_dias'], 1), self::MAXIMO_DIAS_POR_VENCER);
+            $desde = now()->toDateString();
+            $hasta = now()->addDays($dias)->toDateString();
+
+            $query->whereHas('contratos', fn ($q) => $q->porVencerEntre($desde, $hasta));
         }
 
         // Fichas creadas a las que todavía no se les registró el vínculo.

@@ -9,6 +9,9 @@ export function nombreDelPeriodo(periodo: string): string {
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 
+/** La ventana de «Próximos plazos» (`PlazosTh::DIAS`): los listados filtran con ella. */
+const DIAS_DE_LOS_PLAZOS = 30
+
 export const GRUPOS: Record<GrupoBandeja, string> = {
   asistencia: 'Asistencia',
   expediente: 'Expediente',
@@ -19,6 +22,11 @@ export const GRUPOS: Record<GrupoBandeja, string> = {
 /**
  * Cada fila de «Por atender»: su nombre, el listado al que lleva y la pista
  * que la acompaña (docs/diseno-inicio-talento-humano.md, 4.3).
+ *
+ * El listado abre con el filtro que enseña lo que la fila cuenta. Donde no
+ * lleva filtro es porque ese ya es el estado con que abre: Permisos en
+ * pendientes, Vacaciones en autorizadas, Licencias en pendientes, la bandeja
+ * de acciones en borrador y las solicitudes del portal en pendientes.
  */
 export const BANDEJAS: Record<ClaveBandeja, {
   etiqueta: (f: FilaBandeja) => string
@@ -37,7 +45,7 @@ export const BANDEJAS: Record<ClaveBandeja, {
   },
   certificados_por_aprobar: {
     etiqueta: () => 'Certificados médicos por aprobar',
-    href: ROUTES.SGTH.ASISTENCIA_PERMISOS,
+    href: ROUTES.SGTH.ASISTENCIA_CERTIFICADOS,
     pista: (f) => (f.mas_antiguo ? `El más antiguo, del ${formatFechaMes(f.mas_antiguo)}` : null),
   },
   vacaciones_por_registrar: {
@@ -64,7 +72,7 @@ export const BANDEJAS: Record<ClaveBandeja, {
   },
   solicitudes_de_accion: {
     etiqueta: () => 'Solicitudes de acción de personal',
-    href: ROUTES.SGTH.ACCIONES_PERSONAL,
+    href: ROUTES.SGTH.ACCIONES_PERSONAL_EN({ seccion: 'solicitudes' }),
     pista: () => 'Por preparar',
   },
   acciones_por_suscribir: {
@@ -76,11 +84,11 @@ export const BANDEJAS: Record<ClaveBandeja, {
   },
   acciones_por_registrar: {
     etiqueta: () => 'Acciones por registrar',
-    href: ROUTES.SGTH.ACCIONES_PERSONAL,
+    href: ROUTES.SGTH.ACCIONES_PERSONAL_EN({ estado: 'suscrita' }),
   },
   acciones_por_notificar: {
     etiqueta: () => 'Acciones por notificar',
-    href: ROUTES.SGTH.ACCIONES_PERSONAL,
+    href: ROUTES.SGTH.ACCIONES_PERSONAL_EN({ estado: 'registrada' }),
   },
   novedades_por_entregar: {
     etiqueta: (f) => (f.periodo ? `Novedades de ${nombreDelPeriodo(f.periodo)} por entregar` : 'Novedades por entregar'),
@@ -99,14 +107,32 @@ export const PLAZOS: Record<TipoPlazo, { uno: string; varios: string }> = {
   sumario:              { uno: 'Plazo de un sumario', varios: 'plazos de sumarios' },
 }
 
-/** El listado al que lleva un plazo. */
-export function hrefDelPlazo(plazo: Plazo): string {
-  switch (plazo.tipo) {
-    case 'subrogacion':          return ROUTES.SGTH.SUBROGACIONES
+/**
+ * El listado de un tipo de plazo, filtrado para que enseñe lo que la fila
+ * cuenta. Es a donde lleva la fila que junta varios del mismo día («3
+ * contratos terminan»).
+ */
+export function hrefDelTipoDePlazo(tipo: TipoPlazo): string {
+  switch (tipo) {
+    case 'contrato':             return ROUTES.SGTH.EXPEDIENTE_EN_SITUACION('contrato_por_terminar')
+    case 'periodo_de_prueba':    return ROUTES.SGTH.ACCIONES_PERSONAL_EN({ seccion: 'prueba' })
+    case 'reintegro':            return ROUTES.SGTH.ACCIONES_PERSONAL_EN({ seccion: 'ausencias' })
+    case 'subrogacion':          return ROUTES.SGTH.SUBROGACIONES_POR_TERMINAR(DIAS_DE_LOS_PLAZOS)
     case 'convenio_de_pasantia': return ROUTES.SGTH.PASANTIAS_CONVENIOS
     case 'sumario':              return ROUTES.SGTH.DISCIPLINARIO
-    default:                     return plazo.servidor ? ROUTES.SGTH.EXPEDIENTE_SERVIDOR(plazo.servidor.id) : ROUTES.SGTH.EXPEDIENTE
   }
+}
+
+/**
+ * A donde lleva un plazo solo: al expediente de la persona cuando la fila
+ * la nombra y el plazo es de su vínculo; si no, al listado de su tipo.
+ */
+export function hrefDelPlazo(plazo: Plazo): string {
+  const delVinculo = plazo.tipo === 'contrato' || plazo.tipo === 'periodo_de_prueba' || plazo.tipo === 'reintegro'
+
+  return delVinculo && plazo.servidor
+    ? ROUTES.SGTH.EXPEDIENTE_SERVIDOR(plazo.servidor.id)
+    : hrefDelTipoDePlazo(plazo.tipo)
 }
 
 /** Lo que se sigue sin fecha propia, al final de los plazos. */

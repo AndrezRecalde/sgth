@@ -213,6 +213,22 @@ class ContratoServidor extends Model
     }
 
     /**
+     * Vigentes con un `fecha_fin` en la ventana: ocasionales, servicios
+     * profesionales y Código del Trabajo a plazo, a punto de terminar.
+     *
+     * Una sola redacción para dos lectores que tienen que coincidir: los
+     * plazos del Inicio de Talento Humano («3 contratos terminan», por
+     * VencimientosService) y el listado del Expediente al que esa fila lleva
+     * (`contrato_vence_en_dias`). Escrita dos veces, la cifra y la lista
+     * podían contar cosas distintas.
+     */
+    public function scopePorVencerEntre(Builder $query, string $desde, string $hasta): Builder
+    {
+        return $query->where('estado', 'vigente')
+                     ->whereBetween('fecha_fin', [$desde, $hasta]);
+    }
+
+    /**
      * Los contratos que consumen una plaza del distributivo.
      *
      * Dos exclusiones, y las dos importan:

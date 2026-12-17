@@ -6,19 +6,33 @@ import type { EstadoContrato, ServidorParams, TipoNombramiento } from '@/types/a
  * entre sí —«Estado del servidor», «Vínculo laboral» y «Estado contrato»—: la
  * pregunta real es una sola y cada respuesta se traduce a su parámetro.
  */
-export type Situacion = 'en_funciones' | 'sin_vinculo' | 'inactivos'
+export type Situacion = 'en_funciones' | 'sin_vinculo' | 'inactivos' | 'contrato_por_terminar'
+
+/**
+ * Los días de «Contrato termina en 30 días»: la ventana de los plazos del
+ * Inicio de Talento Humano (`PlazosTh::DIAS`), cuya fila «N contratos
+ * terminan» lleva aquí.
+ */
+export const DIAS_CONTRATO_POR_TERMINAR = 30
 
 const SITUACION_A_PARAMS: Record<Situacion, ServidorParams> = {
   en_funciones: { en_funciones: true },
   sin_vinculo:  { pendiente_vinculacion: true },
   inactivos:    { estado: false },
+  contrato_por_terminar: { contrato_vence_en_dias: DIAS_CONTRATO_POR_TERMINAR },
 }
 
 export const SITUACION_OPTIONS = [
   { value: 'en_funciones', label: 'En funciones' },
   { value: 'sin_vinculo',  label: 'Sin vínculo registrado' },
   { value: 'inactivos',    label: 'Inactivos' },
+  { value: 'contrato_por_terminar', label: `Contrato termina en ${DIAS_CONTRATO_POR_TERMINAR} días` },
 ]
+
+/** `?situacion=` de la URL, si es una de las de arriba. */
+export function situacionDeLaUrl(valor: string | undefined): Situacion | null {
+  return valor && Object.hasOwn(SITUACION_A_PARAMS, valor) ? (valor as Situacion) : null
+}
 
 /**
  * Filtros y página del listado de servidores.
@@ -26,11 +40,14 @@ export const SITUACION_OPTIONS = [
  * Cada setter vuelve a la página 1. Antes solo lo hacía el de vínculo: desde
  * la página 4, una búsqueda con tres resultados pedía la página 4 de esos
  * tres, venía vacía y la pantalla decía «No hay servidores registrados».
+ *
+ * La situación puede llegar ya puesta desde la URL (`?situacion=`): así abre
+ * el Expediente una fila del Inicio de Talento Humano.
  */
-export function useFiltrosServidores() {
+export function useFiltrosServidores(situacionInicial: Situacion | null = null) {
   const [page, setPage] = useState(1)
   const [search, setSearchState] = useState('')
-  const [situacion, setSituacion] = useState<Situacion | null>(null)
+  const [situacion, setSituacion] = useState<Situacion | null>(situacionInicial)
   const [contratoEstado, setContratoEstado] = useState<EstadoContrato | null>(null)
   const [unidadId, setUnidadId] = useState<number | null>(null)
   const [tipoNombramiento, setTipoNombramiento] = useState<TipoNombramiento | null>(null)

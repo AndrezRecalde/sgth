@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Button, Select } from '@mantine/core'
+import { Button, Select, Switch } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { IconArrowsExchange, IconPlus } from '@tabler/icons-react'
 import { useTodasUnidades } from '@/features/estructura/hooks/useUnidades'
@@ -22,7 +22,24 @@ import {
 /** El mismo tamaño de página que el resto de los listados del sistema. */
 const POR_PAGINA = 15
 
-export function SubrogacionesView() {
+/**
+ * Los días de «Terminan en 30 días» cuando se enciende a mano: la ventana de
+ * los plazos del Inicio de Talento Humano (`PlazosTh::DIAS`).
+ */
+const DIAS_POR_TERMINAR = 30
+
+/** `?vence=` de la URL: un número de días entre 1 y 366, o nada. */
+function venceDeLaUrl(valor: string | undefined): number | null {
+  const dias = Number(valor)
+  return Number.isInteger(dias) && dias >= 1 && dias <= 366 ? dias : null
+}
+
+interface Props {
+  /** `?vence=` de la URL, tal cual: el plazo de subrogaciones del Inicio llega así. */
+  vence?: string
+}
+
+export function SubrogacionesView({ vence }: Props) {
   // La variante compacta: en una barra de filtros los campos conviven con
   // botones y no necesitan el aire de un formulario de captura (regla 06).
   const contained = useContainedInput('sm')
@@ -42,19 +59,22 @@ export function SubrogacionesView() {
   const [page, setPage] = useState(1)
   const [unidadId, setUnidadId] = useState<string | null>(null)
   const [tipo, setTipo] = useState<string | null>(null)
+  // Solo las activas que terminan en esos días; null, todas las vigentes.
+  const [venceEnDias, setVenceEnDias] = useState<number | null>(() => venceDeLaUrl(vence))
 
   // Todas, no solo las de nivel 2: una subrogación o un encargo puede estar en
   // una unidad de nivel 3, y la del Viceprefecto está en la Prefectura.
   const { data: unidades = [] } = useTodasUnidades()
   const unidadOptions = unidades.map((u) => ({ value: String(u.id), label: u.nombre ?? `Unidad ${u.id}` }))
 
-  const hayFiltros = Boolean(unidadId || tipo)
+  const hayFiltros = Boolean(unidadId || tipo || venceEnDias)
 
   const { data, isLoading, error } = useSubrogacionesVigentes({
     page,
     per_page: POR_PAGINA,
     unidad_administrativa_id: unidadId ? Number(unidadId) : undefined,
     tipo: (tipo as TipoSubrogacion) || undefined,
+    vence_en_dias: venceEnDias ?? undefined,
   })
 
   const lista = data?.data ?? []
@@ -122,6 +142,15 @@ export function SubrogacionesView() {
           value={tipo}
           onChange={(v) => filtrar(() => setTipo(v))}
         />
+        <Switch
+          label={`Terminan en ${venceEnDias ?? DIAS_POR_TERMINAR} días`}
+          description="Activas, con fin en ese plazo"
+          checked={venceEnDias !== null}
+          onChange={(e) => {
+            const encendido = e.currentTarget.checked
+            filtrar(() => setVenceEnDias(encendido ? DIAS_POR_TERMINAR : null))
+          }}
+        />
       </Toolbar>
 
       <DataState
@@ -138,11 +167,13 @@ export function SubrogacionesView() {
             ? {
                 icon: IconArrowsExchange,
                 title: 'Ninguna coincide con el filtro',
-                description: 'Pruebe con otra unidad administrativa o con el otro tipo.',
+                description: venceEnDias
+                  ? 'Ninguna activa termina en ese plazo con estos filtros. Apague «Terminan en…» para ver todas las vigentes.'
+                  : 'Pruebe con otra unidad administrativa o con el otro tipo.',
                 action: (
                   <Button
                     variant="subtle"
-                    onClick={() => filtrar(() => { setUnidadId(null); setTipo(null) })}
+                    onClick={() => filtrar(() => { setUnidadId(null); setTipo(null); setVenceEnDias(null) })}
                   >
                     Quitar los filtros
                   </Button>

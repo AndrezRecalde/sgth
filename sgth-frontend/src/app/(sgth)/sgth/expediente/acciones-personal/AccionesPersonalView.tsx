@@ -67,7 +67,16 @@ export function seccionesVisibles(
       : true))
 }
 
-export function AccionesPersonalView() {
+interface Props {
+  /**
+   * `?seccion=` y `?estado=` de la URL, tal cual: las filas del Inicio de
+   * Talento Humano abren así una sección, o la bandeja en un estado.
+   */
+  seccion?: string
+  estado?: string
+}
+
+export function AccionesPersonalView({ seccion: seccionDeLaUrl, estado }: Props = {}) {
   /*
   | Se guarda el id, no una copia del servidor.
   |
@@ -87,7 +96,10 @@ export function AccionesPersonalView() {
   const puedePreparar = usePuedePrepararAccion()
   const puedeActoAutoridad = usePuedeRegistrarActoDeAutoridad()
   const secciones = seccionesVisibles({ puedePreparar, puedeActoAutoridad })
-  const [seccion, setSeccion] = useState('bandeja')
+  const [seccionElegida, setSeccion] = useState(seccionDeLaUrl ?? 'bandeja')
+  // Una sección que no existe o que el permiso esconde —un enlace guardado por
+  // otra persona— abre la bandeja, no una pantalla sin pestaña.
+  const seccion = secciones.some((s) => s.value === seccionElegida) ? seccionElegida : 'bandeja'
   const contained = useContainedInput()
 
   /**
@@ -142,7 +154,7 @@ export function AccionesPersonalView() {
         </Tabs.List>
 
         <Tabs.Panel value="bandeja">
-          <BandejaAccionesPersonal />
+          <BandejaAccionesPersonal estado={estado} />
         </Tabs.Panel>
 
         <Tabs.Panel value="solicitudes">

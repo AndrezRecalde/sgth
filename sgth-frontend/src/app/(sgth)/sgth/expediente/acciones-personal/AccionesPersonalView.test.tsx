@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MantineProvider } from '@mantine/core'
 import { theme } from '@/config/mantine.theme'
 import { AccionesPersonalView, seccionesVisibles } from './AccionesPersonalView'
@@ -14,6 +14,8 @@ import { AccionesPersonalView, seccionesVisibles } from './AccionesPersonalView'
 */
 
 const permisos = vi.hoisted(() => ({ preparar: true, actoDeAutoridad: true }))
+// El estado con que la vista abre la bandeja (el `?estado=` de la URL).
+const bandeja = vi.hoisted(() => ({ estado: undefined as string | undefined }))
 
 vi.mock('@/features/expediente/hooks/usePuedePrepararAccion', () => ({
   usePuedePrepararAccion: () => permisos.preparar,
@@ -24,7 +26,9 @@ vi.mock('@/features/expediente/hooks/usePuedeRegistrarActoDeAutoridad', () => ({
 vi.mock('@/features/expediente/hooks/useServidorDeBusqueda', () => ({
   useServidorDeBusqueda: () => ({ data: null }),
 }))
-vi.mock('@/features/expediente/components/BandejaAccionesPersonal', () => ({ BandejaAccionesPersonal: () => null }))
+vi.mock('@/features/expediente/components/BandejaAccionesPersonal', () => ({
+  BandejaAccionesPersonal: ({ estado }: { estado?: string }) => { bandeja.estado = estado; return null },
+}))
 vi.mock('@/features/expediente/components/SelectorServidorCategoria', () => ({ SelectorServidorCategoria: () => null }))
 vi.mock('@/features/expediente/components/MovimientoModal', () => ({ MovimientoModal: () => null }))
 vi.mock('@/features/expediente/components/FirmantesPanel', () => ({ FirmantesPanel: () => null }))
@@ -38,8 +42,8 @@ vi.mock('@/features/expediente/components/ReporteSiithPanel', () => ({ ReporteSi
 vi.mock('@/features/expediente/components/ContratoColectivoPanel', () => ({ ContratoColectivoPanel: () => null }))
 vi.mock('@/features/expediente/components/SolicitudesDelPortalPanel', () => ({ SolicitudesDelPortalPanel: () => null }))
 
-function pintar() {
-  render(<MantineProvider theme={theme} env="test"><AccionesPersonalView /></MantineProvider>)
+function pintar(url: { seccion?: string; estado?: string } = {}) {
+  render(<MantineProvider theme={theme} env="test"><AccionesPersonalView {...url} /></MantineProvider>)
 
   const pestanas = screen.getAllByRole('tab').map((t) => t.textContent)
   // El input y su lista comparten la etiqueta: se abre el input.
@@ -89,5 +93,40 @@ describe('las secciones de Acciones de Personal', () => {
     expect(valores({ puedePreparar: true, puedeActoAutoridad: false })).toContain('nueva')
     expect(valores({ puedePreparar: true, puedeActoAutoridad: false })).not.toContain('autoridades')
     expect(valores({ puedePreparar: false, puedeActoAutoridad: true })).toContain('autoridades')
+  })
+})
+
+/*
+| Las filas del Inicio de Talento Humano llegan con `?seccion=` y `?estado=`
+| (docs/diseno-inicio-talento-humano.md, PR 3).
+*/
+describe('Acciones de Personal desde la URL', () => {
+  const activa = () => screen.getAllByRole('tab').find((t) => t.getAttribute('aria-selected') === 'true')?.textContent
+
+  it('abre la sección que pide la URL', () => {
+    permisos.preparar = true
+    permisos.actoDeAutoridad = true
+    pintar({ seccion: 'prueba' })
+
+    expect(activa()).toBe('Períodos de prueba')
+  })
+
+  it('una sección que el permiso esconde, o que no existe, abre la bandeja', () => {
+    permisos.preparar = false
+    permisos.actoDeAutoridad = false
+    pintar({ seccion: 'solicitudes' })
+    expect(activa()).toBe('Bandeja de acciones')
+
+    cleanup()
+    pintar({ seccion: 'no-existe' })
+    expect(activa()).toBe('Bandeja de acciones')
+  })
+
+  it('pasa a la bandeja el estado de la URL', () => {
+    permisos.preparar = true
+    pintar({ estado: 'registrada' })
+
+    expect(activa()).toBe('Bandeja de acciones')
+    expect(bandeja.estado).toBe('registrada')
   })
 })
