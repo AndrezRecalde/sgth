@@ -547,6 +547,38 @@ final class DisciplinarioService implements DisciplinarioServiceInterface
      */
     public function controlarPlazosLegales(): array
     {
+        $alertas = array_values(array_map(
+            static function (array $plazo): array {
+                unset($plazo['vencido']);
+
+                return $plazo;
+            },
+            array_filter($this->plazosLegalesEnCurso(), fn (array $plazo) => $plazo['vencido']),
+        ));
+
+        foreach ($alertas as $alerta) {
+            $mensaje = "Sumario #{$alerta['sumario_id']} excedió el plazo de {$alerta['plazo']} "
+                ."(límite {$alerta['fecha_limite']}, {$alerta['dias_vencido']} día(s) de retraso).";
+
+            $alerta['grave']
+                ? Log::error("ALERTA LEGAL: {$mensaje} Riesgo de caducidad.")
+                : Log::warning($mensaje);
+        }
+
+        return $alertas;
+    }
+
+    /**
+     * El plazo procesal que corre para cada sumario en trámite, vencido o no.
+     * Es el cálculo de `controlarPlazosLegales()` sin el registro en el log:
+     * lo lee también el Inicio de Talento Humano, que muestra los que vencen
+     * en los próximos días, y no debe escribir una alerta cada vez que alguien
+     * lo abre (2026-12-16). `dias_vencido` es negativo mientras queda plazo.
+     *
+     * @return list<array{sumario_id:int, servidor_id:int, plazo:string, fecha_limite:string, dias_vencido:int, grave:bool, vencido:bool}>
+     */
+    public function plazosLegalesEnCurso(): array
+    {
         $hoy     = Carbon::today();
         $alertas = [];
 
@@ -565,9 +597,7 @@ final class DisciplinarioService implements DisciplinarioServiceInterface
                 self::DIAS_HABILES_NOTIFICACION
             );
 
-            if ($hoy->gt($limite)) {
-                $alertas[] = $this->alerta($sumario, 'notificacion', $limite, $hoy, false);
-            }
+            $alertas[] = $this->alerta($sumario, 'notificacion', $limite, $hoy, false);
         }
 
         // 2. Informe del instructor: 3 días hábiles desde el término de la
@@ -583,9 +613,7 @@ final class DisciplinarioService implements DisciplinarioServiceInterface
                 self::DIAS_HABILES_INFORME
             );
 
-            if ($hoy->gt($limite)) {
-                $alertas[] = $this->alerta($sumario, 'informe', $limite, $hoy, false);
-            }
+            $alertas[] = $this->alerta($sumario, 'informe', $limite, $hoy, false);
         }
 
         // 3. Resolución: 10 días hábiles desde el informe. Pasado el plazo, el
@@ -601,24 +629,13 @@ final class DisciplinarioService implements DisciplinarioServiceInterface
                 self::DIAS_HABILES_RESOLUCION
             );
 
-            if ($hoy->gt($limite)) {
-                $alertas[] = $this->alerta($sumario, 'resolucion', $limite, $hoy, true);
-            }
-        }
-
-        foreach ($alertas as $alerta) {
-            $mensaje = "Sumario #{$alerta['sumario_id']} excedió el plazo de {$alerta['plazo']} "
-                ."(límite {$alerta['fecha_limite']}, {$alerta['dias_vencido']} día(s) de retraso).";
-
-            $alerta['grave']
-                ? Log::error("ALERTA LEGAL: {$mensaje} Riesgo de caducidad.")
-                : Log::warning($mensaje);
+            $alertas[] = $this->alerta($sumario, 'resolucion', $limite, $hoy, true);
         }
 
         return $alertas;
     }
 
-    /** @return array{sumario_id:int, servidor_id:int, plazo:string, fecha_limite:string, dias_vencido:int, grave:bool} */
+    /** @return array{sumario_id:int, servidor_id:int, plazo:string, fecha_limite:string, dias_vencido:int, grave:bool, vencido:bool} */
     private function alerta(
         Sumario $sumario,
         string $plazo,
@@ -633,6 +650,7 @@ final class DisciplinarioService implements DisciplinarioServiceInterface
             'fecha_limite' => $limite->toDateString(),
             'dias_vencido' => (int) $limite->diffInDays($hoy),
             'grave'        => $grave,
+            'vencido'      => $hoy->gt($limite),
         ];
     }
 }
