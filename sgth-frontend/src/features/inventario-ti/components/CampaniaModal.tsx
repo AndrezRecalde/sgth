@@ -10,6 +10,7 @@ import { erroresAlFormulario } from '@/lib/erroresAlFormulario'
 import { formatFecha, fromDateValueOrNull, hoyIso, toDateValue } from '@/lib/fecha'
 import { plural } from '@/lib/plural'
 import { useTodasUnidades } from '@/features/estructura/hooks/useUnidades'
+import { direccionesParaElegir } from '@/features/estructura/utils/unidadesPorDireccion'
 import { useContratosVigencia, useUbicaciones } from '../hooks/useCatalogosInventario'
 import { useCampaniaMutations } from '../hooks/useCampanias'
 import { useTecnicosTic } from '../hooks/useMantenimientos'
@@ -140,9 +141,10 @@ function Formulario({ campania, onClose, onCreada }: Omit<Props, 'opened'>) {
         <Grid.Col span={{ base: 12, sm: 6 }}>
           <Controller name="unidad_administrativa_id" control={control} render={({ field }) => (
             <Select label="Unidad" placeholder={delProveedor ? 'Todas' : 'Todas las de la ubicación'} clearable searchable disabled={editando} {...contained}
-              description="Opcional: solo los equipos de esa unidad."
+              description="Opcional: la unidad con sus subunidades."
               error={errors.unidad_administrativa_id?.message}
-              data={unidades.map((u) => ({ value: String(u.id), label: u.nombre ?? '' }))}
+              // Solo direcciones, que traen sus subunidades (2026-12-17); la de una campaña vieja se sigue viendo.
+              data={direccionesParaElegir(unidades, campania?.unidad_id ? [campania.unidad_id] : [])}
               value={field.value ? String(field.value) : null} onChange={(v) => field.onChange(v ? Number(v) : null)} />
           )} />
         </Grid.Col>

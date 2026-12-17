@@ -6,6 +6,7 @@ import { ROUTES } from '@/config/routes'
 import { formatFechaHora } from '@/lib/fecha'
 import { RESULTADO_CONSTATACION } from '../constants/constatacion'
 import type { Constatacion, FilaConstatacion } from '../services/constatacionesService'
+import { unidadesDeConstatacion } from '../utils/constatacion'
 
 export const columnasConstataciones: DataTableColumn<Constatacion>[] = [
   {
@@ -15,7 +16,7 @@ export const columnasConstataciones: DataTableColumn<Constatacion>[] = [
       <Stack gap={0}>
         <Text size="sm" fw={500}>{c.nombre}</Text>
         <Text size="xs" c="dimmed">
-          {c.ubicacion}{c.unidad ? ` · ${c.unidad}` : ''}{c.participa_activos_fijos ? ' · Con Activos Fijos y Bodega' : ''}
+          {c.ubicacion} · {unidadesDeConstatacion(c)}{c.participa_activos_fijos ? ' · Con Activos Fijos y Bodega' : ''}
         </Text>
       </Stack>
     ),

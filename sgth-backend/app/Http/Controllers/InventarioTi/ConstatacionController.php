@@ -4,8 +4,10 @@ namespace App\Http\Controllers\InventarioTi;
 
 use App\Http\Controllers\Controller;
 use App\Http\Responses\ApiResponse;
+use App\Models\Estructura\UnidadAdministrativa;
 use App\Models\InventarioTi\Constatacion;
 use App\Models\InventarioTi\ConstatacionItem;
+use App\Rules\SoloDirecciones;
 use App\Services\InventarioTi\ConstatacionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,9 +16,10 @@ use Illuminate\Validation\Rule;
 
 /**
  * La constatación física de los equipos (fase 5.2): abrirla para una
- * ubicación, escanear las etiquetas desde el celular, mover aquí lo que
- * estaba registrado en otra parte, cerrarla y descargar el acta. Si participa
- * Activos Fijos y Bodega (5.2b), el acta lleva su firma.
+ * ubicación —el piso entero o unas direcciones con sus subunidades—, escanear
+ * las etiquetas desde el celular, mover aquí lo que estaba registrado en otra
+ * parte, cerrarla y descargar el acta. Si participa Activos Fijos y Bodega
+ * (5.2b), el acta lleva su firma.
  */
 final class ConstatacionController extends Controller
 {
@@ -32,19 +35,21 @@ final class ConstatacionController extends Controller
         $datos = $request->validate([
             'nombre'                   => ['required', 'string', 'min:3', 'max:150'],
             'ubicacion_id'             => ['required', 'integer', Rule::exists('ubicaciones', 'id')->whereNull('deleted_at')],
-            'unidad_administrativa_id' => ['nullable', 'integer', Rule::exists('unidades_administrativas', 'id')],
+            // Vacío, el piso entero. Solo direcciones: cada una trae sus subunidades.
+            'unidades'                 => ['sometimes', 'array', 'max:30', new SoloDirecciones],
+            'unidades.*'               => ['integer', 'distinct'],
             'participa_activos_fijos'  => ['sometimes', 'boolean'],
             'observaciones'            => ['nullable', 'string', 'max:2000'],
-        ], [], ['ubicacion_id' => 'ubicación', 'unidad_administrativa_id' => 'unidad', 'participa_activos_fijos' => 'participa Activos Fijos y Bodega']);
+        ], [], ['ubicacion_id' => 'ubicación', 'unidades' => 'unidades', 'unidades.*' => 'unidad', 'participa_activos_fijos' => 'participa Activos Fijos y Bodega']);
 
         $c = $this->constataciones->crear($datos, $request->user());
 
-        return ApiResponse::created($this->cabecera($c->load('ubicacion', 'unidad', 'iniciadaPor.servidor')), 'Constatación abierta.');
+        return ApiResponse::created($this->cabecera($c->load('ubicacion', 'unidades', 'iniciadaPor.servidor')), 'Constatación abierta.');
     }
 
     public function show(Constatacion $constatacion): JsonResponse
     {
-        $constatacion->load('ubicacion', 'unidad', 'iniciadaPor.servidor', 'cerradaPor.servidor');
+        $constatacion->load('ubicacion', 'unidades', 'iniciadaPor.servidor', 'cerradaPor.servidor');
 
         return ApiResponse::ok([
             ...$this->cabecera($constatacion),
@@ -59,7 +64,7 @@ final class ConstatacionController extends Controller
         $c = $this->constataciones->cambiarActivosFijos($constatacion, $datos['participa_activos_fijos']);
 
         return ApiResponse::ok(
-            $this->cabecera($c->load('ubicacion', 'unidad', 'iniciadaPor.servidor')),
+            $this->cabecera($c->load('ubicacion', 'unidades', 'iniciadaPor.servidor')),
             $c->participa_activos_fijos ? 'Activos Fijos y Bodega firmará el acta.' : 'El acta queda sin la firma de Activos Fijos y Bodega.',
         );
     }
@@ -88,7 +93,7 @@ final class ConstatacionController extends Controller
         $datos = $request->validate(['observaciones' => ['nullable', 'string', 'max:2000']]);
         $c = $this->constataciones->cerrar($constatacion, $request->user(), $datos['observaciones'] ?? null);
 
-        return ApiResponse::ok($this->cabecera($c->load('ubicacion', 'unidad', 'iniciadaPor.servidor', 'cerradaPor.servidor')), 'Constatación cerrada: lo que no apareció quedó como no encontrado.');
+        return ApiResponse::ok($this->cabecera($c->load('ubicacion', 'unidades', 'iniciadaPor.servidor', 'cerradaPor.servidor')), 'Constatación cerrada: lo que no apareció quedó como no encontrado.');
     }
 
     public function acta(Constatacion $constatacion): Response
@@ -110,8 +115,7 @@ final class ConstatacionController extends Controller
             'estado'        => $c->estado,
             'ubicacion_id'  => $c->ubicacion_id,
             'ubicacion'     => $c->ubicacion?->nombre,
-            'unidad_id'     => $c->unidad_administrativa_id,
-            'unidad'        => $c->unidad?->nombre,
+            'unidades'      => $c->unidades->map(fn (UnidadAdministrativa $u) => ['id' => $u->id, 'nombre' => $u->nombre])->values()->all(),
             'observaciones' => $c->observaciones,
             'participa_activos_fijos' => $c->participa_activos_fijos,
             'iniciada_por'  => $c->iniciadaPor?->nombre_completo,

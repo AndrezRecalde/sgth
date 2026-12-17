@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { unidadesPorDireccion } from './unidadesPorDireccion'
+import { direccionesParaElegir, unidadesPorDireccion } from './unidadesPorDireccion'
 
 const UNIDADES = [
   { id: 1, nombre: 'GADPE', nivel: 1, unidad_padre_id: null },
@@ -29,5 +29,21 @@ describe('unidadesPorDireccion', () => {
 
     expect(unidadesPorDireccion(sinHuerfana).map((g) => g.group)).not.toContain('Otras')
     expect(unidadesPorDireccion(sinHuerfana, 1).at(-1)).toEqual({ group: 'Otras', items: [{ value: '1', label: 'GADPE' }] })
+  })
+})
+
+describe('direccionesParaElegir', () => {
+  const CON_INACTIVA = [...UNIDADES, { id: 30, nombre: 'Dirección suprimida', nivel: 2, unidad_padre_id: 1, estado: false }]
+
+  it('ofrece solo las direcciones activas, por nombre: ni la institución ni las subunidades', () => {
+    expect(direccionesParaElegir(CON_INACTIVA)).toEqual([
+      { value: '10', label: 'Gestión Administrativa' },
+      { value: '15', label: 'Gestión de Tecnologías de la Información' },
+    ])
+  })
+
+  it('un valor ya guardado que no es dirección va al final, para que se siga viendo', () => {
+    expect(direccionesParaElegir(CON_INACTIVA, [47]).map((o) => o.label))
+      .toEqual(['Gestión Administrativa', 'Gestión de Tecnologías de la Información', 'Soporte Técnico'])
   })
 })

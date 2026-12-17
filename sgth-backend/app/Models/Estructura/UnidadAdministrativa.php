@@ -18,6 +18,9 @@ class UnidadAdministrativa extends Model
 
     protected $table = 'unidades_administrativas';
 
+    /** Las direcciones son el nivel 2 del orgánico; el 1 es la institución entera. */
+    public const NIVEL_DIRECCION = 2;
+
     protected $fillable = [
         'codigo',
         'nombre',

@@ -1,6 +1,6 @@
 import type { UnidadAdministrativa } from '@/types/api'
 
-type Unidad = Pick<UnidadAdministrativa, 'id' | 'nombre' | 'nivel' | 'unidad_padre_id'>
+type Unidad = Pick<UnidadAdministrativa, 'id' | 'nombre' | 'nivel' | 'unidad_padre_id' | 'estado'>
 type Opcion = { value: string; label: string }
 export type GrupoDeUnidades = { group: string; items: Opcion[] }
 
@@ -35,4 +35,19 @@ export function unidadesPorDireccion(unidades: Unidad[], actual: number | null =
     .sort(porNombre)
 
   return otras.length ? [...grupos, { group: 'Otras', items: otras.map(opcion) }] : grupos
+}
+
+/**
+ * Solo las direcciones activas, por nombre: lo que se elige para acotar una
+ * constatación física o una campaña de preventivo, que traen los equipos de
+ * sus subunidades (2026-12-17). Si un valor ya guardado no es una de ellas
+ * —una campaña de antes, con una subunidad—, va al final para que el campo lo
+ * siga mostrando.
+ */
+export function direccionesParaElegir(unidades: Unidad[], guardadas: number[] = []): Opcion[] {
+  const direcciones = unidades.filter((u) => u.nivel === NIVEL_DIRECCION && u.estado !== false).sort(porNombre)
+  const ofrecidas = new Set(direcciones.map((d) => d.id))
+  const otras = unidades.filter((u) => guardadas.includes(u.id) && !ofrecidas.has(u.id)).sort(porNombre)
+
+  return [...direcciones, ...otras].map(opcion)
 }

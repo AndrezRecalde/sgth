@@ -18,12 +18,12 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * La constatación física de los equipos (fase 5.2). TIC abre una para una
- * ubicación —y, si quiere, una unidad—, recorre el lugar escaneando las
- * etiquetas y la cierra. Lo esperado son los equipos principales en servicio
- * que el sistema tiene en esa ubicación; lo escaneado queda en su lugar, en
- * otra ubicación (y se puede mover aquí), recién registrado o dado de baja; lo
- * esperado que no apareció queda, al cerrar, como no encontrado. La hace solo
- * TIC (D11).
+ * ubicación —el piso entero, o solo unas direcciones con sus subunidades—,
+ * recorre el lugar escaneando las etiquetas y la cierra. Lo esperado son los
+ * equipos principales en servicio que el sistema tiene en esa ubicación; lo
+ * escaneado queda en su lugar, en otra ubicación (y se puede mover aquí),
+ * recién registrado o dado de baja; lo esperado que no apareció queda, al
+ * cerrar, como no encontrado. La hace solo TIC (D11).
  *
  * Si Activos Fijos y Bodega participa en el recorrido (5.2b, P13), el acta
  * lleva la firma de su responsable: se marca al abrirla y se puede cambiar
@@ -47,7 +47,7 @@ final class ConstatacionService
     /** @return Collection<int, Constatacion> */
     public function listar(): Collection
     {
-        return Constatacion::with('ubicacion:id,sede,piso', 'unidad:id,nombre', 'iniciadaPor.servidor:id,nombre,apellido')
+        return Constatacion::with('ubicacion:id,sede,piso', 'unidades', 'iniciadaPor.servidor:id,nombre,apellido')
             ->withCount([
                 'items as escaneados' => fn (Builder $q) => $q->where('resultado', '<>', 'no_encontrado'),
                 'items as no_encontrados' => fn (Builder $q) => $q->where('resultado', 'no_encontrado'),
@@ -56,14 +56,23 @@ final class ConstatacionService
             ->get();
     }
 
+    /** Sin unidades se recorre el piso entero; con ellas, solo lo de esas direcciones y sus subunidades. */
     public function crear(array $datos, User $user): Constatacion
     {
-        return Constatacion::create([
-            ...$datos,
-            'participa_activos_fijos' => (bool) ($datos['participa_activos_fijos'] ?? false),
-            'estado'                  => Constatacion::EN_CURSO,
-            'iniciada_por'            => $user->id,
-        ]);
+        $unidades = array_values(array_unique(array_map('intval', $datos['unidades'] ?? [])));
+        unset($datos['unidades']);
+
+        return DB::transaction(function () use ($datos, $unidades, $user) {
+            $c = Constatacion::create([
+                ...$datos,
+                'participa_activos_fijos' => (bool) ($datos['participa_activos_fijos'] ?? false),
+                'estado'                  => Constatacion::EN_CURSO,
+                'iniciada_por'            => $user->id,
+            ]);
+            $c->unidades()->sync($unidades);
+
+            return $c;
+        });
     }
 
     /**
@@ -212,7 +221,7 @@ final class ConstatacionService
     /** @return array{content: string, filename: string} */
     public function acta(Constatacion $c): array
     {
-        $c->load('ubicacion', 'unidad', 'iniciadaPor.servidor', 'cerradaPor.servidor');
+        $c->load('ubicacion', 'unidades', 'iniciadaPor.servidor', 'cerradaPor.servidor');
         $detalle = $this->detalle($c);
 
         $pdf = Pdf::loadView('pdf.inventario.acta-constatacion', [
@@ -221,6 +230,7 @@ final class ConstatacionService
             'resumen'      => $detalle['resumen'],
             'resultados'   => ConstatacionItem::RESULTADOS + ['pendiente' => 'Pendiente'],
             'activosFijos' => $this->firmanteActivosFijos($c),
+            'unidades'     => $this->nombrarUnidades($c),
             // El de cuando se cerró, o el de cuando empezó si sigue abierta (D3).
             ...app(\App\Contracts\Comunicacion\IdentidadInstitucionalServiceInterface::class)->paraDocumento($c->cerrada_en ?? $c->created_at),
         ])->setPaper('a4', 'portrait');
@@ -243,10 +253,30 @@ final class ConstatacionService
         return ['nombre' => $f['servidor']?->nombre_completo, 'cargo' => $f['cargo']];
     }
 
-    /** Lo que se espera encontrar: los equipos principales en servicio del lugar (y la unidad, si la acota). */
+    /**
+     * Las unidades en palabras, para el acta: «Gestión Administrativa y Gestión
+     * de TIC, con sus subunidades». Null si se recorre el piso entero.
+     */
+    private function nombrarUnidades(Constatacion $c): ?string
+    {
+        $nombres = $c->unidades->pluck('nombre')->filter()->values();
+        if ($nombres->isEmpty()) {
+            return null;
+        }
+        $lista = $nombres->count() === 1 ? $nombres[0] : $nombres->slice(0, -1)->implode(', ') . ' y ' . $nombres->last();
+
+        return "{$lista}, con sus subunidades";
+    }
+
+    /**
+     * Lo que se espera encontrar: los equipos principales en servicio del lugar
+     * y, si se acota, de esas direcciones con sus subunidades. Una constatación
+     * abierta antes con una dirección pasa a esperar también lo de sus
+     * subunidades; las cerradas no cambian, porque sus equipos quedaron guardados.
+     */
     private function esperados(Constatacion $c): Builder
     {
-        return $this->ubicaciones->principalesEn($c->ubicacion_id, $c->unidad_administrativa_id);
+        return $this->ubicaciones->principalesEn($c->ubicacion_id, $c->unidades()->pluck('unidades_administrativas.id')->all());
     }
 
     private function resultado(Constatacion $c, BienInformatico $bien): string

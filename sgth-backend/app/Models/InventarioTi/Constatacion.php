@@ -6,6 +6,7 @@ use App\Models\Estructura\UnidadAdministrativa;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -25,7 +26,7 @@ class Constatacion extends Model
     protected $table = 'constataciones';
 
     protected $fillable = [
-        'nombre', 'ubicacion_id', 'unidad_administrativa_id', 'estado', 'observaciones',
+        'nombre', 'ubicacion_id', 'estado', 'observaciones',
         'participa_activos_fijos', 'firmante_activos_fijos',
         'iniciada_por', 'cerrada_por', 'cerrada_en',
     ];
@@ -44,9 +45,14 @@ class Constatacion extends Model
         return $this->belongsTo(Ubicacion::class)->withTrashed();
     }
 
-    public function unidad(): BelongsTo
+    /**
+     * Las direcciones que se constatan, cada una con sus subunidades. Sin
+     * ninguna, se recorre el piso entero (2026-12-17).
+     */
+    public function unidades(): BelongsToMany
     {
-        return $this->belongsTo(UnidadAdministrativa::class, 'unidad_administrativa_id');
+        return $this->belongsToMany(UnidadAdministrativa::class, 'constatacion_unidades', 'constatacion_id', 'unidad_administrativa_id')
+            ->withTimestamps()->withTrashed()->orderBy('unidades_administrativas.nombre');
     }
 
     public function items(): HasMany

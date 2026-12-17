@@ -8,6 +8,7 @@ use App\Http\Responses\ApiResponse;
 use App\Models\InventarioTi\CampaniaEquipo;
 use App\Models\InventarioTi\CampaniaMantenimiento;
 use App\Models\InventarioTi\MantenimientoBien;
+use App\Rules\SoloDirecciones;
 use App\Services\InventarioTi\CampaniaMantenimientoService;
 use Closure;
 use Illuminate\Http\JsonResponse;
@@ -47,7 +48,8 @@ final class CampaniaMantenimientoController extends Controller
             'realizado_por'            => ['sometimes', Rule::in([MantenimientoBien::POR_TIC, MantenimientoBien::POR_PROVEEDOR])],
             'contrato_vigencia_id'     => [$delProveedor ? 'required' : 'prohibited', 'nullable', 'integer', Rule::exists('contratos_vigencia', 'id')->whereNull('deleted_at')],
             'ubicacion_id'             => [$delProveedor ? 'nullable' : 'required', 'integer', Rule::exists('ubicaciones', 'id')->whereNull('deleted_at')],
-            'unidad_administrativa_id' => ['nullable', 'integer', Rule::exists('unidades_administrativas', 'id')],
+            // Una dirección, con sus subunidades (2026-12-17).
+            'unidad_administrativa_id' => ['nullable', 'integer', new SoloDirecciones],
         ], [], self::ATRIBUTOS);
 
         $c = $this->campanias->crear($datos, $request->user());

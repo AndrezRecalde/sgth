@@ -29,7 +29,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  *   equipos, entre ellos); el jefe, el coordinador y el auditor ven todas.
  *   Cada mantenimiento queda a nombre de quien lo marca.
  * - Al crearla entran los equipos principales en servicio del lugar (y de la
- *   unidad, si se acota); después se agregan o se quitan.
+ *   dirección con sus subunidades, si se acota); después se agregan o se quitan.
  * - Marcar un equipo como hecho registra un mantenimiento preventivo de verdad
  *   en su ficha. Si ese mantenimiento se anula desde la ficha, el equipo vuelve
  *   a contar como pendiente.
@@ -357,12 +357,12 @@ final class CampaniaMantenimientoService
 
     /**
      * Lo que entra al crearla: los equipos principales en servicio del lugar
-     * (y de la unidad, si se acota). En la del proveedor, solo los de su
-     * contrato; y sin lugar, todos los del contrato.
+     * (y de la dirección con sus subunidades, si se acota). En la del
+     * proveedor, solo los de su contrato; y sin lugar, todos los del contrato.
      */
     private function esperados(CampaniaMantenimiento $c): Builder
     {
-        return $this->ubicaciones->principalesEn($c->ubicacion_id, $c->unidad_administrativa_id)
+        return $this->ubicaciones->principalesEn($c->ubicacion_id, $c->unidad_administrativa_id ? [(int) $c->unidad_administrativa_id] : [])
             // Un equipo que se va a dar de baja no se mantiene (D3 del plan de
             // correcciones de Tecnologías): el 001774, con su baja propuesta,
             // entraba a la campaña. La constatación sí lo cuenta: sigue ahí.
