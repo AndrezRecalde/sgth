@@ -191,7 +191,7 @@ test('los préstamos: el resumen, los vencidos y las entregas de hoy', function 
 });
 
 test('la carga de trabajo del técnico ya no es un número fijo', function () {
-    $ficha = TecnicoDtic::create(['user_id' => $this->tecnico->id, 'nivel' => 1]);
+    $ficha = TecnicoDtic::create(['user_id' => $this->tecnico->id]);
     $id = ticketDeTablero();
     $this->actingAs($this->jefe, 'sanctum')->postJson("/api/v1/helpdesk/tickets/{$id}/asignar", ['tecnico_id' => $this->tecnico->id])->assertOk();
 

@@ -15,9 +15,9 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * Los técnicos de la mesa de ayuda por subunidad de TIC y nivel (D6; fase
- * 3.5). Atiende tickets quien tiene `gestionar-tickets`; esto dice dónde y en
- * qué nivel, para repartir.
+ * Los técnicos de la mesa de ayuda por subunidad de TIC (D6; fase 3.5).
+ * Atiende tickets quien tiene `gestionar-tickets`; esto dice dónde, para
+ * repartir. El nivel es del ticket, no del técnico.
  */
 final class TecnicoDticController extends Controller
 {
@@ -29,7 +29,7 @@ final class TecnicoDticController extends Controller
     public function index(): JsonResponse
     {
         $tecnicos = TecnicoDtic::with('user:id,usuario_ti,email,servidor_id,activo', 'user.servidor:id,nombre,apellido', 'unidadTic:id,nombre')
-            ->orderBy('unidad_tic_id')->orderBy('nivel')->orderBy('id')
+            ->orderBy('unidad_tic_id')->orderBy('id')
             ->get()
             ->map(fn (TecnicoDtic $t) => $this->fila($t));
 
@@ -74,7 +74,6 @@ final class TecnicoDticController extends Controller
         return $request->validate([
             'user_id'       => [$tecnico ? 'prohibited' : 'required', 'integer', Rule::unique('tecnicos_dtic', 'user_id')->whereNull('deleted_at'), $this->atiendeTickets()],
             'unidad_tic_id' => [$tecnico ? 'sometimes' : 'required', 'integer', Rule::in($this->subunidades->ids())],
-            'nivel'         => [$tecnico ? 'sometimes' : 'required', 'integer', 'min:1', 'max:3'],
             'estado'        => ['sometimes', 'boolean'],
         ], [
             'unidad_tic_id.in' => 'Elija una de las subunidades de TIC.',
@@ -102,7 +101,6 @@ final class TecnicoDticController extends Controller
             'usuario_ti'    => $t->user?->usuario_ti,
             'unidad_tic_id' => $t->unidad_tic_id,
             'unidad_tic'    => $t->unidadTic?->nombre,
-            'nivel'         => $t->nivel,
             'estado'        => $t->estado,
         ];
     }

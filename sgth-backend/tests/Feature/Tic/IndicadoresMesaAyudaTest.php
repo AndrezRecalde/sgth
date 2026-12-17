@@ -86,8 +86,8 @@ beforeEach(function () {
     [, $this->bruno] = $persona('0807070703', 'Bruno', 'Cortez', 'tecnico-dtic');
     [, $this->jefe] = $persona('0807070704', 'Julia', 'Mina', 'jefe-tic');
     [, $this->coordinador] = $persona('0807070705', 'Carlos', 'Vera', 'coordinador-mesa-ayuda');
-    TecnicoDtic::create(['user_id' => $this->ana->id, 'nivel' => 1]);
-    TecnicoDtic::create(['user_id' => $this->bruno->id, 'nivel' => 1]);
+    TecnicoDtic::create(['user_id' => $this->ana->id]);
+    TecnicoDtic::create(['user_id' => $this->bruno->id]);
 
     $resuelto = fn (int $dia, int $hora = 11) => Carbon::create(2026, 11, $dia, $hora);
     $caso = fn (array $a) => ticketDeIndicadores([

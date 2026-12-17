@@ -317,8 +317,9 @@ abierto ───────────► asignado ────────�
 - **En `/tic/configuracion`, tres pestañas nuevas**, cada una visible con su permiso:
   - **Categorías de tickets** (`configurar-sla`): nombre, descripción, si lleva equipo y la subunidad que la atiende por defecto. Una categoría no se elimina, se desactiva, y desde entonces no se ofrece al abrir un ticket.
   - **SLA** (`configurar-sla`): el plazo general de cada prioridad, el que fijó TIC o el de `config/helpdesk.php` («Por defecto»), y debajo los plazos que afinan una categoría.
-  - **Técnicos** (`gestionar-tecnicos`): la subunidad, el nivel y si atiende ahora. Solo se ofrecen usuarios con `gestionar-tickets`, que da el rol en Usuarios. Un técnico pausado no se ofrece al asignar.
-- **Al asignar y al escalar**, los técnicos se ven agrupados por subunidad y con su nivel.
+  - **Técnicos** (`gestionar-tecnicos`): la subunidad y si atiende ahora. Solo se ofrecen usuarios con `gestionar-tickets`, que da el rol en Usuarios. Un técnico pausado no se ofrece al asignar.
+- **Al asignar y al escalar**, los técnicos se ven agrupados por subunidad y, para quien reparte, con lo que tienen en curso.
+- **El nivel es del ticket, no del técnico** (2026-12-16). El técnico tuvo un nivel del 1 al 3, pero solo se mostraba junto a su nombre: no decidía a quién va un ticket, ni los permisos, ni los plazos. Desde la centralización, el coordinador reparte y quien escala se lo devuelve a él, así que se quitó (migración 2027_01_28).
 
 **Hecho en la fase 4.1** (tablero de Inicio):
 

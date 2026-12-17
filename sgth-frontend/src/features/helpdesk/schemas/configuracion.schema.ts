@@ -43,7 +43,6 @@ export type SlaFormData = z.infer<typeof slaSchema>
 export const tecnicoSchema = z.object({
   user_id: z.number({ message: 'Elija el usuario' }),
   unidad_tic_id: z.number({ message: 'Elija la subunidad' }),
-  nivel: z.number().int().min(1).max(3),
   estado: z.boolean(),
 })
 export type TecnicoFormData = z.infer<typeof tecnicoSchema>

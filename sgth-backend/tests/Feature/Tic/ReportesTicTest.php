@@ -133,10 +133,10 @@ test('la obsolescencia: cumplida, próxima y sin fin de vida útil, con los corr
 });
 
 test('la mesa de ayuda por técnico y categoría, y la satisfacción con sus comentarios', function () {
-    TecnicoDtic::create(['user_id' => $this->tecnico->id, 'nivel' => 1]);
+    TecnicoDtic::create(['user_id' => $this->tecnico->id]);
     $otro = User::factory()->create(['primer_login' => false, 'activo' => true]);
     $otro->assignRole('tecnico-dtic');
-    TecnicoDtic::create(['user_id' => $otro->id, 'nivel' => 1]);
+    TecnicoDtic::create(['user_id' => $otro->id]);
 
     $abrir = fn (string $categoria) => $this->actingAs($this->usuarioPaola, 'sanctum')->postJson('/api/v1/helpdesk/tickets', [
         'categoria_id' => CategoriaTicket::where('nombre', $categoria)->sole()->id,

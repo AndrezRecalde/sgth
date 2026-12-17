@@ -10,9 +10,9 @@ const catalogos = (tecnicos: CatalogosHelpdesk['tecnicos']): CatalogosHelpdesk =
 
 describe('tecnicosPorSubunidad', () => {
   const tecnicos = [
-    { id: 10, nombre: 'Ana Sin Área', unidad_tic_id: null, nivel: null },
-    { id: 11, nombre: 'Beto Soporte', unidad_tic_id: 1, nivel: 1 },
-    { id: 12, nombre: 'Caro Redes', unidad_tic_id: 2, nivel: 2 },
+    { id: 10, nombre: 'Ana Sin Área', unidad_tic_id: null },
+    { id: 11, nombre: 'Beto Soporte', unidad_tic_id: 1 },
+    { id: 12, nombre: 'Caro Redes', unidad_tic_id: 2 },
   ]
 
   it('pone primero el área del ticket y al final a los sin subunidad', () => {
@@ -26,11 +26,11 @@ describe('tecnicosPorSubunidad', () => {
   })
 
   it('dice lo que cada técnico tiene en curso cuando el catálogo lo trae', () => {
-    const grupos = tecnicosPorSubunidad(catalogos([{ id: 11, nombre: 'Beto Soporte', unidad_tic_id: 1, nivel: 1, en_curso: 3 }]))
-    expect(grupos[0].items[0].label).toBe('Beto Soporte · nivel 1 · 3 en curso')
+    const grupos = tecnicosPorSubunidad(catalogos([{ id: 11, nombre: 'Beto Soporte', unidad_tic_id: 1, en_curso: 3 }]))
+    expect(grupos[0].items[0].label).toBe('Beto Soporte · 3 en curso')
   })
 
-  it('sin la carga (el Portal), solo el nombre y el nivel', () => {
-    expect(tecnicosPorSubunidad(catalogos(tecnicos), 1)[0].items[0].label).toBe('Beto Soporte · nivel 1')
+  it('sin la carga (el Portal), solo el nombre: el técnico no tiene nivel', () => {
+    expect(tecnicosPorSubunidad(catalogos(tecnicos), 1)[0].items[0].label).toBe('Beto Soporte')
   })
 })

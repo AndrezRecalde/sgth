@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Button, Text } from '@mantine/core'
+import { Button } from '@mantine/core'
 import { IconEdit, IconPlus, IconTrash, IconUsersGroup } from '@tabler/icons-react'
 import { DataState, SectionCard, SgthTable, confirmar } from '@/components/ui'
 import { useConfiguracionMutations, useTecnicosHelpdesk } from '../hooks/useConfiguracionHelpdesk'
@@ -11,8 +11,8 @@ import { columnasTecnicos } from './configuracion.columns'
 import { TecnicoModal } from './TecnicoModal'
 
 /**
- * Quién atiende y dónde (D6): la subunidad de TIC y el nivel de cada técnico,
- * para repartir y escalar. El permiso de atender lo da el rol en Usuarios.
+ * Quién atiende y dónde (D6): la subunidad de TIC de cada técnico, para
+ * repartir y escalar. El permiso de atender lo da el rol en Usuarios.
  */
 export function TecnicosPanel() {
   const { data = [], isLoading, error } = useTecnicosHelpdesk()
@@ -26,7 +26,7 @@ export function TecnicosPanel() {
       actions={<Button variant="light" leftSection={<IconPlus size={16} />} onClick={() => setEdicion({ abierta: true, tecnico: null })}>Agregar técnico</Button>}
     >
       <DataState loading={isLoading} error={error} empty={!data.length}
-        emptyProps={{ icon: IconUsersGroup, title: 'Sin técnicos registrados', description: 'Indique la subunidad y el nivel de quienes atienden tickets.' }}>
+        emptyProps={{ icon: IconUsersGroup, title: 'Sin técnicos registrados', description: 'Indique la subunidad de quienes atienden tickets.' }}>
         <SgthTable
           records={data}
           columns={columnasTecnicos((t) => [
@@ -42,7 +42,6 @@ export function TecnicosPanel() {
           ])}
         />
       </DataState>
-      <Text size="xs" c="dimmed" mt="xs">Nivel 1 atiende primero; un ticket escalado o vencido pasa al 2 y luego al 3.</Text>
       <TecnicoModal opened={edicion.abierta} onClose={() => setEdicion({ abierta: false, tecnico: null })}
         tecnico={edicion.tecnico} registrados={data.map((t) => t.user_id)} />
     </SectionCard>

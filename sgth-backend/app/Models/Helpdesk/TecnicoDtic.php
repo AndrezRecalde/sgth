@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * Un técnico de la mesa de ayuda: su usuario, la subunidad de TIC donde
- * atiende (D6) y su nivel (1 mesa, 2 especialista, 3 enlace con el proveedor).
+ * atiende (D6) y si atiende ahora. El nivel es del ticket, no del técnico.
  */
 class TecnicoDtic extends Model
 {
@@ -18,11 +18,11 @@ class TecnicoDtic extends Model
 
     protected $table = 'tecnicos_dtic';
 
-    protected $fillable = ['user_id', 'unidad_tic_id', 'nivel', 'estado'];
+    protected $fillable = ['user_id', 'unidad_tic_id', 'estado'];
 
     protected function casts(): array
     {
-        return ['nivel' => 'integer', 'estado' => 'boolean'];
+        return ['estado' => 'boolean'];
     }
 
     public function user(): BelongsTo

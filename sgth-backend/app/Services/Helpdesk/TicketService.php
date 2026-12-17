@@ -264,9 +264,9 @@ final class TicketService implements TicketServiceInterface
 
     public function catalogos(?User $usuario = null): array
     {
-        // La subunidad y el nivel de cada técnico (D6), para repartir. Quien
+        // La subunidad de cada técnico (D6), para repartir. Quien
         // está pausado en la configuración no se propone.
-        $fichas = TecnicoDtic::get(['user_id', 'unidad_tic_id', 'nivel', 'estado'])->keyBy('user_id');
+        $fichas = TecnicoDtic::get(['user_id', 'unidad_tic_id', 'estado'])->keyBy('user_id');
         // Lo que cada técnico tiene en curso, solo para quien reparte: el
         // Portal también lee este catálogo y no tiene por qué ver la carga de
         // TIC (plan de correcciones de Tecnologías, PR 3).
@@ -299,7 +299,7 @@ final class TicketService implements TicketServiceInterface
                 ->reject(fn (User $u) => isset($fichas[$u->id]) && ! $fichas[$u->id]->estado)
                 ->map(fn (User $u) => [
                     'id' => $u->id, 'nombre' => $u->nombre_completo,
-                    'unidad_tic_id' => $fichas[$u->id]->unidad_tic_id ?? null, 'nivel' => $fichas[$u->id]->nivel ?? null,
+                    'unidad_tic_id' => $fichas[$u->id]->unidad_tic_id ?? null,
                     ...($carga !== null ? ['en_curso' => (int) ($carga[$u->id] ?? 0)] : []),
                 ])
                 ->sortBy('nombre')->values()->all(),

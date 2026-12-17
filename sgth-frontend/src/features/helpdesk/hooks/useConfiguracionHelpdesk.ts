@@ -57,7 +57,7 @@ type Servicio<D> = {
 const TEXTOS: Record<Recurso, { el: string; guardado: string; detalle: string; eliminado: string }> = {
   categoria: { el: 'la categoría', guardado: 'Categoría guardada', detalle: 'Las activas se ofrecen al abrir un ticket.', eliminado: '' },
   sla:       { el: 'el SLA', guardado: 'SLA guardado', detalle: 'Rige para los tickets nuevos y los que cambian de prioridad.', eliminado: 'SLA eliminado' },
-  tecnico:   { el: 'el técnico', guardado: 'Técnico guardado', detalle: 'Su subunidad y nivel se ven al asignar.', eliminado: 'Técnico retirado' },
+  tecnico:   { el: 'el técnico', guardado: 'Técnico guardado', detalle: 'Su subunidad se ve al asignar.', eliminado: 'Técnico retirado' },
 }
 
 /**

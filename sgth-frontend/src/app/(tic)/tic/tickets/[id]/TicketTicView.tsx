@@ -13,7 +13,7 @@ import { SolicitudesDelTicket } from '@/features/consumibles-ti/components/Solic
 import { AccionesTicketTic } from '@/features/helpdesk/components/AccionesTicketTic'
 import { ConversacionTicket } from '@/features/helpdesk/components/ConversacionTicket'
 import { SlaBadge } from '@/features/helpdesk/components/SlaBadge'
-import { TONO_ESTADO_TICKET, TONO_PRIORIDAD } from '@/features/helpdesk/constants/estados'
+import { ETIQUETA_NIVEL_TICKET, TONO_ESTADO_TICKET, TONO_PRIORIDAD } from '@/features/helpdesk/constants/estados'
 import { useTicket } from '@/features/helpdesk/hooks/useTickets'
 
 /**
@@ -101,9 +101,12 @@ export function TicketTicView({ id }: { id: number }) {
             <SectionCard title="Datos">
               <DetailList columnas={1} items={[
                 { label: actividad ? 'La pidió' : 'Solicitante', value: `${t.solicitante?.nombre ?? '—'}${t.solicitante?.unidad ? ` · ${t.solicitante.unidad}` : ''}` },
-                actividad
-                  ? { label: 'La realiza', value: t.tecnico?.nombre ?? 'Sin asignar' }
-                  : { label: 'Lo atiende', value: `${t.tecnico?.nombre ?? 'Sin asignar'} · nivel ${t.nivel}` },
+                ...(actividad
+                  ? [{ label: 'La realiza', value: t.tecnico?.nombre ?? 'Sin asignar' }]
+                  : [
+                      { label: 'Lo atiende', value: t.tecnico?.nombre ?? 'Sin asignar' },
+                      { label: 'Nivel', value: [t.nivel, ETIQUETA_NIVEL_TICKET[t.nivel]].filter(Boolean).join(' · ') },
+                    ]),
                 { label: 'Área de TIC', value: t.unidad_tic?.nombre ?? '—' },
                 {
                   label: 'Equipo',

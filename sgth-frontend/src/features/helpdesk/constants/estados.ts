@@ -49,6 +49,12 @@ export const TIPOS_TICKET: { value: TipoTicket; label: string; descripcion: stri
 
 export const ETIQUETA_TIPO_TICKET: Record<TipoTicket, string> = { incidente: 'Incidente', solicitud: 'Solicitud' }
 
+/**
+ * El nivel es del ticket, no del técnico: nace en 1 y sube al escalarlo o al
+ * vencer su plazo (D6, el proveedor como nivel 3).
+ */
+export const ETIQUETA_NIVEL_TICKET: Record<number, string> = { 1: 'Mesa de ayuda', 2: 'Especialista', 3: 'Proveedor' }
+
 /** De la más a la menos urgente, como se leen las tablas del SLA. */
 export const PRIORIDADES: PrioridadTicket[] = ['urgente', 'alta', 'media', 'baja']
 

@@ -125,7 +125,6 @@ export const columnasTecnicos = (accionesDe: Acciones<TecnicoHelpdesk>): DataTab
     ),
   },
   { accessor: 'unidad_tic', title: 'Subunidad de TIC', width: 240, render: (t) => t.unidad_tic ?? '—' },
-  { accessor: 'nivel', title: 'Nivel', width: 90 },
   {
     accessor: 'estado',
     title: 'Estado',
