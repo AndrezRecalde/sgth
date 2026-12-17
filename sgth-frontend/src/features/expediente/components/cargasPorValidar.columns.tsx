@@ -1,5 +1,5 @@
 import { Group, Stack, Text } from '@mantine/core'
-import { IconAlertTriangle, IconCheck, IconFileTypePdf, IconFolder, IconX } from '@tabler/icons-react'
+import { IconAlertTriangle, IconCheck, IconFileTypePdf, IconFolder, IconHeartHandshake, IconX } from '@tabler/icons-react'
 import type { DataTableColumn } from 'mantine-datatable'
 import { StatusBadge, TableActions } from '@/components/ui'
 import { SEMANTIC_COLOR } from '@/config/design.tokens'
@@ -12,6 +12,11 @@ interface Acciones {
   onValidar:    (s: SolicitudCargaFamiliar) => void
   onRechazar:   (s: SolicitudCargaFamiliar) => void
   onExpediente: (s: SolicitudCargaFamiliar) => void
+  /**
+   * ¿Quien mira abre el expediente? Trabajo Social no: su acción lleva a
+   * «Familia y condición», con las cargas del servidor y sin el resto.
+   */
+  abreExpediente: boolean
 }
 
 /** El familiar de la solicitud: lo propuesto, o la carga en una baja. */
@@ -101,7 +106,9 @@ export function getCargasPorValidarColumns(a: Acciones): DataTableColumn<Solicit
             },
             { label: 'Validar', icon: <IconCheck size={14} />, onClick: () => a.onValidar(s) },
             { label: 'Rechazar', icon: <IconX size={14} />, color: 'red', onClick: () => a.onRechazar(s) },
-            { label: 'Abrir expediente', icon: <IconFolder size={14} />, onClick: () => a.onExpediente(s) },
+            a.abreExpediente
+              ? { label: 'Abrir expediente', icon: <IconFolder size={14} />, onClick: () => a.onExpediente(s) }
+              : { label: 'Abrir familia y condición', icon: <IconHeartHandshake size={14} />, onClick: () => a.onExpediente(s) },
           ]}
         />
       ),

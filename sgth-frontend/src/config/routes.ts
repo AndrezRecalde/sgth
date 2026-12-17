@@ -51,6 +51,14 @@ export const ROUTES = {
     /** La misma bandeja, solo con las de un servidor (el aviso del expediente). */
     CARGAS_POR_VALIDAR_DE: (servidorId: number) =>
       `/sgth/expediente/cargas-por-validar?servidor=${servidorId}`,
+    /**
+     * Las cargas familiares y la condición de un servidor, sin el resto del
+     * expediente: la pantalla de Trabajo Social.
+     */
+    FAMILIA_Y_CONDICION: '/sgth/expediente/familia-y-condicion',
+    /** La misma pantalla, ya con un servidor (el enlace de «Cargas por validar»). */
+    FAMILIA_Y_CONDICION_DE: (servidorId: number) =>
+      `/sgth/expediente/familia-y-condicion?servidor=${servidorId}`,
     /** La cédula y la papeleta que los servidores entregan desde el Portal. */
     DOCUMENTOS_POR_VALIDAR: '/sgth/expediente/documentos-por-validar',
     /** La misma bandeja, solo con las de un servidor (el aviso de su expediente). */

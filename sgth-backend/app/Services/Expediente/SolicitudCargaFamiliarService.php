@@ -439,7 +439,7 @@ final class SolicitudCargaFamiliarService
 
         if ($usuario->servidor_id !== null && (int) $usuario->servidor_id === (int) $solicitud->servidor_id) {
             throw new ReglaNegocioException(
-                'No puede validar ni rechazar las solicitudes de su propia familia: las revisa otra persona de Talento Humano.'
+                'No puede validar ni rechazar las solicitudes de su propia familia: las revisa otra persona.'
             );
         }
 

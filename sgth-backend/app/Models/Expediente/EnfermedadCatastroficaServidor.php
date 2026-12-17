@@ -8,11 +8,23 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 #[ObservedBy(EnfermedadCatastroficaServidorObserver::class)]
 class EnfermedadCatastroficaServidor extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, LogsActivity, SoftDeletes;
+
+    /**
+     * Quién registró, cambió o borró la enfermedad, y cuándo (2026-12-16).
+     * Solo el servidor: el diagnóstico y su código no van a la bitácora, que
+     * lee también el Auditor.
+     */
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()->logOnly(['servidor_id']);
+    }
 
     protected $table = 'enfermedades_catastroficas_servidor';
 

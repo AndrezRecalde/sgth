@@ -9,11 +9,23 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 #[ObservedBy(DiscapacidadServidorObserver::class)]
 class DiscapacidadServidor extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, LogsActivity, SoftDeletes;
+
+    /**
+     * Quién registró, cambió o borró la discapacidad, y cuándo (2026-12-16).
+     * Solo el servidor: el tipo y el porcentaje son datos de salud, y la
+     * bitácora la lee también el Auditor.
+     */
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()->logOnly(['servidor_id']);
+    }
 
     protected $table = 'discapacidades_servidor';
 

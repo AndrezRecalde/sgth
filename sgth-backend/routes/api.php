@@ -109,6 +109,7 @@ use App\Http\Controllers\Expediente\ExportServidoresController;
 use App\Http\Controllers\Expediente\ContratoServidorController;
 use App\Http\Controllers\Expediente\CuentaBancariaServidorController;
 use App\Http\Controllers\Expediente\DeclaracionJuramentadaController;
+use App\Http\Controllers\Expediente\DatosPersonalesServidorController;
 use App\Http\Controllers\Expediente\DiscapacidadCargaFamiliarController;
 use App\Http\Controllers\Expediente\DiscapacidadServidorController;
 use App\Http\Controllers\Expediente\CampanaDocumentosController;
@@ -578,7 +579,7 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
     // el rol de Talento Humano desde el 2026-10-28
     // (docs/revision-permisos-sin-uso.md, D4).
     Route::prefix('expediente/cargas-familiares/{cargaId}')
-        ->middleware('permission:gestionar-cargas-familiares')
+        ->middleware(['permission:gestionar-cargas-familiares', 'gestion-ajena'])
         ->group(function () {
             Route::post('discapacidades', [DiscapacidadCargaFamiliarController::class, 'store'])
                 ->name('carga.discapacidades.store');
@@ -983,8 +984,8 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
                 // (prórroga o corrección de digitación), siempre con motivo.
                 Route::put('contratos/{contrato}/plazo', [ContratoServidorController::class, 'reprogramarPlazo'])
                     ->name('contratos.plazo');
-                Route::apiResource('discapacidades', DiscapacidadServidorController::class)->except(['show']);
-                Route::apiResource('enfermedades', EnfermedadCatastroficaServidorController::class)->except(['show']);
+                // Aquí estaban las discapacidades y enfermedades del servidor,
+                // que desde el 2026-12-16 llevan su propio permiso (más abajo).
 
                 // Historial académico
                 Route::get('historial-academico', [HistorialAcademicoController::class, 'index']);
@@ -1012,9 +1013,11 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
 
         // Cargas familiares. Estaban en el grupo de historiales, con el rol;
         // desde el 2026-10-28 llevan su propio permiso, el mismo de sus
-        // condiciones de salud y de «Cargas por validar».
+        // condiciones de salud y de «Cargas por validar». Nadie gestiona las de
+        // su propia familia (`gestion-ajena`, 2026-12-16): las pide desde el
+        // Portal, como cualquier servidor.
         Route::prefix('servidores/{servidorId}')
-            ->middleware('permission:gestionar-cargas-familiares')
+            ->middleware(['permission:gestionar-cargas-familiares', 'gestion-ajena'])
             ->group(function () {
                 Route::get('cargas-familiares', [CargaFamiliarController::class, 'index']);
                 Route::post('cargas-familiares', [CargaFamiliarController::class, 'store']);
@@ -1022,6 +1025,27 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
                 Route::delete('cargas-familiares/{id}', [CargaFamiliarController::class, 'destroy']);
                 Route::post('cargas-familiares/{id}/toggle-estado', [CargaFamiliarController::class, 'toggleEstado']);
             });
+
+        // La condición del servidor: sus discapacidades y enfermedades
+        // catastróficas (pestaña Condición). Estaban en el grupo de
+        // historiales, con `gestionar-expediente`; desde el 2026-12-16 tienen
+        // su propio permiso para que Trabajo Social las lleve sin abrir el
+        // resto del expediente («Familia y condición»). Nadie registra su
+        // propia condición (`gestion-ajena`).
+        Route::prefix('servidores/{servidorId}')
+            ->middleware(['permission:gestionar-condicion-servidor', 'gestion-ajena'])
+            ->group(function () {
+                Route::apiResource('discapacidades', DiscapacidadServidorController::class)->except(['show']);
+                Route::apiResource('enfermedades', EnfermedadCatastroficaServidorController::class)->except(['show']);
+            });
+
+        // La identificación y el contacto del servidor, sin el resto de la
+        // ficha, para «Familia y condición» de Trabajo Social (Talento Humano
+        // lo confirmó el 2026-12-16). Solo lectura.
+        Route::get('servidores/{servidorId}/datos-personales', DatosPersonalesServidorController::class)
+            ->whereNumber('servidorId')
+            ->middleware('permission:ver-datos-personales-servidor')
+            ->name('servidores.datosPersonales');
 
         // Cuentas bancarias. Deciden a dónde va el sueldo: hasta el 2026-09-19
         // no pedían rol y cualquier usuario autenticado podía listar, crear o

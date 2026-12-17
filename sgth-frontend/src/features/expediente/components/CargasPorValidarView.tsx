@@ -7,6 +7,7 @@ import { Button, Group, Text } from '@mantine/core'
 import { IconUsers } from '@tabler/icons-react'
 import { DataState, PageHeader, PageShell, SgthTable } from '@/components/ui'
 import { ROUTES } from '@/config/routes'
+import { useAuth } from '@/hooks/useAuth'
 import type { SolicitudCargaFamiliar } from '@/types/api'
 import { useCargasPorValidar, useValidacionCargas } from '../hooks/useValidacionCargas'
 import { getCargasPorValidarColumns } from './cargasPorValidar.columns'
@@ -26,16 +27,24 @@ interface Props {
  */
 export function CargasPorValidarView({ servidorId }: Props) {
   const router = useRouter()
+  const { hasPermiso } = useAuth()
   const { data: solicitudes = [], isLoading, error, refetch } = useCargasPorValidar(servidorId)
   const { verDocumento } = useValidacionCargas()
   const [validando, setValidando] = useState<SolicitudCargaFamiliar | null>(null)
   const [rechazando, setRechazando] = useState<SolicitudCargaFamiliar | null>(null)
 
+  // Trabajo Social valida aquí, pero no abre el expediente: va a «Familia y
+  // condición», con las cargas del servidor (2026-12-16).
+  const abreExpediente = hasPermiso('ver-expediente-todos')
+
   const columns = getCargasPorValidarColumns({
     onDocumento:  (s) => verDocumento.mutate(s),
     onValidar:    setValidando,
     onRechazar:   setRechazando,
-    onExpediente: (s) => s.servidor && router.push(ROUTES.SGTH.EXPEDIENTE_SERVIDOR(s.servidor.id)),
+    onExpediente: (s) => s.servidor && router.push(abreExpediente
+      ? ROUTES.SGTH.EXPEDIENTE_SERVIDOR(s.servidor.id)
+      : ROUTES.SGTH.FAMILIA_Y_CONDICION_DE(s.servidor.id)),
+    abreExpediente,
   })
 
   const servidor = servidorId ? solicitudes[0]?.servidor : null
@@ -44,7 +53,7 @@ export function CargasPorValidarView({ servidorId }: Props) {
     <PageShell>
       <PageHeader
         title="Cargas por validar"
-        description="Los familiares que los servidores registran, corrigen o dan de baja desde su perfil. No cuentan hasta que Talento Humano los valida."
+        description="Los familiares que los servidores registran, corrigen o dan de baja desde su perfil. No cuentan hasta que Talento Humano o Trabajo Social los valida."
       />
 
       {servidorId && (

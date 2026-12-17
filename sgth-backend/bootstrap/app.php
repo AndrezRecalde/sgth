@@ -29,6 +29,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
             'primer-login' => \App\Http\Middleware\PrimerLoginMiddleware::class,
             'usuario-activo' => \App\Http\Middleware\UsuarioActivoMiddleware::class,
+            // Nadie gestiona sus propias cargas ni su propia condición.
+            'gestion-ajena' => \App\Http\Middleware\GestionAjenaMiddleware::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
