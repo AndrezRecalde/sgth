@@ -145,6 +145,7 @@ use App\Http\Controllers\Helpdesk\SlaController;
 use App\Http\Controllers\Helpdesk\TecnicoDticController;
 use App\Http\Controllers\Tic\ActividadesSoporteController;
 use App\Http\Controllers\Tic\ReporteTicController;
+use App\Http\Controllers\TalentoHumano\InicioThController;
 use App\Http\Controllers\Tic\TableroTicController;
 use App\Http\Controllers\Helpdesk\TicketController;
 use App\Http\Controllers\InventarioTi\AsignacionBienController;
@@ -1641,6 +1642,22 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
     // con su permiso.
     Route::get('tic/tablero', TableroTicController::class)
         ->middleware('permission:gestionar-tickets|ver-tickets-todos|ver-inventario-ti|gestionar-inventario-ti|ver-prestamos|gestionar-prestamos');
+
+    // Inicio de Talento Humano (docs/diseno-inicio-talento-humano.md, 4.4):
+    // entra quien tiene el permiso de alguno de sus bloques. Sin
+    // `ver-certificaciones-medicas`: lo tienen también el Dispensario
+    // (admin-dispensario, medico-ocupacional), que no trabaja en Talento
+    // Humano; su tarjeta sale a quien ya entra por otro permiso.
+    Route::get('sgth/inicio', InicioThController::class)
+        ->middleware('permission:'.implode('|', [
+            'ver-estructura', 'ver-asistencia-todos', 'ver-permisos-todos', 'ver-expediente-todos',
+            'confirmar-recepcion', 'aprobar-permiso-sirha7', 'validar-trabajo-social',
+            'aprobar-vacaciones', 'gestionar-vacaciones', 'gestionar-licencias',
+            'gestionar-expediente', 'gestionar-cargas-familiares', 'cargar-documentos', 'gestionar-campanas-documentos',
+            'preparar-accion-personal', 'suscribir-accion-personal', 'registrar-accion-personal', 'notificar-accion-personal',
+            'entregar-novedades-nomina', 'ver-pasantias', 'ver-sumarios', 'ver-postulantes',
+        ]))
+        ->name('sgth.inicio');
 
     // Reportes de Tecnologías (fase 4.2), en pantalla, Excel o PDF con
     // `formato`. Los del inventario, a quien lo consulta; los de la mesa de
