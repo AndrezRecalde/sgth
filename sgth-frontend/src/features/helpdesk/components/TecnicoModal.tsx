@@ -1,6 +1,6 @@
 'use client'
 
-import { Grid, SegmentedControl, Select, Stack, Switch, Text } from '@mantine/core'
+import { Grid, Select, Switch, Text } from '@mantine/core'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal } from '@/components/ui'
@@ -12,7 +12,7 @@ import { tecnicoSchema, type TecnicoFormData } from '../schemas/configuracion.sc
 import { configuracionHelpdeskService } from '../services/configuracionService'
 import type { TecnicoHelpdesk } from '../services/tipos'
 
-const CAMPOS = ['user_id', 'unidad_tic_id', 'nivel', 'estado']
+const CAMPOS = ['user_id', 'unidad_tic_id', 'estado']
 
 interface Props {
   opened: boolean
@@ -22,7 +22,7 @@ interface Props {
   registrados: number[]
 }
 
-/** La subunidad de TIC y el nivel de un técnico. El usuario no cambia al editar. */
+/** La subunidad de TIC de un técnico y si atiende ahora. El usuario no cambia al editar. */
 export function TecnicoModal({ opened, ...props }: Props) {
   return opened ? <Formulario {...props} /> : null
 }
@@ -34,8 +34,8 @@ function Formulario({ onClose, tecnico, registrados }: Omit<Props, 'opened'>) {
   const { control, handleSubmit, setError, formState: { errors } } = useForm<TecnicoFormData>({
     resolver: zodResolver(tecnicoSchema),
     defaultValues: tecnico
-      ? { user_id: tecnico.user_id, unidad_tic_id: tecnico.unidad_tic_id ?? undefined, nivel: tecnico.nivel, estado: tecnico.estado }
-      : { nivel: 1, estado: true },
+      ? { user_id: tecnico.user_id, unidad_tic_id: tecnico.unidad_tic_id ?? undefined, estado: tecnico.estado }
+      : { estado: true },
   })
 
   const candidatos = (catalogos?.tecnicos ?? []).filter((u) => !registrados.includes(u.id))
@@ -43,7 +43,7 @@ function Formulario({ onClose, tecnico, registrados }: Omit<Props, 'opened'>) {
   const enviar = (v: TecnicoFormData) =>
     guardar.mutateAsync({
       id: tecnico?.id,
-      data: tecnico ? { unidad_tic_id: v.unidad_tic_id, nivel: v.nivel, estado: v.estado } : v,
+      data: tecnico ? { unidad_tic_id: v.unidad_tic_id, estado: v.estado } : v,
     })
       .then(onClose)
       .catch((e) => erroresAlFormulario(e, setError, CAMPOS, 'No se pudo guardar el técnico'))
@@ -73,15 +73,6 @@ function Formulario({ onClose, tecnico, registrados }: Omit<Props, 'opened'>) {
               placeholder="Elija la subunidad"
               data={(catalogos?.subunidades ?? []).map((u) => ({ value: String(u.id), label: u.nombre }))}
               value={field.value ? String(field.value) : null} onChange={(v) => field.onChange(v ? Number(v) : undefined)} />
-          )} />
-        </Grid.Col>
-        <Grid.Col span={12}>
-          <Controller name="nivel" control={control} render={({ field }) => (
-            <Stack gap={4}>
-              <Text size="sm" fw={500}>Nivel</Text>
-              <SegmentedControl fullWidth value={String(field.value)} onChange={(v) => field.onChange(Number(v))}
-                data={[{ value: '1', label: 'Nivel 1' }, { value: '2', label: 'Nivel 2' }, { value: '3', label: 'Nivel 3' }]} />
-            </Stack>
           )} />
         </Grid.Col>
         <Grid.Col span={12}>

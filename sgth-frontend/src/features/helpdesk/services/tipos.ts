@@ -101,7 +101,7 @@ export type CatalogosHelpdesk = {
    * Los usuarios que atienden tickets, con su ficha de técnico si la tienen
    * (D6). `en_curso` solo llega a quien reparte.
    */
-  tecnicos: { id: number; nombre: string; unidad_tic_id: number | null; nivel: number | null; en_curso?: number }[]
+  tecnicos: { id: number; nombre: string; unidad_tic_id: number | null; en_curso?: number }[]
   /**
    * Quién pide hoy las actividades relevantes. Solo llega a quien atiende
    * tickets; `null` si la Unidad de TIC no tiene jefe en la estructura.
@@ -204,7 +204,7 @@ export type GuardarSlaData = {
   tiempo_resolucion_horas: number
 }
 
-/** `GET helpdesk/tecnicos`: la subunidad de TIC y el nivel de quien atiende. */
+/** `GET helpdesk/tecnicos`: la subunidad de TIC de quien atiende. El nivel es del ticket. */
 export type TecnicoHelpdesk = {
   id: number
   user_id: number
@@ -212,11 +212,10 @@ export type TecnicoHelpdesk = {
   usuario_ti: string | null
   unidad_tic_id: number | null
   unidad_tic: string | null
-  nivel: number
   estado: boolean
 }
 
-export type GuardarTecnicoData = Partial<{ user_id: number; unidad_tic_id: number; nivel: number; estado: boolean }>
+export type GuardarTecnicoData = Partial<{ user_id: number; unidad_tic_id: number; estado: boolean }>
 
 export type VistaBandejaTickets = 'sin_asignar' | 'mios' | 'en_curso' | 'vencidos' | 'resueltos' | 'cerrados'
 

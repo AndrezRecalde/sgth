@@ -186,7 +186,7 @@ test('el_detalle_del_ticket_carga_sus_comentarios', function () {
 
 test('los_catalogos_del_helpdesk_devuelven_un_registro', function () {
     $sla = $this->sla;
-    $tecnicoDtic = TecnicoDtic::create(['user_id' => $this->tecnico->id, 'nivel' => 1]);
+    $tecnicoDtic = TecnicoDtic::create(['user_id' => $this->tecnico->id]);
 
     // Las tres rutas las declaraba el `apiResource` y el método no existía en
     // el controlador: devolvían un 500 desde siempre.
@@ -231,7 +231,6 @@ test('dar_de_alta_un_tecnico_ya_es_posible', function () {
         ->postJson('/api/v1/helpdesk/tecnicos', [
             'user_id'      => $this->tecnico->id,
             'unidad_tic_id' => $area->id,
-            'nivel'        => 2,
         ])
         ->assertCreated();
 
@@ -242,13 +241,12 @@ test('dar_de_alta_un_tecnico_ya_es_posible', function () {
         ->postJson('/api/v1/helpdesk/tecnicos', [
             'user_id'      => $this->tecnico->id,
             'unidad_tic_id' => $area->id,
-            'nivel'        => 2,
         ])
         ->assertStatus(422);
 });
 
 test('el_listado_de_tecnicos_no_revienta_cuando_hay_alguno', function () {
-    TecnicoDtic::create(['user_id' => $this->tecnico->id, 'nivel' => 1]);
+    TecnicoDtic::create(['user_id' => $this->tecnico->id]);
 
     // Cargaba la relación `servidor`, que no existe en este modelo.
     $this->actingAs($this->admin, 'sanctum')

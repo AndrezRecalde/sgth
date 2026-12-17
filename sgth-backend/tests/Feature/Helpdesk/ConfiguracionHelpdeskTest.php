@@ -70,18 +70,18 @@ test('la tabla de SLA trae también los plazos por defecto de cada prioridad', f
 test('los técnicos van por subunidad de TIC y tienen que atender tickets', function () {
     $this->actingAs($this->jefe, 'sanctum');
 
-    $this->postJson('/api/v1/helpdesk/tecnicos', ['user_id' => $this->usuarioPaola->id, 'unidad_tic_id' => $this->soporte->id, 'nivel' => 1])
+    $this->postJson('/api/v1/helpdesk/tecnicos', ['user_id' => $this->usuarioPaola->id, 'unidad_tic_id' => $this->soporte->id])
         ->assertStatus(422)->assertJsonStructure(['errores' => ['user_id']]);
-    $this->postJson('/api/v1/helpdesk/tecnicos', ['user_id' => $this->tecnico->id, 'unidad_tic_id' => $this->ajena->id, 'nivel' => 1])
+    $this->postJson('/api/v1/helpdesk/tecnicos', ['user_id' => $this->tecnico->id, 'unidad_tic_id' => $this->ajena->id])
         ->assertStatus(422)->assertJsonStructure(['errores' => ['unidad_tic_id']]);
 
-    $id = $this->postJson('/api/v1/helpdesk/tecnicos', ['user_id' => $this->tecnico->id, 'unidad_tic_id' => $this->soporte->id, 'nivel' => 1])
-        ->assertCreated()->json('datos.id');
-    $this->putJson("/api/v1/helpdesk/tecnicos/{$id}", ['nivel' => 2])->assertOk()->assertJsonPath('datos.nivel', 2);
+    $id = $this->postJson('/api/v1/helpdesk/tecnicos', ['user_id' => $this->tecnico->id, 'unidad_tic_id' => $this->soporte->id])
+        ->assertCreated()->assertJsonMissingPath('datos.nivel')->json('datos.id');
 
     $tecnicos = collect($this->getJson('/api/v1/helpdesk/tickets/catalogos')->json('datos.tecnicos'))->keyBy('id');
     expect($tecnicos[$this->tecnico->id]['unidad_tic_id'])->toBe($this->soporte->id)
-        ->and($tecnicos[$this->tecnico->id]['nivel'])->toBe(2)
+        // El nivel es del ticket: el técnico ya no tiene uno.
+        ->and($tecnicos[$this->tecnico->id])->not->toHaveKey('nivel')
         ->and(TecnicoDtic::sole()->unidadTic->nombre)->toBe('Soporte Técnico');
 
     // Pausado (vacaciones, licencia), no se le propone al asignar.

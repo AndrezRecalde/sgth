@@ -29,8 +29,8 @@ vi.mock('../hooks/useTickets', () => ({
       prioridades: [{ valor: 'media', etiqueta: 'Media' }, { valor: 'alta', etiqueta: 'Alta' }],
       subunidades: [{ id: 45, nombre: 'Redes' }, { id: 47, nombre: 'Soporte Técnico' }],
       tecnicos: [
-        { id: 21, nombre: 'Jorge Quiñónez', unidad_tic_id: 47, nivel: 1, en_curso: 4 },
-        { id: 22, nombre: 'Luis Cortez', unidad_tic_id: 45, nivel: 2, en_curso: 1 },
+        { id: 21, nombre: 'Jorge Quiñónez', unidad_tic_id: 47, en_curso: 4 },
+        { id: 22, nombre: 'Luis Cortez', unidad_tic_id: 45, en_curso: 1 },
       ],
     },
   }),
@@ -159,7 +159,7 @@ describe('Registrar un ticket · asignarlo ahora a un técnico', () => {
     fireEvent.click(campo('Técnico') as HTMLElement)
 
     const opciones = (await screen.findAllByRole('option')).map((o) => o.textContent)
-    expect(opciones[0]).toBe('Luis Cortez · nivel 2 · 1 en curso')
+    expect(opciones[0]).toBe('Luis Cortez · 1 en curso')
     fireEvent.click(screen.getByRole('option', { name: /Jorge Quiñónez/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Registrar' }))
 

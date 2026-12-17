@@ -56,7 +56,7 @@ export const columnasBandejaTickets: DataTableColumn<Ticket>[] = [
     render: (t) => (
       <Stack gap={0}>
         <Text size="sm">{t.tecnico?.nombre ?? 'Sin asignar'}</Text>
-        <Text size="xs" c="dimmed">{t.unidad_tic?.nombre ?? ''}{t.nivel > 1 ? ` · nivel ${t.nivel}` : ''}</Text>
+        <Text size="xs" c="dimmed">{t.unidad_tic?.nombre ?? ''}{t.nivel > 1 ? ` · escalado al nivel ${t.nivel}` : ''}</Text>
       </Stack>
     ),
   },

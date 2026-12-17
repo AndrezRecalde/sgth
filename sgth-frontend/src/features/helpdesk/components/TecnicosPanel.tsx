@@ -11,8 +11,8 @@ import { columnasTecnicos } from './configuracion.columns'
 import { TecnicoModal } from './TecnicoModal'
 
 /**
- * Quién atiende y dónde (D6): la subunidad de TIC y el nivel de cada técnico,
- * para repartir y escalar. El permiso de atender lo da el rol en Usuarios.
+ * Quién atiende y dónde (D6): la subunidad de TIC de cada técnico, para
+ * repartir y escalar. El permiso de atender lo da el rol en Usuarios.
  */
 export function TecnicosPanel() {
   const { data = [], isLoading, error } = useTecnicosHelpdesk()
@@ -26,7 +26,7 @@ export function TecnicosPanel() {
       actions={<Button variant="light" leftSection={<IconPlus size={16} />} onClick={() => setEdicion({ abierta: true, tecnico: null })}>Agregar técnico</Button>}
     >
       <DataState loading={isLoading} error={error} empty={!data.length}
-        emptyProps={{ icon: IconUsersGroup, title: 'Sin técnicos registrados', description: 'Indique la subunidad y el nivel de quienes atienden tickets.' }}>
+        emptyProps={{ icon: IconUsersGroup, title: 'Sin técnicos registrados', description: 'Indique la subunidad de quienes atienden tickets.' }}>
         <SgthTable
           records={data}
           columns={columnasTecnicos((t) => [
