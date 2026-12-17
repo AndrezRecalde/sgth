@@ -61,7 +61,7 @@ export function CustodiaVigente({ bien, vigente, puedeGestionar, onEntregar, onT
         { label: 'Custodio', value: vigente.custodio ? `${vigente.custodio.nombre} (${vigente.custodio.cedula})` : null },
         { label: 'Unidad', value: vigente.unidad?.nombre },
         { label: 'Desde', value: vigente.fecha_asignacion ? formatFecha(vigente.fecha_asignacion) : null },
-        { label: 'Usuario del equipo', value: vigente.usuario?.nombre ?? 'El mismo custodio' },
+        { label: 'Quién lo usa', value: vigente.usuario?.nombre ?? 'El mismo custodio' },
         { label: 'Memorando', value: vigente.memorando_numero },
         { label: 'Entregó', value: vigente.registrada_por },
       ]} />
