@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\Enums\EstadoAccionPersonal;
 use App\Models\Expediente\ContratoServidor;
 use App\Models\Expediente\MovimientoPersonal;
 use App\Services\Expediente\AutoridadElectaService;
@@ -10,6 +9,7 @@ use App\Services\Expediente\MovimientoPersonalStateService;
 use App\Services\Expediente\PeriodoDePruebaService;
 use App\Services\Expediente\PosesionService;
 use App\Services\Expediente\ReintegroService;
+use App\Services\Expediente\VencimientosService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 
@@ -41,6 +41,7 @@ class AplicarAccionesVigentesCommand extends Command
         PeriodoDePruebaService $periodos,
         AutoridadElectaService $autoridades,
         PosesionService $posesiones,
+        VencimientosService $vencimientos,
     ): int {
         $fecha = $this->option('fecha') ?: now()->toDateString();
 
@@ -67,7 +68,7 @@ class AplicarAccionesVigentesCommand extends Command
 
         $this->prepararReintegros($reintegros, $fecha);
         $this->prepararNombramientosDefinitivos($periodos, $fecha);
-        $this->avisarVencimientos($fecha);
+        $this->avisarVencimientos($vencimientos, $fecha);
         $this->avisarReemplazosSinTitular();
         $this->avisarPresentacionesVencidas($posesiones, $fecha);
 
@@ -203,34 +204,20 @@ class AplicarAccionesVigentesCommand extends Command
         ])->all());
     }
 
-    private function avisarVencimientos(string $fecha): void
+    private function avisarVencimientos(VencimientosService $vencimientos, string $fecha): void
     {
         $hasta = Carbon::parse($fecha)->addDays(30)->toDateString();
 
-        // Por query(): el modelo tiene también un esAusenciaTemporal() de
-        // instancia, y la llamada estática caería en ese.
-        $ausencias = MovimientoPersonal::query()->esAusenciaTemporal()
-            ->whereIn('estado', [EstadoAccionPersonal::REGISTRADA->value, EstadoAccionPersonal::NOTIFICADA->value])
-            ->whereBetween('fecha_fin', [$fecha, $hasta])
-            // La que ya tiene reintegro, en trámite o emitido, no está por vencer:
-            // Talento Humano ya se ocupó.
-            ->whereDoesntHave('reintegro')
-            ->with('servidor:id,nombre,apellido')
-            ->orderBy('fecha_fin')
-            ->orderBy('id')
-            ->get()
+        // La regla vive en VencimientosService: la lee también el Inicio de
+        // Talento Humano (2026-12-16).
+        $ausencias = $vencimientos->ausenciasPorVencer($fecha, $hasta)
             ->map(fn (MovimientoPersonal $m) => [
                 $m->etiqueta(),
                 trim(($m->servidor?->apellido ?? '').' '.($m->servidor?->nombre ?? '')),
                 $m->fecha_fin->format('d/m/Y'),
             ]);
 
-        $contratos = ContratoServidor::where('estado', 'vigente')
-            ->whereBetween('fecha_fin', [$fecha, $hasta])
-            ->with('servidor:id,nombre,apellido')
-            ->orderBy('fecha_fin')
-            ->orderBy('id')
-            ->get()
+        $contratos = $vencimientos->contratosPorVencer($fecha, $hasta)
             ->map(fn (ContratoServidor $c) => [
                 'Contrato: '.($c->tipo_nombramiento?->etiqueta() ?? '—'),
                 trim(($c->servidor?->apellido ?? '').' '.($c->servidor?->nombre ?? '')),

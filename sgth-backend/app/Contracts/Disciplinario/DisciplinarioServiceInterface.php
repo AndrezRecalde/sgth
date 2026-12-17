@@ -30,4 +30,13 @@ interface DisciplinarioServiceInterface
      * @return list<array{sumario_id:int, servidor_id:int, plazo:string, fecha_limite:string, dias_vencido:int, grave:bool}>
      */
     public function controlarPlazosLegales(): array;
+
+    /**
+     * El plazo procesal que corre para cada sumario en trámite, vencido o no,
+     * sin registrar nada en el log. `dias_vencido` es negativo mientras queda
+     * plazo.
+     *
+     * @return list<array{sumario_id:int, servidor_id:int, plazo:string, fecha_limite:string, dias_vencido:int, grave:bool, vencido:bool}>
+     */
+    public function plazosLegalesEnCurso(): array;
 }
