@@ -81,6 +81,14 @@ export type GuardarBienData = {
   estado_operativo?: EstadoBien
   caracteristicas_tecnicas: Record<string, string> | null
   observaciones: string | null
+  /** Solo al registrar: la entrega en custodia en la misma operación (2026-12-17). */
+  custodia?: {
+    servidor_id: number
+    usuario_servidor_id: number | null
+    fecha_asignacion: string
+    memorando_numero: string | null
+    observaciones: string | null
+  }
 }
 
 export type FiltrosBienes = {

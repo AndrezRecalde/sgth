@@ -33,6 +33,17 @@ class StoreBienInformaticoRequest extends FormRequest
                 $this->merge([$campo => $valor === '' ? null : $valor]);
             }
         }
+
+        $custodia = $this->input('custodia');
+        if (is_array($custodia)) {
+            foreach (['memorando_numero', 'observaciones'] as $campo) {
+                if (is_string($custodia[$campo] ?? null)) {
+                    $valor = trim($custodia[$campo]);
+                    $custodia[$campo] = $valor === '' ? null : $valor;
+                }
+            }
+            $this->merge(['custodia' => $custodia]);
+        }
     }
 
     /** @return array<string, mixed> */
@@ -43,6 +54,15 @@ class StoreBienInformaticoRequest extends FormRequest
             // Solo al crear: el alta en sitio desde una constatación (D5). Que
             // esté abierta y sea del mismo lugar lo comprueba el servicio.
             'constatacion_alta_id' => ['sometimes', 'nullable', 'integer', 'exists:constataciones,id'],
+            // Solo al crear: entregarlo ya en custodia (2026-12-17), con lo
+            // mismo que pide la entrega. Las reglas de la custodia (uno de
+            // préstamo no se entrega) las aplica su servicio.
+            'custodia'                     => ['sometimes', 'nullable', 'array:servidor_id,usuario_servidor_id,fecha_asignacion,memorando_numero,observaciones'],
+            'custodia.servidor_id'         => ['required_with:custodia', 'integer', 'exists:servidores,id'],
+            'custodia.usuario_servidor_id' => ['nullable', 'integer', 'exists:servidores,id'],
+            'custodia.fecha_asignacion'    => ['required_with:custodia', 'date', 'before_or_equal:today'],
+            'custodia.memorando_numero'    => ['nullable', 'string', 'max:100'],
+            'custodia.observaciones'       => ['nullable', 'string', 'max:2000'],
         ];
     }
 
@@ -106,6 +126,11 @@ class StoreBienInformaticoRequest extends FormRequest
             'contrato_vigencia_id' => 'contrato de vigencia',
             'estado_operativo'     => 'estado',
             'condicion_fisica'     => 'condición física',
+            'custodia.servidor_id'         => 'custodio',
+            'custodia.usuario_servidor_id' => 'quién lo usa',
+            'custodia.fecha_asignacion'    => 'fecha de la entrega',
+            'custodia.memorando_numero'    => 'número de memorando',
+            'custodia.observaciones'       => 'observaciones de la entrega',
         ];
     }
 }

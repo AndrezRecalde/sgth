@@ -3,6 +3,7 @@
 namespace App\Services\InventarioTi;
 
 use App\Contracts\InventarioTi\BienInformaticoServiceInterface;
+use App\Contracts\InventarioTi\CustodiaServiceInterface;
 use App\Enums\EstadoBien;
 use App\Enums\EstadoPrestamo;
 use App\Exceptions\ReglaNegocioException;
@@ -37,6 +38,7 @@ final class BienInformaticoService implements BienInformaticoServiceInterface
     public function __construct(
         private readonly UbicacionesBienService $ubicaciones,
         private readonly VidaUtilBien $vidaUtil,
+        private readonly CustodiaServiceInterface $custodia,
     ) {}
 
     /** Lo que el listado y la ficha muestran de cada equipo. */
@@ -153,7 +155,10 @@ final class BienInformaticoService implements BienInformaticoServiceInterface
 
     public function registrar(array $datos): BienInformatico
     {
-        return DB::transaction(function () use ($datos) {
+        $custodia = $datos['custodia'] ?? null;
+        unset($datos['custodia']);
+
+        return DB::transaction(function () use ($datos, $custodia) {
             $this->validarSubtipo($datos['tipo_bien_id'], $datos['subtipo_bien_id'] ?? null);
             $this->validarPadre(null, $datos['bien_padre_id'] ?? null);
             $this->validarAltaEnSitio($datos);
@@ -169,6 +174,13 @@ final class BienInformaticoService implements BienInformaticoServiceInterface
                 'fecha_fin_vida_util' => $this->finDeVidaUtil($datos),
                 'created_by'          => auth()->id(),
             ]);
+
+            // Entregarlo ya en custodia (2026-12-17), con las reglas de la
+            // entrega. Si no se puede entregar, el equipo tampoco queda: no
+            // hay un alta a medias. Queda donde dice la ficha.
+            if ($custodia) {
+                $this->custodia->entregar([...$custodia, 'bien_informatico_id' => $bien->id]);
+            }
 
             return $this->obtener($bien->id);
         });
