@@ -8,6 +8,7 @@ use App\Models\Asistencia\PeriodoVacacion;
 use App\Models\Asistencia\Vacacion;
 use App\Models\Asistencia\FeriadoInstitucional;
 use App\Models\User;
+use App\Services\Asistencia\TopeAcumulacionService;
 use App\Services\Asistencia\VacacionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Carbon\Carbon;
@@ -159,7 +160,7 @@ test('solicitud_vacacion_descuenta_dias_correctamente', function () {
     expect($diasCT)->toBe(5.0);
 });
 
-test('validacion_acumulacion_losep_falla_si_supera_60_dias', function () {
+test('quien llega al 75 % del tope de la LOSEP queda en seguimiento', function () {
     $servidor = Servidor::create([
         'cedula' => '0801234566',
         'nombre' => 'Rosa',
@@ -172,7 +173,7 @@ test('validacion_acumulacion_losep_falla_si_supera_60_dias', function () {
         'estado' => true,
     ]);
 
-    // Tres períodos abiertos sin gozar: 45 días acumulados. El KPI lee el saldo
+    // Tres períodos abiertos sin gozar: 45 días acumulados. La regla lee el saldo
     // de los períodos. Antes este test se apoyaba en el cálculo legacy —días
     // por año de antigüedad, sin mirar lo gozado—, que se retiró porque inflaba
     // el saldo de quien ya había gozado todo.
@@ -193,22 +194,13 @@ test('validacion_acumulacion_losep_falla_si_supera_60_dias', function () {
         ]);
     }
 
-    // El tablero de reportería va por rol: admin-uath o auditor.
-    \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'auditor', 'guard_name' => 'sanctum']);
-    $this->userJefe->assignRole('auditor');
+    // 45 de 60 es el 75 % del tope de la LOSEP. Es la regla de «servidores al
+    // 75 % del tope» del Inicio de Talento Humano y del seguimiento de
+    // períodos; antes se comprobaba por el tablero viejo, `reporteria/dashboard`,
+    // retirado el 2026-12-16.
+    $fila = app(TopeAcumulacionService::class)->enSeguimiento()->firstWhere('servidor_id', $servidor->id);
 
-    // Simularemos que hacemos una solicitud de dashboard KPI
-    // Como el user especificó verificar en el KPI vacaciones_proximas_vencer:
-    $this->withoutExceptionHandling();
-    $response = $this->actingAs($this->userJefe, 'sanctum')->getJson('/api/v1/reporteria/dashboard');
-    $response->assertStatus(200);
-
-    // Assert que el servidor está en el KPI de alerta
-    $kpis = $response->json('datos');
-
-    // Suponiendo que el KPI devuelve una lista de alertas o un contador
-    $alertaEncontrada = collect($kpis['asistencia']['vacaciones_proximas_vencer'] ?? [])->contains('servidor_id', $servidor->id);
-    expect($alertaEncontrada)->toBeTrue();
+    expect($fila)->not->toBeNull();
 });
 
 test('solo_quien_tiene_aprobar_vacaciones_resuelve_la_solicitud', function () {

@@ -73,7 +73,7 @@ it('la reportería ya no la abre un jefe de unidad', function () {
     $jefe->assignRole('jefe-unidad');
 
     $this->actingAs($jefe, 'sanctum')
-        ->getJson('/api/v1/reporteria/dashboard')
+        ->getJson('/api/v1/reporteria/configuraciones')
         ->assertForbidden();
 });
 

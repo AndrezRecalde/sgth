@@ -189,7 +189,6 @@ use App\Http\Controllers\Pasantias\ModalidadPasantiaController;
 use App\Http\Controllers\Pasantias\PasantiaController;
 use App\Http\Controllers\Pasantias\ReportesPasantiasController;
 use App\Http\Controllers\Reporte\ReporteSiithSutController;
-use App\Http\Controllers\Reporteria\DashboardController;
 use App\Http\Controllers\Reporteria\ReporteController;
 use App\Http\Controllers\Seleccion\CalificacionController;
 use App\Http\Controllers\Seleccion\ContenedorExpressController;
@@ -3080,10 +3079,6 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
     // Módulo 18 — Reportería e Inteligencia Institucional
     Route::prefix('reporteria')
         ->group(function () {
-            Route::get('dashboard',
-                [DashboardController::class, 'kpis'])
-                ->middleware('role:admin-uath|auditor');
-
             // Reportes Ad Hoc y Configuración
             Route::get('configuraciones',
                 [ReporteController::class, 'indexConfiguraciones'])

@@ -5,11 +5,6 @@ namespace App\Contracts\Reporteria;
 interface ReporteriaServiceInterface
 {
     /**
-     * Obtiene los KPIs agrupados en tiempo real con soporte de caché.
-     */
-    public function obtenerKpisDashboard(): array;
-
-    /**
      * Procesa la consulta para un reporte ad hoc basado en parámetros dinámicos.
      */
     public function generarReporteAdHoc(array $configuracion): array;

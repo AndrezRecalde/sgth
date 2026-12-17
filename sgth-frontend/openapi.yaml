@@ -24926,51 +24926,6 @@
                 }
             }
         },
-        "/v1/reporteria/dashboard": {
-            "get": {
-                "operationId": "dashboard.kpis",
-                "tags": [
-                    "Dashboard"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "exito": {
-                                            "type": "boolean"
-                                        },
-                                        "mensaje": {
-                                            "type": "string",
-                                            "const": "KPIs del dashboard ejecutivo obtenidos correctamente."
-                                        },
-                                        "datos": {
-                                            "type": "array",
-                                            "items": {}
-                                        },
-                                        "meta": {
-                                            "type": "null"
-                                        }
-                                    },
-                                    "required": [
-                                        "exito",
-                                        "mensaje",
-                                        "datos",
-                                        "meta"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
         "/v1/dispensario/dashboard/kpis": {
             "get": {
                 "operationId": "dashboardDispensario.kpis",
@@ -25614,6 +25569,63 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/expediente/servidores/{servidorId}/datos-personales": {
+            "get": {
+                "operationId": "servidores.datosPersonales",
+                "tags": [
+                    "DatosPersonalesServidor"
+                ],
+                "parameters": [
+                    {
+                        "name": "servidorId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Datos personales del servidor."
+                                        },
+                                        "datos": {
+                                            "$ref": "#/components/schemas/DatosPersonalesServidorResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -38683,6 +38695,647 @@
                 }
             }
         },
+        "/v1/sgth/inicio": {
+            "get": {
+                "operationId": "sgth.inicio",
+                "tags": [
+                    "InicioTh"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Inicio de Talento Humano."
+                                        },
+                                        "datos": {
+                                            "type": "object",
+                                            "properties": {
+                                                "hoy": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "servidores_activos": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "total": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "sin_vinculo": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "total",
+                                                                "sin_vinculo"
+                                                            ]
+                                                        },
+                                                        "ausentes_hoy": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "total": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "vacaciones": {
+                                                                    "type": "string"
+                                                                },
+                                                                "licencias": {
+                                                                    "type": "string"
+                                                                },
+                                                                "permisos": {
+                                                                    "type": "string"
+                                                                },
+                                                                "actos": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "total",
+                                                                "vacaciones",
+                                                                "licencias",
+                                                                "permisos",
+                                                                "actos"
+                                                            ]
+                                                        },
+                                                        "ocupacion": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "porcentaje": {
+                                                                    "type": "number"
+                                                                },
+                                                                "vacantes": {
+                                                                    "type": "integer"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "porcentaje",
+                                                                "vacantes"
+                                                            ]
+                                                        },
+                                                        "vencen_en_30_dias": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "total": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "vencidos": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "proximos_7_dias": {
+                                                                    "type": "integer"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "total",
+                                                                "vencidos",
+                                                                "proximos_7_dias"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "servidores_activos",
+                                                        "ausentes_hoy",
+                                                        "ocupacion",
+                                                        "vencen_en_30_dias"
+                                                    ]
+                                                },
+                                                "por_atender": {
+                                                    "type": [
+                                                        "array",
+                                                        "null"
+                                                    ],
+                                                    "items": {}
+                                                },
+                                                "plazos": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "proximos": {
+                                                            "type": "array",
+                                                            "prefixItems": [
+                                                                {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                            "tipo": {
+                                                                                "type": "string",
+                                                                                "const": "contrato"
+                                                                            },
+                                                                            "fecha": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "dias_restantes": {
+                                                                                "type": "integer"
+                                                                            },
+                                                                            "servidor": {
+                                                                                "type": [
+                                                                                    "object",
+                                                                                    "null"
+                                                                                ],
+                                                                                "properties": {
+                                                                                    "id": {
+                                                                                        "type": "integer"
+                                                                                    },
+                                                                                    "nombre": {
+                                                                                        "type": "string"
+                                                                                    }
+                                                                                },
+                                                                                "required": [
+                                                                                    "id",
+                                                                                    "nombre"
+                                                                                ]
+                                                                            },
+                                                                            "unidad": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "detalle": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "referencia_id": {
+                                                                                "type": "integer"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "tipo",
+                                                                            "fecha",
+                                                                            "dias_restantes",
+                                                                            "servidor",
+                                                                            "unidad",
+                                                                            "detalle",
+                                                                            "referencia_id"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                            "tipo": {
+                                                                                "type": "string",
+                                                                                "const": "periodo_de_prueba"
+                                                                            },
+                                                                            "fecha": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "dias_restantes": {
+                                                                                "type": "integer"
+                                                                            },
+                                                                            "servidor": {
+                                                                                "type": "object",
+                                                                                "properties": {
+                                                                                    "id": {
+                                                                                        "type": "string"
+                                                                                    },
+                                                                                    "nombre": {
+                                                                                        "type": "string"
+                                                                                    }
+                                                                                },
+                                                                                "required": [
+                                                                                    "id",
+                                                                                    "nombre"
+                                                                                ]
+                                                                            },
+                                                                            "unidad": {
+                                                                                "type": [
+                                                                                    "string",
+                                                                                    "null"
+                                                                                ]
+                                                                            },
+                                                                            "detalle": {
+                                                                                "type": "string",
+                                                                                "enum": [
+                                                                                    "Puesto de un servidor suspendido o destituido",
+                                                                                    "Puesto vacante",
+                                                                                    "Puesto del nivel jer\u00e1rquico superior",
+                                                                                    "De prueba",
+                                                                                    "De prueba por ascenso"
+                                                                                ]
+                                                                            },
+                                                                            "referencia_id": {
+                                                                                "type": "integer"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "tipo",
+                                                                            "fecha",
+                                                                            "dias_restantes",
+                                                                            "servidor",
+                                                                            "unidad",
+                                                                            "detalle",
+                                                                            "referencia_id"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                            "tipo": {
+                                                                                "type": "string",
+                                                                                "const": "reintegro"
+                                                                            },
+                                                                            "fecha": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "dias_restantes": {
+                                                                                "type": "integer"
+                                                                            },
+                                                                            "servidor": {
+                                                                                "type": [
+                                                                                    "object",
+                                                                                    "null"
+                                                                                ],
+                                                                                "properties": {
+                                                                                    "id": {
+                                                                                        "type": "integer"
+                                                                                    },
+                                                                                    "nombre": {
+                                                                                        "type": "string"
+                                                                                    }
+                                                                                },
+                                                                                "required": [
+                                                                                    "id",
+                                                                                    "nombre"
+                                                                                ]
+                                                                            },
+                                                                            "unidad": {
+                                                                                "type": "null"
+                                                                            },
+                                                                            "detalle": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "referencia_id": {
+                                                                                "type": "integer"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "tipo",
+                                                                            "fecha",
+                                                                            "dias_restantes",
+                                                                            "servidor",
+                                                                            "unidad",
+                                                                            "detalle",
+                                                                            "referencia_id"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                            "tipo": {
+                                                                                "type": "string",
+                                                                                "const": "subrogacion"
+                                                                            },
+                                                                            "fecha": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "dias_restantes": {
+                                                                                "type": "integer"
+                                                                            },
+                                                                            "servidor": {
+                                                                                "type": [
+                                                                                    "object",
+                                                                                    "null"
+                                                                                ],
+                                                                                "properties": {
+                                                                                    "id": {
+                                                                                        "type": "integer"
+                                                                                    },
+                                                                                    "nombre": {
+                                                                                        "type": "string"
+                                                                                    }
+                                                                                },
+                                                                                "required": [
+                                                                                    "id",
+                                                                                    "nombre"
+                                                                                ]
+                                                                            },
+                                                                            "unidad": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "detalle": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "referencia_id": {
+                                                                                "type": "integer"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "tipo",
+                                                                            "fecha",
+                                                                            "dias_restantes",
+                                                                            "servidor",
+                                                                            "unidad",
+                                                                            "detalle",
+                                                                            "referencia_id"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                            "tipo": {
+                                                                                "type": "string",
+                                                                                "const": "convenio_de_pasantia"
+                                                                            },
+                                                                            "fecha": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "dias_restantes": {
+                                                                                "type": "integer"
+                                                                            },
+                                                                            "servidor": {
+                                                                                "type": "null"
+                                                                            },
+                                                                            "unidad": {
+                                                                                "type": "null"
+                                                                            },
+                                                                            "detalle": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "referencia_id": {
+                                                                                "type": "integer"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "tipo",
+                                                                            "fecha",
+                                                                            "dias_restantes",
+                                                                            "servidor",
+                                                                            "unidad",
+                                                                            "detalle",
+                                                                            "referencia_id"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "array",
+                                                                    "items": {}
+                                                                }
+                                                            ],
+                                                            "minItems": 6,
+                                                            "maxItems": 6,
+                                                            "additionalItems": false
+                                                        },
+                                                        "en_seguimiento": {
+                                                            "type": "array",
+                                                            "items": {}
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "proximos",
+                                                        "en_seguimiento"
+                                                    ]
+                                                },
+                                                "plantilla": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "plazas": {},
+                                                        "por_regimen": {},
+                                                        "por_modalidad": {},
+                                                        "movimientos": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "ingresos": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "salidas": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "traslados": {
+                                                                    "type": "integer"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "ingresos",
+                                                                "salidas",
+                                                                "traslados"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "plazas",
+                                                        "por_regimen",
+                                                        "por_modalidad",
+                                                        "movimientos"
+                                                    ]
+                                                },
+                                                "asistencia_mes": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "desde": {
+                                                            "type": "string"
+                                                        },
+                                                        "hasta": {
+                                                            "type": "string"
+                                                        },
+                                                        "por_tipo": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "tipo": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "etiqueta": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "mes": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "mes_anterior": {
+                                                                        "type": "integer"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "tipo",
+                                                                    "etiqueta",
+                                                                    "mes",
+                                                                    "mes_anterior"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "faltas_injustificadas": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "desde",
+                                                        "hasta",
+                                                        "por_tipo",
+                                                        "faltas_injustificadas"
+                                                    ]
+                                                },
+                                                "procesos": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "reclutamiento": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "publicadas": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "en_evaluacion": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "en_evaluacion_medica": {
+                                                                    "type": "integer"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "publicadas",
+                                                                "en_evaluacion",
+                                                                "en_evaluacion_medica"
+                                                            ]
+                                                        },
+                                                        "pasantias": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "en_curso": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "por_iniciar": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "por_cerrar": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "sin_tutor": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "en_curso",
+                                                                "por_iniciar",
+                                                                "por_cerrar",
+                                                                "sin_tutor"
+                                                            ]
+                                                        },
+                                                        "disciplinario": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "sumarios_en_tramite": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "con_plazo_vencido": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "vistos_buenos_en_tramite": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "sumarios_en_tramite",
+                                                                "con_plazo_vencido",
+                                                                "vistos_buenos_en_tramite"
+                                                            ]
+                                                        },
+                                                        "certificaciones": {
+                                                            "type": [
+                                                                "array",
+                                                                "null"
+                                                            ],
+                                                            "items": {}
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "reclutamiento",
+                                                        "pasantias",
+                                                        "disciplinario",
+                                                        "certificaciones"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "hoy",
+                                                "por_atender",
+                                                "plazos",
+                                                "plantilla",
+                                                "asistencia_mes",
+                                                "procesos"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/sso/inspecciones": {
             "get": {
                 "operationId": "inspecciones.index",
@@ -44123,6 +44776,95 @@
                 }
             }
         },
+        "/v1/inventario/mantenimientos/ticket-reciente": {
+            "get": {
+                "operationId": "mantenimientoBien.ticketReciente",
+                "summary": "El ticket del equipo resuelto en los \u00faltimos d\u00edas (2026-12-15): con \u00e9l,\n\u00abRegistrar mantenimiento\u00bb avisa que el trabajo ya qued\u00f3 o deja ligarlo.\nSin ticket, `datos` es null",
+                "tags": [
+                    "MantenimientoBien"
+                ],
+                "parameters": [
+                    {
+                        "name": "bien_informatico_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Ticket reciente del equipo."
+                                        },
+                                        "datos": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "folio": {
+                                                    "type": "string"
+                                                },
+                                                "resuelto_en": {
+                                                    "type": "string"
+                                                },
+                                                "equipo": {
+                                                    "type": "string"
+                                                },
+                                                "mantenimiento": {
+                                                    "type": "string"
+                                                },
+                                                "puede_ver": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "folio",
+                                                "resuelto_en",
+                                                "equipo",
+                                                "mantenimiento",
+                                                "puede_ver"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/inventario/mantenimientos": {
             "get": {
                 "operationId": "mantenimientos.index",
@@ -44375,6 +45117,26 @@
                                         "mensaje",
                                         "datos",
                                         "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "example": "Usted anula solo los mantenimientos sueltos que registr\u00f3: el de otro, o el que sali\u00f3 de un ticket o de una campa\u00f1a, lo anula el jefe de TIC o el coordinador."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
                                     ]
                                 }
                             }
@@ -71959,9 +72721,6 @@
                                                     "unidad_tic": {
                                                         "type": "string"
                                                     },
-                                                    "nivel": {
-                                                        "type": "integer"
-                                                    },
                                                     "estado": {
                                                         "type": "boolean"
                                                     }
@@ -71973,7 +72732,6 @@
                                                     "usuario_ti",
                                                     "unidad_tic_id",
                                                     "unidad_tic",
-                                                    "nivel",
                                                     "estado"
                                                 ]
                                             }
@@ -72041,9 +72799,6 @@
                                                 "unidad_tic": {
                                                     "type": "string"
                                                 },
-                                                "nivel": {
-                                                    "type": "integer"
-                                                },
                                                 "estado": {
                                                     "type": "boolean"
                                                 }
@@ -72055,7 +72810,6 @@
                                                 "usuario_ti",
                                                 "unidad_tic_id",
                                                 "unidad_tic",
-                                                "nivel",
                                                 "estado"
                                             ]
                                         },
@@ -72134,9 +72888,6 @@
                                                 "unidad_tic": {
                                                     "type": "string"
                                                 },
-                                                "nivel": {
-                                                    "type": "integer"
-                                                },
                                                 "estado": {
                                                     "type": "boolean"
                                                 }
@@ -72148,7 +72899,6 @@
                                                 "usuario_ti",
                                                 "unidad_tic_id",
                                                 "unidad_tic",
-                                                "nivel",
                                                 "estado"
                                             ]
                                         },
@@ -72228,9 +72978,6 @@
                                                 "unidad_tic": {
                                                     "type": "string"
                                                 },
-                                                "nivel": {
-                                                    "type": "integer"
-                                                },
                                                 "estado": {
                                                     "type": "boolean"
                                                 }
@@ -72242,7 +72989,6 @@
                                                 "usuario_ti",
                                                 "unidad_tic_id",
                                                 "unidad_tic",
-                                                "nivel",
                                                 "estado"
                                             ]
                                         },
@@ -72695,6 +73441,21 @@
                             ],
                             "format": "date-time"
                         }
+                    },
+                    {
+                        "name": "tipo",
+                        "in": "query",
+                        "description": "La atenci\u00f3n a usuarios o las actividades relevantes (2026-12-14).",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "atencion",
+                                "actividad_relevante"
+                            ]
+                        }
                     }
                 ],
                 "responses": {
@@ -72828,6 +73589,66 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/helpdesk/tickets/actividades-relevantes": {
+            "post": {
+                "operationId": "ticket.registrarActividad",
+                "summary": "Una actividad relevante que el Jefe de TIC le pidi\u00f3 a quien la registra (2026-12-14)",
+                "tags": [
+                    "Ticket"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RegistrarActividadRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "exito": {
+                                            "type": "boolean"
+                                        },
+                                        "mensaje": {
+                                            "type": "string"
+                                        },
+                                        "datos": {
+                                            "$ref": "#/components/schemas/TicketResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "exito",
+                                        "mensaje",
+                                        "datos",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
                     }
                 }
             }
@@ -73234,10 +74055,34 @@
                                         ],
                                         "minLength": 5,
                                         "maxLength": 300
+                                    },
+                                    "proponer_baja": {
+                                        "type": [
+                                            "boolean",
+                                            "null"
+                                        ],
+                                        "description": "El equipo que no tiene arreglo (2026-12-16): la baja se propone al\nresolver, con lo mismo que pide la ficha del equipo."
+                                    },
+                                    "baja_motivo": {
+                                        "$ref": "#/components/schemas/MotivoBaja"
+                                    },
+                                    "baja_diagnostico": {
+                                        "type": "string",
+                                        "minLength": 20,
+                                        "maxLength": 3000
+                                    },
+                                    "baja_recomendacion": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 2000
                                     }
                                 },
                                 "required": [
-                                    "solucion"
+                                    "solucion",
+                                    "baja_motivo",
+                                    "baja_diagnostico"
                                 ]
                             }
                         }
@@ -73256,7 +74101,10 @@
                                         },
                                         "mensaje": {
                                             "type": "string",
-                                            "const": "Ticket resuelto."
+                                            "enum": [
+                                                "Ticket resuelto; la baja del equipo queda esperando la aprobaci\u00f3n del jefe de TIC.",
+                                                "Ticket resuelto."
+                                            ]
                                         },
                                         "datos": {
                                             "$ref": "#/components/schemas/TicketResource"
@@ -80626,6 +81474,25 @@
                             "modelo"
                         ]
                     },
+                    "ticket": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "El ticket del que sali\u00f3, si se propuso al resolverlo (2026-12-16).",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "folio": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "folio"
+                        ]
+                    },
                     "principal": {
                         "type": [
                             "object",
@@ -84717,7 +85584,7 @@
             },
             "CrearTicketRequest": {
                 "type": "object",
-                "description": "Abrir un ticket (fase 3.1). Desde el Portal, a nombre de quien lo abre;\nTIC lo registra a nombre de otro con `servidor_id` y puede poner la\nprioridad. Que el equipo sea suyo lo comprueba el servicio.\n\nCon un problema frecuente (2026-11-05), la categor\u00eda, el asunto, la\ndescripci\u00f3n y el tipo salen de \u00e9l: solo se manda, si se quiere, un\ncomentario. Sin \u00e9l, es el formulario libre de siempre.",
+                "description": "Abrir un ticket (fase 3.1). Desde el Portal, a nombre de quien lo abre;\nTIC lo registra a nombre de otro con `servidor_id` y puede poner la\nprioridad. Que el equipo sea suyo lo comprueba el servicio.\n\nCon un problema frecuente (2026-11-05), la categor\u00eda, el asunto, la\ndescripci\u00f3n y el tipo salen de \u00e9l: solo se manda, si se quiere, un\ncomentario. Sin \u00e9l, es el formulario libre de siempre.\n\nQuien reparte puede registrarlo ya asignado (2026-12-14): con `tecnico_id`,\nque solo cuenta a nombre de otro.",
                 "properties": {
                     "servidor_id": {
                         "type": [
@@ -84787,6 +85654,13 @@
                         "format": "binary",
                         "contentMediaType": "application/octet-stream",
                         "maxLength": 10240
+                    },
+                    "tecnico_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Ya asignado: un usuario activo que atiende tickets. Sin `servidor_id`\n(el Portal) no se toma en cuenta."
                     }
                 },
                 "title": "CrearTicketRequest"
@@ -85292,6 +86166,335 @@
                     "actualizado_en"
                 ],
                 "title": "DatosInstitucionalesResource"
+            },
+            "DatosPersonalesServidorResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "cedula": {
+                        "type": "string"
+                    },
+                    "nombre": {
+                        "type": "string"
+                    },
+                    "segundo_nombre": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "apellido": {
+                        "type": "string"
+                    },
+                    "segundo_apellido": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "fecha_nacimiento": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time",
+                        "description": "Identificaci\u00f3n"
+                    },
+                    "genero": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "estado_civil": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "tipo_sangre": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "es_extranjero": {
+                        "type": "boolean"
+                    },
+                    "nacionalidad": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "pais_origen": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "provincia_nacimiento": {
+                        "type": "string"
+                    },
+                    "canton_nacimiento": {
+                        "type": "string"
+                    },
+                    "numero_papeleta_votacion": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "pasaporte_numero": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "pasaporte_vencimiento": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "codigo_medico": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Solo lo tiene el personal de salud; la tarjeta lo pinta si existe."
+                    },
+                    "telefono_celular": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Contacto"
+                    },
+                    "telefono_convencional": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "correo_personal": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "direccion_domicilio": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "contacto_emergencia_nombre": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "contacto_emergencia_parentesco": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "contacto_emergencia_telefono": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "regimen_laboral": {
+                        "anyOf": [
+                            {
+                                "description": "Lo que pinta la cabecera del expediente (`ServidorEncabezado`),\nque el usuario pidi\u00f3 igual para Trabajo Social el 2026-12-16:\nel cargo, la unidad, el r\u00e9gimen, el nombramiento y los a\u00f1os de\nservicio. Con la misma forma que la ficha, para que la cabecera\nlea las dos, pero sin la remuneraci\u00f3n, la RMU ni las partidas.",
+                                "$ref": "#/components/schemas/RegimenLaboral"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "anios_servicio": {
+                        "type": "string"
+                    },
+                    "unidad_administrativa": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "nombre": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "nombre"
+                        ]
+                    },
+                    "puesto": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "cargo": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "id": {
+                                        "type": "integer"
+                                    },
+                                    "nombre": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "nombre"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "cargo"
+                        ]
+                    },
+                    "contrato_vigente": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "tipo_nombramiento": {
+                                "$ref": "#/components/schemas/TipoNombramiento"
+                            },
+                            "unidad_administrativa": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "id": {
+                                        "type": "integer"
+                                    },
+                                    "nombre": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "nombre"
+                                ]
+                            },
+                            "puesto": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "id": {
+                                        "type": "integer"
+                                    },
+                                    "cargo": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "properties": {
+                                            "id": {
+                                                "type": "integer"
+                                            },
+                                            "nombre": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "required": [
+                                            "id",
+                                            "nombre"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "cargo"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "tipo_nombramiento",
+                            "unidad_administrativa",
+                            "puesto"
+                        ]
+                    },
+                    "fotografia": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "La foto vigente, como en la ficha: la imagen la sirve\nFotografiaServidorPolicy, que se la deja ver a quien tiene\n`ver-datos-personales-servidor` (2026-12-16).",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "activada_en": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "activada_en"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "cedula",
+                    "nombre",
+                    "segundo_nombre",
+                    "apellido",
+                    "segundo_apellido",
+                    "fecha_nacimiento",
+                    "genero",
+                    "estado_civil",
+                    "tipo_sangre",
+                    "es_extranjero",
+                    "nacionalidad",
+                    "pais_origen",
+                    "numero_papeleta_votacion",
+                    "pasaporte_numero",
+                    "pasaporte_vencimiento",
+                    "codigo_medico",
+                    "telefono_celular",
+                    "telefono_convencional",
+                    "correo_personal",
+                    "direccion_domicilio",
+                    "contacto_emergencia_nombre",
+                    "contacto_emergencia_parentesco",
+                    "contacto_emergencia_telefono",
+                    "regimen_laboral",
+                    "anios_servicio",
+                    "unidad_administrativa",
+                    "puesto",
+                    "contrato_vigente",
+                    "fotografia"
+                ],
+                "title": "DatosPersonalesServidorResource"
             },
             "DeclaracionJuramentada": {
                 "type": "object",
@@ -90299,6 +91502,13 @@
                             "null"
                         ]
                     },
+                    "de_campania": {
+                        "type": "boolean",
+                        "description": "De d\u00f3nde sali\u00f3 y si quien lo ve lo puede anular (2026-12-14)."
+                    },
+                    "puede_anular": {
+                        "type": "string"
+                    },
                     "tecnico": {
                         "type": [
                             "object",
@@ -90395,7 +91605,9 @@
                     "soporte_anterior",
                     "anulado",
                     "anulado_en",
-                    "motivo_anulacion"
+                    "motivo_anulacion",
+                    "de_campania",
+                    "puede_anular"
                 ],
                 "title": "MantenimientoBienResource"
             },
@@ -96315,6 +97527,68 @@
                 ],
                 "title": "RegionExamenFisico"
             },
+            "RegistrarActividadRequest": {
+                "type": "object",
+                "description": "Registrar una actividad relevante (2026-12-14): qu\u00e9 le pidi\u00f3 el Jefe de TIC\nal t\u00e9cnico y cu\u00e1ndo, con una referencia opcional (el asunto del correo, el\nn\u00famero del memorando). Ya no se pregunta c\u00f3mo se la pidi\u00f3 (2026-12-14). Si\nya la hizo, el d\u00eda y lo que hizo: un d\u00eda de este mes, para que caiga en el\ninforme que todav\u00eda no se ha entregado.",
+                "properties": {
+                    "asunto": {
+                        "type": "string",
+                        "minLength": 5,
+                        "maxLength": 200
+                    },
+                    "descripcion": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 5000
+                    },
+                    "referencia_pedido": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 150
+                    },
+                    "pedido_en": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "bien_informatico_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "archivo": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "binary",
+                        "contentMediaType": "application/octet-stream",
+                        "maxLength": 10240
+                    },
+                    "realizada": {
+                        "type": "boolean"
+                    },
+                    "realizada_en": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "solucion": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 5000
+                    }
+                },
+                "required": [
+                    "asunto",
+                    "descripcion",
+                    "pedido_en",
+                    "realizada_en",
+                    "solucion"
+                ],
+                "title": "RegistrarActividadRequest"
+            },
             "RegistrarDevolucionCredencialRequest": {
                 "type": "object",
                 "description": "La tarjeta impresa volvi\u00f3 a Comunicaci\u00f3n Social (docs/diseno-comunicacion-social.md,\n6.5): el paso \u00abDevoluci\u00f3n de la credencial\u00bb de la desvinculaci\u00f3n.",
@@ -101693,6 +102967,13 @@
                             "en_mantenimiento",
                             "en_garantia"
                         ]
+                    },
+                    "ticket_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "\u00abEs del ticket\u2026\u00bb (2026-12-15): el que se resolvi\u00f3 sin mantenimiento."
                     }
                 },
                 "required": [
@@ -104170,6 +105451,31 @@
                     "tipo_ticket": {
                         "type": "string"
                     },
+                    "es_actividad_relevante": {
+                        "type": "boolean",
+                        "description": "Lo que el Jefe de TIC le pidi\u00f3 al t\u00e9cnico (2026-12-14): cu\u00e1ndo, y su referencia."
+                    },
+                    "pedido": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "referencia": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "fecha": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "referencia",
+                            "fecha"
+                        ]
+                    },
                     "nivel": {
                         "type": "integer"
                     },
@@ -104522,6 +105828,8 @@
                     "prioridad_etiqueta",
                     "canal",
                     "tipo_ticket",
+                    "es_actividad_relevante",
+                    "pedido",
                     "nivel",
                     "asunto",
                     "descripcion",
@@ -108049,12 +109357,17 @@
                             },
                             "nombre": {
                                 "type": "string"
+                            },
+                            "unidad": {
+                                "type": "string",
+                                "description": "La unidad sale de servidores.unidad_administrativa_id, que es\nde donde la lee el resto de la aplicaci\u00f3n, y no del puesto.\nUn servidor sin puesto conserva su unidad; al rev\u00e9s no pasa."
                             }
                         },
                         "required": [
                             "id",
                             "cedula",
-                            "nombre"
+                            "nombre",
+                            "unidad"
                         ]
                     },
                     "created_at": {
