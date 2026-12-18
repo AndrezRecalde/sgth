@@ -132,8 +132,9 @@ final class TicketController extends Controller
         $datos = $request->validate([
             'solucion'                => ['required', 'string', 'min:10', 'max:5000'],
             'registrar_mantenimiento' => ['nullable', 'boolean'],
-            // Correctivo, salvo que el pedido fuera una limpieza (2026-12-12).
-            'tipo_mantenimiento'      => ['nullable', Rule::enum(TipoMantenimiento::class)->only([TipoMantenimiento::CORRECTIVO, TipoMantenimiento::PREVENTIVO])],
+            // Correctivo, salvo que el pedido fuera una limpieza (2026-12-12) o
+            // una repotenciación (2026-12-18). Sin él, el previsto del ticket.
+            'tipo_mantenimiento'      => ['nullable', Rule::enum(TipoMantenimiento::class)],
             'estado_equipo'           => ['nullable', Rule::enum(EstadoBien::class)->only([
                 EstadoBien::DISPONIBLE, EstadoBien::EN_USO, EstadoBien::EN_MANTENIMIENTO, EstadoBien::EN_GARANTIA,
             ])],

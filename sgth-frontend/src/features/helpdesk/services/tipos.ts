@@ -3,6 +3,8 @@
  * `ComentarioTicketResource`. Se declaran a mano, como en el inventario.
  */
 
+import type { TipoMantenimiento } from '@/features/inventario-ti/services/tipos'
+
 export type EstadoTicket =
   | 'abierto' | 'asignado' | 'en_proceso' | 'pendiente_usuario' | 'resuelto' | 'cerrado' | 'anulado'
 
@@ -40,6 +42,11 @@ export type Ticket = {
   es_actividad_relevante: boolean
   /** Cómo y cuándo se pidió; solo en una actividad relevante. */
   pedido: PedidoActividad | null
+  /** El mantenimiento que se pidió con «Es un mantenimiento» (2026-12-18). */
+  tipo_mantenimiento: TipoMantenimiento | null
+  tipo_mantenimiento_etiqueta: string | null
+  /** Se cierra al resolverlo: la actividad relevante y el mantenimiento de un equipo sin custodio. */
+  cierra_al_resolver: boolean
   nivel: number
   asunto: string
   descripcion: string
@@ -106,7 +113,8 @@ export type CatalogosHelpdesk = {
    * Quién pide hoy las actividades relevantes. Solo llega a quien atiende
    * tickets; `null` si la Unidad de TIC no tiene jefe en la estructura.
    */
-  jefe_tic?: { nombre: string; es_usted: boolean } | null
+  /** `servidor_id`: quien pide el mantenimiento de un equipo sin custodio (2026-12-18). */
+  jefe_tic?: { servidor_id: number; nombre: string; es_usted: boolean } | null
 }
 
 /** `TicketResource.pedido`. `fecha` es `YYYY-MM-DD`. */
@@ -244,8 +252,8 @@ export type AsignarTicketData = { tecnico_id: number | null; unidad_tic_id: numb
 export type ResolverTicketData = {
   solucion: string
   registrar_mantenimiento: boolean
-  /** Correctivo, salvo que el pedido fuera una limpieza (2026-12-12). */
-  tipo_mantenimiento?: 'correctivo' | 'preventivo'
+  /** Correctivo, salvo una limpieza (2026-12-12) o una repotenciación (2026-12-18). */
+  tipo_mantenimiento?: TipoMantenimiento
   estado_equipo: string | null
   /** Uno de hardware sin equipo: el que se atendió, o por qué no es del inventario (2026-11-05). */
   bien_informatico_id?: number | null
@@ -275,4 +283,6 @@ export type NuevoTicketData = {
   prioridad?: PrioridadTicket
   /** Solo quien reparte: registrado ya asignado a este técnico (2026-12-14). */
   tecnico_id?: number
+  /** «Es un mantenimiento» (2026-12-18): el tipo previsto; el equipo es obligatorio. */
+  tipo_mantenimiento?: TipoMantenimiento
 }

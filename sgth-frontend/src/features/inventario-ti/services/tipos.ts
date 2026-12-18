@@ -265,37 +265,6 @@ export type Mantenimiento = {
   bien?: { id: number; codigo_institucional: string; tipo: string | null; marca: string | null; modelo: string | null } | null
 }
 
-export type RegistrarMantenimientoData = {
-  bien_informatico_id: number
-  tipo_mantenimiento: TipoMantenimiento
-  realizado_por: 'tic' | 'proveedor'
-  contrato_vigencia_id: number | null
-  fecha_mantenimiento: string
-  tecnico_id: number | null
-  descripcion: string
-  costo: number
-  /** En qué estado queda el equipo; «disponible» es «vuelve al servicio». */
-  estado_equipo: EstadoBien | null
-  /** «Es del ticket…» (2026-12-15): el del equipo que se resolvió sin mantenimiento. */
-  ticket_id: number | null
-}
-
-/**
- * El ticket del equipo resuelto o cerrado en los últimos 7 días (2026-12-15),
- * para el aviso de «Registrar mantenimiento». `mantenimiento` es el tipo del
- * que ya dejó, o null si se resolvió sin él.
- */
-export type TicketRecienteEquipo = {
-  id: number
-  folio: string
-  resuelto_en: string
-  /** El código del equipo, para nombrarlo en el aviso. */
-  equipo: string | null
-  mantenimiento: string | null
-  /** Quien lo ve puede abrir ese ticket: el técnico, solo los que tiene asignados. */
-  puede_ver: boolean
-}
-
 export type FiltrosMantenimientos = {
   search?: string
   tipo_mantenimiento?: TipoMantenimiento

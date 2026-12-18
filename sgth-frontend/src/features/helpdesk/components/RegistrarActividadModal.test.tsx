@@ -15,7 +15,7 @@ import { RegistrarActividadModal } from './RegistrarActividadModal'
 */
 
 const mocks = vi.hoisted(() => ({
-  jefe: { nombre: 'Mariana Estupiñán', es_usted: false } as CatalogosHelpdesk['jefe_tic'],
+  jefe: { servidor_id: 8, nombre: 'Mariana Estupiñán', es_usted: false } as CatalogosHelpdesk['jefe_tic'],
   registrar: vi.fn(),
 }))
 vi.mock('../hooks/useTickets', () => ({ useCatalogosHelpdesk: () => ({ data: { jefe_tic: mocks.jefe } }) }))
@@ -37,7 +37,7 @@ const escribir = (etiqueta: string, valor: string) =>
   fireEvent.change(screen.getByLabelText(etiqueta, { exact: false }), { target: { value: valor } })
 
 beforeEach(() => {
-  mocks.jefe = { nombre: 'Mariana Estupiñán', es_usted: false }
+  mocks.jefe = { servidor_id: 8, nombre: 'Mariana Estupiñán', es_usted: false }
   mocks.registrar.mockReset().mockResolvedValue({ id: 5 })
 })
 afterEach(cleanup)

@@ -4,6 +4,7 @@ namespace App\Http\Requests\Helpdesk;
 
 use App\Enums\Permiso;
 use App\Enums\PrioridadTicket;
+use App\Enums\TipoMantenimiento;
 use App\Models\User;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -20,6 +21,10 @@ use Illuminate\Validation\Rule;
  *
  * Quien reparte puede registrarlo ya asignado (2026-12-14): con `tecnico_id`,
  * que solo cuenta a nombre de otro.
+ *
+ * Con «Es un mantenimiento» (2026-12-18) llega el tipo previsto y el equipo es
+ * obligatorio. También solo a nombre de otro: el Portal no lo manda. Que el
+ * solicitante sea el custodio del equipo lo comprueba el servicio.
  */
 final class CrearTicketRequest extends FormRequest
 {
@@ -56,7 +61,8 @@ final class CrearTicketRequest extends FormRequest
             'prioridad'           => ['nullable', Rule::enum(PrioridadTicket::class)],
             'asunto'              => ['required_without:problema_frecuente_id', 'nullable', 'string', 'min:5', 'max:200'],
             'descripcion'         => ['required_without:problema_frecuente_id', 'nullable', 'string', 'min:10', 'max:5000'],
-            'bien_informatico_id' => ['nullable', 'integer', Rule::exists('bienes_informaticos', 'id')->whereNull('deleted_at')],
+            'bien_informatico_id' => ['required_with:tipo_mantenimiento', 'nullable', 'integer', Rule::exists('bienes_informaticos', 'id')->whereNull('deleted_at')],
+            'tipo_mantenimiento'  => ['exclude_without:servidor_id', 'nullable', Rule::enum(TipoMantenimiento::class)],
             'archivo'             => ['nullable', 'file', 'max:' . $adjuntos['max_kb'], 'mimes:' . implode(',', $adjuntos['tipos'])],
             // Ya asignado: un usuario activo que atiende tickets. Sin `servidor_id`
             // (el Portal) no se toma en cuenta.
@@ -77,6 +83,7 @@ final class CrearTicketRequest extends FormRequest
             'categoria_id.required_without' => 'Elija de qué se trata.',
             'asunto.required_without'       => 'Resuma el problema.',
             'descripcion.required_without'  => 'Cuéntenos qué pasa.',
+            'bien_informatico_id.required_with' => 'Elija el equipo del mantenimiento.',
         ];
     }
 
@@ -93,6 +100,7 @@ final class CrearTicketRequest extends FormRequest
             'asunto'              => 'asunto',
             'descripcion'         => 'descripción',
             'bien_informatico_id' => 'equipo',
+            'tipo_mantenimiento'  => 'tipo de mantenimiento',
             'archivo'             => 'archivo adjunto',
         ];
     }

@@ -53,6 +53,9 @@ final class TicketEstadoService implements TicketEstadoServiceInterface
      */
     public const CIERRE_DE_ACTIVIDAD = 'Se cerró sola: una actividad relevante no espera confirmación.';
 
+    /** El mantenimiento de un equipo sin custodio (2026-12-18): nadie tiene que confirmarlo. */
+    public const CIERRE_SIN_CUSTODIO = 'Se cerró sola: el equipo no tiene custodio que confirme el mantenimiento.';
+
     public function __construct(
         private readonly TicketCarga $carga,
         private readonly MantenimientoServiceInterface $mantenimientos,
@@ -120,7 +123,7 @@ final class TicketEstadoService implements TicketEstadoServiceInterface
 
     public function resolver(Ticket $ticket, User $tecnico, array $datos): Ticket
     {
-        $actividad = $ticket->esActividadRelevante();
+        $cierra = $ticket->cierraAlResolver();
         $resuelto = $this->pasar($ticket, EstadoTicket::RESUELTO, function (Ticket $t) use ($tecnico, $datos) {
             $t->forceFill(['solucion' => $datos['solucion'], 'resuelto_en' => now(), 'resuelto_por' => $tecnico->id]);
             $this->sla->marcarRespuesta($t);
@@ -132,13 +135,16 @@ final class TicketEstadoService implements TicketEstadoServiceInterface
             // el de consumibles lleva equipo, pero no es un mantenimiento (5.4c).
             // Desde el 2026-12-12 puede quedar como preventivo, si el pedido era
             // una limpieza: así el técnico no registra mantenimientos sueltos.
-            $registrar = $datos['registrar_mantenimiento'] ?? $deHardware;
+            // Desde el 2026-12-18, todo mantenimiento sale de un ticket: también
+            // la repotenciación, y el que se pidió con «Es un mantenimiento» lo
+            // deja aunque la categoría no sea de hardware, con el tipo previsto.
+            $registrar = $datos['registrar_mantenimiento'] ?? ($deHardware || $t->tipo_mantenimiento !== null);
             $detalle = $sinEquipo ? "Resuelto sin equipo del inventario: {$sinEquipo}" : null;
             if ($t->bien_informatico_id && $registrar) {
                 $this->mantenimientos->registrar([
                     'bien_informatico_id' => $t->bien_informatico_id,
                     'ticket_id'           => $t->id,
-                    'tipo_mantenimiento'  => $datos['tipo_mantenimiento'] ?? 'correctivo',
+                    'tipo_mantenimiento'  => $datos['tipo_mantenimiento'] ?? $t->tipo_mantenimiento?->value ?? 'correctivo',
                     'realizado_por'       => 'tic',
                     'fecha_mantenimiento' => now()->toDateString(),
                     'tecnico_id'          => $tecnico->id,
@@ -168,16 +174,16 @@ final class TicketEstadoService implements TicketEstadoServiceInterface
             }
 
             return $detalle;
-        }, $actividad ? null : 'resuelto');
+        }, $cierra ? null : 'resuelto');
 
-        if (! $actividad) {
+        if (! $cierra) {
             return $resuelto;
         }
 
         return $this->pasar($resuelto, EstadoTicket::CERRADO, function (Ticket $t) {
             $t->update(['fecha_cierre' => now()]);
 
-            return self::CIERRE_DE_ACTIVIDAD;
+            return $t->esActividadRelevante() ? self::CIERRE_DE_ACTIVIDAD : self::CIERRE_SIN_CUSTODIO;
         });
     }
 

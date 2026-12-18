@@ -9,7 +9,7 @@ import { DataState, MotivoModal, PAGINACION_ES, PageHeader, PageShell, SgthTable
 import { ROUTES } from '@/config/routes'
 import { useAuth } from '@/hooks/useAuth'
 import { useContainedInput } from '@/hooks/useContainedInput'
-import { MantenimientoModal } from '@/features/inventario-ti/components/MantenimientoModal'
+import { RegistrarTicketModal } from '@/features/helpdesk/components/RegistrarTicketModal'
 import { columnasMantenimientos } from '@/features/inventario-ti/components/mantenimientos.columns'
 import { useMantenimientoMutations, useMantenimientos } from '@/features/inventario-ti/hooks/useMantenimientos'
 import type { FiltrosMantenimientos, Mantenimiento, TipoMantenimiento } from '@/features/inventario-ti/services/tipos'
@@ -22,20 +22,25 @@ const TIPOS: { value: TipoMantenimiento; label: string }[] = [
 const QUIEN = [{ value: 'tic', label: 'TIC' }, { value: 'proveedor', label: 'Proveedor' }]
 const MOSTRAR = [{ value: 'no', label: 'Sin los anulados' }, { value: 'si', label: 'Con los anulados' }]
 
-/** Todos los mantenimientos: lo que TIC y los proveedores le han hecho a los equipos. */
+/**
+ * Todos los mantenimientos: lo que TIC y los proveedores le han hecho a los
+ * equipos. Desde el 2026-12-18 salen de un ticket o de una campaña; aquí se
+ * consultan, y el coordinador y el jefe piden uno nuevo con «Pedir un
+ * mantenimiento», que abre «Registrar un ticket» con el interruptor puesto.
+ */
 export function MantenimientosView() {
   const router = useRouter()
   const compacto = useContainedInput('sm')
   const { hasPermiso } = useAuth()
-  // El mantenimiento suelto: el jefe y el coordinador, el de cualquiera; el
-  // técnico (2026-12-14), el suyo y de este mes. Anular, lo que dice cada fila.
-  const puedeRegistrar = hasPermiso('gestionar-inventario-ti') || hasPermiso('registrar-mantenimiento')
+  // Pedirlo es registrar un ticket a nombre del custodio: el coordinador y el
+  // jefe. El técnico no crea tickets. Anular, lo que dice cada fila.
+  const puedePedir = hasPermiso('registrar-ticket-a-nombre')
 
   const [page, setPage] = useState(1)
   const [filtros, setFiltros] = useState<FiltrosMantenimientos>({})
   const [busqueda, setBusqueda] = useState('')
   const [search] = useDebouncedValue(busqueda.trim(), 300)
-  const [registrar, setRegistrar] = useState(false)
+  const [pedir, setPedir] = useState(false)
   const [anularMant, setAnularMant] = useState<Mantenimiento | null>(null)
   const { anular } = useMantenimientoMutations()
 
@@ -61,8 +66,8 @@ export function MantenimientosView() {
       <PageHeader
         title="Mantenimientos"
         description="Preventivos, reparaciones y repotenciaciones de los equipos, hechos por TIC o por el proveedor"
-        actions={puedeRegistrar ? (
-          <Button variant="light" leftSection={<IconPlus size={16} />} onClick={() => setRegistrar(true)}>Registrar mantenimiento</Button>
+        actions={puedePedir ? (
+          <Button variant="light" leftSection={<IconPlus size={16} />} onClick={() => setPedir(true)}>Pedir un mantenimiento</Button>
         ) : undefined}
       />
       <Toolbar actions={hayFiltros ? <Button variant="subtle" onClick={limpiar}>Quitar los filtros</Button> : undefined}>
@@ -91,14 +96,15 @@ export function MantenimientosView() {
         } : {
           icon: IconTool,
           title: 'Todavía no hay mantenimientos',
-          description: 'Regístrelos desde aquí o desde la ficha del equipo.',
+          description: 'Quedan al resolver los tickets de mantenimiento y en las campañas de preventivo.',
         }}
       >
         <SgthTable {...PAGINACION_ES} records={data?.data ?? []} columns={columnasMantenimientos(accionesDe)}
           totalRecords={data?.total ?? 0} recordsPerPage={15} page={page} onPageChange={setPage} minHeight={200} />
       </DataState>
 
-      <MantenimientoModal opened={registrar} onClose={() => setRegistrar(false)} />
+      <RegistrarTicketModal opened={pedir} onClose={() => setPedir(false)} mantenimiento={{}}
+        onCreado={(t) => router.push(ROUTES.TIC.TICKET(t.id))} />
       <MotivoModal
         opened={anularMant !== null}
         onClose={() => setAnularMant(null)}
