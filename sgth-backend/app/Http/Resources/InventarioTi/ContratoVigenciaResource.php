@@ -7,7 +7,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * Un contrato de vigencia tecnológica, con su cronograma y cuántos equipos
- * cubre.
+ * cubre. Del archivo dice solo si lo tiene, su nombre y cuándo se subió: el
+ * PDF se descarga por su ruta.
  *
  * @mixin \App\Models\InventarioTi\ContratoVigencia
  */
@@ -20,6 +21,8 @@ class ContratoVigenciaResource extends JsonResource
         return [
             'id'               => $this->id,
             'proceso'          => $this->proceso,
+            'tipo_contrato'    => $this->tipo_contrato?->value,
+            'tipo_contrato_etiqueta' => $this->tipo_contrato?->etiqueta(),
             'proveedor'        => $this->proveedor,
             'objeto'           => $this->objeto,
             'administrador_id' => $this->administrador_id,
@@ -29,6 +32,10 @@ class ContratoVigenciaResource extends JsonResource
             'vigente'          => $this->fecha_fin === null || $this->fecha_fin->greaterThanOrEqualTo($hoy),
             'observaciones'    => $this->observaciones,
             'bienes_count'     => $this->bienes_count ?? null,
+            'archivo'          => $this->archivo_ruta ? [
+                'nombre'    => $this->archivo_nombre,
+                'subido_en' => $this->archivo_subido_en?->toIso8601String(),
+            ] : null,
             'administrador'    => $this->whenLoaded('administrador', fn () => $this->administrador ? [
                 'id'     => $this->administrador->id,
                 'cedula' => $this->administrador->cedula,

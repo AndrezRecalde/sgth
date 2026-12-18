@@ -1734,6 +1734,9 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
                 Route::get('contratos-vigencia', [ContratoVigenciaController::class, 'index']);
                 Route::get('contratos-vigencia/{contrato}', [ContratoVigenciaController::class, 'show'])
                     ->whereNumber('contrato');
+                // El PDF del contrato (2026-12-18): lo ve quien ve el contrato.
+                Route::get('contratos-vigencia/{contrato}/archivo', [ContratoVigenciaController::class, 'archivo'])
+                    ->whereNumber('contrato');
             });
             Route::middleware($gestionar)->group(function () {
                 Route::post('tipos', [CatalogoInventarioController::class, 'guardarTipo'])->name('tipos.store');
@@ -1751,6 +1754,8 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
                 Route::post('contratos-vigencia', [ContratoVigenciaController::class, 'store']);
                 Route::put('contratos-vigencia/{contrato}', [ContratoVigenciaController::class, 'update']);
                 Route::delete('contratos-vigencia/{contrato}', [ContratoVigenciaController::class, 'destroy']);
+                Route::post('contratos-vigencia/{contrato}/archivo', [ContratoVigenciaController::class, 'subirArchivo'])
+                    ->whereNumber('contrato');
             });
 
             // La ubicación habitual de cada unidad y la mudanza en lote: la

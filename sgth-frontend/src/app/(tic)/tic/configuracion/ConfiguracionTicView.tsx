@@ -48,7 +48,7 @@ export function ConfiguracionTicView() {
               <Tabs.Tab value="tipos" leftSection={<IconCategory size={14} />}>Tipos y subtipos</Tabs.Tab>
               <Tabs.Tab value="marcas" leftSection={<IconTag size={14} />}>Marcas</Tabs.Tab>
               <Tabs.Tab value="ubicaciones" leftSection={<IconBuilding size={14} />}>Ubicaciones</Tabs.Tab>
-              <Tabs.Tab value="contratos" leftSection={<IconFileCertificate size={14} />}>Contratos de vigencia</Tabs.Tab>
+              <Tabs.Tab value="contratos" leftSection={<IconFileCertificate size={14} />}>Contratos</Tabs.Tab>
               {prestamos && <Tabs.Tab value="prestamos" leftSection={<IconPresentation size={14} />}>Préstamos</Tabs.Tab>}
             </>
           )}
