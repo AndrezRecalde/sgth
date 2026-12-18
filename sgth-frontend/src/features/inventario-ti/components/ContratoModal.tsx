@@ -1,22 +1,25 @@
 'use client'
 
-import { Button, Grid, Stack, TextInput, Textarea } from '@mantine/core'
+import { useState } from 'react'
+import { Anchor, Button, Grid, Select, Stack, Text, TextInput, Textarea } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { IconPlus } from '@tabler/icons-react'
 import { Controller, useFieldArray, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { FormModal, SectionHeading, SgthTable } from '@/components/ui'
+import { FormModal, SectionHeading, SgthTable, notificar } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { erroresAlFormulario } from '@/lib/erroresAlFormulario'
-import { fromDateValueOrNull, toDateValue } from '@/lib/fecha'
+import { formatFecha, fromDateValueOrNull, toDateValue } from '@/lib/fecha'
 import { BuscarServidorSelect } from '@/features/expediente/components/BuscarServidorSelect'
-import { useCatalogoMutations } from '../hooks/useCatalogosInventario'
+import { ZonaArchivo } from '@/features/expediente/components/ZonaArchivo'
+import { TIPOS_CONTRATO } from '../constants/contratos'
+import { useArchivoContrato, useCatalogoMutations } from '../hooks/useCatalogosInventario'
 import { contratoSchema, type ContratoFormData } from '../schemas/contrato.schema'
 import { catalogosService } from '../services/catalogosService'
-import type { ContratoVigencia } from '../services/tipos'
+import type { ContratoVigencia, TipoContrato } from '../services/tipos'
 import { columnasCronograma } from './cronograma.columns'
 
-const CAMPOS = ['proceso', 'proveedor', 'objeto', 'administrador_id', 'fecha_inicio', 'fecha_fin', 'observaciones', 'cronograma']
+const CAMPOS = ['proceso', 'tipo_contrato', 'proveedor', 'objeto', 'administrador_id', 'fecha_inicio', 'fecha_fin', 'observaciones', 'cronograma']
 
 interface Props {
   opened: boolean
@@ -24,7 +27,10 @@ interface Props {
   contrato: ContratoVigencia | null
 }
 
-/** El contrato de vigencia tecnológica de un proceso de compra, con su cronograma. */
+/**
+ * El contrato de vigencia tecnológica de un proceso de compra, con su tipo de
+ * procedimiento, su cronograma y su PDF (2026-12-18).
+ */
 export function ContratoModal({ opened, onClose, contrato }: Props) {
   return opened ? <Formulario onClose={onClose} contrato={contrato} /> : null
 }
@@ -32,10 +38,16 @@ export function ContratoModal({ opened, onClose, contrato }: Props) {
 function Formulario({ onClose, contrato }: Omit<Props, 'opened'>) {
   const contained = useContainedInput()
   const { guardar } = useCatalogoMutations('contrato', catalogosService.contrato)
+  const { subir, abrir } = useArchivoContrato()
+  // El PDF se sube después de guardar. Si el contrato se guardó y el PDF no,
+  // el siguiente intento corrige ese contrato en vez de registrarlo otra vez.
+  const [guardadoId, setGuardadoId] = useState(contrato?.id)
   const { register, control, handleSubmit, setError, formState: { errors } } = useForm<ContratoFormData>({
     resolver: zodResolver(contratoSchema),
     defaultValues: {
       proceso: contrato?.proceso ?? '',
+      tipo_contrato: contrato?.tipo_contrato ?? '',
+      archivo: null,
       proveedor: contrato?.proveedor ?? '',
       objeto: contrato?.objeto ?? '',
       administrador_id: contrato?.administrador_id ?? null,
@@ -48,18 +60,36 @@ function Formulario({ onClose, contrato }: Omit<Props, 'opened'>) {
   const { fields, append, remove } = useFieldArray({ control, name: 'cronograma' })
 
   const nulo = (v: string) => (v.trim() === '' ? null : v.trim())
-  const enviar = (v: ContratoFormData) =>
-    guardar.mutateAsync({
-      id: contrato?.id,
-      data: {
-        proceso: v.proceso, proveedor: nulo(v.proveedor), objeto: nulo(v.objeto),
-        administrador_id: v.administrador_id, fecha_inicio: nulo(v.fecha_inicio), fecha_fin: nulo(v.fecha_fin),
-        observaciones: nulo(v.observaciones),
-        cronograma: v.cronograma.map((c) => ({ ...c, descripcion: nulo(c.descripcion) })),
-      },
-    })
-      .then(onClose)
-      .catch((e) => erroresAlFormulario(e, setError, CAMPOS, 'No se pudo guardar el contrato'))
+  const enviar = async (v: ContratoFormData) => {
+    let id = guardadoId
+    try {
+      const guardado = await guardar.mutateAsync({
+        id,
+        data: {
+          proceso: v.proceso, tipo_contrato: v.tipo_contrato as TipoContrato,
+          proveedor: nulo(v.proveedor), objeto: nulo(v.objeto),
+          administrador_id: v.administrador_id, fecha_inicio: nulo(v.fecha_inicio), fecha_fin: nulo(v.fecha_fin),
+          observaciones: nulo(v.observaciones),
+          cronograma: v.cronograma.map((c) => ({ ...c, descripcion: nulo(c.descripcion) })),
+        },
+      }) as ContratoVigencia
+      id = guardado.id
+      setGuardadoId(guardado.id)
+    } catch (e) {
+      erroresAlFormulario(e, setError, CAMPOS, 'No se pudo guardar el contrato')
+      return
+    }
+
+    if (v.archivo) {
+      try {
+        await subir.mutateAsync({ id, archivo: v.archivo })
+      } catch (e) {
+        erroresAlFormulario(e, setError, ['archivo'], null)
+        return
+      }
+    }
+    onClose()
+  }
 
   const fecha = (campo: 'fecha_inicio' | 'fecha_fin', label: string) => (
     <Controller name={campo} control={control} render={({ field }) => (
@@ -73,10 +103,10 @@ function Formulario({ onClose, contrato }: Omit<Props, 'opened'>) {
     <FormModal
       opened
       onClose={onClose}
-      title={contrato ? 'Editar contrato de vigencia' : 'Nuevo contrato de vigencia'}
+      title={contrato ? 'Editar contrato' : 'Nuevo contrato'}
       onSubmit={handleSubmit(enviar)}
       submitLabel={contrato ? 'Guardar cambios' : 'Registrar contrato'}
-      submitting={guardar.isPending}
+      submitting={guardar.isPending || subir.isPending}
       closeOnClickOutside={false}
       size="xl"
     >
@@ -85,6 +115,13 @@ function Formulario({ onClose, contrato }: Omit<Props, 'opened'>) {
           <Grid.Col span={{ base: 12, sm: 6 }}>
             <TextInput label="Proceso de compra" placeholder="Ej.: SIE-GADPE-018-2021" withAsterisk
               error={errors.proceso?.message} {...contained} {...register('proceso')} />
+          </Grid.Col>
+          <Grid.Col span={{ base: 12, sm: 6 }}>
+            <Controller name="tipo_contrato" control={control} render={({ field }) => (
+              <Select label="Tipo de contrato" placeholder="Seleccionar" withAsterisk data={TIPOS_CONTRATO}
+                error={errors.tipo_contrato?.message} {...contained}
+                value={field.value || null} onChange={(t) => field.onChange(t ?? '')} />
+            )} />
           </Grid.Col>
           <Grid.Col span={{ base: 12, sm: 6 }}>
             <TextInput label="Proveedor" placeholder="Razón social"
@@ -96,13 +133,37 @@ function Formulario({ onClose, contrato }: Omit<Props, 'opened'>) {
                 onChange={field.onChange} error={errors.administrador_id?.message} />
             )} />
           </Grid.Col>
-          <Grid.Col span={{ base: 6, sm: 3 }}>{fecha('fecha_inicio', 'Inicio')}</Grid.Col>
-          <Grid.Col span={{ base: 6, sm: 3 }}>{fecha('fecha_fin', 'Fin')}</Grid.Col>
+          <Grid.Col span={{ base: 6, sm: 6 }}>{fecha('fecha_inicio', 'Inicio')}</Grid.Col>
+          <Grid.Col span={{ base: 6, sm: 6 }}>{fecha('fecha_fin', 'Fin')}</Grid.Col>
           <Grid.Col span={12}>
             <Textarea label="Objeto" placeholder="Opcional. Qué cubre el contrato" autosize minRows={2}
               error={errors.objeto?.message} {...contained} {...register('objeto')} />
           </Grid.Col>
         </Grid>
+
+        <SectionHeading title="Contrato firmado" />
+        {contrato?.archivo && (
+          <Text size="sm" c="dimmed">
+            Ya tiene {contrato.archivo.nombre}
+            {contrato.archivo.subido_en ? `, subido el ${formatFecha(contrato.archivo.subido_en)}` : ''}.{' '}
+            <Anchor component="button" type="button" size="sm"
+              onClick={() => abrir.mutate({ id: contrato.id, proceso: contrato.proceso, nombre: contrato.archivo?.nombre ?? `contrato-${contrato.proceso}.pdf` })}>
+              Abrirlo
+            </Anchor>
+            . Si sube otro, lo reemplaza.
+          </Text>
+        )}
+        <Controller name="archivo" control={control} render={({ field }) => (
+          <ZonaArchivo
+            value={field.value}
+            onChange={field.onChange}
+            error={errors.archivo?.message}
+            onRechazo={(m) => notificar.error('El contrato no sirve', m)}
+            accept={['application/pdf']}
+            maxMb={20}
+            formatos="PDF — máx. 20 MB"
+          />
+        )} />
 
         <SectionHeading
           title="Cronograma de mantenimientos"

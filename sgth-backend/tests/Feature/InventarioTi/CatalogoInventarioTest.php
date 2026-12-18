@@ -7,6 +7,10 @@ use App\Models\InventarioTi\Marca;
 use App\Models\InventarioTi\TipoBien;
 use App\Models\User;
 use App\Enums\RegimenLaboral;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Database\Seeders\InventarioTiCatalogoSeeder;
 use Database\Seeders\RolPermisoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -97,6 +101,7 @@ test('el contrato de vigencia guarda su cronograma y lo reemplaza al editar', fu
 
     $creado = $this->postJson('/api/v1/inventario/contratos-vigencia', [
         'proceso'          => 'SIE-GADPE-018-2021',
+        'tipo_contrato'    => 'subasta_inversa_electronica',
         'administrador_id' => $administrador->id,
         'fecha_inicio'     => '2021-10-04',
         'fecha_fin'        => '2024-10-30',
@@ -117,10 +122,73 @@ test('el contrato de vigencia guarda su cronograma y lo reemplaza al editar', fu
 
     expect(ContratoVigencia::find($id)->cronograma()->pluck('descripcion')->all())->toBe(['Tercer año']);
 
-    $this->postJson('/api/v1/inventario/contratos-vigencia', ['proceso' => 'sie-gadpe-018-2021'])->assertStatus(422);
+    $this->postJson('/api/v1/inventario/contratos-vigencia', ['proceso' => 'sie-gadpe-018-2021', 'tipo_contrato' => 'infima_cuantia'])
+        ->assertStatus(422)->assertJsonValidationErrors(['proceso'], 'errores');
     $this->postJson('/api/v1/inventario/contratos-vigencia', [
-        'proceso' => 'OTRO-2025', 'fecha_inicio' => '2025-01-01', 'fecha_fin' => '2024-01-01',
-    ])->assertStatus(422);
+        'proceso' => 'OTRO-2025', 'tipo_contrato' => 'infima_cuantia', 'fecha_inicio' => '2025-01-01', 'fecha_fin' => '2024-01-01',
+    ])->assertStatus(422)->assertJsonValidationErrors(['fecha_fin'], 'errores');
+});
+
+test('el contrato pide su tipo de procedimiento (2026-12-18)', function () {
+    $this->postJson('/api/v1/inventario/contratos-vigencia', ['proceso' => 'IC-GADPE-001-2026'])
+        ->assertStatus(422)->assertJsonValidationErrors(['tipo_contrato'], 'errores');
+    $this->postJson('/api/v1/inventario/contratos-vigencia', ['proceso' => 'IC-GADPE-001-2026', 'tipo_contrato' => 'catalogo_electronico'])
+        ->assertStatus(422)->assertJsonValidationErrors(['tipo_contrato'], 'errores');
+
+    $creado = $this->postJson('/api/v1/inventario/contratos-vigencia', ['proceso' => 'IC-GADPE-001-2026', 'tipo_contrato' => 'infima_cuantia'])
+        ->assertCreated();
+    expect($creado->json('datos.tipo_contrato'))->toBe('infima_cuantia')
+        ->and($creado->json('datos.tipo_contrato_etiqueta'))->toBe('Ínfima Cuantía')
+        ->and($creado->json('datos.archivo'))->toBeNull();
+
+    // Uno de antes, sin tipo: se corrige por partes, pero el tipo no se vacía.
+    $viejo = ContratoVigencia::create(['proceso' => 'SIE-2021-VIEJO']);
+    $this->putJson("/api/v1/inventario/contratos-vigencia/{$viejo->id}", ['proveedor' => 'Proveedor S.A.'])->assertOk()
+        ->assertJsonPath('datos.tipo_contrato', null);
+    $this->putJson("/api/v1/inventario/contratos-vigencia/{$viejo->id}", ['tipo_contrato' => null])
+        ->assertStatus(422)->assertJsonValidationErrors(['tipo_contrato'], 'errores');
+    $this->putJson("/api/v1/inventario/contratos-vigencia/{$viejo->id}", ['tipo_contrato' => 'regimen_especial'])->assertOk()
+        ->assertJsonPath('datos.tipo_contrato_etiqueta', 'Régimen Especial');
+
+    // La base tampoco admite un tipo que no existe.
+    expect(fn () => DB::table('contratos_vigencia')->where('id', $viejo->id)->update(['tipo_contrato' => 'otro']))
+        ->toThrow(QueryException::class);
+});
+
+test('el PDF del contrato se sube, se reemplaza y se descarga (2026-12-18)', function () {
+    Storage::fake('local');
+    $contrato = ContratoVigencia::create(['proceso' => 'SIE-GADPE-018-2021', 'tipo_contrato' => 'subasta_inversa_electronica']);
+    $url = "/api/v1/inventario/contratos-vigencia/{$contrato->id}/archivo";
+
+    $this->getJson($url)->assertNotFound();
+
+    $this->post($url, ['archivo' => UploadedFile::fake()->create('contrato.docx', 50)], ['Accept' => 'application/json'])
+        ->assertStatus(422)->assertJsonValidationErrors(['archivo'], 'errores');
+    $this->post($url, ['archivo' => UploadedFile::fake()->create('grande.pdf', 20481, 'application/pdf')], ['Accept' => 'application/json'])
+        ->assertStatus(422)->assertJsonValidationErrors(['archivo'], 'errores');
+
+    $subido = $this->post($url, ['archivo' => UploadedFile::fake()->create('contrato.pdf', 100, 'application/pdf')], ['Accept' => 'application/json'])
+        ->assertOk();
+    expect($subido->json('datos.archivo.nombre'))->toBe('contrato.pdf')
+        ->and($subido->json('datos.archivo.subido_en'))->not->toBeNull();
+    $primero = $contrato->fresh()->archivo_ruta;
+    Storage::disk('local')->assertExists($primero);
+    expect($primero)->toStartWith("inventario/contratos/{$contrato->id}/")
+        ->and($contrato->fresh()->archivo_subido_por)->toBe($this->tecnico->id);
+
+    // Reemplazarlo borra el anterior.
+    $this->post($url, ['archivo' => UploadedFile::fake()->create('contrato-firmado.pdf', 100, 'application/pdf')], ['Accept' => 'application/json'])
+        ->assertOk()->assertJsonPath('datos.archivo.nombre', 'contrato-firmado.pdf');
+    Storage::disk('local')->assertMissing($primero);
+    Storage::disk('local')->assertExists($contrato->fresh()->archivo_ruta);
+
+    $descarga = $this->get($url)->assertOk();
+    expect($descarga->headers->get('content-disposition'))->toContain('contrato-firmado.pdf');
+
+    // La lista dice que lo tiene, sin la ruta del disco.
+    $fila = collect($this->getJson('/api/v1/inventario/contratos-vigencia')->json('datos'))->firstWhere('id', $contrato->id);
+    expect($fila['archivo']['nombre'])->toBe('contrato-firmado.pdf')
+        ->and($fila)->not->toHaveKey('archivo_ruta');
 });
 
 test('un contrato que cubre equipos no se borra', function () {
@@ -188,4 +256,19 @@ test('el auditor consulta los catalogos pero no los cambia', function () {
     $this->getJson('/api/v1/inventario/contratos-vigencia')->assertOk();
     $this->postJson('/api/v1/inventario/marcas', ['nombre' => 'ACER'])->assertForbidden();
     $this->postJson('/api/v1/inventario/contratos-vigencia', ['proceso' => 'X'])->assertForbidden();
+});
+
+test('quien consulta los contratos descarga su PDF, pero no lo sube (2026-12-18)', function () {
+    Storage::fake('local');
+    $contrato = ContratoVigencia::create(['proceso' => 'SIE-2023-01', 'tipo_contrato' => 'regimen_especial']);
+    $this->post("/api/v1/inventario/contratos-vigencia/{$contrato->id}/archivo",
+        ['archivo' => UploadedFile::fake()->create('contrato.pdf', 10, 'application/pdf')], ['Accept' => 'application/json'])->assertOk();
+
+    $auditor = User::factory()->create(['primer_login' => false]);
+    $auditor->assignRole('auditor');
+    $this->actingAs($auditor, 'sanctum');
+
+    $this->get("/api/v1/inventario/contratos-vigencia/{$contrato->id}/archivo")->assertOk();
+    $this->post("/api/v1/inventario/contratos-vigencia/{$contrato->id}/archivo",
+        ['archivo' => UploadedFile::fake()->create('otro.pdf', 10, 'application/pdf')], ['Accept' => 'application/json'])->assertForbidden();
 });

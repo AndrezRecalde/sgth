@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { notificar } from '@/components/ui'
+import { abrirOGuardarArchivo } from '@/lib/archivo'
 import { clavesInventario } from '../constants/claves'
 import { catalogosService } from '../services/catalogosService'
 
@@ -74,4 +75,27 @@ export function useCatalogoMutations<D>(recurso: Recurso, servicio: ServicioCata
   })
 
   return { guardar, eliminar }
+}
+
+/**
+ * El PDF del contrato (2026-12-18): subirlo o reemplazarlo, y abrirlo. Subirlo
+ * no notifica el éxito: va junto con guardar el contrato, que ya lo dice.
+ */
+export function useArchivoContrato() {
+  const qc = useQueryClient()
+
+  const subir = useMutation({
+    mutationFn: ({ id, archivo }: { id: number; archivo: File }) => catalogosService.subirArchivoContrato(id, archivo),
+    onSuccess: () => qc.invalidateQueries({ queryKey: clavesInventario.catalogos.contratos }),
+    onError: notificar.alFallarSalvoCampos('No se pudo subir el contrato'),
+  })
+
+  const abrir = useMutation({
+    mutationFn: ({ id, proceso, nombre }: { id: number; proceso: string; nombre: string }) => notificar.documento(
+      { espera: `Abriendo el contrato ${proceso}`, fallo: 'No se pudo abrir el contrato' },
+      async () => abrirOGuardarArchivo(await catalogosService.archivoContrato(id), nombre),
+    ),
+  })
+
+  return { subir, abrir }
 }

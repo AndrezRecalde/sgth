@@ -12,9 +12,15 @@ const ventanaSchema = z.object({
 /**
  * Un contrato de vigencia tecnológica y sus ventanas de mantenimiento. El
  * cronograma se guarda entero: reemplaza al anterior.
+ *
+ * Desde el 2026-12-18 pide el tipo de procedimiento, también al editar uno de
+ * antes que no lo tenía, y admite el PDF del contrato, que se sube después de
+ * guardarlo.
  */
 export const contratoSchema = z.object({
   proceso: z.string().trim().min(3, 'Indique el proceso de compra').max(100, 'Máximo 100 caracteres'),
+  tipo_contrato: z.string().min(1, 'Elija el tipo de contrato'),
+  archivo: z.instanceof(File).nullable(),
   proveedor: z.string().trim().max(200, 'Máximo 200 caracteres'),
   objeto: z.string().trim().max(2000, 'Máximo 2000 caracteres'),
   administrador_id: z.number().nullable(),

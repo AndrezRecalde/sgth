@@ -144,9 +144,15 @@ export type Ubicacion = {
 
 export type VentanaCronograma = { id?: number; fecha_desde: string; fecha_hasta: string; descripcion: string | null }
 
+/** `App\Enums\TipoContrato`: el procedimiento de contratación (2026-12-18). */
+export type TipoContrato = 'subasta_inversa_electronica' | 'infima_cuantia' | 'regimen_especial'
+
 export type ContratoVigencia = {
   id: number
   proceso: string
+  /** Nulo en los contratos de antes del 2026-12-18, hasta que los editen. */
+  tipo_contrato: TipoContrato | null
+  tipo_contrato_etiqueta: string | null
   proveedor: string | null
   objeto: string | null
   administrador_id: number | null
@@ -155,6 +161,8 @@ export type ContratoVigencia = {
   vigente: boolean
   observaciones: string | null
   bienes_count: number | null
+  /** El PDF del contrato, si se subió; se abre por su ruta. */
+  archivo: { nombre: string; subido_en: string | null } | null
   administrador?: { id: number; cedula: string; nombre: string } | null
   cronograma?: VentanaCronograma[]
 }

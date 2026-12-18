@@ -7,6 +7,7 @@ use App\Models\InventarioTi\Marca;
 use App\Models\InventarioTi\SubtipoBien;
 use App\Models\InventarioTi\TipoBien;
 use App\Models\InventarioTi\Ubicacion;
+use Illuminate\Http\UploadedFile;
 
 /** Los catálogos del inventario, que TIC mantiene desde Configuración. */
 interface CatalogoInventarioServiceInterface
@@ -42,4 +43,7 @@ interface CatalogoInventarioServiceInterface
     public function guardarContrato(?ContratoVigencia $contrato, array $datos): ContratoVigencia;
 
     public function eliminarContrato(ContratoVigencia $contrato): void;
+
+    /** Sube el PDF del contrato; si ya tenía uno, lo reemplaza. */
+    public function guardarArchivoContrato(ContratoVigencia $contrato, UploadedFile $archivo): ContratoVigencia;
 }

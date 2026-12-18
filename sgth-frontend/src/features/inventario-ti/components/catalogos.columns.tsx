@@ -1,4 +1,4 @@
-import { Group, Text } from '@mantine/core'
+import { Group, Stack, Text } from '@mantine/core'
 import type { DataTableColumn } from 'mantine-datatable'
 import { CountBadge, StatusBadge, TableActions, type TableAction } from '@/components/ui'
 import { formatFecha } from '@/lib/fecha'
@@ -59,7 +59,19 @@ export const columnasUbicaciones = (accionesDe: Acciones<Ubicacion>): DataTableC
 ]
 
 export const columnasContratos = (accionesDe: Acciones<ContratoVigencia>): DataTableColumn<ContratoVigencia>[] => [
-  { accessor: 'proceso', title: 'Proceso', width: 200 },
+  // El tipo va debajo del proceso: en una columna propia, la tabla ya no cabía en 1366 px.
+  // Los de antes del 2026-12-18 no lo tienen hasta que los editen.
+  {
+    accessor: 'proceso',
+    title: 'Proceso',
+    width: 220,
+    render: (c) => (
+      <Stack gap={0}>
+        <Text size="sm">{c.proceso}</Text>
+        <Text size="xs" c="dimmed">{c.tipo_contrato_etiqueta ?? 'Sin tipo'}</Text>
+      </Stack>
+    ),
+  },
   { accessor: 'proveedor', title: 'Proveedor', render: (c) => c.proveedor ?? '—' },
   { accessor: 'administrador', title: 'Administrador', render: (c) => c.administrador?.nombre ?? '—' },
   {

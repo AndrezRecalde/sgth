@@ -13,8 +13,10 @@ use App\Models\InventarioTi\SubtipoBien;
 use App\Models\InventarioTi\TipoBien;
 use App\Models\InventarioTi\Ubicacion;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Los catálogos del inventario (docs/diseno-subsistema-tic.md, 4.2).
@@ -161,6 +163,32 @@ final class CatalogoInventarioService implements CatalogoInventarioServiceInterf
     {
         $this->siNoEstaEnUso($contrato->bienes()->count(), 'este contrato');
         $contrato->delete();
+    }
+
+    /**
+     * El PDF del contrato (2026-12-18), en el disco privado, como los
+     * memorandos de custodia y de baja. Reemplazarlo borra el anterior una vez
+     * que el nuevo quedó anotado: si la base falla, el viejo sigue sirviendo.
+     */
+    public function guardarArchivoContrato(ContratoVigencia $contrato, UploadedFile $archivo): ContratoVigencia
+    {
+        $ruta = $archivo->store("inventario/contratos/{$contrato->id}", 'local')
+            ?: throw new ReglaNegocioException('No se pudo guardar el archivo. Inténtelo de nuevo.');
+        $anterior = $contrato->archivo_ruta;
+
+        $contrato->update([
+            'archivo_ruta'       => $ruta,
+            'archivo_nombre'     => $archivo->getClientOriginalName(),
+            'archivo_subido_por' => auth()->id(),
+            'archivo_subido_en'  => now(),
+            'updated_by'         => auth()->id(),
+        ]);
+
+        if ($anterior && $anterior !== $ruta) {
+            Storage::disk('local')->delete($anterior);
+        }
+
+        return $contrato->load(['administrador:id,nombre,apellido,cedula', 'cronograma'])->loadCount('bienes');
     }
 
     /**
