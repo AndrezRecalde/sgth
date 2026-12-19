@@ -31,6 +31,8 @@ export const columnasCategorias = (accionesDe: Acciones<CategoriaTicketConfig>):
   { accessor: 'unidad_tic', title: 'La atiende', width: 220, render: (c) => c.unidad_tic ?? <Text size="sm" c="dimmed">Sin definir</Text> },
   // Lo que pasa al resolver: el tipo de soporte que sugiere (2026-12-19) y si
   // pide el equipo. En una columna: en dos, la tabla ya no cabía.
+  // Consumibles está marcada de hardware, pero al resolver un pedido de
+  // consumibles nunca se pide el equipo: decirlo aquí era falso.
   {
     accessor: 'tipo_soporte_sugerido', title: 'Al resolver', width: 200,
     render: (c) => (
@@ -38,7 +40,7 @@ export const columnasCategorias = (accionesDe: Acciones<CategoriaTicketConfig>):
         {c.tipo_soporte_sugerido
           ? <Text size="sm">Sugiere: {ETIQUETA_TIPO_SOPORTE[c.tipo_soporte_sugerido]}</Text>
           : <Text size="sm" c="dimmed">Sin sugerencia</Text>}
-        {c.es_hardware && <Text size="xs" c="dimmed">Pide el equipo</Text>}
+        {c.es_hardware && !c.es_consumibles && <Text size="xs" c="dimmed">Pide el equipo</Text>}
       </Stack>
     ),
   },

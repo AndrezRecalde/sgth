@@ -144,6 +144,11 @@ export type CategoriaTicketConfig = {
   nombre: string
   descripcion: string | null
   es_hardware: boolean
+  /**
+   * La de los pedidos a bodega. Aunque sea de hardware, al resolverla no se
+   * pide el equipo: se entrega un consumible, no se atiende un equipo.
+   */
+  es_consumibles: boolean
   /** La pista del tipo de soporte al resolver (2026-12-19). */
   tipo_soporte_sugerido: TipoSoporte | null
   activa: boolean
