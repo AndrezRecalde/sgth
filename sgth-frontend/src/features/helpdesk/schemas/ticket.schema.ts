@@ -1,4 +1,5 @@
 import { z } from 'zod/v4'
+import { TIPOS_SOPORTE } from '../constants/soporte'
 
 const categoria = z.number({ message: 'Elija de qué se trata' })
 const asunto = z.string().trim().min(5, 'Resuma el problema (mínimo 5 caracteres)').max(200, 'Máximo 200 caracteres')
@@ -39,10 +40,6 @@ export type ConProblemaFormData = z.infer<typeof conProblemaSchema>
  * campo que falla detiene el `superRefine`, y el formulario mostraba solo
  * «Elija quién pide la ayuda» y callaba el problema, la categoría o el asunto
  * hasta un segundo intento.
- *
- * Con «Es un mantenimiento» (2026-12-18) el equipo es obligatorio y quién lo
- * pide no se elige: sale del equipo al enviar (su custodio, o el Jefe de TIC
- * si no tiene), en el formulario.
  */
 export const registroTicketSchema = z.object({
   servidor_id: z.number().optional(),
@@ -51,8 +48,6 @@ export const registroTicketSchema = z.object({
   problema_frecuente_id: z.number().nullable(),
   /** «Asignarlo ahora» (2026-12-14), solo para quien reparte. */
   asignar: z.boolean(),
-  es_mantenimiento: z.boolean(),
-  tipo_mantenimiento: z.enum(['preventivo', 'correctivo', 'repotenciacion']),
   tecnico_id: z.number().nullable(),
   categoria_id: z.number().optional(),
   asunto: z.string(),
@@ -61,11 +56,7 @@ export const registroTicketSchema = z.object({
   bien_informatico_id: z.number().nullable(),
   archivo: z.instanceof(File).nullable(),
 }).superRefine((v, ctx) => {
-  if (v.es_mantenimiento) {
-    if (!v.bien_informatico_id) ctx.addIssue({ code: 'custom', message: 'Elija el equipo del mantenimiento', path: ['bien_informatico_id'] })
-  } else if (!v.servidor_id) {
-    ctx.addIssue({ code: 'custom', message: 'Elija quién pide la ayuda', path: ['servidor_id'] })
-  }
+  if (!v.servidor_id) ctx.addIssue({ code: 'custom', message: 'Elija quién pide la ayuda', path: ['servidor_id'] })
   if (v.asignar && !v.tecnico_id) ctx.addIssue({ code: 'custom', message: 'Elija el técnico', path: ['tecnico_id'] })
   if (v.con_problema) {
     if (!v.problema_frecuente_id) ctx.addIssue({ code: 'custom', message: 'Elija el problema frecuente', path: ['problema_frecuente_id'] })
@@ -80,6 +71,9 @@ export type RegistroTicketFormData = z.infer<typeof registroTicketSchema>
  * Una actividad relevante que pidió el Jefe de TIC (2026-12-14). Ya realizada,
  * lleva el día y lo que se hizo; que ese día sea de este mes y no anterior al
  * pedido lo comprueba el backend, y su respuesta cae en el campo.
+ *
+ * Ya realizada lleva también su tipo de soporte (2026-12-19); uno de
+ * mantenimiento pide el equipo, porque ahí queda.
  */
 export const actividadSchema = z.object({
   asunto: z.string().trim().min(5, 'Resuma lo que le pidieron (mínimo 5 caracteres)').max(200),
@@ -91,10 +85,15 @@ export const actividadSchema = z.object({
   realizada: z.boolean(),
   realizada_en: z.string().nullable(),
   solucion: z.string().trim().max(5000),
+  tipo_soporte: z.enum(['soporte_usuarios', 'soporte_software', 'soporte_hardware', 'correctivo', 'preventivo', 'repotenciacion']).nullable(),
 }).superRefine((v, ctx) => {
   if (!v.realizada) return
   if (!v.realizada_en) ctx.addIssue({ code: 'custom', message: 'Indique el día en que la realizó', path: ['realizada_en'] })
   if (v.solucion.length < 10) ctx.addIssue({ code: 'custom', message: 'Cuente qué hizo (mínimo 10 caracteres)', path: ['solucion'] })
+  if (!v.tipo_soporte) ctx.addIssue({ code: 'custom', message: 'Elija el tipo de soporte que dio', path: ['tipo_soporte'] })
+  else if (TIPOS_SOPORTE.find((t) => t.value === v.tipo_soporte)?.mantenimiento && !v.bien_informatico_id) {
+    ctx.addIssue({ code: 'custom', message: 'Indique el equipo: un mantenimiento queda en su ficha', path: ['bien_informatico_id'] })
+  }
 })
 export type ActividadFormData = z.infer<typeof actividadSchema>
 

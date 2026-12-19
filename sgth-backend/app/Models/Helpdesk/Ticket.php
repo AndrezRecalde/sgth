@@ -6,7 +6,7 @@ use App\Enums\CanalTicket;
 use App\Enums\EstadoTicket;
 use App\Enums\Permiso;
 use App\Enums\PrioridadTicket;
-use App\Enums\TipoMantenimiento;
+use App\Enums\TipoSoporte;
 use App\Models\Estructura\UnidadAdministrativa;
 use App\Models\Expediente\Servidor;
 use App\Models\InventarioTi\BienInformatico;
@@ -34,14 +34,21 @@ class Ticket extends Model
      * Lo que el Jefe de TIC le encarga a un técnico (2026-12-14): va por la
      * mesa de ayuda, pero no es la atención a un usuario. Sin SLA, sin
      * encuesta y fuera de los indicadores; en el informe de Actividades de
-     * soporte, con tipo propio. Los demás son `incidente` o `solicitud`.
+     * soporte, con tipo propio.
      */
     public const ACTIVIDAD_RELEVANTE = 'actividad_relevante';
+
+    /**
+     * La atención a un usuario: todos los demás. Hasta el 2026-12-19 eran
+     * `incidente` o `solicitud`, pero nadie lo elegía ni lo usaba (D13); lo que
+     * hizo TIC lo dice el tipo de soporte.
+     */
+    public const ATENCION = 'atencion';
 
     protected $fillable = [
         'codigo_ticket', 'solicitante_id', 'tipo_ticket', 'categoria_id', 'problema_frecuente_id', 'sla_id', 'estado', 'prioridad', 'canal',
         'referencia_pedido', 'pedido_en',
-        'asunto', 'descripcion', 'bien_informatico_id', 'tipo_mantenimiento', 'cierra_al_resolver', 'motivo_sin_equipo', 'tecnico_id', 'asignado_en', 'unidad_tic_id', 'nivel', 'registrado_por',
+        'asunto', 'descripcion', 'bien_informatico_id', 'tipo_soporte', 'motivo_sin_equipo', 'tecnico_id', 'asignado_en', 'unidad_tic_id', 'nivel', 'registrado_por',
         'solucion', 'resuelto_en', 'resuelto_por', 'reabierto_veces',
         'anulado_en', 'anulado_por', 'motivo_anulacion', 'fecha_vencimiento_sla', 'fecha_cierre',
         'sla_respuesta_horas', 'sla_resolucion_horas', 'vence_respuesta_en', 'primera_respuesta_en',
@@ -55,8 +62,7 @@ class Ticket extends Model
             'prioridad'             => PrioridadTicket::class,
             'canal'                 => CanalTicket::class,
             'pedido_en'             => 'date',
-            'tipo_mantenimiento'    => TipoMantenimiento::class,
-            'cierra_al_resolver'    => 'boolean',
+            'tipo_soporte'          => TipoSoporte::class,
             'nivel'                 => 'integer',
             'reabierto_veces'       => 'integer',
             'resuelto_en'           => 'datetime',
@@ -185,16 +191,6 @@ class Ticket extends Model
     public function esActividadRelevante(): bool
     {
         return $this->tipo_ticket === self::ACTIVIDAD_RELEVANTE;
-    }
-
-    /**
-     * Se cierra al resolverlo, sin esperar que alguien confirme: la actividad
-     * relevante y, desde el 2026-12-18, el mantenimiento de un equipo sin
-     * custodio, que pide el Jefe de TIC.
-     */
-    public function cierraAlResolver(): bool
-    {
-        return $this->esActividadRelevante() || (bool) $this->cierra_al_resolver;
     }
 
     /**

@@ -19,11 +19,12 @@ class CategoriaTicket extends Model
 
     protected $table = 'categorias_ticket';
 
-    protected $fillable = ['nombre', 'es_hardware', 'es_consumibles', 'descripcion', 'unidad_tic_id', 'activa'];
+    protected $fillable = ['nombre', 'es_hardware', 'es_consumibles', 'tipo_soporte_sugerido', 'descripcion', 'unidad_tic_id', 'activa'];
 
     protected function casts(): array
     {
-        return ['es_hardware' => 'boolean', 'es_consumibles' => 'boolean', 'activa' => 'boolean'];
+        // La pista del tipo de soporte al resolver (2026-12-19); no queda marcada.
+        return ['es_hardware' => 'boolean', 'es_consumibles' => 'boolean', 'activa' => 'boolean', 'tipo_soporte_sugerido' => \App\Enums\TipoSoporte::class];
     }
 
     public function unidadTic(): BelongsTo

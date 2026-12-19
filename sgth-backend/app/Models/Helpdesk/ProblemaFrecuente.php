@@ -9,14 +9,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Un problema frecuente de «Pedir ayuda a TIC»: el servidor lo elige y el
- * ticket sale con el asunto (su nombre), la descripción, la categoría, la
- * prioridad y el tipo que fijó TIC. La subunidad y el plazo los da la
- * categoría. No se borra: se desactiva.
+ * ticket sale con el asunto (su nombre), la descripción, la categoría y la
+ * prioridad que fijó TIC. La subunidad y el plazo los da la categoría. No se
+ * borra: se desactiva. El tipo (incidente o solicitud) se quitó el
+ * 2026-12-19: nadie lo usaba; lo que hizo TIC lo dice el tipo de soporte.
  *
  * @property int $id
  * @property string $nombre
  * @property int $categoria_id
- * @property string $tipo_ticket
  * @property PrioridadTicket $prioridad
  * @property string $descripcion
  * @property int $orden
@@ -26,9 +26,7 @@ class ProblemaFrecuente extends Model
 {
     protected $table = 'problemas_frecuentes';
 
-    public const TIPOS = ['incidente', 'solicitud'];
-
-    protected $fillable = ['nombre', 'categoria_id', 'tipo_ticket', 'prioridad', 'descripcion', 'orden', 'activo'];
+    protected $fillable = ['nombre', 'categoria_id', 'prioridad', 'descripcion', 'orden', 'activo'];
 
     protected function casts(): array
     {

@@ -53,7 +53,7 @@ function resolverParaConstancia(string $solucion = 'Se reemplazó el patch cord 
     $t = test();
     $t->actingAs($t->tecnico, 'sanctum')->postJson("/api/v1/helpdesk/tickets/{$t->ticketId}/tomar")->assertOk();
     $t->actingAs($t->tecnico, 'sanctum')->postJson("/api/v1/helpdesk/tickets/{$t->ticketId}/resolver", [
-        'solucion' => $solucion,
+        'solucion' => $solucion, 'tipo_soporte' => 'soporte_hardware',
     ])->assertOk();
 }
 
@@ -92,6 +92,8 @@ test('se imprime desde que el ticket está resuelto, en PDF', function () {
     resolverParaConstancia();
 
     $pdf = constanciaDe($this->tecnico, $this->ticketId)->assertOk();
+    // Dice qué soporte se dio (2026-12-19).
+    expect(loQueDibujoLaConstancia()['html'])->toContain('Tipo de soporte')->toContain('Soporte de hardware');
     expect($pdf->headers->get('content-type'))->toBe('application/pdf')
         ->and(substr($pdf->getContent(), 0, 4))->toBe('%PDF')
         ->and($pdf->headers->get('content-disposition'))->toContain('constancia-' . Ticket::find($this->ticketId)->codigo_ticket . '.pdf');

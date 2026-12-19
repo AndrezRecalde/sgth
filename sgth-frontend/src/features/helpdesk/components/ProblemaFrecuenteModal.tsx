@@ -1,18 +1,17 @@
 'use client'
 
-import { Grid, Radio, Select, Stack, Switch, Text, TextInput, Textarea } from '@mantine/core'
+import { Grid, Select, Switch, Text, TextInput, Textarea } from '@mantine/core'
 import { Controller, useForm, type DefaultValues } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { erroresAlFormulario } from '@/lib/erroresAlFormulario'
-import { TIPOS_TICKET } from '../constants/estados'
 import { useProblemaFrecuenteMutations } from '../hooks/useConfiguracionHelpdesk'
 import { useCatalogosHelpdesk } from '../hooks/useTickets'
 import { problemaSchema, type ProblemaFormData } from '../schemas/configuracion.schema'
 import type { ProblemaFrecuenteConfig } from '../services/tipos'
 
-const CAMPOS = ['nombre', 'categoria_id', 'tipo_ticket', 'prioridad', 'descripcion', 'activo']
+const CAMPOS = ['nombre', 'categoria_id', 'prioridad', 'descripcion', 'activo']
 
 interface Props {
   opened: boolean
@@ -36,12 +35,12 @@ function Formulario({ onClose, problema }: Omit<Props, 'opened'>) {
 
   const valores: DefaultValues<ProblemaFormData> = problema
     ? {
-        nombre: problema.nombre, descripcion: problema.descripcion, tipo_ticket: problema.tipo_ticket,
+        nombre: problema.nombre, descripcion: problema.descripcion,
         prioridad: problema.prioridad, activo: problema.activo,
         // Con la categoría inactiva no se puede guardar: queda vacía para elegir otra.
         ...(problema.categoria_activa ? { categoria_id: problema.categoria_id } : {}),
       }
-    : { nombre: '', descripcion: '', tipo_ticket: 'incidente', prioridad: 'media', activo: true }
+    : { nombre: '', descripcion: '', prioridad: 'media', activo: true }
 
   const { register, control, handleSubmit, setError, formState: { errors } } = useForm<ProblemaFormData>({
     resolver: zodResolver(problemaSchema),
@@ -90,17 +89,6 @@ function Formulario({ onClose, problema }: Omit<Props, 'opened'>) {
               error={errors.prioridad?.message}
               data={(catalogos?.prioridades ?? []).map((p) => ({ value: p.valor, label: p.etiqueta }))}
               value={field.value ?? null} onChange={(v) => v && field.onChange(v)} />
-          )} />
-        </Grid.Col>
-        <Grid.Col span={12}>
-          <Controller name="tipo_ticket" control={control} render={({ field }) => (
-            <Radio.Group label="Tipo" withAsterisk value={field.value} onChange={field.onChange} error={errors.tipo_ticket?.message}>
-              <Stack gap="xs" mt={6}>
-                {TIPOS_TICKET.map((t) => (
-                  <Radio key={t.value} value={t.value} label={t.label} description={t.descripcion} />
-                ))}
-              </Stack>
-            </Radio.Group>
           )} />
         </Grid.Col>
         {problema && (

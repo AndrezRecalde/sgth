@@ -17,9 +17,10 @@ import { useCatalogosHelpdesk } from '../hooks/useTickets'
 import { useTicketTicMutations } from '../hooks/useTicketsTic'
 import { actividadSchema, type ActividadFormData } from '../schemas/ticket.schema'
 import type { Ticket } from '../services/tipos'
+import { TipoSoporteRadio } from './TipoSoporteRadio'
 
 const CAMPOS = [
-  'asunto', 'descripcion', 'referencia_pedido', 'pedido_en', 'bien_informatico_id', 'archivo', 'realizada_en', 'solucion',
+  'asunto', 'descripcion', 'referencia_pedido', 'pedido_en', 'bien_informatico_id', 'archivo', 'realizada_en', 'solucion', 'tipo_soporte',
 ] as const
 
 /**
@@ -27,7 +28,8 @@ const CAMPOS = [
  * una referencia opcional; desde el mismo día ya no se pregunta cómo se la
  * pidió. Queda a nombre de quien la registra, con el jefe
  * como solicitante: en proceso, o ya realizada con el día en que la hizo, que
- * es el que lleva su informe de Actividades de soporte.
+ * es el que lleva su informe de Actividades de soporte. Ya realizada lleva su
+ * tipo de soporte (2026-12-19); uno de mantenimiento, con su equipo.
  */
 export function RegistrarActividadModal({ opened, onClose, onCreado }: { opened: boolean; onClose: () => void; onCreado: (t: Ticket) => void }) {
   return opened ? <Formulario onClose={onClose} onCreado={onCreado} /> : null
@@ -41,7 +43,7 @@ function Formulario({ onClose, onCreado }: { onClose: () => void; onCreado: (t: 
   const hoy = hoyIso()
   const valores: DefaultValues<ActividadFormData> = {
     asunto: '', descripcion: '', referencia_pedido: '', pedido_en: hoy, bien_informatico_id: null, archivo: null,
-    realizada: false, realizada_en: hoy, solucion: '',
+    realizada: false, realizada_en: hoy, solucion: '', tipo_soporte: null,
   }
   const { register, control, handleSubmit, setError, formState: { errors } } = useForm<ActividadFormData>({
     resolver: zodResolver(actividadSchema),
@@ -55,6 +57,7 @@ function Formulario({ onClose, onCreado }: { onClose: () => void; onCreado: (t: 
       asunto: v.asunto, descripcion: v.descripcion, referencia_pedido: v.referencia_pedido || null,
       pedido_en: v.pedido_en, bien_informatico_id: v.bien_informatico_id, archivo: v.archivo,
       realizada: v.realizada, realizada_en: v.realizada_en, solucion: v.solucion || null,
+      tipo_soporte: v.realizada ? v.tipo_soporte : null,
     }).then((t) => { onClose(); onCreado(t) })
       .catch((e) => erroresAlFormulario(e, setError, [...CAMPOS], 'No se pudo registrar la actividad'))
 
@@ -122,6 +125,11 @@ function Formulario({ onClose, onCreado }: { onClose: () => void; onCreado: (t: 
               <Grid.Col span={12}>
                 <Textarea label="¿Qué hizo?" placeholder="Lo realizado y cómo quedó" withAsterisk autosize minRows={2}
                   error={errors.solucion?.message} {...contained} {...register('solucion')} />
+              </Grid.Col>
+              <Grid.Col span={12}>
+                <Controller name="tipo_soporte" control={control} render={({ field }) => (
+                  <TipoSoporteRadio value={field.value} onChange={field.onChange} error={errors.tipo_soporte?.message} />
+                )} />
               </Grid.Col>
             </>
           )}

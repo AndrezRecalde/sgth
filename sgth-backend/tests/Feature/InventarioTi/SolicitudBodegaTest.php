@@ -275,6 +275,8 @@ test('desde un ticket «Consumibles»: toma su servidor y su equipo, y el despac
         ->and($t->solucion)->toBe('Bodega despachó la solicitud SB-2026-0001: 2 × Tóner HP CE390A negro; 1 × Cable de poder.')
         ->and($t->tecnico_id)->toBe($this->tecnico->id)
         ->and(MovimientoConsumible::where('ticket_id', $ticket)->count())->toBe(2)
+        // El tipo de soporte lo pone el sistema (2026-12-19).
+        ->and($t->tipo_soporte->value)->toBe('entrega_consumibles')
         // Lleva equipo, pero no es un mantenimiento.
         ->and(MantenimientoBien::count())->toBe(0);
     solicitarABodega(['ticket_id' => $ticket])->assertStatus(422);
@@ -290,7 +292,7 @@ test('el ticket tiene que ser de la categoría «Consumibles»', function () {
 test('resolver a mano un ticket «Consumibles» no deja un mantenimiento en la ficha', function () {
     $ticket = ticketDeConsumibles();
     $this->postJson("/api/v1/helpdesk/tickets/{$ticket}/tomar")->assertOk();
-    $this->postJson("/api/v1/helpdesk/tickets/{$ticket}/resolver", ['solucion' => 'Se entregó de lo que guarda TIC.'])->assertOk();
+    $this->postJson("/api/v1/helpdesk/tickets/{$ticket}/resolver", ['solucion' => 'Se entregó de lo que guarda TIC.', 'tipo_soporte' => 'entrega_consumibles'])->assertOk();
 
     expect(MantenimientoBien::count())->toBe(0);
 });

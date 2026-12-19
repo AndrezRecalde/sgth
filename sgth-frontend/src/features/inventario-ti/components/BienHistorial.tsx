@@ -1,14 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { Button, Stack } from '@mantine/core'
-import { IconBan, IconFileDownload, IconFileText, IconTool } from '@tabler/icons-react'
+import { Stack } from '@mantine/core'
+import { IconBan, IconFileDownload, IconFileText } from '@tabler/icons-react'
 import { DataState, MotivoModal, SectionCard, SgthTable, type TableAction } from '@/components/ui'
-import { ROUTES } from '@/config/routes'
 import { useAuth } from '@/hooks/useAuth'
-import { custodioDe } from '@/features/helpdesk/components/MantenimientoDelTicket'
-import { RegistrarTicketModal } from '@/features/helpdesk/components/RegistrarTicketModal'
 import { useHistorialBien } from '../hooks/useBienes'
 import { useDocumentoCustodia } from '../hooks/useCustodia'
 import { useMantenimientoMutations } from '../hooks/useMantenimientos'
@@ -28,14 +24,11 @@ import { columnasCustodia, columnasMantenimiento, columnasUbicaciones } from './
 export function BienHistorial({ bien }: { bien: BienInformatico }) {
   const { hasPermiso } = useAuth()
   // Desde el 2026-12-12: entregar, traspasar y devolver, también el técnico.
-  // Desde el 2026-12-18 el mantenimiento sale de un ticket: lo pide el
-  // coordinador o el jefe, a nombre del custodio. Anular, lo que dice cada fila.
-  const router = useRouter()
+  // El mantenimiento sale del ticket al resolverlo (2026-12-18) o de la
+  // campaña; aquí se consulta. Anular, lo que dice cada fila.
   const controla = hasPermiso('gestionar-inventario-ti')
   const puedeGestionar = controla || hasPermiso('operar-inventario-ti')
-  const puedePedir = hasPermiso('registrar-ticket-a-nombre') && bien.estado_operativo !== 'dado_de_baja'
   const { anular } = useMantenimientoMutations()
-  const [mantenimiento, setMantenimiento] = useState(false)
   const [anularMant, setAnularMant] = useState<Mantenimiento | null>(null)
   const { data, isLoading, error } = useHistorialBien(bien.id)
   const documento = useDocumentoCustodia()
@@ -73,12 +66,7 @@ export function BienHistorial({ bien }: { bien: BienInformatico }) {
             noRecordsText="Nadie ha tenido este equipo en custodia."
           />
         </SectionCard>
-        <SectionCard
-          title="Mantenimientos"
-          actions={puedePedir
-            ? <Button variant="light" leftSection={<IconTool size={16} />} onClick={() => setMantenimiento(true)}>Pedir un mantenimiento</Button>
-            : undefined}
-        >
+        <SectionCard title="Mantenimientos" description="Los que dejaron los tickets al resolverse y las campañas de preventivo.">
           <SgthTable
             records={data?.mantenimientos ?? []}
             columns={columnasMantenimiento((m) => [
@@ -110,12 +98,6 @@ export function BienHistorial({ bien }: { bien: BienInformatico }) {
       />
       <DevolucionModal asignacion={devolver} onClose={() => setDevolver(null)} />
       <MemorandoModal asignacion={memorando} onClose={() => setMemorando(null)} />
-      <RegistrarTicketModal opened={mantenimiento} onClose={() => setMantenimiento(false)}
-        onCreado={(t) => router.push(ROUTES.TIC.TICKET(t.id))}
-        mantenimiento={{ equipo: {
-          id: bien.id, custodio: custodioDe(bien),
-          texto: [bien.codigo_institucional, bien.tipo?.nombre, bien.modelo].filter(Boolean).join(' · '),
-        } }} />
       <MotivoModal
         opened={anularMant !== null}
         onClose={() => setAnularMant(null)}

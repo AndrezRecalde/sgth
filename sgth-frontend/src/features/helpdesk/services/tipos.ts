@@ -3,7 +3,6 @@
  * `ComentarioTicketResource`. Se declaran a mano, como en el inventario.
  */
 
-import type { TipoMantenimiento } from '@/features/inventario-ti/services/tipos'
 
 export type EstadoTicket =
   | 'abierto' | 'asignado' | 'en_proceso' | 'pendiente_usuario' | 'resuelto' | 'cerrado' | 'anulado'
@@ -42,11 +41,12 @@ export type Ticket = {
   es_actividad_relevante: boolean
   /** Cómo y cuándo se pidió; solo en una actividad relevante. */
   pedido: PedidoActividad | null
-  /** El mantenimiento que se pidió con «Es un mantenimiento» (2026-12-18). */
-  tipo_mantenimiento: TipoMantenimiento | null
-  tipo_mantenimiento_etiqueta: string | null
-  /** Se cierra al resolverlo: la actividad relevante y el mantenimiento de un equipo sin custodio. */
-  cierra_al_resolver: boolean
+  /**
+   * Qué hizo TIC (2026-12-19): lo elige el técnico al resolver. Null en los
+   * abiertos y en los resueltos antes de existir («Sin clasificar»).
+   */
+  tipo_soporte: TipoSoporte | null
+  tipo_soporte_etiqueta: string | null
   nivel: number
   asunto: string
   descripcion: string
@@ -70,7 +70,8 @@ export type Ticket = {
     vencido_en: string | null
   }
   /** `es_consumibles`: la categoría que genera la solicitud a bodega (5.4c). */
-  categoria?: { id: number; nombre: string; es_hardware: boolean; es_consumibles?: boolean } | null
+  /** `tipo_soporte_sugerido`: la pista al resolver (2026-12-19). */
+  categoria?: { id: number; nombre: string; es_hardware: boolean; es_consumibles?: boolean; tipo_soporte_sugerido?: TipoSoporte | null } | null
   solicitante?: { id: number; cedula: string; nombre: string; unidad: string | null } | null
   unidad_tic?: { id: number; nombre: string } | null
   tecnico?: { id: number; nombre: string } | null
@@ -94,12 +95,11 @@ export type ProblemaOfrecido = {
   categoria: string | null
   unidad_tic: string | null
   prioridad: PrioridadTicket
-  tipo_ticket: TipoTicket
 }
 
 /** `GET helpdesk/tickets/catalogos`. */
 export type CatalogosHelpdesk = {
-  categorias: { id: number; nombre: string; es_hardware: boolean; descripcion: string | null; unidad_tic_id: number | null }[]
+  categorias: { id: number; nombre: string; es_hardware: boolean; tipo_soporte_sugerido?: TipoSoporte | null; descripcion: string | null; unidad_tic_id: number | null }[]
   /** Los botones de «Pedir ayuda a TIC», en el orden de TIC. */
   problemas: ProblemaOfrecido[]
   prioridades: { valor: PrioridadTicket; etiqueta: string }[]
@@ -113,8 +113,7 @@ export type CatalogosHelpdesk = {
    * Quién pide hoy las actividades relevantes. Solo llega a quien atiende
    * tickets; `null` si la Unidad de TIC no tiene jefe en la estructura.
    */
-  /** `servidor_id`: quien pide el mantenimiento de un equipo sin custodio (2026-12-18). */
-  jefe_tic?: { servidor_id: number; nombre: string; es_usted: boolean } | null
+  jefe_tic?: { nombre: string; es_usted: boolean } | null
 }
 
 /** `TicketResource.pedido`. `fecha` es `YYYY-MM-DD`. */
@@ -135,6 +134,8 @@ export type RegistrarActividadData = {
   realizada: boolean
   realizada_en: string | null
   solucion: string | null
+  /** Ya realizada (2026-12-19); uno de mantenimiento pide el equipo. */
+  tipo_soporte: TipoSoporte | null
 }
 
 /** `GET helpdesk/categorias` (fase 3.5): también las desactivadas. */
@@ -143,6 +144,8 @@ export type CategoriaTicketConfig = {
   nombre: string
   descripcion: string | null
   es_hardware: boolean
+  /** La pista del tipo de soporte al resolver (2026-12-19). */
+  tipo_soporte_sugerido: TipoSoporte | null
   activa: boolean
   unidad_tic_id: number | null
   unidad_tic: string | null
@@ -153,11 +156,19 @@ export type GuardarCategoriaData = Partial<{
   nombre: string
   descripcion: string | null
   es_hardware: boolean
+  tipo_soporte_sugerido: TipoSoporte | null
   unidad_tic_id: number | null
   activa: boolean
 }>
 
-export type TipoTicket = 'incidente' | 'solicitud'
+/**
+ * Qué hizo TIC en un ticket (`TipoSoporte`, 2026-12-19). Los tres de
+ * mantenimiento dejan el mantenimiento en la ficha del equipo; la entrega de
+ * consumibles es solo de los pedidos de consumibles.
+ */
+export type TipoSoporte =
+  | 'soporte_usuarios' | 'soporte_software' | 'soporte_hardware'
+  | 'correctivo' | 'preventivo' | 'repotenciacion' | 'entrega_consumibles'
 
 /**
  * Un problema frecuente de «Pedir ayuda a TIC» (`ProblemaFrecuenteService::fila`):
@@ -172,7 +183,6 @@ export type ProblemaFrecuenteConfig = {
   /** Con la categoría inactiva deja de ofrecerse, aunque esté activo. */
   categoria_activa: boolean
   unidad_tic: string | null
-  tipo_ticket: TipoTicket
   prioridad: PrioridadTicket
   orden: number
   activo: boolean
@@ -184,7 +194,6 @@ export type GuardarProblemaData = Partial<{
   nombre: string
   descripcion: string
   categoria_id: number
-  tipo_ticket: TipoTicket
   prioridad: PrioridadTicket
   activo: boolean
 }>
@@ -251,9 +260,9 @@ export type AsignarTicketData = { tecnico_id: number | null; unidad_tic_id: numb
 
 export type ResolverTicketData = {
   solucion: string
-  registrar_mantenimiento: boolean
-  /** Correctivo, salvo una limpieza (2026-12-12) o una repotenciación (2026-12-18). */
-  tipo_mantenimiento?: TipoMantenimiento
+  /** Qué hizo TIC (2026-12-19): los de mantenimiento lo dejan en la ficha del equipo. */
+  tipo_soporte: TipoSoporte
+  /** Solo con un mantenimiento: cómo queda el equipo. */
   estado_equipo: string | null
   /** Uno de hardware sin equipo: el que se atendió, o por qué no es del inventario (2026-11-05). */
   bien_informatico_id?: number | null
@@ -283,6 +292,4 @@ export type NuevoTicketData = {
   prioridad?: PrioridadTicket
   /** Solo quien reparte: registrado ya asignado a este técnico (2026-12-14). */
   tecnico_id?: number
-  /** «Es un mantenimiento» (2026-12-18): el tipo previsto; el equipo es obligatorio. */
-  tipo_mantenimiento?: TipoMantenimiento
 }

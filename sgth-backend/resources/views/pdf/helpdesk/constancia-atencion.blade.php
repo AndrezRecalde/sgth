@@ -170,9 +170,12 @@
                 <td class="r">Solución aplicada</td>
                 <td colspan="3" class="texto solucion">{{ $solucion['texto'] }}{!! $referencia($solucion) !!}</td>
             </tr>
+            {{-- El tipo de soporte (2026-12-19), en la misma fila: la constancia cabe en media hoja. --}}
             <tr>
                 <td class="r">Atendido por</td>
-                <td colspan="3">{{ $atendioPor }}</td>
+                <td>{{ $atendioPor }}</td>
+                <td class="r">Tipo de soporte</td>
+                <td>{{ $ticket->tipo_soporte?->etiqueta() ?? '—' }}</td>
             </tr>
         </table>
 

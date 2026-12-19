@@ -4,12 +4,10 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button, Select, TextInput } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
-import { IconBan, IconEye, IconPlus, IconTool } from '@tabler/icons-react'
+import { IconBan, IconEye, IconTool } from '@tabler/icons-react'
 import { DataState, MotivoModal, PAGINACION_ES, PageHeader, PageShell, SgthTable, Toolbar, type TableAction } from '@/components/ui'
 import { ROUTES } from '@/config/routes'
-import { useAuth } from '@/hooks/useAuth'
 import { useContainedInput } from '@/hooks/useContainedInput'
-import { RegistrarTicketModal } from '@/features/helpdesk/components/RegistrarTicketModal'
 import { columnasMantenimientos } from '@/features/inventario-ti/components/mantenimientos.columns'
 import { useMantenimientoMutations, useMantenimientos } from '@/features/inventario-ti/hooks/useMantenimientos'
 import type { FiltrosMantenimientos, Mantenimiento, TipoMantenimiento } from '@/features/inventario-ti/services/tipos'
@@ -24,23 +22,18 @@ const MOSTRAR = [{ value: 'no', label: 'Sin los anulados' }, { value: 'si', labe
 
 /**
  * Todos los mantenimientos: lo que TIC y los proveedores le han hecho a los
- * equipos. Desde el 2026-12-18 salen de un ticket o de una campaña; aquí se
- * consultan, y el coordinador y el jefe piden uno nuevo con «Pedir un
- * mantenimiento», que abre «Registrar un ticket» con el interruptor puesto.
+ * equipos. Desde el 2026-12-18 salen de un ticket o de una campaña: aquí se
+ * consultan y se anulan. «Pedir un mantenimiento» se quitó el 2026-12-19
+ * (D14): el tipo lo dice el técnico al resolver el ticket.
  */
 export function MantenimientosView() {
   const router = useRouter()
   const compacto = useContainedInput('sm')
-  const { hasPermiso } = useAuth()
-  // Pedirlo es registrar un ticket a nombre del custodio: el coordinador y el
-  // jefe. El técnico no crea tickets. Anular, lo que dice cada fila.
-  const puedePedir = hasPermiso('registrar-ticket-a-nombre')
 
   const [page, setPage] = useState(1)
   const [filtros, setFiltros] = useState<FiltrosMantenimientos>({})
   const [busqueda, setBusqueda] = useState('')
   const [search] = useDebouncedValue(busqueda.trim(), 300)
-  const [pedir, setPedir] = useState(false)
   const [anularMant, setAnularMant] = useState<Mantenimiento | null>(null)
   const { anular } = useMantenimientoMutations()
 
@@ -66,9 +59,6 @@ export function MantenimientosView() {
       <PageHeader
         title="Mantenimientos"
         description="Preventivos, reparaciones y repotenciaciones de los equipos, hechos por TIC o por el proveedor"
-        actions={puedePedir ? (
-          <Button variant="light" leftSection={<IconPlus size={16} />} onClick={() => setPedir(true)}>Pedir un mantenimiento</Button>
-        ) : undefined}
       />
       <Toolbar actions={hayFiltros ? <Button variant="subtle" onClick={limpiar}>Quitar los filtros</Button> : undefined}>
         <TextInput label="Buscar" placeholder="Código, soporte o descripción" {...compacto}
@@ -103,8 +93,6 @@ export function MantenimientosView() {
           totalRecords={data?.total ?? 0} recordsPerPage={15} page={page} onPageChange={setPage} minHeight={200} />
       </DataState>
 
-      <RegistrarTicketModal opened={pedir} onClose={() => setPedir(false)} mantenimiento={{}}
-        onCreado={(t) => router.push(ROUTES.TIC.TICKET(t.id))} />
       <MotivoModal
         opened={anularMant !== null}
         onClose={() => setAnularMant(null)}

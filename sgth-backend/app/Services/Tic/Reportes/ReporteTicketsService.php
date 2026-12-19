@@ -3,6 +3,7 @@
 namespace App\Services\Tic\Reportes;
 
 use App\Enums\EstadoTicket;
+use App\Enums\TipoSoporte;
 use App\Models\Estructura\UnidadAdministrativa;
 use App\Models\Helpdesk\CategoriaTicket;
 use App\Models\Helpdesk\ProblemaFrecuente;
@@ -59,7 +60,7 @@ final class ReporteTicketsService
         private readonly SubunidadesTic $subunidades,
     ) {}
 
-    /** @return array{desde: string, hasta: string, metas: array<string, float>, totales: array<string, mixed>, indicadores: list<array<string, mixed>>, por_area: list<array<string, mixed>>, por_tecnico: list<array<string, mixed>>, por_categoria: list<array<string, mixed>>, por_problema: list<array<string, mixed>>} */
+    /** @return array{desde: string, hasta: string, metas: array<string, float>, totales: array<string, mixed>, indicadores: list<array<string, mixed>>, por_area: list<array<string, mixed>>, por_tecnico: list<array<string, mixed>>, por_categoria: list<array<string, mixed>>, por_tipo_soporte: list<array<string, mixed>>, por_problema: list<array<string, mixed>>} */
     public function generar(CarbonInterface $desde, CarbonInterface $hasta): array
     {
         // La atención a usuarios: las actividades relevantes que encarga el
@@ -95,6 +96,17 @@ final class ReporteTicketsService
             ->map(fn (CategoriaTicket $c) => ['categoria' => $c->nombre, ...$this->cifras(Ticket::where('categoria_id', $c->id), $desde, $hasta)])
             ->values();
 
+        // Qué hizo TIC (2026-12-19), con la categoría al lado en la pantalla:
+        // la categoría es lo que pidió el usuario y el tipo, lo que encontró el
+        // técnico. Todos los tipos aunque tengan cero; «Sin clasificar», los
+        // resueltos antes de existir el tipo, solo si hay alguno en el rango.
+        $tipos = collect(TipoSoporte::cases())
+            ->map(fn (TipoSoporte $t) => ['tipo_soporte' => $t->etiqueta(), ...$this->cifras(Ticket::where('tipo_soporte', $t->value), $desde, $hasta)])
+            ->when($enRango()->whereNotNull('resuelto_en')->whereNull('tipo_soporte')->exists(), fn ($c) => $c->push([
+                'tipo_soporte' => 'Sin clasificar', ...$this->cifras(Ticket::whereNotNull('resuelto_en')->whereNull('tipo_soporte'), $desde, $hasta),
+            ]))
+            ->values();
+
         // Para la revisión trimestral de TIC: los usados en el rango y los
         // activos aunque nadie los haya usado, y al final el formulario libre.
         // Si «Otro problema» crece, falta un botón.
@@ -116,6 +128,7 @@ final class ReporteTicketsService
             'por_area'      => $areas->all(),
             'por_tecnico'   => $tecnicos->all(),
             'por_categoria' => $categorias->all(),
+            'por_tipo_soporte' => $tipos->all(),
             'por_problema'  => $problemas->all(),
         ];
     }

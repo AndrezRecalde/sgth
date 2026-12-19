@@ -50,7 +50,7 @@ function ticketResueltoPor(User $tecnico, string $cuando, string $asunto): void
     static $n = 900;
     $n++;
     DB::table('tickets')->insert([
-        'codigo_ticket' => "TIC-2026-{$n}", 'solicitante_id' => test()->solicitante->id, 'tipo_ticket' => 'incidente',
+        'codigo_ticket' => "TIC-2026-{$n}", 'solicitante_id' => test()->solicitante->id, 'tipo_ticket' => 'atencion',
         'asunto' => $asunto, 'descripcion' => 'No enciende.', 'estado' => 'cerrado',
         'tecnico_id' => $tecnico->id, 'resuelto_por' => $tecnico->id, 'resuelto_en' => $cuando, 'solucion' => 'Se cambió la fuente.',
         'created_at' => $cuando, 'updated_at' => $cuando,
@@ -147,7 +147,7 @@ test('la baja que se propuso al resolver un ticket dice cuál (2026-12-16)', fun
 
 test('el mantenimiento que dejó un ticket no sale dos veces: lo lleva el ticket (2026-12-14)', function () {
     $ticket = fn (User $quien, string $folio, string $asunto) => DB::table('tickets')->insertGetId([
-        'codigo_ticket' => $folio, 'solicitante_id' => $this->solicitante->id, 'tipo_ticket' => 'incidente',
+        'codigo_ticket' => $folio, 'solicitante_id' => $this->solicitante->id, 'tipo_ticket' => 'atencion',
         'asunto' => $asunto, 'descripcion' => 'No enciende.', 'estado' => 'cerrado', 'bien_informatico_id' => $this->equipo,
         'tecnico_id' => $quien->id, 'resuelto_por' => $quien->id, 'resuelto_en' => '2026-12-03 10:15:00', 'solucion' => 'Se cambió la fuente.',
         'created_at' => '2026-12-03 09:00:00', 'updated_at' => '2026-12-03 10:15:00',
@@ -183,7 +183,7 @@ test('el mantenimiento que dejó un ticket no sale dos veces: lo lleva el ticket
 test('los indicadores de calidad son de los tickets que resolvió en el rango', function () {
     // Jueves y viernes, dentro de la jornada de 08:00 a 17:00.
     $ticket = fn (string $creado, string $resuelto, string $vence, int $reabierto) => DB::table('tickets')->insertGetId([
-        'codigo_ticket' => 'TIC-2026-' . random_int(10000, 99999), 'solicitante_id' => $this->solicitante->id, 'tipo_ticket' => 'incidente',
+        'codigo_ticket' => 'TIC-2026-' . random_int(10000, 99999), 'solicitante_id' => $this->solicitante->id, 'tipo_ticket' => 'atencion',
         'asunto' => 'Prueba', 'descripcion' => 'Prueba.', 'estado' => 'cerrado', 'tecnico_id' => $this->tecnico->id,
         'resuelto_por' => $this->tecnico->id, 'resuelto_en' => $resuelto, 'fecha_vencimiento_sla' => $vence,
         'reabierto_veces' => $reabierto, 'created_at' => $creado, 'updated_at' => $resuelto,

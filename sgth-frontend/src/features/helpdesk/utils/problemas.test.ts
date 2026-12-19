@@ -3,7 +3,7 @@ import type { CatalogosHelpdesk, ProblemaOfrecido } from '../services/tipos'
 import { ordenarProblemas } from './problemas'
 
 const problema = (id: number, categoria_id: number): ProblemaOfrecido => ({
-  id, nombre: `Problema ${id}`, descripcion: '', categoria_id, categoria: null, unidad_tic: null, prioridad: 'media', tipo_ticket: 'incidente',
+  id, nombre: `Problema ${id}`, descripcion: '', categoria_id, categoria: null, unidad_tic: null, prioridad: 'media',
 })
 
 const catalogos: CatalogosHelpdesk = {

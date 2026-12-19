@@ -39,7 +39,6 @@ class GuardarProblemaFrecuenteRequest extends FormRequest
                 }
             }],
             'categoria_id' => [$requerido, 'integer', Rule::exists('categorias_ticket', 'id')->where('activa', true)->whereNull('deleted_at')],
-            'tipo_ticket'  => [$requerido, Rule::in(ProblemaFrecuente::TIPOS)],
             'prioridad'    => [$requerido, Rule::enum(PrioridadTicket::class)],
             'descripcion'  => [$requerido, 'string', 'min:10', 'max:1000'],
             'activo'       => ['sometimes', 'boolean'],
@@ -51,13 +50,12 @@ class GuardarProblemaFrecuenteRequest extends FormRequest
     {
         return [
             'categoria_id.exists' => 'Elija una categoría activa.',
-            'tipo_ticket.in'      => 'Elija si es un incidente o una solicitud.',
         ];
     }
 
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['nombre' => 'nombre', 'categoria_id' => 'categoría', 'tipo_ticket' => 'tipo', 'prioridad' => 'prioridad', 'descripcion' => 'descripción'];
+        return ['nombre' => 'nombre', 'categoria_id' => 'categoría', 'prioridad' => 'prioridad', 'descripcion' => 'descripción'];
     }
 }

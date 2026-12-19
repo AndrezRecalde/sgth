@@ -154,7 +154,7 @@ test('el resuelto sin respuesta se cierra solo a los 3 días hábiles', function
     $t = ticketConSla();
     asignarTicketA($t->id, $this->tecnico);
     pasoSla($this->tecnico, $t, 'tomar')->assertOk();
-    pasoSla($this->tecnico, $t, 'resolver', ['solucion' => 'Se cambió el cable de red del puesto.'])->assertOk();
+    pasoSla($this->tecnico, $t, 'resolver', ['solucion' => 'Se cambió el cable de red del puesto.', 'tipo_soporte' => 'soporte_hardware'])->assertOk();
     expect($t->fresh()->estadoSla())->toBe('cumplido');
 
     // Miércoles + 3 días hábiles = lunes 19.
@@ -173,7 +173,7 @@ test('reabrir corre un plazo nuevo desde ese momento', function () {
     $t = ticketConSla();
     asignarTicketA($t->id, $this->tecnico);
     pasoSla($this->tecnico, $t, 'tomar')->assertOk();
-    pasoSla($this->tecnico, $t, 'resolver', ['solucion' => 'Se reinició el punto de acceso del piso.'])->assertOk();
+    pasoSla($this->tecnico, $t, 'resolver', ['solucion' => 'Se reinició el punto de acceso del piso.', 'tipo_soporte' => 'soporte_hardware'])->assertOk();
 
     $this->travelTo(Carbon::parse('2026-10-15 10:00'));
     pasoSla($this->usuarioPaola, $t, 'reabrir', ['motivo' => 'Volvió a caerse la red.'])->assertOk();

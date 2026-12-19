@@ -8,7 +8,7 @@ use App\Enums\EstadoBien;
 use App\Enums\MotivoBaja;
 use App\Enums\Permiso;
 use App\Enums\PrioridadTicket;
-use App\Enums\TipoMantenimiento;
+use App\Enums\TipoSoporte;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Helpdesk\CrearTicketRequest;
 use App\Http\Requests\Helpdesk\RegistrarActividadRequest;
@@ -131,10 +131,11 @@ final class TicketController extends Controller
         $this->authorize('atender', $ticket);
         $datos = $request->validate([
             'solucion'                => ['required', 'string', 'min:10', 'max:5000'],
-            'registrar_mantenimiento' => ['nullable', 'boolean'],
-            // Correctivo, salvo que el pedido fuera una limpieza (2026-12-12) o
-            // una repotenciación (2026-12-18). Sin él, el previsto del ticket.
-            'tipo_mantenimiento'      => ['nullable', Rule::enum(TipoMantenimiento::class)],
+            // Qué hizo TIC (2026-12-19): obligatorio y sin valor por defecto. Los
+            // de mantenimiento lo dejan en la ficha del equipo. La entrega de
+            // consumibles, solo en un pedido de consumibles (lo comprueba el servicio).
+            'tipo_soporte'            => ['required', Rule::enum(TipoSoporte::class)],
+            // Solo con un mantenimiento: cómo queda el equipo.
             'estado_equipo'           => ['nullable', Rule::enum(EstadoBien::class)->only([
                 EstadoBien::DISPONIBLE, EstadoBien::EN_USO, EstadoBien::EN_MANTENIMIENTO, EstadoBien::EN_GARANTIA,
             ])],
@@ -147,8 +148,8 @@ final class TicketController extends Controller
             'baja_motivo'             => ['exclude_unless:proponer_baja,true', 'required', Rule::enum(MotivoBaja::class)],
             'baja_diagnostico'        => ['exclude_unless:proponer_baja,true', 'required', 'string', 'min:20', 'max:3000'],
             'baja_recomendacion'      => ['exclude_unless:proponer_baja,true', 'nullable', 'string', 'max:2000'],
-        ], [], [
-            'solucion' => 'solución', 'estado_equipo' => 'estado en que queda el equipo',
+        ], ['tipo_soporte.required' => 'Elija el tipo de soporte que dio.'], [
+            'solucion' => 'solución', 'tipo_soporte' => 'tipo de soporte', 'estado_equipo' => 'estado en que queda el equipo',
             'bien_informatico_id' => 'equipo', 'motivo_sin_equipo' => 'motivo',
             'baja_motivo' => 'motivo de la baja', 'baja_diagnostico' => 'diagnóstico técnico', 'baja_recomendacion' => 'recomendación',
         ]);

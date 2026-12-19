@@ -4,7 +4,6 @@ namespace App\Http\Requests\Helpdesk;
 
 use App\Enums\Permiso;
 use App\Enums\PrioridadTicket;
-use App\Enums\TipoMantenimiento;
 use App\Models\User;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -22,9 +21,9 @@ use Illuminate\Validation\Rule;
  * Quien reparte puede registrarlo ya asignado (2026-12-14): con `tecnico_id`,
  * que solo cuenta a nombre de otro.
  *
- * Con «Es un mantenimiento» (2026-12-18) llega el tipo previsto y el equipo es
- * obligatorio. También solo a nombre de otro: el Portal no lo manda. Que el
- * solicitante sea el custodio del equipo lo comprueba el servicio.
+ * No se elige el tipo: Incidente y Solicitud se quitaron el 2026-12-19, y lo
+ * que hizo TIC lo dice el tipo de soporte al resolver. «Es un mantenimiento»,
+ * del 2026-12-18, también se quitó ese día (D14).
  */
 final class CrearTicketRequest extends FormRequest
 {
@@ -57,12 +56,10 @@ final class CrearTicketRequest extends FormRequest
             'problema_frecuente_id' => ['nullable', 'integer', Rule::exists('problemas_frecuentes', 'id')->where('activo', true)],
             'comentario'          => ['nullable', 'string', 'max:2000'],
             'categoria_id'        => ['required_without:problema_frecuente_id', 'nullable', 'integer', Rule::exists('categorias_ticket', 'id')->where('activa', true)->whereNull('deleted_at')],
-            'tipo_ticket'         => ['nullable', Rule::in(['incidente', 'solicitud'])],
             'prioridad'           => ['nullable', Rule::enum(PrioridadTicket::class)],
             'asunto'              => ['required_without:problema_frecuente_id', 'nullable', 'string', 'min:5', 'max:200'],
             'descripcion'         => ['required_without:problema_frecuente_id', 'nullable', 'string', 'min:10', 'max:5000'],
-            'bien_informatico_id' => ['required_with:tipo_mantenimiento', 'nullable', 'integer', Rule::exists('bienes_informaticos', 'id')->whereNull('deleted_at')],
-            'tipo_mantenimiento'  => ['exclude_without:servidor_id', 'nullable', Rule::enum(TipoMantenimiento::class)],
+            'bien_informatico_id' => ['nullable', 'integer', Rule::exists('bienes_informaticos', 'id')->whereNull('deleted_at')],
             'archivo'             => ['nullable', 'file', 'max:' . $adjuntos['max_kb'], 'mimes:' . implode(',', $adjuntos['tipos'])],
             // Ya asignado: un usuario activo que atiende tickets. Sin `servidor_id`
             // (el Portal) no se toma en cuenta.
@@ -83,7 +80,6 @@ final class CrearTicketRequest extends FormRequest
             'categoria_id.required_without' => 'Elija de qué se trata.',
             'asunto.required_without'       => 'Resuma el problema.',
             'descripcion.required_without'  => 'Cuéntenos qué pasa.',
-            'bien_informatico_id.required_with' => 'Elija el equipo del mantenimiento.',
         ];
     }
 
@@ -96,11 +92,9 @@ final class CrearTicketRequest extends FormRequest
             'problema_frecuente_id' => 'problema',
             'comentario'          => 'comentario',
             'categoria_id'        => 'categoría',
-            'tipo_ticket'         => 'tipo',
             'asunto'              => 'asunto',
             'descripcion'         => 'descripción',
             'bien_informatico_id' => 'equipo',
-            'tipo_mantenimiento'  => 'tipo de mantenimiento',
             'archivo'             => 'archivo adjunto',
         ];
     }

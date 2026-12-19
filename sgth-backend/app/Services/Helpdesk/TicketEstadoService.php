@@ -7,6 +7,7 @@ use App\Contracts\InventarioTi\BajaServiceInterface;
 use App\Contracts\InventarioTi\MantenimientoServiceInterface;
 use App\Enums\EstadoTicket;
 use App\Enums\Permiso;
+use App\Enums\TipoSoporte;
 use App\Exceptions\ReglaNegocioException;
 use App\Models\Helpdesk\CategoriaTicket;
 use App\Models\Helpdesk\ComentarioTicket;
@@ -52,9 +53,6 @@ final class TicketEstadoService implements TicketEstadoServiceInterface
      * la confirmación del jefe ni lleva encuesta, y no se le avisa por correo.
      */
     public const CIERRE_DE_ACTIVIDAD = 'Se cerró sola: una actividad relevante no espera confirmación.';
-
-    /** El mantenimiento de un equipo sin custodio (2026-12-18): nadie tiene que confirmarlo. */
-    public const CIERRE_SIN_CUSTODIO = 'Se cerró sola: el equipo no tiene custodio que confirme el mantenimiento.';
 
     public function __construct(
         private readonly TicketCarga $carga,
@@ -123,28 +121,35 @@ final class TicketEstadoService implements TicketEstadoServiceInterface
 
     public function resolver(Ticket $ticket, User $tecnico, array $datos): Ticket
     {
-        $cierra = $ticket->cierraAlResolver();
+        $actividad = $ticket->esActividadRelevante();
         $resuelto = $this->pasar($ticket, EstadoTicket::RESUELTO, function (Ticket $t) use ($tecnico, $datos) {
-            $t->forceFill(['solucion' => $datos['solucion'], 'resuelto_en' => now(), 'resuelto_por' => $tecnico->id]);
+            // Qué hizo TIC (2026-12-19): lo dice el técnico, que es quien vio el
+            // equipo. Los de mantenimiento lo dejan en la ficha, con el mismo
+            // tipo, en cualquier categoría salvo la de consumibles (5.4c). Ya no
+            // hay interruptor «Registrar el mantenimiento» que olvidar apagar.
+            $tipo = TipoSoporte::from($datos['tipo_soporte']);
+            $mantenimiento = $tipo->mantenimiento();
+            $t->forceFill(['solucion' => $datos['solucion'], 'resuelto_en' => now(), 'resuelto_por' => $tecnico->id, 'tipo_soporte' => $tipo]);
             $this->sla->marcarRespuesta($t);
             $t->loadMissing('categoria');
+            $deConsumibles = (bool) ($t->categoria?->es_consumibles ?? false);
+            if ($mantenimiento && $deConsumibles) {
+                throw ValidationException::withMessages(['tipo_soporte' => 'Un pedido de consumibles no deja mantenimiento: elija otro tipo de soporte.']);
+            }
+            // La pone el sistema al cerrar con la entrega; a mano, solo si TIC
+            // entregó de lo que guarda, en un pedido de consumibles.
+            if ($tipo === TipoSoporte::ENTREGA_CONSUMIBLES && ! $deConsumibles) {
+                throw ValidationException::withMessages(['tipo_soporte' => 'La entrega de consumibles es solo para los pedidos de consumibles.']);
+            }
             $deHardware = ($t->categoria?->es_hardware ?? false) && ! ($t->categoria?->es_consumibles ?? false);
-            $sinEquipo = $this->equipoAtendido($t, $datos, $deHardware);
+            $sinEquipo = $this->equipoAtendido($t, $datos, $deHardware, $mantenimiento !== null);
 
-            // El ticket de hardware con equipo deja el correctivo en la ficha (4.3);
-            // el de consumibles lleva equipo, pero no es un mantenimiento (5.4c).
-            // Desde el 2026-12-12 puede quedar como preventivo, si el pedido era
-            // una limpieza: así el técnico no registra mantenimientos sueltos.
-            // Desde el 2026-12-18, todo mantenimiento sale de un ticket: también
-            // la repotenciación, y el que se pidió con «Es un mantenimiento» lo
-            // deja aunque la categoría no sea de hardware, con el tipo previsto.
-            $registrar = $datos['registrar_mantenimiento'] ?? ($deHardware || $t->tipo_mantenimiento !== null);
             $detalle = $sinEquipo ? "Resuelto sin equipo del inventario: {$sinEquipo}" : null;
-            if ($t->bien_informatico_id && $registrar) {
+            if ($mantenimiento) {
                 $this->mantenimientos->registrar([
                     'bien_informatico_id' => $t->bien_informatico_id,
                     'ticket_id'           => $t->id,
-                    'tipo_mantenimiento'  => $datos['tipo_mantenimiento'] ?? $t->tipo_mantenimiento?->value ?? 'correctivo',
+                    'tipo_mantenimiento'  => $mantenimiento->value,
                     'realizado_por'       => 'tic',
                     'fecha_mantenimiento' => now()->toDateString(),
                     'tecnico_id'          => $tecnico->id,
@@ -174,16 +179,16 @@ final class TicketEstadoService implements TicketEstadoServiceInterface
             }
 
             return $detalle;
-        }, $cierra ? null : 'resuelto');
+        }, $actividad ? null : 'resuelto');
 
-        if (! $cierra) {
+        if (! $actividad) {
             return $resuelto;
         }
 
         return $this->pasar($resuelto, EstadoTicket::CERRADO, function (Ticket $t) {
             $t->update(['fecha_cierre' => now()]);
 
-            return $t->esActividadRelevante() ? self::CIERRE_DE_ACTIVIDAD : self::CIERRE_SIN_CUSTODIO;
+            return self::CIERRE_DE_ACTIVIDAD;
         });
     }
 
@@ -194,9 +199,12 @@ final class TicketEstadoService implements TicketEstadoServiceInterface
      * no es uno del inventario. Así nadie elige cualquier equipo para cerrar.
      * Devuelve el motivo cuando se resuelve sin equipo.
      *
+     * Un mantenimiento (2026-12-19) pide el equipo en cualquier categoría, y
+     * sin la salida de «no es del inventario»: queda en su ficha.
+     *
      * @param  array<string, mixed>  $datos
      */
-    private function equipoAtendido(Ticket $t, array $datos, bool $deHardware): ?string
+    private function equipoAtendido(Ticket $t, array $datos, bool $deHardware, bool $esMantenimiento): ?string
     {
         if (! empty($datos['bien_informatico_id'])) {
             if (! BienInformatico::whereKey($datos['bien_informatico_id'])->exists()) {
@@ -204,7 +212,13 @@ final class TicketEstadoService implements TicketEstadoServiceInterface
             }
             $t->forceFill(['bien_informatico_id' => (int) $datos['bien_informatico_id'], 'motivo_sin_equipo' => null]);
         }
-        if (! $deHardware || $t->bien_informatico_id) {
+        if ($t->bien_informatico_id) {
+            return null;
+        }
+        if ($esMantenimiento) {
+            throw ValidationException::withMessages(['bien_informatico_id' => 'Indique el equipo del inventario que se atendió: el mantenimiento queda en su ficha.']);
+        }
+        if (! $deHardware) {
             return null;
         }
 
@@ -282,7 +296,8 @@ final class TicketEstadoService implements TicketEstadoServiceInterface
         }
         if ($ticket->estado !== EstadoTicket::RESUELTO) {
             $ticket = $this->pasar($ticket, EstadoTicket::RESUELTO, function (Ticket $t) use ($user, $solucion) {
-                $t->forceFill(['solucion' => $solucion, 'resuelto_en' => now(), 'resuelto_por' => $user->id]);
+                // El único tipo de soporte que pone el sistema (2026-12-19).
+                $t->forceFill(['solucion' => $solucion, 'resuelto_en' => now(), 'resuelto_por' => $user->id, 'tipo_soporte' => TipoSoporte::ENTREGA_CONSUMIBLES]);
                 $this->sla->marcarRespuesta($t);
 
                 return 'Resuelto con la entrega de lo que despachó Bodega.';

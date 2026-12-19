@@ -11,7 +11,7 @@ import { DescargasReporte } from './DescargasReporte'
 import { ResumenGraficoTickets } from './graficos/ResumenGraficoTickets'
 import { IndicadorCard } from './IndicadorCard'
 import { RangoFechas, type Rango } from './RangoFechas'
-import { columnasPorArea, columnasPorCategoria, columnasPorProblema, columnasPorTecnico } from './tickets.columns'
+import { columnasPorArea, columnasPorCategoria, columnasPorProblema, columnasPorTecnico, columnasPorTipoSoporte } from './tickets.columns'
 
 const horas = (v: number | null | undefined) => (v === null || v === undefined ? '—' : `${Number.isInteger(v) ? v : v.toFixed(1)} h`)
 
@@ -64,8 +64,12 @@ export function ReporteTicketsPanel() {
             description="Cada caso cuenta para el técnico asignado, aunque lo haya cerrado otro. También figuran los técnicos registrados sin tickets.">
             <SgthTable idAccessor="tecnico" records={data?.por_tecnico ?? []} columns={columnasPorTecnico(metas)} />
           </SectionCard>
-          <SectionCard title="Por categoría">
+          <SectionCard title="Por categoría" description="Lo que pidió el usuario, al abrir el ticket.">
             <SgthTable idAccessor="categoria" records={data?.por_categoria ?? []} columns={columnasPorCategoria(metas)} />
+          </SectionCard>
+          <SectionCard title="Por tipo de soporte"
+            description="Lo que hizo TIC, según el técnico al resolver. «Sin clasificar», los resueltos antes de existir el tipo.">
+            <SgthTable idAccessor="tipo_soporte" records={data?.por_tipo_soporte ?? []} columns={columnasPorTipoSoporte(metas)} />
           </SectionCard>
           <SectionCard title="Por problema frecuente"
             description="Los activos aparecen aunque nadie los haya usado. Si «Otro problema» crece, falta un botón.">

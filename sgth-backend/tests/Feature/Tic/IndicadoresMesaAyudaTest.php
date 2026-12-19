@@ -46,7 +46,7 @@ function ticketDeIndicadores(array $atributos): Ticket
         'codigo_ticket'  => "TIC-IND-{$n}",
         'sla_id'         => Sla::firstOrCreate(['prioridad' => 'media'], ['tiempo_resolucion_horas' => 18, 'tiempo_respuesta_horas' => 4])->id,
         'solicitante_id' => test()->solicitante->id,
-        'tipo_ticket'    => 'incidente',
+        'tipo_ticket'    => 'atencion',
         'asunto'         => "Ticket {$n}",
         'descripcion'    => 'Prueba de indicadores',
         ...$atributos,
@@ -232,7 +232,7 @@ test('el PDF y el Excel llevan los indicadores y la subárea', function () {
         $indicadores = $hojas[0]->array();
         $areas = $hojas[1]->array();
 
-        return collect($hojas)->map->title()->all() === ['Indicadores', 'Por subárea', 'Por técnico', 'Por categoría', 'Por problema']
+        return collect($hojas)->map->title()->all() === ['Indicadores', 'Por subárea', 'Por técnico', 'Por categoría', 'Por tipo de soporte', 'Por problema']
             && $indicadores[0] === ['Eficacia', ReporteTicketsService::INDICADORES['eficacia']['formula'], 4, 6, 67, 90.0, 'No cumple']
             && end($areas)[0] === 'Total' && end($areas)[1] === 7;
     });

@@ -72,7 +72,8 @@ function ticketTomado(string $problema): int
 function resolverTicket(int $id, array $datos = []): Illuminate\Testing\TestResponse
 {
     return test()->actingAs(test()->tecnico, 'sanctum')->postJson("/api/v1/helpdesk/tickets/{$id}/resolver", [
-        'solucion' => 'Se revisó y quedó funcionando.', ...$datos,
+        // Sin mantenimiento, salvo que la prueba diga otro tipo (2026-12-19).
+        'solucion' => 'Se revisó y quedó funcionando.', 'tipo_soporte' => 'soporte_hardware', ...$datos,
     ]);
 }
 
@@ -90,7 +91,7 @@ test('uno de hardware sin equipo no se resuelve sin el equipo atendido o el moti
 test('con el equipo atendido, queda vinculado y con el correctivo en su ficha', function () {
     $id = ticketTomado('El equipo no enciende o está muy lento');
 
-    resolverTicket($id, ['bien_informatico_id' => $this->equipo->id])->assertOk()->assertJsonPath('datos.estado', 'resuelto');
+    resolverTicket($id, ['bien_informatico_id' => $this->equipo->id, 'tipo_soporte' => 'correctivo'])->assertOk()->assertJsonPath('datos.estado', 'resuelto');
 
     expect(Ticket::find($id)->bien_informatico_id)->toBe($this->equipo->id)
         ->and(MantenimientoBien::sole()->bien_informatico_id)->toBe($this->equipo->id);
@@ -102,7 +103,7 @@ test('con el equipo atendido, queda vinculado y con el correctivo en su ficha', 
 function conPropuestaDeBaja(array $datos = []): array
 {
     return [
-        'bien_informatico_id' => test()->equipo->id, 'proponer_baja' => true, 'baja_motivo' => 'dano_irreparable',
+        'bien_informatico_id' => test()->equipo->id, 'tipo_soporte' => 'correctivo', 'proponer_baja' => true, 'baja_motivo' => 'dano_irreparable',
         'baja_diagnostico' => 'La placa madre no enciende; el repuesto ya no se fabrica.', 'baja_recomendacion' => 'Reponer el equipo.',
         ...$datos,
     ];
@@ -159,7 +160,7 @@ test('si la baja no se puede proponer, el ticket no se resuelve ni deja mantenim
     resolverTicket($id, conPropuestaDeBaja())->assertStatus(422)
         ->assertJsonPath('mensaje', 'El equipo ya tiene una baja propuesta, esperando la aprobación del jefe de TIC.');
     // Sin un equipo del inventario no hay a qué proponerle la baja.
-    resolverTicket($id, conPropuestaDeBaja(['bien_informatico_id' => null, 'motivo_sin_equipo' => 'Laptop personal del servidor']))
+    resolverTicket($id, conPropuestaDeBaja(['bien_informatico_id' => null, 'tipo_soporte' => 'soporte_hardware', 'motivo_sin_equipo' => 'Laptop personal del servidor']))
         ->assertStatus(422)->assertJsonStructure(['errores' => ['proponer_baja']]);
 
     expect(Ticket::find($id)->estado->value)->toBe('en_proceso')

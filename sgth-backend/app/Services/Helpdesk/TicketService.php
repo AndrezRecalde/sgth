@@ -4,12 +4,12 @@ namespace App\Services\Helpdesk;
 
 use App\Contracts\Helpdesk\TicketEstadoServiceInterface;
 use App\Contracts\Helpdesk\TicketServiceInterface;
+use App\Contracts\InventarioTi\MantenimientoServiceInterface;
 use App\Enums\CanalTicket;
-use App\Enums\EstadoBien;
 use App\Enums\EstadoTicket;
 use App\Enums\Permiso;
 use App\Enums\PrioridadTicket;
-use App\Enums\TipoMantenimiento;
+use App\Enums\TipoSoporte;
 use App\Exceptions\ReglaNegocioException;
 use App\Models\Expediente\Servidor;
 use App\Models\Helpdesk\CategoriaTicket;
@@ -18,7 +18,6 @@ use App\Models\Helpdesk\ProblemaFrecuente;
 use App\Models\Helpdesk\TecnicoDtic;
 use App\Models\Helpdesk\Ticket;
 use App\Models\InventarioTi\AsignacionBien;
-use App\Models\InventarioTi\BienInformatico;
 use App\Models\User;
 use App\Services\Helpdesk\Sla\SlaTicket;
 use App\Services\Helpdesk\Tickets\JefeDeTic;
@@ -48,6 +47,7 @@ final class TicketService implements TicketServiceInterface
         private readonly SlaTicket $sla,
         private readonly SubunidadesTic $subunidades,
         private readonly JefeDeTic $jefeDeTic,
+        private readonly MantenimientoServiceInterface $mantenimientos,
     ) {}
 
     public function listar(User $user, array $filtros): LengthAwarePaginator
@@ -119,10 +119,6 @@ final class TicketService implements TicketServiceInterface
             throw new ReglaNegocioException('Su usuario no está vinculado a un expediente: pida a TIC que registre el ticket a su nombre.');
         }
 
-        // «Es un mantenimiento» (2026-12-18): el solicitante lo pone el equipo.
-        $mantenimiento = $porTic && ! empty($datos['tipo_mantenimiento']) ? TipoMantenimiento::from($datos['tipo_mantenimiento']) : null;
-        $sinCustodio = $mantenimiento && $this->exigirSolicitanteDelMantenimiento((int) $datos['bien_informatico_id'], $solicitanteId);
-
         $solicitante = Servidor::findOrFail($solicitanteId);
         $problema = $this->problemaElegido($datos);
         if ($problema) {
@@ -133,11 +129,11 @@ final class TicketService implements TicketServiceInterface
             $this->exigirEquipoPropio($solicitante->id, (int) $datos['bien_informatico_id']);
         }
 
-        $ticket = DB::transaction(function () use ($user, $datos, $porTic, $solicitante, $categoria, $problema, $archivo, $mantenimiento, $sinCustodio) {
+        $ticket = DB::transaction(function () use ($user, $datos, $porTic, $solicitante, $categoria, $problema, $archivo) {
             $ticket = Ticket::create([
                 'codigo_ticket'       => $this->siguienteFolio(),
                 'solicitante_id'      => $solicitante->id,
-                'tipo_ticket'         => $datos['tipo_ticket'] ?? 'incidente',
+                'tipo_ticket'         => Ticket::ATENCION,
                 'categoria_id'        => $categoria->id,
                 'problema_frecuente_id' => $problema?->id,
                 'estado'              => EstadoTicket::ABIERTO,
@@ -150,19 +146,13 @@ final class TicketService implements TicketServiceInterface
                 'asunto'              => $datos['asunto'],
                 'descripcion'         => $datos['descripcion'],
                 'bien_informatico_id' => $datos['bien_informatico_id'] ?? null,
-                'tipo_mantenimiento'  => $mantenimiento,
-                'cierra_al_resolver'  => $sinCustodio,
                 'unidad_tic_id'       => $categoria->unidad_tic_id,
                 'nivel'               => 1,
                 'registrado_por'      => $user->id,
             ]);
             $this->sla->aplicar($ticket);
             $ticket->save();
-            $this->carga->anotar($ticket, null, match (true) {
-                $mantenimiento !== null => "Registrado por TIC: mantenimiento {$mantenimiento->etiqueta()} del equipo.",
-                $porTic                 => 'Registrado por TIC.',
-                default                 => null,
-            });
+            $this->carga->anotar($ticket, null, $porTic ? 'Registrado por TIC.' : null);
 
             if ($archivo) {
                 $this->guardarComentario($ticket, $user, 'Archivo adjunto al abrir el ticket.', false, $archivo);
@@ -179,33 +169,6 @@ final class TicketService implements TicketServiceInterface
         }
 
         return $this->obtener($ticket->id);
-    }
-
-    /**
-     * El solicitante de un mantenimiento (2026-12-18, D4): el custodio del
-     * equipo, que lo ve en el Portal y confirma; o, si el equipo no tiene
-     * custodio (bodega de TIC), el Jefe de TIC, y entonces el ticket se cierra
-     * al resolverlo. El formulario lo llena solo; aquí se comprueba, para que
-     * nadie lo pida a nombre de otro. Devuelve si el equipo no tiene custodio.
-     */
-    private function exigirSolicitanteDelMantenimiento(int $bienId, int $solicitanteId): bool
-    {
-        $bien = BienInformatico::with('asignacionVigente.servidor')->findOrFail($bienId);
-        if ($bien->estado_operativo === EstadoBien::DADO_DE_BAJA) {
-            throw ValidationException::withMessages(['bien_informatico_id' => 'El equipo está dado de baja: ya no se le piden mantenimientos.']);
-        }
-
-        $custodio = $bien->asignacionVigente?->servidor;
-        $esperado = $custodio ?? $this->jefeDeTic->en(now()->toDateString())
-            ?? throw new ReglaNegocioException('El equipo no tiene custodio y la Unidad de TIC no tiene jefe en la estructura orgánica: Talento Humano debe registrarlo antes de pedir el mantenimiento.');
-
-        if ((int) $esperado->id !== $solicitanteId) {
-            throw ValidationException::withMessages(['servidor_id' => $custodio
-                ? "El mantenimiento lo pide el custodio del equipo, {$custodio->nombre_completo}."
-                : "El equipo no tiene custodio: el mantenimiento lo pide el Jefe de TIC, {$esperado->nombre_completo}."]);
-        }
-
-        return $custodio === null;
     }
 
     /**
@@ -258,7 +221,24 @@ final class TicketService implements TicketServiceInterface
                 // La hora solo ordena el informe: la de ahora si fue hoy, el
                 // mediodía si fue otro día.
                 $cuando = $realizadaEn->isToday() ? now() : $realizadaEn->copy()->setTime(12, 0);
-                $ticket->update(['estado' => EstadoTicket::RESUELTO, 'solucion' => $datos['solucion'], 'resuelto_en' => $cuando, 'resuelto_por' => $user->id]);
+                // Con su tipo de soporte (2026-12-19), como al resolverla; uno
+                // de mantenimiento lo deja en la ficha del equipo, ese día.
+                $tipo = TipoSoporte::from($datos['tipo_soporte']);
+                $ticket->update([
+                    'estado' => EstadoTicket::RESUELTO, 'solucion' => $datos['solucion'], 'resuelto_en' => $cuando,
+                    'resuelto_por' => $user->id, 'tipo_soporte' => $tipo,
+                ]);
+                if ($tipo->mantenimiento() && $ticket->bien_informatico_id) {
+                    $this->mantenimientos->registrar([
+                        'bien_informatico_id' => $ticket->bien_informatico_id,
+                        'ticket_id'           => $ticket->id,
+                        'tipo_mantenimiento'  => $tipo->mantenimiento()->value,
+                        'realizado_por'       => 'tic',
+                        'fecha_mantenimiento' => $realizadaEn->toDateString(),
+                        'tecnico_id'          => $user->id,
+                        'descripcion'         => "{$ticket->codigo_ticket}: {$datos['solucion']}",
+                    ]);
+                }
                 $this->carga->anotar($ticket, EstadoTicket::EN_PROCESO, "La realizó el {$realizadaEn->format('d/m/Y')}; se registró ya hecha.");
                 $ticket->update(['estado' => EstadoTicket::CERRADO, 'fecha_cierre' => now()]);
                 $this->carga->anotar($ticket, EstadoTicket::RESUELTO, TicketEstadoService::CIERRE_DE_ACTIVIDAD);
@@ -317,7 +297,7 @@ final class TicketService implements TicketServiceInterface
 
         return [
             'categorias'  => CategoriaTicket::where('activa', true)->orderBy('nombre')
-                ->get(['id', 'nombre', 'es_hardware', 'es_consumibles', 'descripcion', 'unidad_tic_id']),
+                ->get(['id', 'nombre', 'es_hardware', 'es_consumibles', 'tipo_soporte_sugerido', 'descripcion', 'unidad_tic_id']),
             // Los botones de «Pedir ayuda a TIC», en el orden de TIC. Con la
             // categoría inactiva, el problema no se ofrece.
             'problemas'   => ProblemaFrecuente::with('categoria:id,nombre,unidad_tic_id', 'categoria.unidadTic:id,nombre')
@@ -329,7 +309,7 @@ final class TicketService implements TicketServiceInterface
                     'id' => $p->id, 'nombre' => $p->nombre, 'descripcion' => $p->descripcion,
                     'categoria_id' => $p->categoria_id, 'categoria' => $p->categoria?->nombre,
                     'unidad_tic' => $p->categoria?->unidadTic?->nombre,
-                    'prioridad' => $p->prioridad->value, 'tipo_ticket' => $p->tipo_ticket,
+                    'prioridad' => $p->prioridad->value,
                 ])
                 ->all(),
             'prioridades' => collect(PrioridadTicket::cases())->map(fn ($p) => ['valor' => $p->value, 'etiqueta' => $p->etiqueta()])->all(),
@@ -354,8 +334,7 @@ final class TicketService implements TicketServiceInterface
     {
         $jefe = $this->jefeDeTic->en(now()->toDateString());
 
-        // `servidor_id`: el solicitante del mantenimiento de un equipo sin custodio (2026-12-18).
-        return $jefe ? ['servidor_id' => $jefe->id, 'nombre' => $jefe->nombre_completo, 'es_usted' => (int) $jefe->id === (int) $usuario->servidor_id] : null;
+        return $jefe ? ['nombre' => $jefe->nombre_completo, 'es_usted' => (int) $jefe->id === (int) $usuario->servidor_id] : null;
     }
 
     /**
@@ -392,7 +371,6 @@ final class TicketService implements TicketServiceInterface
         return [
             ...$datos,
             'categoria_id' => $problema->categoria_id,
-            'tipo_ticket'  => $problema->tipo_ticket,
             'asunto'       => $problema->nombre,
             'descripcion'  => $comentario === '' ? $problema->descripcion : "{$problema->descripcion}\n\n{$comentario}",
         ];

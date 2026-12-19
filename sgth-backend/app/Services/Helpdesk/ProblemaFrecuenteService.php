@@ -84,7 +84,6 @@ final class ProblemaFrecuenteService
             // esté activo: la pantalla lo avisa.
             'categoria_activa' => (bool) ($categoria?->activa && ! $categoria->trashed()),
             'unidad_tic'       => $categoria?->unidadTic?->nombre,
-            'tipo_ticket'      => $p->tipo_ticket,
             'prioridad'        => $p->prioridad->value,
             'orden'            => $p->orden,
             'activo'           => $p->activo,

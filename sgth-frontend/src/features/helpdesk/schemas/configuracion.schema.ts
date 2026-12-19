@@ -9,6 +9,8 @@ export const categoriaSchema = z.object({
   nombre: z.string().trim().min(3, 'Mínimo 3 caracteres').max(100, 'Máximo 100 caracteres'),
   descripcion: z.string().trim().max(300, 'Máximo 300 caracteres'),
   es_hardware: z.boolean(),
+  /** La pista del tipo de soporte al resolver (2026-12-19): no queda marcada. */
+  tipo_soporte_sugerido: z.enum(['soporte_usuarios', 'soporte_software', 'soporte_hardware', 'correctivo', 'preventivo', 'repotenciacion']).nullable(),
   unidad_tic_id: z.number().nullable(),
   activa: z.boolean(),
 })
@@ -22,7 +24,6 @@ export type CategoriaFormData = z.infer<typeof categoriaSchema>
 export const problemaSchema = z.object({
   nombre: z.string().trim().min(5, 'Mínimo 5 caracteres').max(80, 'Máximo 80 caracteres'),
   categoria_id: z.number({ message: 'Elija la categoría' }),
-  tipo_ticket: z.enum(['incidente', 'solicitud']),
   prioridad: z.enum(['baja', 'media', 'alta', 'urgente'], { message: 'Elija la prioridad' }),
   descripcion: z.string().trim().min(10, 'Mínimo 10 caracteres').max(1000, 'Máximo 1000 caracteres'),
   activo: z.boolean(),
