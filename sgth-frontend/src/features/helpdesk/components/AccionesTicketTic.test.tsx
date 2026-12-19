@@ -27,6 +27,7 @@ function ticket(cambios: Partial<Ticket>): Ticket {
   return {
     id: 1, folio: 'TIC-2026-00031', estado: 'en_proceso', estado_etiqueta: 'En proceso', prioridad: 'media', prioridad_etiqueta: 'Media',
     canal: 'tic', tipo_ticket: 'incidente', es_actividad_relevante: false, pedido: null, nivel: 1,
+    tipo_mantenimiento: null, tipo_mantenimiento_etiqueta: null, cierra_al_resolver: false,
     asunto: 'Respaldo de los buzones', descripcion: 'Sacar el respaldo antes de la migración.', solucion: null, reabierto_veces: 0,
     motivo_anulacion: null, created_at: '2026-12-14T10:00:00-05:00', resuelto_en: null, fecha_cierre: null, anulado_en: null,
     solicitante_id: 3, tecnico_id: TECNICO,

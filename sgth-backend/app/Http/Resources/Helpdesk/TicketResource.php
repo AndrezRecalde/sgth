@@ -33,6 +33,11 @@ class TicketResource extends JsonResource
                 'referencia'     => $this->referencia_pedido,
                 'fecha'          => $this->pedido_en?->toDateString(),
             ] : null,
+            // El mantenimiento que se pidió con el ticket (2026-12-18), y si se
+            // cierra al resolverlo: la actividad y el equipo sin custodio.
+            'tipo_mantenimiento'  => $this->tipo_mantenimiento?->value,
+            'tipo_mantenimiento_etiqueta' => $this->tipo_mantenimiento?->etiqueta(),
+            'cierra_al_resolver'  => $this->cierraAlResolver(),
             'nivel'               => $this->nivel,
             'asunto'              => $this->asunto,
             'descripcion'         => $this->descripcion,

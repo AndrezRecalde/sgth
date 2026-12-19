@@ -191,7 +191,7 @@ test('solo quien atiende tickets la registra', function () {
 
 test('el catálogo dice quién la pide; al jefe, que es él; al Portal, nada', function () {
     $this->getJson('/api/v1/helpdesk/tickets/catalogos')->assertOk()
-        ->assertJsonPath('datos.jefe_tic', ['nombre' => 'Mariana Estupiñán', 'es_usted' => false]);
+        ->assertJsonPath('datos.jefe_tic', ['servidor_id' => $this->jefe->servidor_id, 'nombre' => 'Mariana Estupiñán', 'es_usted' => false]);
     $this->actingAs($this->jefe, 'sanctum')->getJson('/api/v1/helpdesk/tickets/catalogos')->assertOk()
         ->assertJsonPath('datos.jefe_tic.es_usted', true);
     $this->actingAs($this->usuarioComun, 'sanctum')->getJson('/api/v1/helpdesk/tickets/catalogos')->assertOk()

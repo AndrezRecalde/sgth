@@ -1793,27 +1793,21 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
                 ->middleware($ver);
 
             // Mantenimientos (fase 1.5). «tecnicos» antes del recurso, o
-            // `{mantenimiento}` se lo come. El correctivo sale del ticket y el
-            // preventivo de la campaña; el suelto, desde el 2026-12-14, también
-            // lo registra el técnico, a su nombre y de este mes, y anula el que
-            // registró él (StoreMantenimientoRequest, MantenimientoBien::anulablePor).
-            // El jefe y el coordinador, el de cualquiera.
+            // `{mantenimiento}` se lo come. Desde el 2026-12-18 todo mantenimiento
+            // sale de un ticket o de una campaña: ya no hay registro suelto ni el
+            // aviso del ticket reciente (docs/diseno-mantenimientos-y-proveedor-tic.md, §3).
+            // Anular, el jefe y el coordinador (MantenimientoBien::anulablePor).
             $mantener = 'permission:registrar-mantenimiento|gestionar-inventario-ti';
             Route::get('mantenimientos/tecnicos',
                 [MantenimientoBienController::class, 'tecnicos'])
                 ->middleware($mantener);
-            // El aviso del ticket reciente del equipo (2026-12-15).
-            Route::get('mantenimientos/ticket-reciente',
-                [MantenimientoBienController::class, 'ticketReciente'])
-                ->middleware($mantener);
             Route::apiResource('mantenimientos', MantenimientoBienController::class)
                 ->only(['index', 'show'])
+                ->where(['mantenimiento' => '[0-9]+'])
                 ->middleware($ver);
-            Route::post('mantenimientos',
-                [MantenimientoBienController::class, 'store'])
-                ->middleware($mantener);
             Route::post('mantenimientos/{mantenimiento}/anular',
                 [MantenimientoBienController::class, 'anular'])
+                ->whereNumber('mantenimiento')
                 ->middleware($mantener);
 
             // Constatación física por QR (fase 5.2). Reemplaza `auditoria/*`,

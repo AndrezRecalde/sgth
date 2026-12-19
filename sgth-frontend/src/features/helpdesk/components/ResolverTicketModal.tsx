@@ -12,6 +12,7 @@ import { MOTIVOS_BAJA } from '@/features/inventario-ti/constants/bajas'
 import { useTicketTicMutations } from '../hooks/useTicketsTic'
 import { resolverSchema, type ResolverFormData } from '../schemas/tramite.schema'
 import type { Ticket } from '../services/tipos'
+import { TIPOS_MANTENIMIENTO } from './MantenimientoDelTicket'
 
 const ESTADOS_EQUIPO: { value: 'disponible' | 'en_mantenimiento' | 'en_garantia'; label: string }[] = [
   { value: 'disponible', label: 'Vuelve al servicio' },
@@ -26,9 +27,11 @@ const CAMPOS = [
 
 /**
  * Resolver con la solución escrita: es lo que lee el usuario al confirmar. Si
- * el ticket tiene equipo, queda el mantenimiento en su ficha: correctivo, o
- * preventivo si el pedido era una limpieza (2026-12-12; el técnico ya no
- * registra mantenimientos sueltos). Uno de hardware sin equipo pide el que se
+ * el ticket tiene equipo, queda el mantenimiento en su ficha: correctivo,
+ * preventivo si el pedido era una limpieza (2026-12-12) o repotenciación
+ * (2026-12-18). El que se pidió con «Es un mantenimiento» arranca en el tipo
+ * previsto y lo deja aunque la categoría no sea de hardware: todo
+ * mantenimiento sale de un ticket. Uno de hardware sin equipo pide el que se
  * atendió o por qué no es del inventario (2026-11-05): así nadie elige
  * cualquiera para poder cerrar.
  *
@@ -50,7 +53,8 @@ export function ResolverTicketModal({ ticket, onClose }: { ticket: Ticket; onClo
   const { register, control, handleSubmit, setError, formState: { errors } } = useForm<ResolverFormData>({
     resolver: zodResolver(resolverSchema),
     defaultValues: {
-      solucion: '', registrar_mantenimiento: Boolean(ticket.bien && ticket.categoria?.es_hardware), tipo_mantenimiento: 'correctivo',
+      solucion: '', registrar_mantenimiento: Boolean(ticket.bien && (ticket.categoria?.es_hardware || ticket.tipo_mantenimiento)),
+      tipo_mantenimiento: ticket.tipo_mantenimiento ?? 'correctivo',
       estado_equipo: null, pide_equipo: pideEquipo, bien_informatico_id: null, sin_equipo: false, motivo_sin_equipo: '',
       proponer_baja: false, baja_motivo: 'dano_irreparable', baja_diagnostico: '', baja_recomendacion: '',
     },
@@ -66,7 +70,8 @@ export function ResolverTicketModal({ ticket, onClose }: { ticket: Ticket; onClo
   // Con la baja, al usuario se le dice qué pasa con su equipo; lo técnico va en el diagnóstico.
   const ayudaSolucion = actividad ? 'Va en su informe de Actividades de soporte.'
     : proponerBaja ? 'La lee el usuario: dígale qué pasa con su equipo. El detalle técnico va en el diagnóstico.'
-      : 'La lee el usuario al confirmar: escríbala para él.'
+      : ticket.cierra_al_resolver ? 'Queda en el ticket y en el historial del equipo: no tiene custodio que la confirme.'
+        : 'La lee el usuario al confirmar: escríbala para él.'
   const ejemploSolucion = actividad ? 'Ej.: Quedó el respaldo de los buzones en el almacenamiento de red.'
     : proponerBaja ? 'Ej.: Su impresora no tiene reparación; se propuso su baja al jefe de TIC.'
       : 'Ej.: Se reemplazó el cable de red del puesto y se probó la navegación.'
@@ -94,10 +99,9 @@ export function ResolverTicketModal({ ticket, onClose }: { ticket: Ticket; onClo
     <>
       <Controller name="tipo_mantenimiento" control={control} render={({ field }) => (
         <Radio.Group label="Tipo de mantenimiento" error={errors.tipo_mantenimiento?.message}
-          value={field.value} onChange={(v) => field.onChange(v === 'preventivo' ? 'preventivo' : 'correctivo')}>
+          value={field.value} onChange={(v) => field.onChange(TIPOS_MANTENIMIENTO.find((m) => m.value === v)?.value ?? field.value)}>
           <Group gap="md" mt={4}>
-            <Radio value="correctivo" label="Correctivo" />
-            <Radio value="preventivo" label="Preventivo (limpieza, revisión)" />
+            {TIPOS_MANTENIMIENTO.map((m) => <Radio key={m.value} value={m.value} label={m.label} />)}
           </Group>
         </Radio.Group>
       )} />
@@ -181,9 +185,9 @@ export function ResolverTicketModal({ ticket, onClose }: { ticket: Ticket; onClo
           </Stack>
         )}
         <Text size="xs" c="dimmed">
-          {actividad
-            ? 'Una actividad relevante se cierra al resolverla: no espera confirmación.'
-            : 'Si el usuario no confirma ni reabre, el ticket se cierra solo a los 3 días hábiles.'}
+          {actividad ? 'Una actividad relevante se cierra al resolverla: no espera confirmación.'
+            : ticket.cierra_al_resolver ? 'El equipo no tiene custodio que confirme: el ticket se cierra al resolverlo.'
+              : 'Si el usuario no confirma ni reabre, el ticket se cierra solo a los 3 días hábiles.'}
         </Text>
       </Stack>
     </FormModal>

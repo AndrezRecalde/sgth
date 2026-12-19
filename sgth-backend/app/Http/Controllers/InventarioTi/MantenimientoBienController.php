@@ -4,7 +4,6 @@ namespace App\Http\Controllers\InventarioTi;
 
 use App\Contracts\InventarioTi\MantenimientoServiceInterface;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\InventarioTi\StoreMantenimientoRequest;
 use App\Http\Resources\InventarioTi\MantenimientoBienResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\InventarioTi\MantenimientoBien;
@@ -15,6 +14,9 @@ use Illuminate\Http\Request;
 /**
  * Los mantenimientos de los equipos (fase 1.5). Los tres métodos eran
  * muñones: `[]`, «Mantenimiento programado» sin guardar y el eco del id.
+ *
+ * Desde el 2026-12-18 aquí solo se consultan y se anulan: cada uno sale de un
+ * ticket o de una campaña de preventivo (docs/diseno-mantenimientos-y-proveedor-tic.md, §3).
  */
 final class MantenimientoBienController extends Controller
 {
@@ -36,21 +38,13 @@ final class MantenimientoBienController extends Controller
         return ApiResponse::ok(new MantenimientoBienResource($this->mantenimientos->obtener($id)), 'Mantenimiento.');
     }
 
-    public function store(StoreMantenimientoRequest $request): JsonResponse
-    {
-        return ApiResponse::created(
-            new MantenimientoBienResource($this->mantenimientos->registrar($request->validated())),
-            'Mantenimiento registrado.'
-        );
-    }
-
     public function anular(Request $request, MantenimientoBien $mantenimiento): JsonResponse
     {
-        // Ya anulado, el servicio lo dice con su mensaje; lo demás es de quién es.
+        // Ya anulado, el servicio lo dice con su mensaje; lo demás es de quién lo anula.
         abort_if(
             $mantenimiento->anulado_en === null && ! $mantenimiento->anulablePor($request->user()),
             403,
-            'Usted anula solo los mantenimientos sueltos que registró: el de otro, o el que salió de un ticket o de una campaña, lo anula el jefe de TIC o el coordinador.',
+            'Un mantenimiento registrado por error lo anula el jefe de TIC o el coordinador de la mesa de ayuda.',
         );
 
         $datos = $request->validate(
@@ -62,25 +56,6 @@ final class MantenimientoBienController extends Controller
         return ApiResponse::ok(
             new MantenimientoBienResource($this->mantenimientos->anular($mantenimiento, $datos['motivo'])),
             'Mantenimiento anulado.'
-        );
-    }
-
-    /**
-     * El ticket del equipo resuelto en los últimos días (2026-12-15): con él,
-     * «Registrar mantenimiento» avisa que el trabajo ya quedó o deja ligarlo.
-     * Sin ticket, `datos` es null.
-     */
-    public function ticketReciente(Request $request): JsonResponse
-    {
-        $datos = $request->validate(
-            ['bien_informatico_id' => ['required', 'integer', 'exists:bienes_informaticos,id']],
-            [],
-            ['bien_informatico_id' => 'equipo'],
-        );
-
-        return ApiResponse::ok(
-            $this->mantenimientos->ticketReciente((int) $datos['bien_informatico_id'], $request->user()),
-            'Ticket reciente del equipo.'
         );
     }
 

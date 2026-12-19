@@ -114,6 +114,8 @@ export function TicketTicView({ id }: { id: number }) {
                     ? <Anchor size="sm" component={Link} href={ROUTES.TIC.EQUIPO(t.bien.id)}>{t.bien.codigo_institucional} · {[t.bien.tipo, t.bien.modelo].filter(Boolean).join(' ')}</Anchor>
                     : '—',
                 },
+                // El que se pidió con «Es un mantenimiento» (2026-12-18).
+                ...(t.tipo_mantenimiento_etiqueta ? [{ label: 'Mantenimiento previsto', value: t.tipo_mantenimiento_etiqueta }] : []),
                 actividad && pedido
                   ? { label: 'Pedido', value: [formatFecha(pedido.fecha), pedido.referencia].filter(Boolean).join(' · ') }
                   : { label: 'Canal', value: t.canal === 'tic' ? `Registrado por TIC (${t.registrado_por ?? ''})` : 'Portal' },

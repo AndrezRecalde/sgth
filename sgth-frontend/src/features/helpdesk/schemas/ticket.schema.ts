@@ -39,6 +39,10 @@ export type ConProblemaFormData = z.infer<typeof conProblemaSchema>
  * campo que falla detiene el `superRefine`, y el formulario mostraba solo
  * «Elija quién pide la ayuda» y callaba el problema, la categoría o el asunto
  * hasta un segundo intento.
+ *
+ * Con «Es un mantenimiento» (2026-12-18) el equipo es obligatorio y quién lo
+ * pide no se elige: sale del equipo al enviar (su custodio, o el Jefe de TIC
+ * si no tiene), en el formulario.
  */
 export const registroTicketSchema = z.object({
   servidor_id: z.number().optional(),
@@ -47,6 +51,8 @@ export const registroTicketSchema = z.object({
   problema_frecuente_id: z.number().nullable(),
   /** «Asignarlo ahora» (2026-12-14), solo para quien reparte. */
   asignar: z.boolean(),
+  es_mantenimiento: z.boolean(),
+  tipo_mantenimiento: z.enum(['preventivo', 'correctivo', 'repotenciacion']),
   tecnico_id: z.number().nullable(),
   categoria_id: z.number().optional(),
   asunto: z.string(),
@@ -55,7 +61,11 @@ export const registroTicketSchema = z.object({
   bien_informatico_id: z.number().nullable(),
   archivo: z.instanceof(File).nullable(),
 }).superRefine((v, ctx) => {
-  if (!v.servidor_id) ctx.addIssue({ code: 'custom', message: 'Elija quién pide la ayuda', path: ['servidor_id'] })
+  if (v.es_mantenimiento) {
+    if (!v.bien_informatico_id) ctx.addIssue({ code: 'custom', message: 'Elija el equipo del mantenimiento', path: ['bien_informatico_id'] })
+  } else if (!v.servidor_id) {
+    ctx.addIssue({ code: 'custom', message: 'Elija quién pide la ayuda', path: ['servidor_id'] })
+  }
   if (v.asignar && !v.tecnico_id) ctx.addIssue({ code: 'custom', message: 'Elija el técnico', path: ['tecnico_id'] })
   if (v.con_problema) {
     if (!v.problema_frecuente_id) ctx.addIssue({ code: 'custom', message: 'Elija el problema frecuente', path: ['problema_frecuente_id'] })

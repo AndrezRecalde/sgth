@@ -178,7 +178,8 @@ test('el auditor consulta el inventario pero no lo cambia', function () {
     $this->getJson('/api/v1/inventario/bienes')->assertOk();
     $this->getJson('/api/v1/inventario/bajas')->assertOk();
     $this->postJson('/api/v1/inventario/bienes', [])->assertForbidden();
-    $this->postJson('/api/v1/inventario/mantenimientos', [])->assertForbidden();
+    // Los mantenimientos los consulta; anularlos no (MantenimientoTest).
+    $this->getJson('/api/v1/inventario/mantenimientos')->assertOk();
 });
 
 test('un servidor sin permisos de tic no entra al inventario', function () {

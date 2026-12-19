@@ -5,10 +5,8 @@ namespace App\Services\InventarioTi;
 use App\Contracts\InventarioTi\BienInformaticoServiceInterface;
 use App\Contracts\InventarioTi\MantenimientoServiceInterface;
 use App\Enums\EstadoBien;
-use App\Enums\EstadoTicket;
 use App\Enums\Permiso;
 use App\Exceptions\ReglaNegocioException;
-use App\Models\Helpdesk\Ticket;
 use App\Models\InventarioTi\BienInformatico;
 use App\Models\InventarioTi\MantenimientoBien;
 use App\Models\User;
@@ -29,9 +27,10 @@ use Illuminate\Support\Facades\DB;
  *   servicio, todavía en mantenimiento o con el proveedor. Pasa por la ficha
  *   del equipo, que es quien decide si es «en uso» o «disponible».
  * - Uno registrado por error se anula con su motivo; no se borra.
- * - Al elegir el equipo, el formulario avisa si tiene un ticket resuelto en
- *   los últimos días (2026-12-15): si ya dejó su mantenimiento, ese trabajo ya
- *   quedó; si no, el nuevo se puede ligar a él y va en su fila del informe.
+ * - Desde el 2026-12-18 no hay registro suelto: `registrar` lo llaman el
+ *   ticket al resolverse (TicketEstadoService) y la campaña de preventivo
+ *   (CampaniaMantenimientoService). Con eso se fue el aviso del ticket
+ *   reciente, que existía para no duplicar el suelto.
  */
 final class MantenimientoService implements MantenimientoServiceInterface
 {
@@ -119,34 +118,6 @@ final class MantenimientoService implements MantenimientoServiceInterface
         ]);
 
         return $this->obtener($mantenimiento->id);
-    }
-
-    /**
-     * El ticket más reciente del equipo, resuelto o cerrado en los últimos
-     * `DIAS_TICKET_RECIENTE` días, con el tipo del mantenimiento que dejó si
-     * dejó uno. `puede_ver` dice si quien pregunta puede abrir ese ticket: el
-     * técnico abre solo los que tiene asignados.
-     *
-     * @return array{id: int, folio: string, resuelto_en: string, equipo: ?string, mantenimiento: ?string, puede_ver: bool}|null
-     */
-    public function ticketReciente(int $bienId, User $user): ?array
-    {
-        $ticket = Ticket::with(['mantenimientos' => fn ($q) => $q->vigentes()->select('id', 'ticket_id', 'tipo_mantenimiento')->orderByDesc('id')])
-            ->where('bien_informatico_id', $bienId)
-            ->whereIn('estado', [EstadoTicket::RESUELTO, EstadoTicket::CERRADO])
-            ->where('resuelto_en', '>=', now()->subDays(MantenimientoBien::DIAS_TICKET_RECIENTE))
-            ->orderByDesc('resuelto_en')->orderByDesc('id')
-            ->first();
-
-        return $ticket ? [
-            'id'            => $ticket->id,
-            'folio'         => $ticket->codigo_ticket,
-            'resuelto_en'   => $ticket->resuelto_en->toDateString(),
-            // El aviso nombra al equipo, también si se eligió con el buscador.
-            'equipo'        => BienInformatico::whereKey($bienId)->value('codigo_institucional'),
-            'mantenimiento' => $ticket->mantenimientos->first()?->tipo_mantenimiento->etiqueta(),
-            'puede_ver'     => $user->can('view', $ticket),
-        ] : null;
     }
 
     public function tecnicos(): Collection

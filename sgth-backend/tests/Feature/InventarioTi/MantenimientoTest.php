@@ -1,6 +1,8 @@
 <?php
 
+use App\Contracts\InventarioTi\MantenimientoServiceInterface;
 use App\Enums\EstadoBien;
+use App\Exceptions\ReglaNegocioException;
 use App\Models\InventarioTi\BienInformatico;
 use App\Models\InventarioTi\ContratoVigencia;
 use App\Models\InventarioTi\Marca;
@@ -15,6 +17,11 @@ use Illuminate\Support\Facades\DB;
 /*
 | Los mantenimientos de los equipos (docs/diseno-subsistema-tic.md, fase 1.5).
 | El controlador respondía «Mantenimiento programado» sin guardar nada.
+|
+| Desde el 2026-12-18 no hay registro suelto: cada mantenimiento sale de un
+| ticket al resolverse o de una campaña (docs/diseno-mantenimientos-y-proveedor-tic.md,
+| §3; MantenimientoPorTicketTest). Aquí se prueba el servicio que usan los dos,
+| la consulta y la anulación.
 */
 
 uses(Tests\TestCase::class, RefreshDatabase::class);
@@ -41,9 +48,10 @@ beforeEach(function () {
     $this->actingAs($this->tecnico, 'sanctum');
 });
 
-function mantenimientoDePrueba(array $datos = []): \Illuminate\Testing\TestResponse
+/** Lo que registra el ticket al resolverse o la campaña: el servicio, como el técnico de turno. */
+function mantenimientoDePrueba(array $datos = []): MantenimientoBien
 {
-    return test()->postJson('/api/v1/inventario/mantenimientos', array_merge([
+    return app(MantenimientoServiceInterface::class)->registrar(array_merge([
         'bien_informatico_id' => test()->equipo->id,
         'tipo_mantenimiento'  => 'correctivo',
         'realizado_por'       => 'tic',
@@ -53,8 +61,8 @@ function mantenimientoDePrueba(array $datos = []): \Illuminate\Testing\TestRespo
 }
 
 test('el mantenimiento de TIC queda con su tecnico y puede devolver el equipo al servicio', function () {
-    $datos = mantenimientoDePrueba(['estado_equipo' => 'disponible', 'costo' => 35.5])
-        ->assertCreated()->json('datos');
+    $mantenimiento = mantenimientoDePrueba(['estado_equipo' => 'disponible', 'costo' => 35.5]);
+    $datos = $this->getJson("/api/v1/inventario/mantenimientos/{$mantenimiento->id}")->assertOk()->json('datos');
 
     expect($datos['tipo_etiqueta'])->toBe('Correctivo')
         ->and($datos['tecnico']['id'])->toBe($this->tecnico->id)
@@ -66,30 +74,35 @@ test('el mantenimiento de TIC queda con su tecnico y puede devolver el equipo al
 });
 
 test('el del proveedor va ligado al contrato del equipo y sin tecnico de TIC', function () {
-    $datos = mantenimientoDePrueba(['realizado_por' => 'proveedor', 'tipo_mantenimiento' => 'preventivo', 'tecnico_id' => $this->tecnico->id, 'estado_equipo' => 'en_garantia'])
-        ->assertCreated()->json('datos');
+    $mantenimiento = mantenimientoDePrueba(['realizado_por' => 'proveedor', 'tipo_mantenimiento' => 'preventivo', 'tecnico_id' => $this->tecnico->id, 'estado_equipo' => 'en_garantia']);
+    $datos = $this->getJson("/api/v1/inventario/mantenimientos/{$mantenimiento->id}")->assertOk()->json('datos');
 
     expect($datos['contrato_vigencia']['proceso'])->toBe('SIE-GADPE-018-2021')
         ->and($datos['tecnico'])->toBeNull()
         ->and($this->equipo->fresh()->estado_operativo)->toBe(EstadoBien::EN_GARANTIA);
 });
 
-test('la fecha es obligatoria y no futura, y un equipo de baja no recibe mantenimientos', function () {
-    mantenimientoDePrueba(['fecha_mantenimiento' => null])->assertStatus(422)->assertJsonStructure(['errores' => ['fecha_mantenimiento']]);
-    mantenimientoDePrueba(['fecha_mantenimiento' => now()->addDay()->toDateString()])->assertStatus(422);
-    mantenimientoDePrueba(['estado_equipo' => 'dado_de_baja'])->assertStatus(422)->assertJsonStructure(['errores' => ['estado_equipo']]);
-
+test('un equipo de baja no recibe mantenimientos', function () {
     $this->equipo->update(['estado_operativo' => EstadoBien::DADO_DE_BAJA]);
-    mantenimientoDePrueba()->assertStatus(422);
+
+    expect(fn () => mantenimientoDePrueba())->toThrow(ReglaNegocioException::class, 'El equipo está dado de baja');
 });
 
-test('el soporte del sistema anterior ya no se acepta (2026-12-12)', function () {
-    mantenimientoDePrueba(['soporte_anterior' => '48700'])->assertStatus(422)
-        ->assertJsonValidationErrors(['soporte_anterior' => 'El sistema anterior ya no se usa'], 'errores');
+test('ya no se registra un mantenimiento suelto ni se pide el aviso del ticket reciente (2026-12-18)', function () {
+    foreach (['jefe-tic', 'coordinador-mesa-ayuda', 'tecnico-dtic'] as $rol) {
+        $this->actingAs(tecnicoDeCampo($rol), 'sanctum');
+        $this->postJson('/api/v1/inventario/mantenimientos', [
+            'bien_informatico_id' => $this->equipo->id, 'tipo_mantenimiento' => 'correctivo', 'realizado_por' => 'tic',
+            'fecha_mantenimiento' => now()->toDateString(), 'descripcion' => 'Cambio de la fuente de poder.',
+        ])->assertStatus(405);
+        $this->getJson("/api/v1/inventario/mantenimientos/ticket-reciente?bien_informatico_id={$this->equipo->id}")->assertNotFound();
+    }
+
+    expect(MantenimientoBien::count())->toBe(0);
 });
 
 test('anular deja el mantenimiento en el historial pero fuera del listado', function () {
-    $id = mantenimientoDePrueba()->assertCreated()->json('datos.id');
+    $id = mantenimientoDePrueba()->id;
 
     $this->postJson("/api/v1/inventario/mantenimientos/{$id}/anular", ['motivo' => 'Se registró en el equipo equivocado.'])
         ->assertOk()->assertJsonPath('datos.anulado', true);
@@ -103,8 +116,8 @@ test('anular deja el mantenimiento en el historial pero fuera del listado', func
 });
 
 test('el listado filtra por tipo y por quien lo hizo y deja los sin fecha al final', function () {
-    mantenimientoDePrueba(['tipo_mantenimiento' => 'preventivo', 'fecha_mantenimiento' => now()->subMonth()->toDateString()])->assertCreated();
-    mantenimientoDePrueba(['realizado_por' => 'proveedor'])->assertCreated();
+    mantenimientoDePrueba(['tipo_mantenimiento' => 'preventivo', 'fecha_mantenimiento' => now()->subMonth()->toDateString()]);
+    mantenimientoDePrueba(['realizado_por' => 'proveedor']);
     MantenimientoBien::create([
         'bien_informatico_id' => $this->equipo->id, 'tipo_mantenimiento' => 'repotenciacion',
         'fecha_mantenimiento' => null, 'descripcion' => 'Cambio del disco a SSD. Del Excel de TIC.', 'soporte_anterior' => '45496',
@@ -116,7 +129,7 @@ test('el listado filtra por tipo y por quien lo hizo y deja los sin fecha al fin
         ->and($this->getJson('/api/v1/inventario/mantenimientos?search=45496')->json('meta.total'))->toBe(1);
 });
 
-// ── El técnico sin el control del inventario (2026-12-14) ────────────────
+// ── Quién anula (2026-12-18) ─────────────────────────────────────────────
 
 function tecnicoDeCampo(string $rol = 'tecnico-dtic'): User
 {
@@ -126,44 +139,14 @@ function tecnicoDeCampo(string $rol = 'tecnico-dtic'): User
     return $u;
 }
 
-test('el tecnico registra su mantenimiento suelto, a su nombre y de este mes; el jefe, el de cualquiera', function () {
+test('el jefe y el coordinador anulan cualquiera; el técnico, ni el suelto que registró él', function () {
     $campo = tecnicoDeCampo();
-    $otro = tecnicoDeCampo();
-    $mesPasado = now()->startOfMonth()->subDay()->toDateString();
-    $this->actingAs($campo, 'sanctum');
-
-    $datos = mantenimientoDePrueba()->assertCreated()->json('datos');
-    expect($datos['tecnico']['id'])->toBe($campo->id)
-        ->and($datos['puede_anular'])->toBeTrue();
-
-    mantenimientoDePrueba(['tecnico_id' => $otro->id])->assertStatus(422)
-        ->assertJsonValidationErrors(['tecnico_id' => 'Usted registra solo sus mantenimientos'], 'errores');
-    mantenimientoDePrueba(['tecnico_id' => $campo->id])->assertCreated();
-    mantenimientoDePrueba(['fecha_mantenimiento' => $mesPasado])->assertStatus(422)
-        ->assertJsonValidationErrors(['fecha_mantenimiento' => 'La fecha debe ser de este mes'], 'errores');
-    // Lo que hizo el proveedor también, contra el contrato del equipo y sin técnico.
-    $proveedor = mantenimientoDePrueba(['realizado_por' => 'proveedor'])->assertCreated()->json('datos');
-    expect($proveedor['contrato_vigencia']['proceso'])->toBe('SIE-GADPE-018-2021')
-        ->and($proveedor['tecnico'])->toBeNull();
-
-    foreach (['jefe-tic', 'coordinador-mesa-ayuda'] as $rol) {
-        $this->actingAs(tecnicoDeCampo($rol), 'sanctum');
-        expect(mantenimientoDePrueba(['tecnico_id' => $otro->id, 'fecha_mantenimiento' => $mesPasado])->assertCreated()->json('datos.tecnico.id'))
-            ->toBe($otro->id);
-    }
-});
-
-test('el tecnico anula solo los sueltos que registro el; el jefe y el coordinador, cualquiera', function () {
-    $campo = tecnicoDeCampo();
-    $this->actingAs($campo, 'sanctum');
-    $suyo = mantenimientoDePrueba()->assertCreated()->json('datos.id');
-
-    // A su nombre, pero no suyos para anular: uno que registró otro, uno de un
-    // ticket y uno de una campaña de preventivo.
     $base = [
         'bien_informatico_id' => $this->equipo->id, 'tipo_mantenimiento' => 'correctivo', 'realizado_por' => 'tic',
         'fecha_mantenimiento' => now()->toDateString(), 'tecnico_id' => $campo->id, 'descripcion' => 'Limpieza interna.',
     ];
+    // Uno suelto de antes del 2026-12-18 que registró él, uno de un ticket y uno de una campaña.
+    $suyo = MantenimientoBien::create([...$base, 'created_by' => $campo->id])->id;
     $solicitante = \App\Models\Expediente\Servidor::create([
         'cedula' => '0807777772', 'nombre' => 'Rosa', 'apellido' => 'Cortez', 'regimen_laboral' => \App\Enums\RegimenLaboral::LOSEP, 'estado' => true,
     ]);
@@ -171,7 +154,6 @@ test('el tecnico anula solo los sueltos que registro el; el jefe y el coordinado
         'codigo_ticket' => 'TIC-2026-00960', 'solicitante_id' => $solicitante->id, 'tipo_ticket' => 'incidente',
         'asunto' => 'No enciende', 'descripcion' => 'No enciende.', 'estado' => 'cerrado', 'created_at' => now(), 'updated_at' => now(),
     ]);
-    $delControl = MantenimientoBien::create([...$base, 'created_by' => $this->tecnico->id])->id;
     $deTicket = MantenimientoBien::create([...$base, 'created_by' => $campo->id, 'ticket_id' => $ticket])->id;
     $deCampania = MantenimientoBien::create([...$base, 'created_by' => $campo->id])->id;
     $campania = DB::table('campanias_mantenimiento')->insertGetId([
@@ -182,102 +164,21 @@ test('el tecnico anula solo los sueltos que registro el; el jefe y el coordinado
         'campania_id' => $campania, 'bien_informatico_id' => $this->equipo->id, 'estado' => 'hecho', 'mantenimiento_bien_id' => $deCampania,
     ]);
 
-    $puede = collect($this->getJson('/api/v1/inventario/mantenimientos')->assertOk()->json('datos'))->pluck('puede_anular', 'id');
-    expect($puede[$suyo])->toBeTrue()
-        ->and($puede[$delControl])->toBeFalse()
-        ->and($puede[$deTicket])->toBeFalse()
-        ->and($puede[$deCampania])->toBeFalse();
+    $this->actingAs($campo, 'sanctum');
+    expect(collect($this->getJson('/api/v1/inventario/mantenimientos')->assertOk()->json('datos'))->pluck('puede_anular')->unique()->all())
+        ->toBe([false]);
     $historial = collect($this->getJson("/api/v1/inventario/bienes/{$this->equipo->id}/historial")->json('datos.mantenimientos'));
     expect($historial->firstWhere('id', $deCampania))->toMatchArray(['de_campania' => true, 'puede_anular' => false]);
-
-    foreach ([$delControl, $deTicket, $deCampania] as $id) {
+    foreach ([$suyo, $deTicket, $deCampania] as $id) {
         $this->postJson("/api/v1/inventario/mantenimientos/{$id}/anular", ['motivo' => 'No era el equipo.'])
-            ->assertForbidden()->assertJsonFragment(['mensaje' => 'Usted anula solo los mantenimientos sueltos que registró: el de otro, o el que salió de un ticket o de una campaña, lo anula el jefe de TIC o el coordinador.']);
+            ->assertForbidden()->assertJsonFragment(['mensaje' => 'Un mantenimiento registrado por error lo anula el jefe de TIC o el coordinador de la mesa de ayuda.']);
     }
-    $this->postJson("/api/v1/inventario/mantenimientos/{$suyo}/anular", ['motivo' => 'Lo registré dos veces.'])
-        ->assertOk()->assertJsonPath('datos.puede_anular', false);
 
-    foreach (['jefe-tic' => $delControl, 'coordinador-mesa-ayuda' => $deCampania] as $rol => $id) {
+    foreach (['jefe-tic' => $suyo, 'coordinador-mesa-ayuda' => $deCampania] as $rol => $id) {
         $this->actingAs(tecnicoDeCampo($rol), 'sanctum')
-            ->postJson("/api/v1/inventario/mantenimientos/{$id}/anular", ['motivo' => 'Se registró en el equipo equivocado.'])->assertOk();
+            ->postJson("/api/v1/inventario/mantenimientos/{$id}/anular", ['motivo' => 'Se registró en el equipo equivocado.'])
+            ->assertOk()->assertJsonPath('datos.puede_anular', false);
     }
-});
-
-// ── El aviso del ticket reciente del equipo (2026-12-15) ─────────────────
-
-/** Un ticket del equipo, resuelto hace `$diasAtras` días (o sin resolver). */
-function ticketDelEquipo(int $bienId, string $estado = 'cerrado', ?int $diasAtras = 2, ?int $tecnicoId = null): int
-{
-    static $n = 970;
-    $n++;
-    $solicitante = \App\Models\Expediente\Servidor::firstOrCreate(['cedula' => '0807777773'], [
-        'nombre' => 'Rosa', 'apellido' => 'Cortez', 'regimen_laboral' => \App\Enums\RegimenLaboral::LOSEP, 'estado' => true,
-    ]);
-
-    return DB::table('tickets')->insertGetId([
-        'codigo_ticket' => "TIC-2026-00{$n}", 'solicitante_id' => $solicitante->id, 'tipo_ticket' => 'incidente',
-        'asunto' => 'No enciende', 'descripcion' => 'No enciende.', 'estado' => $estado, 'bien_informatico_id' => $bienId,
-        'tecnico_id' => $tecnicoId, 'resuelto_por' => $diasAtras === null ? null : $tecnicoId,
-        'resuelto_en' => $diasAtras === null ? null : now()->subDays($diasAtras), 'solucion' => $diasAtras === null ? null : 'Se cambió la fuente.',
-        'created_at' => now()->subDays(12), 'updated_at' => now(),
-    ]);
-}
-
-test('el aviso trae el ticket del equipo resuelto en los ultimos 7 dias, con su mantenimiento si lo dejo', function () {
-    $url = "/api/v1/inventario/mantenimientos/ticket-reciente?bien_informatico_id={$this->equipo->id}";
-    expect($this->getJson($url)->assertOk()->json('datos'))->toBeNull();
-
-    // Uno de hace más de 7 días y uno que sigue en curso no cuentan.
-    ticketDelEquipo($this->equipo->id, 'cerrado', 9, $this->tecnico->id);
-    ticketDelEquipo($this->equipo->id, 'en_proceso', null, $this->tecnico->id);
-    expect($this->getJson($url)->json('datos'))->toBeNull();
-
-    $ticket = ticketDelEquipo($this->equipo->id, 'resuelto', 2, $this->tecnico->id);
-    $datos = $this->getJson($url)->json('datos');
-    expect($datos)->toMatchArray([
-        'id' => $ticket, 'resuelto_en' => now()->subDays(2)->toDateString(), 'equipo' => '001774', 'mantenimiento' => null, 'puede_ver' => true,
-    ]);
-
-    MantenimientoBien::create([
-        'bien_informatico_id' => $this->equipo->id, 'ticket_id' => $ticket, 'tipo_mantenimiento' => 'correctivo', 'realizado_por' => 'tic',
-        'fecha_mantenimiento' => now()->subDays(2)->toDateString(), 'tecnico_id' => $this->tecnico->id, 'descripcion' => 'Del ticket.',
-    ]);
-    expect($this->getJson($url)->json('datos.mantenimiento'))->toBe('Correctivo');
-
-    // Otro técnico ve el aviso, pero no abre un ticket que no tiene asignado.
-    $this->actingAs(tecnicoDeCampo(), 'sanctum');
-    expect($this->getJson($url)->assertOk()->json('datos'))->toMatchArray(['id' => $ticket, 'puede_ver' => false]);
-
-    // El auditor no registra mantenimientos: tampoco pide el aviso.
-    $auditor = User::factory()->create(['primer_login' => false]);
-    $auditor->assignRole('auditor');
-    $this->actingAs($auditor, 'sanctum')->getJson($url)->assertForbidden();
-});
-
-test('el mantenimiento se liga al ticket que se resolvio sin uno, y no al que ya lo tiene ni al de otro equipo', function () {
-    $sinMantenimiento = ticketDelEquipo($this->equipo->id);
-    $this->actingAs(tecnicoDeCampo(), 'sanctum');
-
-    $datos = mantenimientoDePrueba(['ticket_id' => $sinMantenimiento])->assertCreated()->json('datos');
-    expect($datos['ticket_id'])->toBe($sinMantenimiento)
-        // Ligado a un ticket ya no es suelto: lo anula el jefe o el coordinador.
-        ->and($datos['puede_anular'])->toBeFalse();
-
-    mantenimientoDePrueba(['ticket_id' => $sinMantenimiento])->assertStatus(422)
-        ->assertJsonValidationErrors(['ticket_id' => 'ya dejó su mantenimiento'], 'errores');
-
-    $otroEquipo = BienInformatico::create([
-        'codigo_qr' => '1775-QR', 'codigo_institucional' => '001775', 'tipo_bien_id' => $this->equipo->tipo_bien_id,
-        'marca_id' => $this->equipo->marca_id, 'estado_operativo' => 'en_uso', 'condicion_fisica' => 'bueno',
-    ]);
-    mantenimientoDePrueba(['ticket_id' => ticketDelEquipo($otroEquipo->id)])->assertStatus(422)
-        ->assertJsonValidationErrors(['ticket_id' => 'Ese ticket no es de este equipo'], 'errores');
-    mantenimientoDePrueba(['ticket_id' => ticketDelEquipo($this->equipo->id, 'cerrado', 9)])->assertStatus(422)
-        ->assertJsonValidationErrors(['ticket_id' => 'resuelto en los últimos 7 días'], 'errores');
-    mantenimientoDePrueba(['ticket_id' => ticketDelEquipo($this->equipo->id, 'en_proceso', null)])->assertStatus(422)
-        ->assertJsonValidationErrors(['ticket_id' => 'resuelto en los últimos 7 días'], 'errores');
-
-    expect(MantenimientoBien::where('ticket_id', $sinMantenimiento)->count())->toBe(1);
 });
 
 test('los tecnicos son quienes registran mantenimientos y el auditor solo consulta', function () {
@@ -287,10 +188,11 @@ test('los tecnicos son quienes registran mantenimientos y el auditor solo consul
     $ids = array_column($this->getJson('/api/v1/inventario/mantenimientos/tecnicos')->assertOk()->json('datos'), 'id');
     expect($ids)->toContain($this->tecnico->id)->not->toContain($servidor->id);
 
+    $id = mantenimientoDePrueba()->id;
     $auditor = User::factory()->create(['primer_login' => false]);
     $auditor->assignRole('auditor');
     $this->actingAs($auditor, 'sanctum');
 
     $this->getJson('/api/v1/inventario/mantenimientos')->assertOk();
-    mantenimientoDePrueba()->assertForbidden();
+    $this->postJson("/api/v1/inventario/mantenimientos/{$id}/anular", ['motivo' => 'Se registró en el equipo equivocado.'])->assertForbidden();
 });

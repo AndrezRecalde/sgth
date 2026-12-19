@@ -6,6 +6,7 @@ use App\Enums\CanalTicket;
 use App\Enums\EstadoTicket;
 use App\Enums\Permiso;
 use App\Enums\PrioridadTicket;
+use App\Enums\TipoMantenimiento;
 use App\Models\Estructura\UnidadAdministrativa;
 use App\Models\Expediente\Servidor;
 use App\Models\InventarioTi\BienInformatico;
@@ -40,7 +41,7 @@ class Ticket extends Model
     protected $fillable = [
         'codigo_ticket', 'solicitante_id', 'tipo_ticket', 'categoria_id', 'problema_frecuente_id', 'sla_id', 'estado', 'prioridad', 'canal',
         'referencia_pedido', 'pedido_en',
-        'asunto', 'descripcion', 'bien_informatico_id', 'motivo_sin_equipo', 'tecnico_id', 'asignado_en', 'unidad_tic_id', 'nivel', 'registrado_por',
+        'asunto', 'descripcion', 'bien_informatico_id', 'tipo_mantenimiento', 'cierra_al_resolver', 'motivo_sin_equipo', 'tecnico_id', 'asignado_en', 'unidad_tic_id', 'nivel', 'registrado_por',
         'solucion', 'resuelto_en', 'resuelto_por', 'reabierto_veces',
         'anulado_en', 'anulado_por', 'motivo_anulacion', 'fecha_vencimiento_sla', 'fecha_cierre',
         'sla_respuesta_horas', 'sla_resolucion_horas', 'vence_respuesta_en', 'primera_respuesta_en',
@@ -54,6 +55,8 @@ class Ticket extends Model
             'prioridad'             => PrioridadTicket::class,
             'canal'                 => CanalTicket::class,
             'pedido_en'             => 'date',
+            'tipo_mantenimiento'    => TipoMantenimiento::class,
+            'cierra_al_resolver'    => 'boolean',
             'nivel'                 => 'integer',
             'reabierto_veces'       => 'integer',
             'resuelto_en'           => 'datetime',
@@ -182,6 +185,16 @@ class Ticket extends Model
     public function esActividadRelevante(): bool
     {
         return $this->tipo_ticket === self::ACTIVIDAD_RELEVANTE;
+    }
+
+    /**
+     * Se cierra al resolverlo, sin esperar que alguien confirme: la actividad
+     * relevante y, desde el 2026-12-18, el mantenimiento de un equipo sin
+     * custodio, que pide el Jefe de TIC.
+     */
+    public function cierraAlResolver(): bool
+    {
+        return $this->esActividadRelevante() || (bool) $this->cierra_al_resolver;
     }
 
     /**

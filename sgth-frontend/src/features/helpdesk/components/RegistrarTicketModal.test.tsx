@@ -5,7 +5,8 @@ import { MantineProvider } from '@mantine/core'
 import permisosPorRol from '@/test/permisos-por-rol.json'
 import { theme } from '@/config/mantine.theme'
 import { useAuthStore } from '@/store/auth.store'
-import type { ProblemaOfrecido } from '../services/tipos'
+import type { CatalogosHelpdesk, ProblemaOfrecido } from '../services/tipos'
+import type { EquipoParaMantenimiento } from './MantenimientoDelTicket'
 import { RegistrarTicketModal } from './RegistrarTicketModal'
 
 /*
@@ -13,6 +14,9 @@ import { RegistrarTicketModal } from './RegistrarTicketModal'
 | frecuente» (2026-12-14) decide qué se llena: encendido, el problema y lo
 | que contó; apagado, la categoría, el asunto y la descripción. Quien reparte
 | puede, con «Asignarlo ahora a un técnico», dejarlo ya asignado.
+|
+| «Es un mantenimiento» (2026-12-18): el equipo es obligatorio y quien lo pide
+| sale de él, su custodio o el Jefe de TIC; el tipo previsto viaja al ticket.
 */
 
 const RESPALDO: ProblemaOfrecido = {
@@ -20,7 +24,8 @@ const RESPALDO: ProblemaOfrecido = {
   categoria: 'Correo institucional', unidad_tic: 'Redes', prioridad: 'alta', tipo_ticket: 'incidente',
 }
 
-const mocks = vi.hoisted(() => ({ problemas: [] as ProblemaOfrecido[], registrar: vi.fn() }))
+const JEFE = { servidor_id: 8, nombre: 'Mariana Estupiñán', es_usted: false }
+const mocks = vi.hoisted(() => ({ problemas: [] as ProblemaOfrecido[], registrar: vi.fn(), jefe: null as CatalogosHelpdesk['jefe_tic'] }))
 vi.mock('../hooks/useTickets', () => ({
   useCatalogosHelpdesk: () => ({
     data: {
@@ -32,6 +37,7 @@ vi.mock('../hooks/useTickets', () => ({
         { id: 21, nombre: 'Jorge Quiñónez', unidad_tic_id: 47, en_curso: 4 },
         { id: 22, nombre: 'Luis Cortez', unidad_tic_id: 45, en_curso: 1 },
       ],
+      jefe_tic: mocks.jefe,
     },
   }),
 }))
@@ -44,16 +50,27 @@ vi.mock('@/features/expediente/components/BuscarServidorSelect', () => ({
     </>
   ),
 }))
-vi.mock('@/features/inventario-ti/components/BuscarEquipoSelect', () => ({ BuscarEquipoSelect: () => null }))
+// Un equipo con custodio y uno de la bodega de TIC, sin él.
+vi.mock('@/features/inventario-ti/components/BuscarEquipoSelect', () => ({
+  BuscarEquipoSelect: ({ onChange, error }: { onChange: (id: number, texto: string, bien: unknown) => void; error?: string }) => (
+    <>
+      <button type="button" onClick={() => onChange(756, '903001 · Computador', { id: 756, custodio: { servidor_id: 15, nombre: 'Cortez Paola' } })}>
+        Elegir equipo con custodio
+      </button>
+      <button type="button" onClick={() => onChange(757, '903002 · Computador', { id: 757, custodio: null })}>Elegir equipo de bodega</button>
+      {error && <p>{error}</p>}
+    </>
+  ),
+}))
 
-function abrir(rol: keyof typeof permisosPorRol = 'jefe-tic') {
+function abrir(rol: keyof typeof permisosPorRol = 'jefe-tic', mantenimiento?: { equipo?: EquipoParaMantenimiento }) {
   useAuthStore.setState({
     isAuthenticated: true,
     usuario: { id: 1, email: `prueba.${rol}@gadpe.test`, roles: [rol], permisos: permisosPorRol[rol] },
   })
   render(
     <MantineProvider theme={theme} env="test">
-      <RegistrarTicketModal opened onClose={() => {}} onCreado={() => {}} />
+      <RegistrarTicketModal opened onClose={() => {}} onCreado={() => {}} mantenimiento={mantenimiento} />
     </MantineProvider>,
   )
 }
@@ -67,6 +84,7 @@ const escribir = (etiqueta: string, valor: string) => fireEvent.change(campo(eti
 
 beforeEach(() => {
   mocks.problemas = [RESPALDO]
+  mocks.jefe = JEFE
   mocks.registrar.mockReset().mockResolvedValue({ id: 9 })
 })
 afterEach(cleanup)
@@ -182,5 +200,80 @@ describe('Registrar un ticket · asignarlo ahora a un técnico', () => {
   it('quien no reparte no ve el interruptor', () => {
     abrir('tecnico-dtic')
     expect(asignarAhora()).toBeNull()
+  })
+})
+
+describe('Registrar un ticket · es un mantenimiento', () => {
+  const esMantenimiento = () => screen.getByRole('switch', { name: /Es un mantenimiento/ })
+  const llenarLoLibre = async () => {
+    fireEvent.click(campo('Categoría') as HTMLElement)
+    fireEvent.click(await screen.findByRole('option', { name: 'Correo institucional' }))
+    escribir('Asunto', 'Repotenciación del computador')
+    escribir('¿Qué pasa?', 'Cambio del disco a SSD y más memoria.')
+  }
+
+  it('encendido, pide el equipo y no quién pide la ayuda', async () => {
+    abrir()
+    fireEvent.click(esMantenimiento())
+
+    expect(screen.queryByText('Elegir servidor')).toBeNull()
+    await llenarLoLibre()
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar' }))
+
+    expect(await screen.findByText('Elija el equipo del mantenimiento')).toBeTruthy()
+    expect(mocks.registrar).not.toHaveBeenCalled()
+  })
+
+  it('lo pide el custodio del equipo, con el tipo previsto', async () => {
+    abrir('coordinador-mesa-ayuda')
+    fireEvent.click(esMantenimiento())
+    fireEvent.click(screen.getByText('Elegir equipo con custodio'))
+
+    expect(screen.getByText(/Lo pide su custodio, Cortez Paola/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('radio', { name: 'Repotenciación' }))
+    await llenarLoLibre()
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar' }))
+
+    await waitFor(() => expect(mocks.registrar).toHaveBeenCalledTimes(1))
+    expect(mocks.registrar.mock.calls[0][0]).toMatchObject({
+      servidor_id: 15, bien_informatico_id: 756, tipo_mantenimiento: 'repotenciacion', categoria_id: 5,
+    })
+  })
+
+  it('el equipo sin custodio lo pide el Jefe de TIC, y se dice que se cierra al resolverlo', async () => {
+    abrir()
+    fireEvent.click(esMantenimiento())
+    fireEvent.click(screen.getByText('Elegir equipo de bodega'))
+
+    expect(screen.getByText(/lo pide el Jefe de TIC, Mariana Estupiñán, y se cierra al resolverlo/)).toBeTruthy()
+    await llenarLoLibre()
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar' }))
+
+    await waitFor(() => expect(mocks.registrar).toHaveBeenCalledTimes(1))
+    expect(mocks.registrar.mock.calls[0][0]).toMatchObject({ servidor_id: 8, bien_informatico_id: 757, tipo_mantenimiento: 'correctivo' })
+  })
+
+  it('sin custodio ni jefe en la estructura, no manda nada', async () => {
+    mocks.jefe = null
+    abrir()
+    fireEvent.click(esMantenimiento())
+    fireEvent.click(screen.getByText('Elegir equipo de bodega'))
+    await llenarLoLibre()
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar' }))
+
+    expect(await screen.findByText(/no hay a nombre de quién pedirlo/)).toBeTruthy()
+    expect(mocks.registrar).not.toHaveBeenCalled()
+  })
+
+  it('desde la ficha del equipo abre con el interruptor y el equipo puestos', async () => {
+    abrir('jefe-tic', { equipo: { id: 756, texto: '903001 · Computador', custodio: { servidor_id: 15, nombre: 'Cortez Paola' } } })
+
+    expect((esMantenimiento() as HTMLInputElement).checked).toBe(true)
+    expect(screen.getByText(/Lo pide su custodio, Cortez Paola/)).toBeTruthy()
+    await llenarLoLibre()
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar' }))
+
+    await waitFor(() => expect(mocks.registrar).toHaveBeenCalledTimes(1))
+    expect(mocks.registrar.mock.calls[0][0]).toMatchObject({ servidor_id: 15, bien_informatico_id: 756, tipo_mantenimiento: 'correctivo' })
   })
 })

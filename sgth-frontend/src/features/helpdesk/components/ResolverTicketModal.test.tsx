@@ -109,3 +109,31 @@ describe('ResolverTicketModal: proponer la baja', () => {
     expect(interruptor()).toBeNull()
   })
 })
+
+describe('ResolverTicketModal: el mantenimiento que se pidió (2026-12-18)', () => {
+  const PEDIDO = {
+    ...TICKET, categoria: { ...TICKET.categoria!, es_hardware: false },
+    tipo_mantenimiento: 'repotenciacion', cierra_al_resolver: true,
+  } as Ticket
+
+  it('arranca en el tipo previsto y lo deja aunque la categoría no sea de hardware', async () => {
+    mocks.resolver.mockResolvedValue({})
+    abrir(permisosPorRol['tecnico-dtic'], PEDIDO)
+
+    expect((screen.getByRole('radio', { name: 'Repotenciación' }) as HTMLInputElement).checked).toBe(true)
+    expect(screen.getByText('El equipo no tiene custodio que confirme: el ticket se cierra al resolverlo.')).toBeTruthy()
+    expect(screen.getByText('Queda en el ticket y en el historial del equipo: no tiene custodio que la confirme.')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Solución', { exact: false }), { target: { value: 'Se cambió el disco por un SSD de 480 GB.' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Resolver' }))
+
+    await waitFor(() => expect(mocks.resolver).toHaveBeenCalled())
+    expect(mocks.resolver.mock.calls[0][0].data).toMatchObject({ registrar_mantenimiento: true, tipo_mantenimiento: 'repotenciacion' })
+  })
+
+  it('sin tipo previsto arranca en correctivo y también ofrece la repotenciación', () => {
+    abrir(permisosPorRol['tecnico-dtic'])
+
+    expect((screen.getByRole('radio', { name: 'Correctivo' }) as HTMLInputElement).checked).toBe(true)
+    expect(screen.getByRole('radio', { name: 'Repotenciación' })).toBeTruthy()
+  })
+})

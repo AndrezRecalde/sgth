@@ -27,13 +27,6 @@ class MantenimientoBien extends Model
 
     public const POR_PROVEEDOR = 'proveedor';
 
-    /**
-     * Cuántos días atrás mira «Registrar mantenimiento» por un ticket del mismo
-     * equipo (2026-12-15): para avisar que ese trabajo ya quedó con el ticket,
-     * o para ligarlo al que se resolvió sin mantenimiento.
-     */
-    public const DIAS_TICKET_RECIENTE = 7;
-
     protected $table = 'mantenimientos_bien';
 
     protected $fillable = [
@@ -92,23 +85,13 @@ class MantenimientoBien extends Model
     }
 
     /**
-     * Quién lo anula (2026-12-14): el jefe y el coordinador, cualquiera; el
-     * técnico, solo uno suelto que registró él. El que salió de un ticket o de
-     * una campaña es parte de ese trabajo y no se le quita por aquí.
+     * Quién lo anula: el jefe y el coordinador. El técnico anulaba los sueltos
+     * que registró él (2026-12-14); desde el 2026-12-18 ya no hay sueltos
+     * nuevos, y el del ticket o la campaña es parte de ese trabajo.
      */
     public function anulablePor(User $user): bool
     {
-        if ($this->anulado_en !== null) {
-            return false;
-        }
-        if ($user->can(Permiso::GESTIONAR_INVENTARIO_TI->value)) {
-            return true;
-        }
-
-        return $user->can(Permiso::REGISTRAR_MANTENIMIENTO->value)
-            && (int) $this->created_by === (int) $user->id
-            && $this->ticket_id === null
-            && ! $this->esDeCampania();
+        return $this->anulado_en === null && $user->can(Permiso::GESTIONAR_INVENTARIO_TI->value);
     }
 
     /** Con `withExists('campaniaEquipo as de_campania')` no vuelve a preguntar. */

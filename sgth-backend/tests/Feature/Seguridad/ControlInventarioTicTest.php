@@ -76,8 +76,7 @@ test('el técnico hace el trabajo de campo', function () {
         'inventario/bajas',
         'inventario/consumibles/entregas',
         'inventario/solicitudes-bodega',
-        // El suyo, desde el 2026-12-14 (MantenimientoTest).
-        'inventario/mantenimientos',
+        // El mantenimiento suelto se fue el 2026-12-18: sale del ticket (MantenimientoTest).
     ] as $ruta) {
         $this->actingAs($tecnico, 'sanctum')->postJson("/api/v1/{$ruta}", [])->assertStatus(422);
     }
