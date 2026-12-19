@@ -2,7 +2,8 @@ import { Stack, Text } from '@mantine/core'
 import type { DataTableColumn } from 'mantine-datatable'
 import { CountBadge, StatusBadge, TableActions, type TableAction } from '@/components/ui'
 import { SEMANTIC_COLOR } from '@/config/design.tokens'
-import { ETIQUETA_PRIORIDAD, ETIQUETA_TIPO_TICKET, TONO_PRIORIDAD } from '../constants/estados'
+import { ETIQUETA_PRIORIDAD, TONO_PRIORIDAD } from '../constants/estados'
+import { ETIQUETA_TIPO_SOPORTE } from '../constants/soporte'
 import type { CategoriaTicketConfig, PrioridadTicket, ProblemaFrecuenteConfig, SlaRegla, TecnicoHelpdesk } from '../services/tipos'
 
 type Acciones<T> = (registro: T) => TableAction[]
@@ -28,7 +29,19 @@ export const columnasCategorias = (accionesDe: Acciones<CategoriaTicketConfig>):
     ),
   },
   { accessor: 'unidad_tic', title: 'La atiende', width: 220, render: (c) => c.unidad_tic ?? <Text size="sm" c="dimmed">Sin definir</Text> },
-  { accessor: 'es_hardware', title: 'Equipo', width: 110, render: (c) => (c.es_hardware ? 'Al resolver' : '—') },
+  // Lo que pasa al resolver: el tipo de soporte que sugiere (2026-12-19) y si
+  // pide el equipo. En una columna: en dos, la tabla ya no cabía.
+  {
+    accessor: 'tipo_soporte_sugerido', title: 'Al resolver', width: 200,
+    render: (c) => (
+      <Stack gap={0}>
+        {c.tipo_soporte_sugerido
+          ? <Text size="sm">Sugiere: {ETIQUETA_TIPO_SOPORTE[c.tipo_soporte_sugerido]}</Text>
+          : <Text size="sm" c="dimmed">Sin sugerencia</Text>}
+        {c.es_hardware && <Text size="xs" c="dimmed">Pide el equipo</Text>}
+      </Stack>
+    ),
+  },
   { accessor: 'tickets_count', title: 'Tickets', width: 100, render: (c) => <CountBadge>{c.tickets_count}</CountBadge> },
   {
     accessor: 'activa',
@@ -63,7 +76,6 @@ export const columnasProblemas = (accionesDe: Acciones<ProblemaFrecuenteConfig>)
       </Stack>
     ),
   },
-  { accessor: 'tipo_ticket', title: 'Tipo', width: 110, render: (p) => ETIQUETA_TIPO_TICKET[p.tipo_ticket] },
   // Para la revisión trimestral de TIC (pregunta 12).
   { accessor: 'tickets_recientes', title: 'Últimos 3 meses', width: 130, render: (p) => <CountBadge>{p.tickets_recientes}</CountBadge> },
   {

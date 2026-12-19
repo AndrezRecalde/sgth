@@ -34,7 +34,6 @@ function datosProblema(array $cambios = []): array
     return [
         'nombre'       => 'El escáner no escanea',
         'categoria_id' => CategoriaTicket::where('nombre', 'Impresoras')->value('id'),
-        'tipo_ticket'  => 'incidente',
         'prioridad'    => 'media',
         'descripcion'  => 'El escáner que uso no escanea.',
         ...$cambios,
@@ -56,13 +55,11 @@ test('la migración siembra los 7 problemas que eligió TIC, en su orden', funct
 
     $porNombre = $problemas->keyBy('nombre');
     expect($porNombre['Ayuda con FirmaEC']->categoria->nombre)->toBe('Software')
-        ->and($porNombre['Ayuda con FirmaEC']->tipo_ticket)->toBe('solicitud')
         // «Alta» solo para el equipo que no enciende y la falta de internet (pregunta 6).
         ->and($problemas->filter(fn ($p) => $p->prioridad->value === 'alta')->pluck('nombre')->all())
         ->toBe(['El equipo no enciende o está muy lento', 'No tengo internet'])
-        // «Instalar o conectar una impresora» se pide: es una solicitud.
-        ->and($porNombre['Instalar o conectar una impresora']->tipo_ticket)->toBe('solicitud')
-        ->and($porNombre['La impresora no imprime']->tipo_ticket)->toBe('incidente');
+        // Incidente o Solicitud se quitó el 2026-12-19: nadie lo usaba.
+        ->and(\Illuminate\Support\Facades\Schema::hasColumn('problemas_frecuentes', 'tipo_ticket'))->toBeFalse();
 });
 
 test('volver a correr la migración no duplica nada y da el permiso al jefe de TIC y a admin-ti', function () {
@@ -102,8 +99,8 @@ test('el jefe de TIC registra, edita y desactiva; el nuevo va al final', functio
         ->assertJsonPath('datos.activo', true)
         ->json('datos.id');
 
-    $this->putJson("/api/v1/helpdesk/problemas-frecuentes/{$id}", ['prioridad' => 'alta', 'tipo_ticket' => 'solicitud'])
-        ->assertOk()->assertJsonPath('datos.prioridad', 'alta')->assertJsonPath('datos.tipo_ticket', 'solicitud')
+    $this->putJson("/api/v1/helpdesk/problemas-frecuentes/{$id}", ['prioridad' => 'alta'])
+        ->assertOk()->assertJsonPath('datos.prioridad', 'alta')->assertJsonMissingPath('datos.tipo_ticket')
         ->assertJsonPath('datos.nombre', 'El escáner no escanea');
 
     $this->putJson("/api/v1/helpdesk/problemas-frecuentes/{$id}", ['activo' => false])
@@ -114,13 +111,12 @@ test('el jefe de TIC registra, edita y desactiva; el nuevo va al final', functio
     expect(end($lista)['id'])->toBe($id)->and(end($lista)['activo'])->toBeFalse();
 });
 
-test('el nombre no se repite, la categoría tiene que estar activa y el tipo y la prioridad son los del sistema', function () {
+test('el nombre no se repite, la categoría tiene que estar activa y la prioridad es la del sistema', function () {
     $this->actingAs($this->jefe, 'sanctum');
     $errores = fn (array $cambios) => array_keys($this->postJson('/api/v1/helpdesk/problemas-frecuentes', datosProblema($cambios))
         ->assertStatus(422)->json('errores'));
 
     expect($errores(['nombre' => 'NO TENGO INTERNET']))->toBe(['nombre'])
-        ->and($errores(['tipo_ticket' => 'queja']))->toBe(['tipo_ticket'])
         ->and($errores(['prioridad' => 'altisima']))->toBe(['prioridad'])
         ->and($errores(['descripcion' => 'Corta']))->toBe(['descripcion']);
 

@@ -53,12 +53,9 @@ export function useTicketTicMutations() {
   })
   const resolver = useMutation({
     mutationFn: ({ id, data }: { id: number; data: ResolverTicketData }) => ticketsService.resolver(id, data),
-    // El del equipo sin custodio (2026-12-18) también se cierra al resolverlo: nadie confirma.
     onSuccess: (t) => (t.es_actividad_relevante
       ? hecho('Actividad realizada', `${t.folio} queda cerrada y va en su informe de actividades.`)
-      : t.cierra_al_resolver
-        ? hecho('Ticket resuelto', `${t.folio} queda cerrado: el equipo no tiene custodio que lo confirme.`)
-        : hecho('Ticket resuelto', `${t.folio}: el usuario confirmará la solución.`)),
+      : hecho('Ticket resuelto', `${t.folio}: el usuario confirmará la solución.`)),
     onError: notificar.alFallarSalvoCampos('No se pudo resolver el ticket'),
   })
   const escalar = useMutation({

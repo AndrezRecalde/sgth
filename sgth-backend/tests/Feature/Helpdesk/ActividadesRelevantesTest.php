@@ -112,7 +112,7 @@ test('el técnico registra lo que le pidió el Jefe de TIC: a su nombre, en proc
 });
 
 test('ya realizada: se registra cerrada con el día en que la hizo, y el informe la pone en ese día', function () {
-    $t = registrarActividadRelevante(['realizada' => true, 'realizada_en' => '2026-10-15', 'solucion' => 'Quedó el respaldo en el almacenamiento de red.']);
+    $t = registrarActividadRelevante(['realizada' => true, 'realizada_en' => '2026-10-15', 'solucion' => 'Quedó el respaldo en el almacenamiento de red.', 'tipo_soporte' => 'soporte_software']);
 
     expect($t->estado)->toBe(EstadoTicket::CERRADO)
         ->and($t->resuelto_en->toDateString())->toBe('2026-10-15')
@@ -126,19 +126,19 @@ test('ya realizada: se registra cerrada con el día en que la hizo, y el informe
         ->and($informe['actividades'][0])->toMatchArray([
             'tipo' => 'actividad', 'tipo_etiqueta' => 'Actividad relevante', 'fecha' => '2026-10-15', 'referencia' => $t->codigo_ticket,
             'descripcion' => 'Respaldo de los buzones de correo',
-            'detalle' => 'Lo pidió Estupiñán Mariana el 15/10/2026 · Referencia: Respaldo antes de la migración · Lo realizado: Quedó el respaldo en el almacenamiento de red.',
+            'detalle' => 'Lo pidió Estupiñán Mariana el 15/10/2026 · Referencia: Respaldo antes de la migración · Soporte de software · Lo realizado: Quedó el respaldo en el almacenamiento de red.',
         ]);
 });
 
 test('lo realizado es de este mes y no antes del pedido, y el pedido no es futuro', function () {
-    $this->postJson(URL_ACTIVIDAD_RELEVANTE, datosDeActividadRelevante(['realizada' => true, 'realizada_en' => '2026-09-30', 'pedido_en' => '2026-09-29', 'solucion' => 'Se hizo el respaldo.']))
+    $this->postJson(URL_ACTIVIDAD_RELEVANTE, datosDeActividadRelevante(['realizada' => true, 'realizada_en' => '2026-09-30', 'pedido_en' => '2026-09-29', 'solucion' => 'Se hizo el respaldo.', 'tipo_soporte' => 'soporte_software']))
         ->assertUnprocessable()->assertJsonValidationErrors(['realizada_en'], 'errores');
-    $this->postJson(URL_ACTIVIDAD_RELEVANTE, datosDeActividadRelevante(['realizada' => true, 'realizada_en' => '2026-10-14', 'solucion' => 'Se hizo el respaldo.']))
+    $this->postJson(URL_ACTIVIDAD_RELEVANTE, datosDeActividadRelevante(['realizada' => true, 'realizada_en' => '2026-10-14', 'solucion' => 'Se hizo el respaldo.', 'tipo_soporte' => 'soporte_software']))
         ->assertUnprocessable()->assertJsonValidationErrors(['realizada_en'], 'errores');
     $this->postJson(URL_ACTIVIDAD_RELEVANTE, datosDeActividadRelevante(['pedido_en' => '2026-10-17']))
         ->assertUnprocessable()->assertJsonValidationErrors(['pedido_en'], 'errores');
     $this->postJson(URL_ACTIVIDAD_RELEVANTE, datosDeActividadRelevante(['pedido_en' => null, 'realizada' => true]))
-        ->assertUnprocessable()->assertJsonValidationErrors(['pedido_en', 'realizada_en', 'solucion'], 'errores');
+        ->assertUnprocessable()->assertJsonValidationErrors(['pedido_en', 'realizada_en', 'solucion', 'tipo_soporte'], 'errores');
 
     expect(Ticket::count())->toBe(0);
 });
@@ -147,7 +147,7 @@ test('al resolverla se cierra sola, sin correo al jefe ni encuesta', function ()
     Mail::fake();
     $t = registrarActividadRelevante();
 
-    $this->postJson("/api/v1/helpdesk/tickets/{$t->id}/resolver", ['solucion' => 'Quedó el respaldo en el almacenamiento de red.'])
+    $this->postJson("/api/v1/helpdesk/tickets/{$t->id}/resolver", ['solucion' => 'Quedó el respaldo en el almacenamiento de red.', 'tipo_soporte' => 'soporte_software'])
         ->assertOk()->assertJsonPath('datos.estado', 'cerrado');
 
     $t->refresh();
@@ -191,7 +191,7 @@ test('solo quien atiende tickets la registra', function () {
 
 test('el catálogo dice quién la pide; al jefe, que es él; al Portal, nada', function () {
     $this->getJson('/api/v1/helpdesk/tickets/catalogos')->assertOk()
-        ->assertJsonPath('datos.jefe_tic', ['servidor_id' => $this->jefe->servidor_id, 'nombre' => 'Mariana Estupiñán', 'es_usted' => false]);
+        ->assertJsonPath('datos.jefe_tic', ['nombre' => 'Mariana Estupiñán', 'es_usted' => false]);
     $this->actingAs($this->jefe, 'sanctum')->getJson('/api/v1/helpdesk/tickets/catalogos')->assertOk()
         ->assertJsonPath('datos.jefe_tic.es_usted', true);
     $this->actingAs($this->usuarioComun, 'sanctum')->getJson('/api/v1/helpdesk/tickets/catalogos')->assertOk()
@@ -199,9 +199,9 @@ test('el catálogo dice quién la pide; al jefe, que es él; al Portal, nada', f
 });
 
 test('no entra en los indicadores de la mesa ni en «Mis tickets» del jefe; la bandeja la filtra por tipo', function () {
-    $actividad = registrarActividadRelevante(['realizada' => true, 'realizada_en' => '2026-10-15', 'solucion' => 'Quedó el respaldo en el almacenamiento de red.']);
+    $actividad = registrarActividadRelevante(['realizada' => true, 'realizada_en' => '2026-10-15', 'solucion' => 'Quedó el respaldo en el almacenamiento de red.', 'tipo_soporte' => 'soporte_software']);
     $ticket = Ticket::create([
-        'codigo_ticket' => 'TIC-2026-00900', 'solicitante_id' => $this->servidorComun->id, 'tipo_ticket' => 'incidente',
+        'codigo_ticket' => 'TIC-2026-00900', 'solicitante_id' => $this->servidorComun->id, 'tipo_ticket' => 'atencion',
         'categoria_id' => CategoriaTicket::value('id'), 'estado' => EstadoTicket::CERRADO, 'asunto' => 'No imprime', 'descripcion' => 'La impresora no responde.',
         'tecnico_id' => $this->tecnico->id, 'resuelto_por' => $this->tecnico->id, 'resuelto_en' => now()->subDay(), 'solucion' => 'Se reinstaló el controlador.',
     ]);

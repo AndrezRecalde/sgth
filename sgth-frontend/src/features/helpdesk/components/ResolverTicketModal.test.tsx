@@ -13,17 +13,28 @@ import { ResolverTicketModal } from './ResolverTicketModal'
 | interruptor para quien trabaja el inventario, con lo que pide la ficha del
 | equipo. La solución es para el usuario y el diagnóstico para el informe que
 | se firma: el diagnóstico no se copia de la solución.
+|
+| El tipo de soporte (2026-12-19): obligatorio, sin valor marcado, con la
+| sugerencia de la categoría. Los de mantenimiento piden el equipo en
+| cualquier categoría, sin «no es del inventario».
 */
 
 const mocks = vi.hoisted(() => ({ resolver: vi.fn() }))
 vi.mock('../hooks/useTicketsTic', () => ({
   useTicketTicMutations: () => ({ resolver: { isPending: false, mutateAsync: mocks.resolver } }),
 }))
-vi.mock('@/features/inventario-ti/components/BuscarEquipoSelect', () => ({ BuscarEquipoSelect: () => null }))
+vi.mock('@/features/inventario-ti/components/BuscarEquipoSelect', () => ({
+  BuscarEquipoSelect: ({ onChange, error }: { onChange: (id: number) => void; error?: string }) => (
+    <>
+      <button type="button" onClick={() => onChange(757)}>Elegir equipo</button>
+      {error && <p>{error}</p>}
+    </>
+  ),
+}))
 
 const TICKET = {
   id: 41, folio: 'TIC-2026-00041', es_actividad_relevante: false,
-  categoria: { id: 3, nombre: 'Hardware', es_hardware: true, es_consumibles: false },
+  categoria: { id: 3, nombre: 'Hardware', es_hardware: true, es_consumibles: false, tipo_soporte_sugerido: 'soporte_hardware' },
   bien: { id: 756, codigo_institucional: '903001', tipo: 'Computador', marca: 'DELL', modelo: 'OptiPlex 3000' },
 } as Ticket
 
@@ -46,6 +57,7 @@ function abrir(permisos: string[], ticket: Ticket = TICKET) {
 }
 
 const interruptor = () => screen.queryByLabelText('Proponer la baja de este equipo', { exact: false })
+const tipo = (nombre: string) => fireEvent.click(screen.getByRole('radio', { name: nombre }))
 const diagnostico = () => screen.getByLabelText('Diagnóstico técnico', { exact: false }) as HTMLTextAreaElement
 
 afterEach(() => {
@@ -66,12 +78,13 @@ describe('ResolverTicketModal: proponer la baja', () => {
     expect(screen.getByText('La lee el usuario: dígale qué pasa con su equipo. El detalle técnico va en el diagnóstico.')).toBeTruthy()
     expect(diagnostico().value).toBe('')
     fireEvent.change(diagnostico(), { target: { value: DIAGNOSTICO } })
+    tipo('Mantenimiento correctivo')
     fireEvent.click(screen.getByRole('button', { name: 'Resolver' }))
 
     await waitFor(() => expect(mocks.resolver).toHaveBeenCalledWith({
       id: 41,
       data: expect.objectContaining({
-        solucion: SOLUCION, proponer_baja: true, baja_motivo: 'dano_irreparable',
+        solucion: SOLUCION, tipo_soporte: 'correctivo', proponer_baja: true, baja_motivo: 'dano_irreparable',
         baja_diagnostico: DIAGNOSTICO, baja_recomendacion: null,
       }),
     }))
@@ -83,6 +96,7 @@ describe('ResolverTicketModal: proponer la baja', () => {
     fireEvent.change(screen.getByLabelText('Solución', { exact: false }), { target: { value: SOLUCION } })
     fireEvent.click(interruptor() as HTMLElement)
     fireEvent.change(diagnostico(), { target: { value: 'No tiene arreglo.' } })
+    tipo('Mantenimiento correctivo')
     fireEvent.click(screen.getByRole('button', { name: 'Resolver' }))
 
     expect(await screen.findByText(/Explique el diagnóstico \(mínimo 20 caracteres\)/)).toBeTruthy()
@@ -94,6 +108,7 @@ describe('ResolverTicketModal: proponer la baja', () => {
     abrir(permisosPorRol['tecnico-dtic'])
 
     fireEvent.change(screen.getByLabelText('Solución', { exact: false }), { target: { value: SOLUCION } })
+    tipo('Soporte de hardware')
     fireEvent.click(screen.getByRole('button', { name: 'Resolver' }))
 
     await waitFor(() => expect(mocks.resolver).toHaveBeenCalled())
@@ -110,30 +125,56 @@ describe('ResolverTicketModal: proponer la baja', () => {
   })
 })
 
-describe('ResolverTicketModal: el mantenimiento que se pidió (2026-12-18)', () => {
-  const PEDIDO = {
-    ...TICKET, categoria: { ...TICKET.categoria!, es_hardware: false },
-    tipo_mantenimiento: 'repotenciacion', cierra_al_resolver: true,
-  } as Ticket
+describe('ResolverTicketModal: el tipo de soporte (2026-12-19)', () => {
+  const RED = { ...TICKET, bien: null, categoria: { id: 4, nombre: 'Red e internet', es_hardware: false, es_consumibles: false, tipo_soporte_sugerido: null } } as Ticket
 
-  it('arranca en el tipo previsto y lo deja aunque la categoría no sea de hardware', async () => {
-    mocks.resolver.mockResolvedValue({})
-    abrir(permisosPorRol['tecnico-dtic'], PEDIDO)
-
-    expect((screen.getByRole('radio', { name: 'Repotenciación' }) as HTMLInputElement).checked).toBe(true)
-    expect(screen.getByText('El equipo no tiene custodio que confirme: el ticket se cierra al resolverlo.')).toBeTruthy()
-    expect(screen.getByText('Queda en el ticket y en el historial del equipo: no tiene custodio que la confirme.')).toBeTruthy()
-    fireEvent.change(screen.getByLabelText('Solución', { exact: false }), { target: { value: 'Se cambió el disco por un SSD de 480 GB.' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Resolver' }))
-
-    await waitFor(() => expect(mocks.resolver).toHaveBeenCalled())
-    expect(mocks.resolver.mock.calls[0][0].data).toMatchObject({ registrar_mantenimiento: true, tipo_mantenimiento: 'repotenciacion' })
-  })
-
-  it('sin tipo previsto arranca en correctivo y también ofrece la repotenciación', () => {
+  it('es obligatorio, no viene marcado y muestra la sugerencia de la categoría', async () => {
     abrir(permisosPorRol['tecnico-dtic'])
 
-    expect((screen.getByRole('radio', { name: 'Correctivo' }) as HTMLInputElement).checked).toBe(true)
-    expect(screen.getByRole('radio', { name: 'Repotenciación' })).toBeTruthy()
+    expect(screen.getByText('La categoría sugiere «Soporte de hardware»: elija lo que hizo.')).toBeTruthy()
+    expect(screen.getAllByRole('radio').filter((r) => (r as HTMLInputElement).name && (r as HTMLInputElement).checked)).toHaveLength(0)
+    fireEvent.change(screen.getByLabelText('Solución', { exact: false }), { target: { value: 'Se reconectó el mouse del puesto.' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Resolver' }))
+
+    expect(await screen.findByText('Elija el tipo de soporte que dio')).toBeTruthy()
+    expect(mocks.resolver).not.toHaveBeenCalled()
+  })
+
+  it('el soporte de hardware no pide cómo queda el equipo ni deja mantenimiento', async () => {
+    mocks.resolver.mockResolvedValue({})
+    abrir(permisosPorRol['tecnico-dtic'])
+    fireEvent.change(screen.getByLabelText('Solución', { exact: false }), { target: { value: 'Se reconectó el mouse del puesto.' } })
+    tipo('Soporte de hardware')
+
+    expect(screen.queryByText(/El equipo 903001 queda/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Resolver' }))
+    await waitFor(() => expect(mocks.resolver).toHaveBeenCalled())
+    expect(mocks.resolver.mock.calls[0][0].data).toMatchObject({ tipo_soporte: 'soporte_hardware', estado_equipo: null })
+  })
+
+  it('un mantenimiento pide el equipo aunque la categoría no sea de equipos, sin «no es del inventario»', async () => {
+    mocks.resolver.mockResolvedValue({})
+    abrir(permisosPorRol['tecnico-dtic'], RED)
+    fireEvent.change(screen.getByLabelText('Solución', { exact: false }), { target: { value: 'Se cambió la tarjeta de red del equipo.' } })
+
+    expect(screen.queryByText('Elegir equipo')).toBeNull()
+    tipo('Mantenimiento correctivo')
+    expect(screen.queryByLabelText('No es un equipo del inventario', { exact: false })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Resolver' }))
+    expect(await screen.findByText('Elija el equipo atendido: el mantenimiento queda en su ficha')).toBeTruthy()
+
+    fireEvent.click(screen.getByText('Elegir equipo'))
+    expect(screen.getByText('El equipo queda')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Resolver' }))
+    await waitFor(() => expect(mocks.resolver).toHaveBeenCalled())
+    expect(mocks.resolver.mock.calls[0][0].data).toMatchObject({ tipo_soporte: 'correctivo', bien_informatico_id: 757, motivo_sin_equipo: null })
+  })
+
+  it('un pedido de consumibles ofrece la entrega y no los mantenimientos', () => {
+    abrir(permisosPorRol['tecnico-dtic'], { ...TICKET, categoria: { id: 8, nombre: 'Consumibles', es_hardware: true, es_consumibles: true, tipo_soporte_sugerido: null } } as Ticket)
+
+    expect(screen.getByRole('radio', { name: 'Entrega de consumibles' })).toBeTruthy()
+    expect(screen.queryByRole('radio', { name: 'Mantenimiento correctivo' })).toBeNull()
+    expect(screen.getByText('La categoría sugiere «Entrega de consumibles»: elija lo que hizo.')).toBeTruthy()
   })
 })

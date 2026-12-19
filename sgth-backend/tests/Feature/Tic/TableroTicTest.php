@@ -112,7 +112,7 @@ test('la mesa de ayuda: lo que hay en curso, la cola del técnico y las cifras d
     $paso($this->jefe, $resuelto, 'asignar', ['tecnico_id' => $this->tecnico->id]);
     $paso($this->tecnico, $resuelto, 'tomar');
     $this->travel(2)->hours();
-    $paso($this->tecnico, $resuelto, 'resolver', ['solucion' => 'Se reinstaló el controlador de la impresora.']);
+    $paso($this->tecnico, $resuelto, 'resolver', ['solucion' => 'Se reinstaló el controlador de la impresora.', 'tipo_soporte' => 'soporte_software']);
     $paso($this->usuarioPaola, $resuelto, 'confirmar', ['calificacion' => 4]);
     $paso($this->jefe, $suyo, 'asignar', ['tecnico_id' => $this->tecnico->id]);
     // Uno vencido: el plazo de resolución ya pasó y no espera al usuario.

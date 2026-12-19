@@ -151,7 +151,7 @@ test('el jefe y el coordinador anulan cualquiera; el técnico, ni el suelto que 
         'cedula' => '0807777772', 'nombre' => 'Rosa', 'apellido' => 'Cortez', 'regimen_laboral' => \App\Enums\RegimenLaboral::LOSEP, 'estado' => true,
     ]);
     $ticket = DB::table('tickets')->insertGetId([
-        'codigo_ticket' => 'TIC-2026-00960', 'solicitante_id' => $solicitante->id, 'tipo_ticket' => 'incidente',
+        'codigo_ticket' => 'TIC-2026-00960', 'solicitante_id' => $solicitante->id, 'tipo_ticket' => 'atencion',
         'asunto' => 'No enciende', 'descripcion' => 'No enciende.', 'estado' => 'cerrado', 'created_at' => now(), 'updated_at' => now(),
     ]);
     $deTicket = MantenimientoBien::create([...$base, 'created_by' => $campo->id, 'ticket_id' => $ticket])->id;

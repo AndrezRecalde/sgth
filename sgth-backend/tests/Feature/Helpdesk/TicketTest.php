@@ -136,7 +136,7 @@ test('el trámite completo deja su historial y la calificación', function () {
         ->assertCreated();
     expect(Ticket::find($id)->estado->value)->toBe('en_proceso');
 
-    pasoTicket($this->tecnico, $id, 'resolver', ['solucion' => 'Se reconfiguró la tarjeta de red y el DNS.'])
+    pasoTicket($this->tecnico, $id, 'resolver', ['solucion' => 'Se reconfiguró la tarjeta de red y el DNS.', 'tipo_soporte' => 'soporte_software'])
         ->assertOk()->assertJsonPath('datos.estado', 'resuelto');
     pasoTicket($this->usuarioPaola, $id, 'confirmar', ['calificacion' => 5, 'comentario' => 'Rápido.'])
         ->assertOk()->assertJsonPath('datos.estado', 'cerrado');
@@ -154,7 +154,7 @@ test('las transiciones que no existen se rechazan', function () {
     $id = abrirTicket($this->usuarioPaola)->json('datos.id');
     asignarTicketA($id, $this->tecnico);
 
-    pasoTicket($this->tecnico, $id, 'resolver', ['solucion' => 'Sin haberlo tomado nunca.'])->assertStatus(422);
+    pasoTicket($this->tecnico, $id, 'resolver', ['solucion' => 'Sin haberlo tomado nunca.', 'tipo_soporte' => 'soporte_hardware'])->assertStatus(422);
     pasoTicket($this->usuarioPaola, $id, 'confirmar')->assertStatus(422);
     pasoTicket($this->usuarioDiego, $id, 'confirmar')->assertForbidden();
     // Asignar a quien no atiende tickets.
@@ -166,7 +166,7 @@ test('reabrir lo devuelve al técnico; escalar sube el nivel', function () {
     $id = abrirTicket($this->usuarioPaola)->json('datos.id');
     asignarTicketA($id, $this->tecnico);
     pasoTicket($this->tecnico, $id, 'tomar')->assertOk();
-    pasoTicket($this->tecnico, $id, 'resolver', ['solucion' => 'Se reinició el punto de acceso.'])->assertOk();
+    pasoTicket($this->tecnico, $id, 'resolver', ['solucion' => 'Se reinició el punto de acceso.', 'tipo_soporte' => 'soporte_hardware'])->assertOk();
 
     $datos = pasoTicket($this->usuarioPaola, $id, 'reabrir', ['motivo' => 'Volvió a fallar a la tarde.'])->assertOk()->json('datos');
     expect($datos['estado'])->toBe('asignado')->and($datos['reabierto_veces'])->toBe(1)->and($datos['tecnico']['id'])->toBe($this->tecnico->id);
@@ -198,7 +198,7 @@ test('al resolver uno de hardware con equipo queda el mantenimiento en la ficha'
     asignarTicketA($id, $this->tecnico);
     pasoTicket($this->tecnico, $id, 'tomar')->assertOk();
 
-    pasoTicket($this->tecnico, $id, 'resolver', ['solucion' => 'Se cambió la fuente de poder.', 'estado_equipo' => 'en_garantia'])->assertOk();
+    pasoTicket($this->tecnico, $id, 'resolver', ['solucion' => 'Se cambió la fuente de poder.', 'tipo_soporte' => 'correctivo', 'estado_equipo' => 'en_garantia'])->assertOk();
 
     $mantenimiento = MantenimientoBien::sole();
     expect($mantenimiento->ticket_id)->toBe($id)
@@ -207,14 +207,14 @@ test('al resolver uno de hardware con equipo queda el mantenimiento en la ficha'
         ->and($mantenimiento->descripcion)->toContain('TIC-2026-00001')
         ->and($equipo->fresh()->estado_operativo->value)->toBe('en_garantia');
 
-    // Si el pedido era una limpieza, queda como preventivo (2026-12-12); desde el
-    // 2026-12-18 también se elige la repotenciación. Lo que no es un tipo, no.
+    // El tipo de soporte dice qué mantenimiento queda (2026-12-19). Lo que no es
+    // un tipo, no.
     $otro = abrirTicket($this->jefe, ['servidor_id' => $this->paola->id, 'categoria_id' => $this->hardware->id, 'bien_informatico_id' => $equipo->id])->json('datos.id');
     asignarTicketA($otro, $this->tecnico);
     pasoTicket($this->tecnico, $otro, 'tomar')->assertOk();
-    pasoTicket($this->tecnico, $otro, 'resolver', ['solucion' => 'Se limpió el equipo.', 'tipo_mantenimiento' => 'limpieza'])
-        ->assertStatus(422)->assertJsonValidationErrors(['tipo_mantenimiento'], 'errores');
-    pasoTicket($this->tecnico, $otro, 'resolver', ['solucion' => 'Se limpió por dentro y se cambió la pasta térmica.', 'tipo_mantenimiento' => 'preventivo'])->assertOk();
+    pasoTicket($this->tecnico, $otro, 'resolver', ['solucion' => 'Se limpió el equipo.', 'tipo_soporte' => 'limpieza'])
+        ->assertStatus(422)->assertJsonValidationErrors(['tipo_soporte'], 'errores');
+    pasoTicket($this->tecnico, $otro, 'resolver', ['solucion' => 'Se limpió por dentro y se cambió la pasta térmica.', 'tipo_soporte' => 'preventivo'])->assertOk();
     expect(MantenimientoBien::where('ticket_id', $otro)->sole()->tipo_mantenimiento->value)->toBe('preventivo');
 });
 

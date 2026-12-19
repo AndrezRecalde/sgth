@@ -111,6 +111,11 @@ export type ReporteTickets = {
   /** Por técnico asignado (`tecnico_id`), no por quien lo resolvió. */
   por_tecnico: (CifrasTickets & { tecnico: string; en_curso: number })[]
   por_categoria: (CifrasTickets & { categoria: string })[]
+  /**
+   * Qué hizo TIC (2026-12-19): todos los tipos, aunque tengan cero, y al final
+   * «Sin clasificar» si hubo resueltos antes de existir el tipo.
+   */
+  por_tipo_soporte: (CifrasTickets & { tipo_soporte: string })[]
   /** Los problemas frecuentes usados o activos, y al final «Otro problema (formulario libre)». */
   por_problema: (CifrasTickets & { problema: string })[]
 }

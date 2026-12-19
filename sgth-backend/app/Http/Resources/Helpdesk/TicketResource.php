@@ -33,11 +33,10 @@ class TicketResource extends JsonResource
                 'referencia'     => $this->referencia_pedido,
                 'fecha'          => $this->pedido_en?->toDateString(),
             ] : null,
-            // El mantenimiento que se pidió con el ticket (2026-12-18), y si se
-            // cierra al resolverlo: la actividad y el equipo sin custodio.
-            'tipo_mantenimiento'  => $this->tipo_mantenimiento?->value,
-            'tipo_mantenimiento_etiqueta' => $this->tipo_mantenimiento?->etiqueta(),
-            'cierra_al_resolver'  => $this->cierraAlResolver(),
+            // Qué hizo TIC (2026-12-19): lo elige el técnico al resolver. Null
+            // en los abiertos y en los resueltos antes de existir: «Sin clasificar».
+            'tipo_soporte'        => $this->tipo_soporte?->value,
+            'tipo_soporte_etiqueta' => $this->tipo_soporte?->etiqueta(),
             'nivel'               => $this->nivel,
             'asunto'              => $this->asunto,
             'descripcion'         => $this->descripcion,
@@ -65,6 +64,8 @@ class TicketResource extends JsonResource
                 'id' => $this->categoria->id, 'nombre' => $this->categoria->nombre, 'es_hardware' => $this->categoria->es_hardware,
                 // El de consumibles genera la solicitud a bodega (5.4c).
                 'es_consumibles' => (bool) $this->categoria->es_consumibles,
+                // La pista del tipo de soporte al resolver (2026-12-19).
+                'tipo_soporte_sugerido' => $this->categoria->tipo_soporte_sugerido?->value,
             ] : null),
             'solicitante'         => $this->whenLoaded('solicitante', fn () => $this->solicitante ? [
                 'id' => $this->solicitante->id, 'cedula' => $this->solicitante->cedula,

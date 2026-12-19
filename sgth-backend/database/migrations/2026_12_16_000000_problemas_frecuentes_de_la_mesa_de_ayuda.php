@@ -106,7 +106,9 @@ return new class extends Migration
             DB::table('problemas_frecuentes')->insert([
                 'nombre'       => $nombre,
                 'categoria_id' => $categoriaId,
-                'tipo_ticket'  => $tipo,
+                // Se quitó el 2026-12-19 (2027_02_01): al volver a correr esta
+                // migración después, la columna ya no está.
+                ...(Schema::hasColumn('problemas_frecuentes', 'tipo_ticket') ? ['tipo_ticket' => $tipo] : []),
                 'prioridad'    => $prioridad,
                 'descripcion'  => $descripcion,
                 'orden'        => ++$orden,

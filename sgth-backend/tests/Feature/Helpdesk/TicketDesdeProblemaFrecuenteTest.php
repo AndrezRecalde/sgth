@@ -51,7 +51,7 @@ test('desde el Portal, el problema llena el ticket: asunto, descripción, catego
     expect($ticket->asunto)->toBe('No tengo internet')
         ->and($ticket->descripcion)->toBe('No tengo conexión a internet en mi equipo.')
         ->and($ticket->categoria->nombre)->toBe('Red e internet')
-        ->and($ticket->tipo_ticket)->toBe('incidente')
+        ->and($ticket->tipo_ticket)->toBe('atencion')
         // La prioridad la fijó TIC en el problema; sin él, el Portal entra en «media».
         ->and($ticket->prioridad->value)->toBe('alta')
         ->and($ticket->problema_frecuente_id)->toBe($this->internet->id)
@@ -71,7 +71,7 @@ test('el comentario del servidor va debajo de la descripción de TIC', function 
     expect($ticket->descripcion)->toBe("Necesito ayuda con FirmaEC: instalarlo, actualizarlo o resolver un error al firmar.\n\nMe sale «certificado no válido».")
         ->and($ticket->asunto)->toBe('Ayuda con FirmaEC')
         ->and($ticket->categoria->nombre)->toBe('Software')
-        ->and($ticket->tipo_ticket)->toBe('solicitud')
+        ->and($ticket->tipo_ticket)->toBe('atencion')
         ->and($ticket->prioridad->value)->toBe('media');
 });
 
@@ -99,7 +99,7 @@ test('sin problema, «Otro problema» es el formulario libre de siempre', functi
     $ticket = Ticket::findOrFail($id);
     expect($ticket->problema_frecuente_id)->toBeNull()
         ->and($ticket->prioridad->value)->toBe('media')
-        ->and($ticket->tipo_ticket)->toBe('incidente');
+        ->and($ticket->tipo_ticket)->toBe('atencion');
 });
 
 test('TIC registra con un problema: su prioridad manda, y si no pone una, la del problema', function () {
@@ -129,8 +129,8 @@ test('el catálogo trae los problemas activos con categoría activa, en el orden
         'Instalar o conectar una impresora',
         'Desbloquear mi usuario o cambiar mi contraseña',
     ])->and($problemas[0])->toMatchArray([
-        'categoria' => 'Red e internet', 'unidad_tic' => 'Infraestructura y Redes', 'prioridad' => 'alta', 'tipo_ticket' => 'incidente',
-    ]);
+        'categoria' => 'Red e internet', 'unidad_tic' => 'Infraestructura y Redes', 'prioridad' => 'alta',
+    ])->and($problemas[0])->not->toHaveKey('tipo_ticket');
 });
 
 test('el reporte muestra el uso de cada problema, los que nadie usó y el formulario libre', function () {

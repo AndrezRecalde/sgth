@@ -55,6 +55,7 @@ const cifras = <T extends CifrasTickets>(metas: Metas): DataTableColumn<T>[] => 
 type PorArea = ReporteTickets['por_area'][number]
 type PorTecnico = ReporteTickets['por_tecnico'][number]
 type PorCategoria = ReporteTickets['por_categoria'][number]
+type PorTipoSoporte = ReporteTickets['por_tipo_soporte'][number]
 type PorProblema = ReporteTickets['por_problema'][number]
 
 export const columnasPorArea = (metas: Metas): DataTableColumn<PorArea>[] => [
@@ -71,6 +72,11 @@ export const columnasPorTecnico = (metas: Metas): DataTableColumn<PorTecnico>[] 
 export const columnasPorCategoria = (metas: Metas): DataTableColumn<PorCategoria>[] => [
   { accessor: 'categoria', title: 'Categoría' },
   ...cifras<PorCategoria>(metas),
+]
+
+export const columnasPorTipoSoporte = (metas: Metas): DataTableColumn<PorTipoSoporte>[] => [
+  { accessor: 'tipo_soporte', title: 'Tipo de soporte' },
+  ...cifras<PorTipoSoporte>(metas),
 ]
 
 export const columnasPorProblema = (metas: Metas): DataTableColumn<PorProblema>[] => [

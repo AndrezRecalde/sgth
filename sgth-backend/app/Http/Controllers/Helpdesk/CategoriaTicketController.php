@@ -28,7 +28,7 @@ final class CategoriaTicketController extends Controller
             ->get()
             ->map(fn (CategoriaTicket $c) => [
                 'id' => $c->id, 'nombre' => $c->nombre, 'descripcion' => $c->descripcion, 'es_hardware' => $c->es_hardware,
-                'es_consumibles' => $c->es_consumibles,
+                'es_consumibles' => $c->es_consumibles, 'tipo_soporte_sugerido' => $c->tipo_soporte_sugerido?->value,
                 'activa' => $c->activa, 'unidad_tic_id' => $c->unidad_tic_id, 'unidad_tic' => $c->unidadTic?->nombre,
                 'tickets_count' => $c->tickets_count,
             ]);
@@ -57,10 +57,12 @@ final class CategoriaTicketController extends Controller
             'nombre'        => [$requerido, 'string', 'min:3', 'max:100', new UnicoSinMayusculas('categorias_ticket', 'nombre', $categoria?->id)],
             'descripcion'   => ['nullable', 'string', 'max:300'],
             'es_hardware'   => ['sometimes', 'boolean'],
+            // La pista al resolver (2026-12-19): no queda marcada.
+            'tipo_soporte_sugerido' => ['nullable', Rule::enum(\App\Enums\TipoSoporte::class)->only(\App\Enums\TipoSoporte::elegibles())],
             'unidad_tic_id' => ['nullable', 'integer', Rule::in($this->subunidades->ids())],
             'activa'        => ['sometimes', 'boolean'],
         ], ['unidad_tic_id.in' => 'Elija una de las subunidades de TIC.'], [
-            'nombre' => 'nombre', 'descripcion' => 'descripción', 'es_hardware' => 'lleva equipo', 'unidad_tic_id' => 'subunidad de TIC',
+            'nombre' => 'nombre', 'descripcion' => 'descripción', 'es_hardware' => 'lleva equipo', 'tipo_soporte_sugerido' => 'tipo de soporte sugerido', 'unidad_tic_id' => 'subunidad de TIC',
         ]);
     }
 }

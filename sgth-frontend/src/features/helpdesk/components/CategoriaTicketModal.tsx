@@ -11,8 +11,9 @@ import { useCatalogosHelpdesk } from '../hooks/useTickets'
 import { categoriaSchema, type CategoriaFormData } from '../schemas/configuracion.schema'
 import { configuracionHelpdeskService } from '../services/configuracionService'
 import type { CategoriaTicketConfig } from '../services/tipos'
+import { TIPOS_SOPORTE } from '../constants/soporte'
 
-const CAMPOS = ['nombre', 'descripcion', 'es_hardware', 'unidad_tic_id', 'activa']
+const CAMPOS = ['nombre', 'descripcion', 'es_hardware', 'tipo_soporte_sugerido', 'unidad_tic_id', 'activa']
 
 interface Props {
   opened: boolean
@@ -20,7 +21,10 @@ interface Props {
   categoria: CategoriaTicketConfig | null
 }
 
-/** Una categoría de tickets y la subunidad de TIC que la atiende por defecto. */
+/**
+ * Una categoría de tickets, la subunidad de TIC que la atiende por defecto y,
+ * desde el 2026-12-19, el tipo de soporte que sugiere al resolver.
+ */
 export function CategoriaTicketModal({ opened, ...props }: Props) {
   return opened ? <Formulario {...props} /> : null
 }
@@ -35,6 +39,8 @@ function Formulario({ onClose, categoria }: Omit<Props, 'opened'>) {
       nombre: categoria?.nombre ?? '',
       descripcion: categoria?.descripcion ?? '',
       es_hardware: categoria?.es_hardware ?? false,
+      tipo_soporte_sugerido: categoria?.tipo_soporte_sugerido && categoria.tipo_soporte_sugerido !== 'entrega_consumibles'
+        ? categoria.tipo_soporte_sugerido : null,
       unidad_tic_id: categoria?.unidad_tic_id ?? null,
       activa: categoria?.activa ?? true,
     },
@@ -73,8 +79,17 @@ function Formulario({ onClose, categoria }: Omit<Props, 'opened'>) {
           )} />
         </Grid.Col>
         <Grid.Col span={12}>
+          <Controller name="tipo_soporte_sugerido" control={control} render={({ field }) => (
+            <Select label="Tipo de soporte sugerido" placeholder="Sin sugerencia" clearable {...contained}
+              description="Al resolver se muestra como pista; el técnico elige lo que hizo."
+              error={errors.tipo_soporte_sugerido?.message}
+              data={TIPOS_SOPORTE.map((t) => ({ value: t.value, label: t.label }))}
+              value={field.value} onChange={(v) => field.onChange(TIPOS_SOPORTE.find((t) => t.value === v)?.value ?? null)} />
+          )} />
+        </Grid.Col>
+        <Grid.Col span={12}>
           <Controller name="es_hardware" control={control} render={({ field }) => (
-            <Switch label="Se trata de un equipo" description="Al resolver, TIC indica el equipo atendido y el mantenimiento queda en su ficha."
+            <Switch label="Se trata de un equipo" description="Al resolver, TIC indica el equipo atendido o por qué no es del inventario."
               checked={field.value} onChange={(e) => field.onChange(e.currentTarget.checked)} />
           )} />
         </Grid.Col>

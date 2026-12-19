@@ -165,9 +165,18 @@ final class ActividadesSoporteService
                     $t->categoria?->nombre,
                     $t->solicitante ? "Solicitante: {$t->solicitante->apellido} {$t->solicitante->nombre}" : null,
                     $t->bien ? "Equipo {$t->bien->codigo_institucional}" : null,
-                    $this->mantenimientoDelTicket($t),
+                    $this->queHizo($t),
                     $t->solucion ? "Solución: {$t->solucion}" : null,
                 ])->filter()->join(' · ')));
+    }
+
+    /**
+     * El tipo de soporte (2026-12-19), que ya dice el mantenimiento si fue uno.
+     * Los resueltos antes de existir dicen el mantenimiento que dejaron.
+     */
+    private function queHizo(Ticket $t): ?string
+    {
+        return $t->tipo_soporte?->etiqueta() ?? $this->mantenimientoDelTicket($t);
     }
 
     /** «Mantenimiento correctivo», o «… correctivo y preventivo» si se resolvió dos veces. */
@@ -200,7 +209,7 @@ final class ActividadesSoporteService
                     $this->quienLaPidio($t),
                     $t->referencia_pedido ? "Referencia: {$t->referencia_pedido}" : null,
                     $t->bien ? "Equipo {$t->bien->codigo_institucional}" : null,
-                    $this->mantenimientoDelTicket($t),
+                    $this->queHizo($t),
                     $t->solucion ? "Lo realizado: {$t->solucion}" : null,
                 ])->filter()->join(' · ')));
     }

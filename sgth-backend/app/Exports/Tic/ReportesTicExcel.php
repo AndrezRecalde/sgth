@@ -91,6 +91,7 @@ final class ReportesTicExcel
         $categorias = array_map(fn (array $c) => $fila($c['categoria'], $c), $r['por_categoria']);
         $categorias[] = $fila('Total', $r['totales']);
         $problemas = array_map(fn (array $p) => $fila($p['problema'], $p), $r['por_problema']);
+        $tipos = array_map(fn (array $t) => $fila($t['tipo_soporte'], $t), $r['por_tipo_soporte']);
 
         return new LibroReporteTic([
             new HojaReporteTic('Indicadores', [
@@ -99,6 +100,7 @@ final class ReportesTicExcel
             new HojaReporteTic('Por subárea', $encabezados('Subárea de TIC'), $areas),
             new HojaReporteTic('Por técnico', [...$encabezados('Técnico asignado'), 'En curso hoy'], $tecnicos),
             new HojaReporteTic('Por categoría', $encabezados('Categoría'), $categorias),
+            new HojaReporteTic('Por tipo de soporte', $encabezados('Tipo de soporte'), $tipos),
             new HojaReporteTic('Por problema', $encabezados('Problema'), $problemas),
         ]);
     }

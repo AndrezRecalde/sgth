@@ -149,7 +149,7 @@ test('la mesa de ayuda por técnico y categoría, y la satisfacción con sus com
     foreach ([[$red, 5, 'Muy rápido, gracias.'], [$correo, 3, null]] as [$id, $nota, $comentario]) {
         $paso($this->jefe, $id, 'asignar', ['tecnico_id' => $this->tecnico->id]);
         $paso($this->tecnico, $id, 'tomar');
-        $paso($this->tecnico, $id, 'resolver', ['solucion' => 'Se reconfiguró el equipo del usuario.']);
+        $paso($this->tecnico, $id, 'resolver', ['solucion' => 'Se reconfiguró el equipo del usuario.', 'tipo_soporte' => 'soporte_software']);
         $paso($this->usuarioPaola, $id, 'confirmar', array_filter(['calificacion' => $nota, 'comentario' => $comentario]));
     }
 
@@ -202,7 +202,9 @@ test('cada reporte se descarga en Excel y en PDF', function () {
     reporteTic($this->jefe, 'tickets', [...$rango, 'formato' => 'excel'])->assertOk();
     // Los indicadores y la subárea (2026-12-11), por técnico, por categoría y
     // por problema frecuente (2026-11-05).
-    Excel::assertDownloaded('mesa-de-ayuda-2026-10-01-a-2026-10-14.xlsx', fn ($libro) => count($libro->sheets()) === 5
+    Excel::assertDownloaded('mesa-de-ayuda-2026-10-01-a-2026-10-14.xlsx', fn ($libro) => count($libro->sheets()) === 6
         && $libro->sheets()[0]->title() === 'Indicadores'
-        && $libro->sheets()[4]->title() === 'Por problema');
+        // Lo que hizo TIC (2026-12-19), al lado de la categoría.
+        && $libro->sheets()[4]->title() === 'Por tipo de soporte'
+        && $libro->sheets()[5]->title() === 'Por problema');
 });

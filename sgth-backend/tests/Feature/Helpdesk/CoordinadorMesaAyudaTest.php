@@ -70,7 +70,7 @@ test('el coordinador recibe lo nuevo, lo reparte y resuelve lo simple', function
 
     pasoComo($this->coordinador, $paraTecnico, 'asignar', ['tecnico_id' => $this->tecnico->id])->assertOk()->assertJsonPath('datos.estado', 'asignado');
     pasoComo($this->coordinador, $simple, 'tomar')->assertOk();
-    pasoComo($this->coordinador, $simple, 'resolver', ['solucion' => 'Se reinició el router del piso.'])->assertOk();
+    pasoComo($this->coordinador, $simple, 'resolver', ['solucion' => 'Se reinició el router del piso.', 'tipo_soporte' => 'soporte_hardware'])->assertOk();
 
     expect(Ticket::find($simple)->tecnico_id)->toBe($this->coordinador->id)
         ->and(Ticket::find($paraTecnico)->tecnico_id)->toBe($this->tecnico->id);

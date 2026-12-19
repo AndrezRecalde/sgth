@@ -51,7 +51,7 @@ function ticketDeAccesoTic(Servidor $solicitante, ?User $tecnico = null): Ticket
             ['tiempo_resolucion_horas' => 24, 'tiempo_respuesta_horas' => 2],
         )->id,
         'solicitante_id' => $solicitante->id,
-        'tipo_ticket'    => 'incidente',
+        'tipo_ticket'    => 'atencion',
         'estado'         => EstadoTicket::ABIERTO->value,
         'asunto'         => "Ticket {$n}",
         'descripcion'    => 'Prueba de acceso',

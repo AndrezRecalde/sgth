@@ -11,18 +11,21 @@ import { RegistrarActividadModal } from './RegistrarActividadModal'
 | Registrar una actividad relevante (2026-12-14): lo que el Jefe de TIC le
 | pidió al técnico. El formulario dice quién la pidió y cuándo, con una
 | referencia opcional; ya no pregunta cómo (2026-12-14). Ya realizada, pide el
-| día y lo que se hizo.
+| día, lo que se hizo y su tipo de soporte (2026-12-19); uno de mantenimiento,
+| con su equipo.
 */
 
 const mocks = vi.hoisted(() => ({
-  jefe: { servidor_id: 8, nombre: 'Mariana Estupiñán', es_usted: false } as CatalogosHelpdesk['jefe_tic'],
+  jefe: { nombre: 'Mariana Estupiñán', es_usted: false } as CatalogosHelpdesk['jefe_tic'],
   registrar: vi.fn(),
 }))
 vi.mock('../hooks/useTickets', () => ({ useCatalogosHelpdesk: () => ({ data: { jefe_tic: mocks.jefe } }) }))
 vi.mock('../hooks/useTicketsTic', () => ({
   useTicketTicMutations: () => ({ registrarActividad: { isPending: false, mutateAsync: mocks.registrar } }),
 }))
-vi.mock('@/features/inventario-ti/components/BuscarEquipoSelect', () => ({ BuscarEquipoSelect: () => null }))
+vi.mock('@/features/inventario-ti/components/BuscarEquipoSelect', () => ({
+  BuscarEquipoSelect: ({ error }: { error?: string }) => (error ? <p>{error}</p> : null),
+}))
 vi.mock('@/features/expediente/components/ZonaArchivo', () => ({ ZonaArchivo: () => null }))
 
 function abrir() {
@@ -37,7 +40,7 @@ const escribir = (etiqueta: string, valor: string) =>
   fireEvent.change(screen.getByLabelText(etiqueta, { exact: false }), { target: { value: valor } })
 
 beforeEach(() => {
-  mocks.jefe = { servidor_id: 8, nombre: 'Mariana Estupiñán', es_usted: false }
+  mocks.jefe = { nombre: 'Mariana Estupiñán', es_usted: false }
   mocks.registrar.mockReset().mockResolvedValue({ id: 5 })
 })
 afterEach(cleanup)
@@ -69,13 +72,32 @@ describe('Registrar una actividad relevante', () => {
 
     await waitFor(() => expect(mocks.registrar).toHaveBeenCalledTimes(1))
     const enviado = mocks.registrar.mock.calls[0][0]
-    expect(enviado).toMatchObject({ asunto: 'Respaldo de los buzones', referencia_pedido: null, pedido_en: hoyIso(), realizada: false })
+    expect(enviado).toMatchObject({ asunto: 'Respaldo de los buzones', referencia_pedido: null, pedido_en: hoyIso(), realizada: false, tipo_soporte: null })
     expect(enviado).not.toHaveProperty('medio_pedido')
 
     escribir('Referencia', 'GADPE-TIC-2026-0145-M')
     fireEvent.click(screen.getByRole('button', { name: 'Registrar' }))
     await waitFor(() => expect(mocks.registrar).toHaveBeenCalledTimes(2))
     expect(mocks.registrar.mock.calls[1][0]).toMatchObject({ referencia_pedido: 'GADPE-TIC-2026-0145-M' })
+  })
+
+  it('ya realizada, pide el tipo de soporte; uno de mantenimiento, también el equipo', async () => {
+    abrir()
+    escribir('Asunto', 'Cambiar el disco del servidor de archivos')
+    escribir('¿Qué le pidieron?', 'Pasar el servidor de archivos a un disco SSD.')
+    fireEvent.click(screen.getByRole('switch', { name: /Ya la realicé/ }))
+    escribir('¿Qué hizo?', 'Se cambió el disco por un SSD de 1 TB.')
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar' }))
+    expect(await screen.findByText('Elija el tipo de soporte que dio')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Repotenciación' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar' }))
+    expect(await screen.findByText('Indique el equipo: un mantenimiento queda en su ficha')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Soporte de software' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar' }))
+    await waitFor(() => expect(mocks.registrar).toHaveBeenCalledTimes(1))
+    expect(mocks.registrar.mock.calls[0][0]).toMatchObject({ realizada: true, tipo_soporte: 'soporte_software' })
   })
 
   it('sin jefe en la estructura, lo avisa y no deja registrar', () => {
