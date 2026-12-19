@@ -6,6 +6,7 @@
  */
 
 import type { BajaBien, BajaVigente } from './tiposBaja'
+import type { ActividadDelEquipo } from './tiposHistorial'
 
 export type EstadoBien =
   | 'en_uso' | 'disponible' | 'en_mantenimiento' | 'en_garantia' | 'dado_de_baja' | 'extraviado'
@@ -217,8 +218,8 @@ export type DevolucionData = {
   observaciones: string | null
 }
 
-/** `GET /inventario/bienes/{id}/historial`. */
-export type HistorialBien = {
+/** `GET /inventario/bienes/{id}/historial`; los tickets, el resumen, los préstamos y la constatación, en `tiposHistorial.ts`. */
+export type HistorialBien = ActividadDelEquipo & {
   asignaciones: Asignacion[]
   mantenimientos: Mantenimiento[]
   bajas: BajaBien[]

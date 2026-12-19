@@ -9,17 +9,20 @@ import { useHistorialBien } from '../hooks/useBienes'
 import { useDocumentoCustodia } from '../hooks/useCustodia'
 import { useMantenimientoMutations } from '../hooks/useMantenimientos'
 import type { Asignacion, BienInformatico, Mantenimiento } from '../services/tipos'
+import { columnasPrestamosDelEquipo, columnasTicketsDelEquipo } from './actividadDelEquipo.columns'
 import { BienBajas } from './BienBajas'
 import { CustodiaVigente } from './CustodiaVigente'
 import { DevolucionModal } from './DevolucionModal'
 import { EntregaModal } from './EntregaModal'
 import { MemorandoModal } from './MemorandoModal'
+import { ResumenDelEquipo } from './ResumenDelEquipo'
 import { columnasCustodia, columnasMantenimiento, columnasUbicaciones } from './historial.columns'
 
 /**
- * La custodia del equipo —la vigente, con sus acciones, y las anteriores—,
- * sus mantenimientos, del más reciente al más antiguo, sus bajas y sus
- * cambios de ubicación.
+ * El resumen del último año y la última constatación; la custodia del equipo
+ * —la vigente, con sus acciones, y las anteriores—; sus tickets y sus
+ * mantenimientos, del más reciente al más antiguo; sus préstamos, si se
+ * presta; sus bajas y sus cambios de ubicación.
  */
 export function BienHistorial({ bien }: { bien: BienInformatico }) {
   const { hasPermiso } = useAuth()
@@ -48,6 +51,7 @@ export function BienHistorial({ bien }: { bien: BienInformatico }) {
   return (
     <DataState loading={isLoading} error={error}>
       <Stack gap="lg">
+        {data && <ResumenDelEquipo resumen={data.resumen} constatacion={data.constatacion} />}
         <CustodiaVigente
           bien={bien}
           vigente={vigente}
@@ -66,6 +70,14 @@ export function BienHistorial({ bien }: { bien: BienInformatico }) {
             noRecordsText="Nadie ha tenido este equipo en custodia."
           />
         </SectionCard>
+        <SectionCard title="Tickets del equipo" description="Los de atención y las actividades relevantes, también los anulados.">
+          <SgthTable
+            records={data?.tickets ?? []}
+            columns={columnasTicketsDelEquipo}
+            minHeight={120}
+            noRecordsText="El equipo no tiene tickets."
+          />
+        </SectionCard>
         <SectionCard title="Mantenimientos" description="Los que dejaron los tickets al resolverse y las campañas de preventivo.">
           <SgthTable
             records={data?.mantenimientos ?? []}
@@ -79,6 +91,16 @@ export function BienHistorial({ bien }: { bien: BienInformatico }) {
             noRecordsText="El equipo no tiene mantenimientos registrados."
           />
         </SectionCard>
+        {data?.prestamos && (
+          <SectionCard title="Préstamos" description="Los que salieron o tienen fecha para salir.">
+            <SgthTable
+              records={data.prestamos}
+              columns={columnasPrestamosDelEquipo}
+              minHeight={100}
+              noRecordsText="El equipo todavía no se ha prestado."
+            />
+          </SectionCard>
+        )}
         <BienBajas bajas={data?.bajas ?? []} />
         <SectionCard title="Cambios de ubicación" description="Al editar la ficha, al entregar o traspasar la custodia y en las mudanzas.">
           <SgthTable
