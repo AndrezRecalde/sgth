@@ -12,6 +12,7 @@ use App\Http\Resources\InventarioTi\BajaBienResource;
 use App\Http\Resources\InventarioTi\BienInformaticoResource;
 use App\Http\Resources\InventarioTi\MantenimientoBienResource;
 use App\Http\Responses\ApiResponse;
+use App\Services\InventarioTi\ActividadDelEquipoService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -20,6 +21,7 @@ final class BienInformaticoController extends Controller
     public function __construct(
         private readonly BienInformaticoServiceInterface $bienes,
         private readonly InventarioTiServiceInterface $inventario,
+        private readonly ActividadDelEquipoService $actividad,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -64,16 +66,21 @@ final class BienInformaticoController extends Controller
         return ApiResponse::ok(null, 'Equipo retirado del inventario.');
     }
 
-    /** La vida del equipo: quién lo ha tenido y qué se le ha hecho. */
-    public function historial(int $id): JsonResponse
+    /**
+     * La vida del equipo: quién lo ha tenido y qué se le ha hecho. Desde el
+     * 2026-12-19 también sus tickets, el resumen del último año, sus préstamos
+     * y la última constatación en que se encontró (D15).
+     */
+    public function historial(Request $request, int $id): JsonResponse
     {
         $ficha = $this->inventario->obtenerFichaTecnicaCompleta([
             'bien_informatico_id' => $id,
         ]);
+        $actividad = $this->actividad->paraLaFicha($ficha['bien'], $request->user());
         $ficha['asignaciones'] = AsignacionBienResource::collection($ficha['asignaciones']);
         $ficha['mantenimientos'] = MantenimientoBienResource::collection($ficha['mantenimientos']);
         $ficha['bajas'] = BajaBienResource::collection($ficha['bajas']);
 
-        return ApiResponse::ok($ficha, 'Historial del bien informático.');
+        return ApiResponse::ok([...$ficha, ...$actividad], 'Historial del bien informático.');
     }
 }
