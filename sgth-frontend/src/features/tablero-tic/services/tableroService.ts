@@ -3,7 +3,7 @@ import type { ApiResponse } from '@/types/api'
 import type { EstadoSla, PrioridadTicket } from '@/features/helpdesk/services/tipos'
 import type { EstadoBien } from '@/features/inventario-ti/services/tipos'
 
-export type EstadoEnCurso = 'abierto' | 'asignado' | 'en_proceso' | 'pendiente_usuario'
+export type EstadoEnCurso = 'abierto' | 'asignado' | 'en_proceso' | 'pendiente_usuario' | 'por_proveedor' | 'con_proveedor'
 
 export type TramoAntiguedad = 'menos_de_3' | 'de_3_a_5' | 'de_5_a_8' | 'mas_de_8' | 'sin_fecha'
 

@@ -11,6 +11,7 @@ import { formatFechaHora } from '@/lib/fecha'
 import { ConfirmarTicketModal } from '@/features/helpdesk/components/ConfirmarTicketModal'
 import { ConversacionTicket } from '@/features/helpdesk/components/ConversacionTicket'
 import { ESTADO_PARA_EL_SOLICITANTE, ETAPA_PARA_EL_SOLICITANTE, TONO_ESTADO_TICKET } from '@/features/helpdesk/constants/estados'
+import { etapasParaElSolicitante } from '@/features/helpdesk/utils/seguimiento'
 import { useTicket, useTicketSolicitanteMutations } from '@/features/helpdesk/hooks/useTickets'
 
 /**
@@ -38,6 +39,8 @@ export function MiTicketView({ id }: { id: number }) {
   }
 
   const final = t.estado === 'cerrado' || t.estado === 'anulado'
+  // Con el proveedor, una sola etapa y sin nombres (§4.5).
+  const seguimiento = etapasParaElSolicitante(t.historial ?? [])
   const mutacion = motivo === 'reabrir' ? reabrir : anular
 
   return (
@@ -100,8 +103,8 @@ export function MiTicketView({ id }: { id: number }) {
               ]} />
             </SectionCard>
             <SectionCard title="Seguimiento">
-              <Timeline bulletSize={12} lineWidth={2} active={(t.historial ?? []).length - 1}>
-                {(t.historial ?? []).map((h, n) => (
+              <Timeline bulletSize={12} lineWidth={2} active={seguimiento.length - 1}>
+                {seguimiento.map((h, n) => (
                   <Timeline.Item key={n} title={ETAPA_PARA_EL_SOLICITANTE[h.estado_nuevo]}>
                     <Text size="xs" c="dimmed">{formatFechaHora(h.fecha)}</Text>
                   </Timeline.Item>

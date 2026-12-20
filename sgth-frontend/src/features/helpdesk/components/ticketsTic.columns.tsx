@@ -2,7 +2,7 @@ import { Box, Stack, Text } from '@mantine/core'
 import type { DataTableColumn } from 'mantine-datatable'
 import { StatusBadge } from '@/components/ui'
 import { formatFecha } from '@/lib/fecha'
-import { TONO_ESTADO_TICKET, TONO_PRIORIDAD } from '../constants/estados'
+import { ESTADO_EN_LA_BANDEJA, TONO_ESTADO_TICKET, TONO_PRIORIDAD } from '../constants/estados'
 import type { Ticket } from '../services/tipos'
 import { SlaBadge } from './SlaBadge'
 import { celdaAsuntoTicket } from './tickets.columns'
@@ -64,7 +64,15 @@ export const columnasBandejaTickets: DataTableColumn<Ticket>[] = [
   {
     accessor: 'estado',
     title: 'Estado',
-    width: 120,
-    render: (t) => <StatusBadge tone={TONO_ESTADO_TICKET[t.estado]}>{t.estado_etiqueta}</StatusBadge>,
+    width: 130,
+    // Con el proveedor, la etiqueta corta y el contrato debajo (§4.1).
+    render: (t) => (t.contrato_proveedor
+      ? (
+        <Stack gap={2} align="flex-start">
+          <StatusBadge tone={TONO_ESTADO_TICKET[t.estado]}>{ESTADO_EN_LA_BANDEJA[t.estado] ?? t.estado_etiqueta}</StatusBadge>
+          <Text size="xs" c="dimmed">{[t.contrato_proveedor.tipo_contrato_etiqueta, t.contrato_proveedor.proceso].filter(Boolean).join(' · ')}</Text>
+        </Stack>
+      )
+      : <StatusBadge tone={TONO_ESTADO_TICKET[t.estado]}>{ESTADO_EN_LA_BANDEJA[t.estado] ?? t.estado_etiqueta}</StatusBadge>),
   },
 ]

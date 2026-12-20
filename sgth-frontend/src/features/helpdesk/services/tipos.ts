@@ -1,11 +1,14 @@
+import type { ProveedorDelTicket } from './tiposProveedor'
+
 /**
  * La mesa de ayuda de TIC (fase 3), a partir de `TicketResource` y
- * `ComentarioTicketResource`. Se declaran a mano, como en el inventario.
+ * `ComentarioTicketResource`. Se declaran a mano, como en el inventario. Lo
+ * del proveedor (2026-12-19) está en `tiposProveedor.ts`.
  */
 
-
+/** `por_proveedor` y `con_proveedor`: escalado al proveedor de un contrato, por recibir o ya recibido (2026-12-19). */
 export type EstadoTicket =
-  | 'abierto' | 'asignado' | 'en_proceso' | 'pendiente_usuario' | 'resuelto' | 'cerrado' | 'anulado'
+  | 'abierto' | 'asignado' | 'en_proceso' | 'pendiente_usuario' | 'por_proveedor' | 'con_proveedor' | 'resuelto' | 'cerrado' | 'anulado'
 
 export type PrioridadTicket = 'baja' | 'media' | 'alta' | 'urgente'
 
@@ -78,6 +81,10 @@ export type Ticket = {
   bien?: { id: number; codigo_institucional: string; tipo: string | null; marca: string | null; modelo: string | null } | null
   /** Resuelto sin un equipo del inventario: por qué. */
   motivo_sin_equipo?: string | null
+  /** En la bandeja, junto al estado, mientras está con el proveedor: el contrato. */
+  contrato_proveedor?: { proceso: string; tipo_contrato_etiqueta: string | null } | null
+  /** En la ficha, para quien lee las notas internas. */
+  proveedor?: ProveedorDelTicket
   registrado_por?: string | null
   resuelto_por?: string | null
   anulado_por?: string | null
@@ -239,7 +246,7 @@ export type TecnicoHelpdesk = {
 
 export type GuardarTecnicoData = Partial<{ user_id: number; unidad_tic_id: number; estado: boolean }>
 
-export type VistaBandejaTickets = 'sin_asignar' | 'mios' | 'en_curso' | 'vencidos' | 'resueltos' | 'cerrados'
+export type VistaBandejaTickets = 'sin_asignar' | 'mios' | 'en_curso' | 'proveedor' | 'vencidos' | 'resueltos' | 'cerrados'
 
 export type FiltrosTickets = {
   /** «Mis tickets»: los que abrió, aunque además atienda. */
@@ -259,7 +266,7 @@ export type FiltrosTickets = {
 }
 
 /** `GET helpdesk/tickets/resumen`: los contadores de la bandeja de TIC. */
-export type ResumenTickets = { sin_asignar: number; mios: number; en_curso: number; vencidos: number; resueltos: number }
+export type ResumenTickets = { sin_asignar: number; mios: number; en_curso: number; proveedor: number; vencidos: number; resueltos: number }
 
 export type AsignarTicketData = { tecnico_id: number | null; unidad_tic_id: number | null; prioridad: PrioridadTicket | null }
 

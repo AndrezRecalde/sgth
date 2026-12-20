@@ -1,6 +1,7 @@
 import { Group, Stack, Text } from '@mantine/core'
 import type { DataTableColumn } from 'mantine-datatable'
 import { CountBadge, StatusBadge, TableActions, type TableAction } from '@/components/ui'
+import { SEMANTIC_COLOR } from '@/config/design.tokens'
 import { formatFecha } from '@/lib/fecha'
 import { ETIQUETA_FICHA } from '../constants/fichas'
 import type { ContratoVigencia, Marca, TipoBien, Ubicacion } from '../services/tipos'
@@ -73,7 +74,17 @@ export const columnasContratos = (accionesDe: Acciones<ContratoVigencia>): DataT
     ),
   },
   { accessor: 'proveedor', title: 'Proveedor', render: (c) => c.proveedor ?? '—' },
-  { accessor: 'administrador', title: 'Administrador', render: (c) => c.administrador?.nombre ?? '—' },
+  {
+    accessor: 'administrador',
+    title: 'Administrador',
+    // Sin cuenta que reciba el aviso, no se escala a este contrato (2026-12-19).
+    render: (c) => (
+      <Stack gap={0}>
+        <Text size="sm">{c.administrador?.nombre ?? '—'}</Text>
+        {c.aviso_administrador && <Text size="xs" c={SEMANTIC_COLOR.warning}>{c.aviso_administrador}</Text>}
+      </Stack>
+    ),
+  },
   {
     accessor: 'fecha_fin',
     title: 'Vigencia',

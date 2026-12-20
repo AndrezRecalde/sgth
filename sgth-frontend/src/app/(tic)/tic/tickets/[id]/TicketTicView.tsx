@@ -12,6 +12,7 @@ import { plural } from '@/lib/plural'
 import { SolicitudesDelTicket } from '@/features/consumibles-ti/components/SolicitudesDelTicket'
 import { AccionesTicketTic } from '@/features/helpdesk/components/AccionesTicketTic'
 import { ConversacionTicket } from '@/features/helpdesk/components/ConversacionTicket'
+import { ProveedorDelTicket } from '@/features/helpdesk/components/ProveedorDelTicket'
 import { SlaBadge } from '@/features/helpdesk/components/SlaBadge'
 import { ETIQUETA_NIVEL_TICKET, TONO_ESTADO_TICKET, TONO_PRIORIDAD } from '@/features/helpdesk/constants/estados'
 import { useTicket } from '@/features/helpdesk/hooks/useTickets'
@@ -20,7 +21,8 @@ import { useTicket } from '@/features/helpdesk/hooks/useTickets'
  * Un ticket visto por TIC: la conversación con las notas internas, quién lo
  * pidió y quién lo atiende, el SLA, el equipo y el historial completo, con el
  * paso que toca. Una actividad relevante (2026-12-14) dice cuándo la pidió el
- * Jefe de TIC, con su referencia, y no tiene prioridad ni SLA.
+ * Jefe de TIC, con su referencia, y no tiene prioridad ni SLA. Si fue al
+ * proveedor (2026-12-19), el recuadro «Proveedor» con su requerimiento.
  */
 export function TicketTicView({ id }: { id: number }) {
   const router = useRouter()
@@ -73,6 +75,7 @@ export function TicketTicView({ id }: { id: number }) {
                 <Text size="xs" c="dimmed" mt={4}>{t.resuelto_por} · {formatFechaHora(t.resuelto_en, { conHora: !actividad })}</Text>
               </SectionCard>
             )}
+            <ProveedorDelTicket ticket={t} />
             {t.categoria?.es_consumibles && (
               <SolicitudesDelTicket final={final} aSuNombre={t.tecnico_id !== null && t.tecnico_id === usuario?.id} ticket={{
                 id: t.id,

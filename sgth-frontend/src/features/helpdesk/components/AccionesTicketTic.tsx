@@ -8,8 +8,10 @@ import {
 import { FormModal, MotivoModal } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { BuscarEquipoSelect } from '@/features/inventario-ti/components/BuscarEquipoSelect'
+import { conElProveedor } from '../constants/estados'
 import { useConstanciaTicket, useTicketTicMutations } from '../hooks/useTicketsTic'
 import type { Ticket } from '../services/tipos'
+import { AccionesProveedor } from './AccionesProveedor'
 import { AsignarTicketModal } from './AsignarTicketModal'
 import { CambiarCategoriaModal } from './CambiarCategoriaModal'
 import { EscalarTicketModal } from './EscalarTicketModal'
@@ -49,23 +51,31 @@ export function AccionesTicketTic({ ticket: t }: { ticket: Ticket }) {
 
   // La constancia física desde que está resuelto: el técnico la lleva y el
   // servidor firma en el sitio (2026-12-11). Del técnico del ticket o de quien
-  // ve toda la mesa; el backend lo vuelve a mirar.
-  const imprime = !actividad && ['resuelto', 'cerrado'].includes(t.estado) && (hasPermiso('ver-tickets-todos') || (atiende && esMio))
+  // ve toda la mesa; si pasó por el proveedor, también del administrador del
+  // contrato, que la pantalla no distingue por sus permisos (2026-12-20). El
+  // backend lo vuelve a mirar.
+  const imprime = !actividad && ['resuelto', 'cerrado'].includes(t.estado)
+    && (hasPermiso('ver-tickets-todos') || (atiende && esMio) || Boolean(t.proveedor?.puede_imprimir_constancia))
 
   const secundarias = [
     { key: 'tomar', label: 'Tomarlo yo', icon: IconHandGrab, visible: puedeTomar && asignarPrimero },
     { key: 'asignar', label: t.tecnico_id ? 'Reasignar' : 'Asignar', icon: IconUserShare, visible: reparte && enCurso && t.estado !== 'pendiente_usuario' && !asignarPrimero },
     { key: 'preguntar', label: 'Pedir información', icon: IconMessageQuestion, visible: !actividad && trabajando && t.estado === 'en_proceso' },
-    { key: 'escalar', label: 'Escalar', icon: IconArrowUpRight, visible: !actividad && atiende && ['asignado', 'en_proceso'].includes(t.estado) && t.nivel < 3 && (esMio || reparte) },
+    // Sin especialista que escalar (ya en el nivel 2, o en el 3 de vuelta del
+    // proveedor), queda el proveedor, que no recibe un pedido de consumibles.
+    { key: 'escalar', label: 'Escalar', icon: IconArrowUpRight, visible: !actividad && atiende && ['asignado', 'en_proceso'].includes(t.estado)
+      && (t.nivel < 2 || !t.categoria?.es_consumibles) && (esMio || reparte) },
     { key: 'equipo', label: t.bien ? 'Cambiar el equipo' : 'Vincular un equipo', icon: IconDevices, visible: atiende && enCurso },
     // Quien lo atiende corrige un ticket mal clasificado (2026-11-05).
     { key: 'categoria', label: 'Cambiar la categoría', icon: IconCategory, visible: !actividad && atiende && enCurso && (esMio || reparte) },
-    { key: 'anular', label: 'Anular', icon: IconBan, visible: enCurso && (reparte || (actividad && esMio)) },
+    // Con el proveedor, anularlo sigue siendo de quien reparte (2026-12-19).
+    { key: 'anular', label: 'Anular', icon: IconBan, visible: (enCurso || (reparte && conElProveedor(t.estado))) && (reparte || (actividad && esMio)) },
   ].filter((a) => a.visible)
 
   return (
     <>
       <Group gap="xs">
+        <AccionesProveedor ticket={t} />
         {imprime && (
           <Button variant="subtle" leftSection={<IconPrinter size={16} />} loading={constancia.isPending}
             onClick={() => constancia.mutate({ id: t.id, folio: t.folio })}>
