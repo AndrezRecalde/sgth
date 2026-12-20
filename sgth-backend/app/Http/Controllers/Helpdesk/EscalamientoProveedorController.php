@@ -30,12 +30,17 @@ final class EscalamientoProveedorController extends Controller
 {
     public function __construct(private readonly EscalamientoProveedorServiceInterface $proveedor) {}
 
-    /** Los contratos vigentes para el formulario de escalar. */
-    public function contratos(Ticket $ticket): JsonResponse
+    /** Los contratos vigentes para el formulario de escalar, y el del equipo aunque haya vencido. */
+    public function contratos(Request $request, Ticket $ticket): JsonResponse
     {
         $this->authorize('atender', $ticket);
+        // El equipo que se elige en el formulario, si el ticket no tiene uno.
+        $datos = $request->validate(['bien_informatico_id' => ['nullable', 'integer']], [], ['bien_informatico_id' => 'equipo']);
 
-        return ApiResponse::ok($this->proveedor->contratosPara($ticket->load('bien:id,contrato_vigencia_id')), 'Contratos vigentes.');
+        return ApiResponse::ok(
+            $this->proveedor->contratosPara($ticket->load('bien:id,contrato_vigencia_id'), isset($datos['bien_informatico_id']) ? (int) $datos['bien_informatico_id'] : null),
+            'Contratos para escalar.',
+        );
     }
 
     public function escalar(Request $request, Ticket $ticket): JsonResponse

@@ -45,17 +45,20 @@ export function EscalarTicketModal({ ticket, onClose }: { ticket: Ticket; onClos
   const aEspecialista = (v: EscalarFormData) =>
     escalar.mutateAsync({ id: ticket.id, nivel: 2, motivo: v.motivo, tecnicoId: v.tecnico_id }).then(onClose)
       .catch((e) => erroresAlFormulario(e, especialista.setError, ['nivel', 'motivo', 'tecnico_id'], 'No se pudo escalar el ticket'))
-  const aProveedor = (v: EscalarProveedorFormData) =>
-    alProveedor.mutateAsync({ id: ticket.id, data: {
+  const aProveedor = (v: EscalarProveedorFormData) => {
+    // El esquema no deja pasar un contrato vacío: esto solo se lo dice al tipo.
+    if (v.contrato_vigencia_id === null) return
+    return alProveedor.mutateAsync({ id: ticket.id, data: {
       contrato_vigencia_id: v.contrato_vigencia_id, diagnostico: v.diagnostico, bien_informatico_id: v.con_equipo ? null : v.bien_informatico_id,
     } }).then(onClose)
       .catch((e) => erroresAlFormulario(e, proveedor.form.setError, ['contrato_vigencia_id', 'diagnostico', 'bien_informatico_id'], 'No se pudo escalar el ticket al proveedor'))
+  }
 
   return (
     <FormModal opened onClose={onClose} title={`Escalar ${ticket.folio}`}
       onSubmit={nivel === 3 ? proveedor.form.handleSubmit(aProveedor) : especialista.handleSubmit(aEspecialista)}
       submitLabel={nivel === 3 ? 'Escalar al proveedor' : 'Escalar'} submitting={escalar.isPending || alProveedor.isPending}
-      submitDisabled={nivel === 3 && !proveedor.cargando && proveedor.contratos.length === 0} size={nivel === 3 ? 'lg' : 'md'}>
+      submitDisabled={nivel === 3 && !proveedor.cargando && !proveedor.contratos.some((c) => c.vigente)} size={nivel === 3 ? 'lg' : 'md'}>
       <Stack gap="md">
         <Stack gap={4}>
           <Text size="sm" fw={500}>Nivel</Text>
@@ -68,7 +71,8 @@ export function EscalarTicketModal({ ticket, onClose }: { ticket: Ticket; onClos
         </Stack>
 
         {nivel === 3 ? (
-          <EscalarAlProveedorCampos ticket={ticket} form={proveedor.form} contratos={proveedor.contratos} cargando={proveedor.cargando} />
+          <EscalarAlProveedorCampos ticket={ticket} form={proveedor.form} contratos={proveedor.contratos} delEquipo={proveedor.delEquipo}
+            hayEquipo={proveedor.hayEquipo} cargando={proveedor.cargando} elegirEquipo={proveedor.elegirEquipo} />
         ) : (
           <>
             <Textarea label="Por qué" withAsterisk autosize minRows={2} placeholder="Ej.: Parece falla del switch del piso; requiere a Infraestructura."

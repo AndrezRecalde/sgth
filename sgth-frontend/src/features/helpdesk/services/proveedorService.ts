@@ -11,9 +11,10 @@ const MULTIPART = { headers: { 'Content-Type': 'multipart/form-data' } }
 
 /** Escalar un ticket al proveedor de un contrato (`EscalamientoProveedorController`, §4). */
 export const proveedorService = {
-  /** Los contratos vigentes para escalar, el del equipo primero. */
-  contratos: (id: number) =>
-    api.get<ApiResponse<ContratoParaEscalar[]>>(`${URL}/${id}/proveedor/contratos`).then((r) => r.data.datos ?? []),
+  /** Los contratos para escalar, el del equipo primero; `bienId`, el equipo elegido si el ticket no tiene uno. */
+  contratos: (id: number, bienId: number | null) =>
+    api.get<ApiResponse<ContratoParaEscalar[]>>(`${URL}/${id}/proveedor/contratos`, { params: { bien_informatico_id: bienId ?? undefined } })
+      .then((r) => r.data.datos ?? []),
 
   escalar: (id: number, data: EscalarAlProveedorData) =>
     api.post<ApiResponse<Ticket>>(`${URL}/${id}/proveedor/escalar`, data).then((r) => r.data.datos),

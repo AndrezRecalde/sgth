@@ -6,9 +6,17 @@ import { proveedorService } from '../services/proveedorService'
 import type { Ticket } from '../services/tipos'
 import type { EscalarAlProveedorData, VeredictoProveedorData } from '../services/tiposProveedor'
 
-/** Los contratos vigentes para escalar este ticket. Solo mientras el formulario lo necesita. */
-export function useContratosParaEscalar(ticketId: number, enabled: boolean) {
-  return useQuery({ queryKey: clavesHelpdesk.contratosProveedor(ticketId), queryFn: () => proveedorService.contratos(ticketId), enabled })
+/**
+ * Los contratos para escalar este ticket, con el equipo elegido si no tenía.
+ * Sin `keepPreviousData`: con la lista del equipo anterior a la vista, el
+ * formulario volvía a proponer su contrato. Mientras carga, el campo lo dice.
+ */
+export function useContratosParaEscalar(ticketId: number, bienId: number | null, enabled: boolean) {
+  return useQuery({
+    queryKey: clavesHelpdesk.contratosProveedor(ticketId, bienId),
+    queryFn: () => proveedorService.contratos(ticketId, bienId),
+    enabled,
+  })
 }
 
 /** A quién se avisó, para decirlo al escalar. */

@@ -12,11 +12,13 @@ interface EscalamientoProveedorServiceInterface
 {
     /**
      * Los contratos vigentes a los que se puede escalar, primero el que cubre
-     * el equipo del ticket, con el aviso si su administrador no recibiría el correo.
+     * el equipo —el del ticket, o `$bienId` si se elige al escalar—, con el
+     * aviso si su administrador no recibiría el correo. El del equipo va
+     * aunque haya vencido, con `vigente` en falso.
      *
      * @return list<array<string, mixed>>
      */
-    public function contratosPara(Ticket $ticket): array;
+    public function contratosPara(Ticket $ticket, ?int $bienId = null): array;
 
     /**
      * Al proveedor, con el contrato y el diagnóstico de TIC: queda «por recibir

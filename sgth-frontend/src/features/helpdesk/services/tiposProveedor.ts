@@ -58,14 +58,22 @@ export type ProveedorDelTicket = {
   escalamientos: EscalamientoProveedor[]
 }
 
-/** Un contrato vigente para escalar, el del equipo primero. */
+/**
+ * Un contrato para escalar, el del equipo primero. Los vigentes, y el del
+ * equipo aunque haya vencido (`vigente` en falso): con ese no se escala, pero
+ * dice desde cuándo.
+ */
 export type ContratoParaEscalar = {
   id: number
   proceso: string
   tipo_contrato: string | null
   tipo_contrato_etiqueta: string | null
   proveedor: string | null
+  /** `YYYY-MM-DD`. */
+  fecha_inicio: string | null
+  /** `YYYY-MM-DD`. */
   fecha_fin: string | null
+  vigente: boolean
   administrador: string | null
   cubre_el_equipo: boolean
   /** Por qué no se puede escalar a este contrato: su administrador no recibiría el aviso. */

@@ -9,7 +9,11 @@ import { resuelveElTicket } from '../constants/proveedor'
  * aviso lo comprueba el backend.
  */
 export const escalarProveedorSchema = z.object({
-  contrato_vigencia_id: z.number({ message: 'Elija el contrato' }),
+  // Vacío mientras no se elige: el formulario lo vacía al cambiar de equipo.
+  // Se exige en el campo, no en el superRefine, para que el error salga con
+  // los demás. `: boolean` para que el tipo siga admitiendo el vacío: uno solo
+  // para el formulario y para lo validado, como en el resto del repositorio.
+  contrato_vigencia_id: z.number().nullable().refine((v): boolean => v !== null, { message: 'Elija el contrato' }),
   diagnostico: z.string().trim().min(20, 'Escriba el diagnóstico de TIC (mínimo 20 caracteres): va en el requerimiento').max(3000),
   /** El ticket ya trae su equipo: no se pide. */
   con_equipo: z.boolean(),

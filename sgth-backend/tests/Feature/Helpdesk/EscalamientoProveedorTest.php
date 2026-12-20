@@ -188,6 +188,32 @@ test('los contratos para escalar: los vigentes, primero el del equipo, con el av
     $this->actingAs($this->usuarioPaola, 'sanctum')->getJson("/api/v1/helpdesk/tickets/{$id}/proveedor/contratos")->assertForbidden();
 });
 
+test('el contrato del equipo sale aunque haya vencido, con sus fechas; y el del equipo que se elige al escalar', function () {
+    $id = ticketParaElProveedor();
+    $this->contrato->update(['fecha_fin' => '2026-09-30']);
+    $otro = ContratoVigencia::create(['proceso' => 'RE-GADPE-2026-07', 'proveedor' => 'Servicios TI', 'administrador_id' => $this->carlos->id, 'fecha_fin' => '2027-12-31']);
+    $url = "/api/v1/helpdesk/tickets/{$id}/proveedor/contratos";
+
+    $lista = $this->actingAs($this->tecnico, 'sanctum')->getJson($url)->assertOk()->json('datos');
+    expect($lista[0])->toMatchArray([
+        'proceso' => 'SIE-GADPE-018-2021', 'cubre_el_equipo' => true, 'vigente' => false,
+        'fecha_inicio' => '2021-06-01', 'fecha_fin' => '2026-09-30',
+    ])
+        ->and($lista[1])->toMatchArray(['proceso' => 'RE-GADPE-2026-07', 'vigente' => true, 'cubre_el_equipo' => false]);
+    // Con él no se escala: sigue siendo solo para los vigentes.
+    escalarAlProveedorDeContrato($this->tecnico, $id)->assertStatus(422)
+        ->assertJsonPath('errores.contrato_vigencia_id.0', 'Elija uno de los contratos vigentes.');
+
+    // Un equipo elegido al escalar, de otro contrato: ese es el del equipo.
+    $deServicio = BienInformatico::create([
+        'codigo_qr' => '2201-QR', 'codigo_institucional' => '002201', 'tipo_bien_id' => $this->equipo->tipo_bien_id,
+        'marca_id' => $this->equipo->marca_id, 'estado_operativo' => 'en_uso', 'condicion_fisica' => 'bueno', 'contrato_vigencia_id' => $otro->id,
+    ]);
+    $conElegido = $this->getJson("{$url}?bien_informatico_id={$deServicio->id}")->assertOk()->json('datos');
+    expect(array_column($conElegido, 'proceso'))->toBe(['RE-GADPE-2026-07'])
+        ->and($conElegido[0]['cubre_el_equipo'])->toBeTrue();
+});
+
 test('el nivel 3 ya no se escala sin contrato, ni una actividad relevante o un pedido de consumibles', function () {
     $id = ticketParaElProveedor();
     pasoDelProveedor($this->tecnico, $id, 'escalar', ['nivel' => 3, 'motivo' => 'Es del proveedor.'])->assertStatus(422)
