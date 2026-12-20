@@ -38,7 +38,8 @@ vi.mock('@/features/expediente/components/ZonaArchivo', () => ({
 
 const VIEJO: ContratoVigencia = {
   id: 13, proceso: 'SIE-GADPE-018-2021', tipo_contrato: null, tipo_contrato_etiqueta: null,
-  proveedor: 'Proveedor S.A.', objeto: null, administrador_id: null, fecha_inicio: '2021-10-04', fecha_fin: '2026-12-31',
+  proveedor: 'Proveedor S.A.', objeto: null, administrador_id: null,
+  aviso_administrador: 'El contrato no tiene administrador: regístrelo en Configuración → Contratos.', fecha_inicio: '2021-10-04', fecha_fin: '2026-12-31',
   vigente: true, observaciones: null, bienes_count: 3, cronograma: [],
   archivo: { nombre: 'contrato-sie-018.pdf', subido_en: '2026-12-18T10:00:00-05:00' },
 }

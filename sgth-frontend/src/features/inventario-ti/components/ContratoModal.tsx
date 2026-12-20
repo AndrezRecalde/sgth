@@ -4,9 +4,10 @@ import { useState } from 'react'
 import { Anchor, Button, Grid, Select, Stack, Text, TextInput, Textarea } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { IconPlus } from '@tabler/icons-react'
-import { Controller, useFieldArray, useForm } from 'react-hook-form'
+import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormModal, SectionHeading, SgthTable, notificar } from '@/components/ui'
+import { SEMANTIC_COLOR } from '@/config/design.tokens'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { erroresAlFormulario } from '@/lib/erroresAlFormulario'
 import { formatFecha, fromDateValueOrNull, toDateValue } from '@/lib/fecha'
@@ -58,6 +59,9 @@ function Formulario({ onClose, contrato }: Omit<Props, 'opened'>) {
     },
   })
   const { fields, append, remove } = useFieldArray({ control, name: 'cronograma' })
+  // El aviso del backend es del administrador guardado: si se elige otro, se sabrá al guardar.
+  const administrador = useWatch({ control, name: 'administrador_id' })
+  const aviso = contrato?.administrador_id && administrador === contrato.administrador_id ? contrato.aviso_administrador : null
 
   const nulo = (v: string) => (v.trim() === '' ? null : v.trim())
   const enviar = async (v: ContratoFormData) => {
@@ -132,6 +136,7 @@ function Formulario({ onClose, contrato }: Omit<Props, 'opened'>) {
               <BuscarServidorSelect label="Administrador del contrato" value={field.value}
                 onChange={field.onChange} error={errors.administrador_id?.message} />
             )} />
+            {aviso && <Text size="xs" c={SEMANTIC_COLOR.warning} mt={4}>{aviso} No se podrá escalar un ticket al proveedor de este contrato.</Text>}
           </Grid.Col>
           <Grid.Col span={{ base: 6, sm: 6 }}>{fecha('fecha_inicio', 'Inicio')}</Grid.Col>
           <Grid.Col span={{ base: 6, sm: 6 }}>{fecha('fecha_fin', 'Fin')}</Grid.Col>

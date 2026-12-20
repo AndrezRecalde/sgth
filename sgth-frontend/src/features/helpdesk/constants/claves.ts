@@ -8,6 +8,8 @@ export const clavesHelpdesk = {
   uno: (id: number) => ['helpdesk', 'uno', id] as const,
   catalogos: ['helpdesk', 'catalogos'] as const,
   resumen: ['helpdesk', 'resumen'] as const,
+  /** Los contratos para escalar ese ticket al proveedor, con el equipo elegido si no tenía (2026-12-20). */
+  contratosProveedor: (id: number, bienId: number | null) => ['helpdesk', 'contratos-proveedor', id, bienId] as const,
   config: {
     categorias: ['helpdesk', 'config', 'categorias'] as const,
     slas: ['helpdesk', 'config', 'slas'] as const,

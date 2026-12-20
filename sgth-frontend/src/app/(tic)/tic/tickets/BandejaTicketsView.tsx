@@ -20,6 +20,8 @@ const PESTANAS: { value: VistaBandejaTickets; label: string; tono?: 'warning' | 
   { value: 'sin_asignar', label: 'Sin asignar', tono: 'warning' },
   { value: 'mios', label: 'Mis tickets' },
   { value: 'en_curso', label: 'En curso' },
+  // Escalados al proveedor de un contrato (2026-12-19): primero los que su administrador no ha recibido.
+  { value: 'proveedor', label: 'Proveedor' },
   { value: 'vencidos', label: 'Vencidos', tono: 'danger' },
   { value: 'resueltos', label: 'Por confirmar' },
   { value: 'cerrados', label: 'Cerrados' },
@@ -36,7 +38,8 @@ const COLUMNAS_MIOS = columnasBandejaTickets.filter((c) => c.accessor !== 'tecni
  * asignar» y «Registrar ticket» son de quien reparte, el coordinador y el jefe.
  * «Actividad relevante» (2026-12-14) es de quien atiende: lo que el Jefe de TIC
  * le pidió de palabra, por correo o por memorando. Al propio jefe no se le
- * ofrece.
+ * ofrece. «Proveedor» (2026-12-19) reúne los escalados al proveedor que cada
+ * uno ve: los suyos, y al administrador, los de sus contratos.
  */
 export function BandejaTicketsView() {
   const router = useRouter()

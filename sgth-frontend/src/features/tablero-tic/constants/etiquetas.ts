@@ -7,6 +7,9 @@ export const ESTADO_EN_CURSO: Record<EstadoEnCurso, { etiqueta: string; tono: Se
   asignado:          { etiqueta: 'Asignados', tono: 'info' },
   en_proceso:        { etiqueta: 'En proceso', tono: 'info' },
   pendiente_usuario: { etiqueta: 'Esperando al usuario', tono: 'warning' },
+  // Escalados al proveedor de un contrato (2026-12-19).
+  por_proveedor:     { etiqueta: 'Por recibir del administrador', tono: 'warning' },
+  con_proveedor:     { etiqueta: 'Con el proveedor', tono: 'info' },
 }
 
 /**

@@ -49,18 +49,33 @@ final class EscalamientoProveedorService implements EscalamientoProveedorService
         private readonly MantenimientoServiceInterface $mantenimientos,
     ) {}
 
-    public function contratosPara(Ticket $ticket): array
+    public function contratosPara(Ticket $ticket, ?int $bienId = null): array
     {
-        $delEquipo = $ticket->bien?->contrato_vigencia_id;
+        // El equipo que se eligió al escalar, o el que ya tiene el ticket.
+        $delEquipo = $bienId
+            ? BienInformatico::whereKey($bienId)->value('contrato_vigencia_id')
+            : $ticket->bien?->contrato_vigencia_id;
 
-        return $this->vigentes()->with('administrador:id,nombre,apellido')->orderBy('proceso')->get()
+        $contratos = $this->vigentes()->with('administrador:id,nombre,apellido')->orderBy('proceso')->get();
+        // El del equipo aunque haya vencido (observación del 2026-12-20): dice
+        // desde cuándo no se puede escalar con él. Escalar lo sigue rechazando.
+        if ($delEquipo && ! $contratos->contains('id', $delEquipo)) {
+            $vencido = ContratoVigencia::with('administrador:id,nombre,apellido')->find($delEquipo);
+            if ($vencido) {
+                $contratos->push($vencido);
+            }
+        }
+
+        return $contratos
             ->map(fn (ContratoVigencia $c) => [
                 'id'                     => $c->id,
                 'proceso'                => $c->proceso,
                 'tipo_contrato'          => $c->tipo_contrato?->value,
                 'tipo_contrato_etiqueta' => $c->tipo_contrato?->etiqueta(),
                 'proveedor'              => $c->proveedor,
+                'fecha_inicio'           => $c->fecha_inicio?->toDateString(),
                 'fecha_fin'              => $c->fecha_fin?->toDateString(),
+                'vigente'                => $this->esVigente($c),
                 'administrador'          => $c->administrador ? trim("{$c->administrador->apellido} {$c->administrador->nombre}") : null,
                 'cubre_el_equipo'        => $delEquipo !== null && (int) $delEquipo === $c->id,
                 // Con él no se puede escalar: el administrador no recibiría el aviso.
@@ -222,6 +237,12 @@ final class EscalamientoProveedorService implements EscalamientoProveedorService
     private function vigentes(): Builder
     {
         return ContratoVigencia::query()->where(fn (Builder $q) => $q->whereNull('fecha_fin')->orWhere('fecha_fin', '>=', today()));
+    }
+
+    /** La misma regla que `vigentes()`, para uno ya leído. */
+    private function esVigente(ContratoVigencia $c): bool
+    {
+        return $c->fecha_fin === null || $c->fecha_fin->greaterThanOrEqualTo(today());
     }
 
     /**

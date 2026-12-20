@@ -46,6 +46,9 @@ if (typeof window !== 'undefined') {
     disconnect() {}
   }
 
+  // La lista de un Select se desplaza hasta la opción elegida al abrirse.
+  Element.prototype.scrollIntoView ??= () => {}
+
   // El Textarea con `autosize` se recalcula cuando terminan de cargar las
   // fuentes, y escucha ese evento en `document.fonts`.
   if (!('fonts' in document)) {

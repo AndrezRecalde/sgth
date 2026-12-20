@@ -157,6 +157,12 @@ export type ContratoVigencia = {
   proveedor: string | null
   objeto: string | null
   administrador_id: number | null
+  /**
+   * Por qué su administrador no recibiría el aviso de un ticket escalado al
+   * proveedor (2026-12-19): sin cuenta, sin correo o sin la bandeja de TIC.
+   * Con él no se escala a este contrato.
+   */
+  aviso_administrador: string | null
   fecha_inicio: string | null
   fecha_fin: string | null
   vigente: boolean
