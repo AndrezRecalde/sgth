@@ -95,4 +95,24 @@ final class CalendarioHabil
     {
         return $this->calcularDiasHabiles(Carbon::instance($desde), $dias);
     }
+
+    /**
+     * Los días hábiles que hay después de `$desde` hasta `$hasta`, incluido,
+     * como se cuenta un plazo en días: del lunes al miércoles son 2. Cero si
+     * `$hasta` no es posterior. Para el reporte por contrato (D17).
+     */
+    public function diasEntre(CarbonInterface $desde, CarbonInterface $hasta): int
+    {
+        $dia = Carbon::instance($desde)->startOfDay();
+        $fin = Carbon::instance($hasta)->startOfDay();
+        $dias = 0;
+        while ($dia->lt($fin)) {
+            $dia->addDay();
+            if ($this->esDiaHabil($dia)) {
+                $dias++;
+            }
+        }
+
+        return $dias;
+    }
 }

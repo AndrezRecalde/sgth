@@ -4,4 +4,5 @@ import type { NombreReporteTic, ParametrosReporte } from '../services/reportesTi
 export const clavesReportesTic = {
   raiz: ['tic', 'reportes'] as const,
   reporte: (reporte: NombreReporteTic, parametros: ParametrosReporte) => ['tic', 'reportes', reporte, parametros] as const,
+  contratosDisponibles: ['tic', 'reportes', 'contratos', 'disponibles'] as const,
 }

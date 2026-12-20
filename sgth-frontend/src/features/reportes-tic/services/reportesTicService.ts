@@ -1,7 +1,8 @@
 import api from '@/lib/axios'
 import type { ApiResponse } from '@/types/api'
+import type { ContratoDisponible, ReporteContratos } from './tiposReporteContratos'
 
-export type NombreReporteTic = 'inventario' | 'obsolescencia' | 'tickets' | 'satisfaccion' | 'consumos' | 'saldo-consumibles'
+export type NombreReporteTic = 'inventario' | 'obsolescencia' | 'tickets' | 'satisfaccion' | 'consumos' | 'saldo-consumibles' | 'contratos'
 export type FormatoArchivo = 'excel' | 'pdf'
 export type ParametrosReporte = Record<string, string | number | null | undefined>
 
@@ -187,6 +188,7 @@ export type ReportesTic = {
   satisfaccion: ReporteSatisfaccion
   consumos: ReporteConsumos
   'saldo-consumibles': ReporteSaldoConsumibles
+  contratos: ReporteContratos
 }
 
 const URL = '/tic/reportes'
@@ -201,4 +203,8 @@ export const reportesTicService = {
 
   archivo: (reporte: NombreReporteTic, parametros: ParametrosReporte, formato: FormatoArchivo) =>
     api.get<Blob>(`${URL}/${reporte}`, { params: { ...limpios(parametros), formato }, responseType: 'blob' }).then((r) => r.data),
+
+  /** Los contratos del reporte por contrato que el usuario puede elegir (D18). */
+  contratosDisponibles: () =>
+    api.get<ApiResponse<ContratoDisponible[]>>(`${URL}/contratos/disponibles`).then((r) => r.data.datos),
 }
