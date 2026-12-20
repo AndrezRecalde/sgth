@@ -7,6 +7,7 @@
 | Datos del servidor | TanStack Query v5 | listado de servidores, ficha FEMO |
 | Estado global del cliente | Zustand v5 | sesión, sidebar plegado, buscador |
 | Estado local de un componente | `useState` | modal abierto, pestaña activa |
+| Estado que debe sobrevivir a «Atrás» | la dirección: `useSearchParams` + `window.history.replaceState` | pestaña de la ficha del equipo, desde cuyo Historial se abren tickets y préstamos |
 | Estado de un formulario | React Hook Form | ver [07](07-formularios.md) |
 
 **Nunca `useState` para datos del API.** Se pierde la caché, la
