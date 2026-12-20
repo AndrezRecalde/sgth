@@ -44,6 +44,9 @@ class EscalamientoProveedorResource extends JsonResource
             'devuelto_en'           => $this->devuelto_en,
             'motivo_devolucion'     => $this->motivo_devolucion,
             'documento_generado_en' => $this->documento_generado_en,
+            // El requerimiento se imprime desde que el administrador lo recibe (§4.7).
+            'puede_imprimir_requerimiento' => $this->recibido_en !== null && $this->relationLoaded('ticket')
+                && (bool) $request->user()?->can('imprimirRequerimiento', [$this->ticket, $this->resource]),
             'veredicto'             => $this->veredicto?->value,
             'veredicto_etiqueta'    => $this->veredicto?->etiqueta(),
             'resolucion_proveedor'  => $this->resolucion_proveedor,

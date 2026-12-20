@@ -16,6 +16,9 @@ describe('enlaceDeActividad', () => {
     expect(enlaceDeActividad(actividad('recepcion', 3))).toBe('/tic/prestamos/3')
     expect(enlaceDeActividad(actividad('constatacion', 1))).toBe('/tic/inventario/constataciones/1')
     expect(enlaceDeActividad(actividad('consumible', 2))).toBe('/tic/inventario/consumibles/2')
+    // Lo que fue al proveedor lleva a su ticket (2026-12-20).
+    expect(enlaceDeActividad(actividad('escalamiento', 12))).toBe('/tic/tickets/12')
+    expect(enlaceDeActividad(actividad('gestion_proveedor', 12))).toBe('/tic/tickets/12')
   })
 
   it('sin id, sin enlace', () => {

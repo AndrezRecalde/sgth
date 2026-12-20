@@ -10,8 +10,10 @@ use App\Http\Resources\Helpdesk\TicketResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Helpdesk\EscalamientoProveedor;
 use App\Models\Helpdesk\Ticket;
+use App\Services\Helpdesk\Proveedor\RequerimientoProveedorService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -21,7 +23,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * (docs/diseno-mantenimientos-y-proveedor-tic.md, §4). Lo escala quien atiende
  * el ticket; lo reciben, lo devuelven y lo cierran el administrador del
  * contrato o el jefe de TIC (`TicketPolicy::gestionarProveedor`). El trámite,
- * en `EscalamientoProveedorService`.
+ * en `EscalamientoProveedorService`; el requerimiento en PDF, en
+ * `RequerimientoProveedorService`.
  */
 final class EscalamientoProveedorController extends Controller
 {
@@ -93,6 +96,18 @@ final class EscalamientoProveedorController extends Controller
         return $this->respuesta($request, $ticket, $resuelve
             ? 'Veredicto registrado: el ticket quedó resuelto y el mantenimiento del proveedor, en la ficha del equipo.'
             : 'Veredicto registrado: el ticket vuelve al técnico de TIC.');
+    }
+
+    /** El requerimiento de atención técnica para el proveedor, para imprimir y firmar (§4.7). */
+    public function requerimiento(Ticket $ticket, EscalamientoProveedor $escalamiento, RequerimientoProveedorService $requerimientos): Response
+    {
+        $this->authorize('imprimirRequerimiento', [$ticket, $escalamiento]);
+        $pdf = $requerimientos->generar($escalamiento);
+
+        return response($pdf['content'], 200, [
+            'Content-Type'        => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="' . $pdf['filename'] . '"',
+        ]);
     }
 
     /** El informe técnico del proveedor (PDF). */

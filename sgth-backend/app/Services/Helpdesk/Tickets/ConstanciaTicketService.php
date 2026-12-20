@@ -6,6 +6,7 @@ use App\Contracts\Comunicacion\IdentidadInstitucionalServiceInterface;
 use App\Enums\EstadoTicket;
 use App\Exceptions\ReglaNegocioException;
 use App\Models\Expediente\Servidor;
+use App\Models\Helpdesk\EscalamientoProveedor;
 use App\Models\Helpdesk\Ticket;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as DomPdf;
@@ -26,13 +27,29 @@ use Closure;
  * letra; si ni así caben, se recortan al final de una palabra, con la
  * referencia al ticket donde está el texto completo. Primero se recorta lo que
  * reportó y después la solución.
+ *
+ * Con el proveedor (2026-12-19; docs/diseno-mantenimientos-y-proveedor-tic.md,
+ * §4.7), dos casos:
+ * - si lo resolvió el veredicto del proveedor, es la «Constancia de atención
+ *   del proveedor»: el diagnóstico de TIC, la resolución del proveedor y su
+ *   requerimiento, con las firmas del técnico del proveedor, del
+ *   administrador del contrato y del custodio («Recibí conforme»);
+ * - si volvió a TIC y lo resolvió el técnico, la de siempre, con lo que dijo
+ *   el proveedor.
+ * Ese texto de en medio se recorta después de lo que reportó y antes que la
+ * solución.
  */
 final class ConstanciaTicketService
 {
     private const RELACIONES = [
         'categoria:id,nombre', 'problemaFrecuente:id,nombre', 'unidadTic:id,nombre', 'bien.tipo:id,nombre', 'bien.marca:id,nombre',
         'solicitante.unidadAdministrativa:id,nombre', 'resueltoPor.servidor',
+        // Con el proveedor: el custodio firma el «Recibí conforme».
+        'bien.asignacionVigente.servidor', 'escalamientos.contrato.administrador', 'escalamientos.escaladoPor.servidor',
     ];
+
+    /** El orden en que se recortan los textos: lo que reportó, el de en medio y, al final, la solución. */
+    private const ORDEN_DEL_RECORTE = ['reporte', 'medio', 'solucion'];
 
     /**
      * La letra de lo que reportó el servidor y de la solución: la normal del
@@ -41,8 +58,8 @@ final class ConstanciaTicketService
     private const LETRAS = ['8.6px', '8px', '7.4px'];
 
     /**
-     * Lo que reportó el servidor se recorta hasta este largo antes de tocar la
-     * solución, que es lo que la constancia certifica.
+     * Lo que reportó el servidor, y el texto de en medio, se recortan hasta
+     * este largo antes de tocar la solución, que es lo que la constancia certifica.
      */
     private const MINIMO_REPORTE = 200;
 
@@ -71,57 +88,113 @@ final class ConstanciaTicketService
         $tecnico = $ticket->resueltoPor?->servidor;
         // El logo vigente el día que se resolvió, como el acta de préstamo (D3).
         $identidad = $this->identidad->paraDocumento($ticket->resuelto_en);
+        $escalamiento = $this->delProveedor($ticket);
+        $loResolvio = $escalamiento !== null && $this->loResolvioElProveedor($ticket, $escalamiento);
+        $solicitante = $this->persona($ticket->solicitante);
 
         $datos = [
             'ticket'         => $ticket,
-            'atendido'       => $this->persona($ticket->solicitante),
+            'atendido'       => $solicitante,
             'tecnico'        => $this->persona($tecnico) ?? ['nombre' => $ticket->resueltoPor?->nombre_completo, 'cedula' => null],
+            'proveedor'      => $escalamiento ? $this->datosDelProveedor($escalamiento, $loResolvio) : null,
+            // Recibe conforme lo que hizo el proveedor el custodio del equipo
+            // (§4.7); sin custodio, quien lo pidió.
+            'recibe'         => $loResolvio ? ($this->persona($ticket->bien?->asignacionVigente?->servidor) ?? $solicitante) : $solicitante,
             'identidad'      => $identidad['identidad'],
             'logo'           => $this->liviano($identidad['logo']),
             'logoSecundario' => $this->liviano($identidad['logoSecundario']),
         ];
         $archivo = "constancia-{$ticket->codigo_ticket}.pdf";
-        $reporte = $this->limpio($ticket->descripcion) ?: ($ticket->problemaFrecuente?->nombre ?? '—');
-        $solucion = $this->limpio($ticket->solucion) ?: '—';
-        $completo = $this->recortar($reporte, PHP_INT_MAX);
-        $completa = $this->recortar($solucion, PHP_INT_MAX);
+        $textos = [
+            'reporte'  => $this->limpio($ticket->descripcion) ?: ($ticket->problemaFrecuente?->nombre ?? '—'),
+            // El diagnóstico de TIC, si lo resolvió el proveedor; lo que dijo el
+            // proveedor, si volvió a TIC.
+            'medio'    => match (true) {
+                $escalamiento === null => null,
+                $loResolvio            => $this->limpio($escalamiento->diagnostico) ?: '—',
+                default                => $this->limpio("{$escalamiento->veredicto->etiqueta()}: {$escalamiento->resolucion_proveedor}"),
+            },
+            'solucion' => $this->limpio($loResolvio ? $escalamiento->resolucion_proveedor : $ticket->solucion) ?: '—',
+        ];
+        $completos = array_map(fn (?string $t) => $t === null ? null : $this->recortar($t, PHP_INT_MAX), $textos);
 
         // 1) Completos, con la letra más grande con la que caben.
         foreach (self::LETRAS as $letra) {
-            if ($this->cabe($datos, $letra, $completo, $completa)) {
-                return ['content' => $this->vista($datos, $letra, $completo, $completa)->output(), 'filename' => $archivo];
+            if ($this->cabe($datos, $letra, $completos)) {
+                return ['content' => $this->vista($datos, $letra, $completos)->output(), 'filename' => $archivo];
             }
         }
 
-        // 2) Ni con la letra mínima: se recortan, con esa letra. Primero lo que
-        //    reportó, sin bajar de MINIMO_REPORTE...
+        // 2) Ni con la letra mínima: se recortan, con esa letra. Lo que reportó
+        //    y el texto de en medio, sin bajar de MINIMO_REPORTE; al final, la
+        //    solución. Al primero con el que cabe, se le deja todo lo que cabe.
         $letra = self::LETRAS[array_key_last(self::LETRAS)];
-        $minimo = min(self::MINIMO_REPORTE, mb_strlen($reporte));
-        $recortable = mb_strlen($reporte) - $minimo > self::AHORRO_MINIMO;
-        $largo = $recortable
-            ? $this->mayorQueCabe($minimo, mb_strlen($reporte), fn (int $n) => $this->cabe($datos, $letra, $this->recortar($reporte, $n), $completa))
-            : null;
-        if ($largo !== null) {
-            $textos = [$this->recortar($reporte, $largo), $completa];
-        } else {
-            // ...y después la solución.
-            $corto = $this->recortar($reporte, $recortable ? $minimo : PHP_INT_MAX);
-            $largo = $this->mayorQueCabe(0, mb_strlen($solucion), fn (int $n) => $this->cabe($datos, $letra, $corto, $this->recortar($solucion, $n)));
-            $textos = [$corto, $this->recortar($solucion, $largo ?? 0)];
+        $quedan = $completos;
+        foreach (self::ORDEN_DEL_RECORTE as $clave) {
+            $texto = $textos[$clave];
+            if ($texto === null) {
+                continue;
+            }
+            $ultimo = $clave === 'solucion';
+            $minimo = $ultimo ? 0 : min(self::MINIMO_REPORTE, mb_strlen($texto));
+            if (! $ultimo && mb_strlen($texto) - $minimo <= self::AHORRO_MINIMO) {
+                continue;
+            }
+
+            $largo = $this->mayorQueCabe($minimo, mb_strlen($texto), fn (int $n) => $this->cabe($datos, $letra, [...$quedan, $clave => $this->recortar($texto, $n)]));
+            $quedan[$clave] = $this->recortar($texto, $largo ?? $minimo);
+            if ($largo !== null) {
+                break;
+            }
         }
 
-        return ['content' => $this->vista($datos, $letra, ...$textos)->output(), 'filename' => $archivo];
+        return ['content' => $this->vista($datos, $letra, $quedan)->output(), 'filename' => $archivo];
     }
 
     /**
      * @param  array<string, mixed>  $datos
-     * @param  array{texto: string, recortado: bool}  $reporte
-     * @param  array{texto: string, recortado: bool}  $solucion
+     * @param  array{reporte: array{texto: string, recortado: bool}, medio: ?array{texto: string, recortado: bool}, solucion: array{texto: string, recortado: bool}}  $textos
      */
-    private function vista(array $datos, string $letra, array $reporte, array $solucion): DomPdf
+    private function vista(array $datos, string $letra, array $textos): DomPdf
     {
-        return Pdf::loadView('pdf.helpdesk.constancia-atencion', [...$datos, 'letraTexto' => $letra, 'reporte' => $reporte, 'solucion' => $solucion])
-            ->setPaper('a4', 'portrait');
+        return Pdf::loadView('pdf.helpdesk.constancia-atencion', [
+            ...$datos, 'letraTexto' => $letra, 'reporte' => $textos['reporte'], 'medio' => $textos['medio'], 'solucion' => $textos['solucion'],
+        ])->setPaper('a4', 'portrait');
+    }
+
+    /** La última vez que el ticket fue al proveedor y volvió con veredicto; la devuelta, el proveedor no la vio. */
+    private function delProveedor(Ticket $ticket): ?EscalamientoProveedor
+    {
+        return $ticket->escalamientos->first(fn (EscalamientoProveedor $e) => $e->veredicto !== null);
+    }
+
+    /**
+     * Lo resolvió el veredicto: atendido o reemplazado, y resuelto en ese mismo
+     * paso. Si después se reabrió y lo resolvió TIC, la solución es de TIC.
+     */
+    private function loResolvioElProveedor(Ticket $ticket, EscalamientoProveedor $e): bool
+    {
+        return $e->veredicto->resuelve() && $e->veredicto_en !== null
+            && abs($ticket->resuelto_en->diffInSeconds($e->veredicto_en)) <= EscalamientoProveedor::SEGUNDOS_DEL_MISMO_PASO;
+    }
+
+    /** @return array<string, mixed> */
+    private function datosDelProveedor(EscalamientoProveedor $e, bool $loResolvio): array
+    {
+        $contrato = $e->contrato;
+
+        return [
+            'resolvio'      => $loResolvio,
+            'numero'        => $e->numero,
+            'veredicto'     => $e->veredicto->etiqueta(),
+            'empresa'       => $contrato?->proveedor,
+            'contrato'      => collect([$contrato?->tipo_contrato?->etiqueta(), $contrato?->proceso])->filter()->implode(' · '),
+            'tecnico'       => $e->tecnico_proveedor,
+            'atendido_en'   => $e->atendido_en,
+            'informe'       => $e->informe_nombre,
+            'administrador' => $this->persona($contrato?->administrador),
+            'diagnosticoPor' => $this->persona($e->escaladoPor?->servidor)['nombre'] ?? $e->escaladoPor?->nombre_completo,
+        ];
     }
 
     /**
@@ -129,12 +202,11 @@ final class ConstanciaTicketService
      * con el logo liviano tarda unos 0,07 s, y el recorte prueba varios largos.
      *
      * @param  array<string, mixed>  $datos
-     * @param  array{texto: string, recortado: bool}  $reporte
-     * @param  array{texto: string, recortado: bool}  $solucion
+     * @param  array<string, ?array{texto: string, recortado: bool}>  $textos
      */
-    private function cabe(array $datos, string $letra, array $reporte, array $solucion): bool
+    private function cabe(array $datos, string $letra, array $textos): bool
     {
-        $dompdf = $this->vista($datos, $letra, $reporte, $solucion)->getDomPDF();
+        $dompdf = $this->vista($datos, $letra, $textos)->getDomPDF();
         $dompdf->render();
 
         return $dompdf->getCanvas()->get_page_count() === 1;

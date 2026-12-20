@@ -44,7 +44,7 @@ export function ActividadesSoporteView() {
     <PageShell>
       <PageHeader
         title={veTodos ? 'Actividades de soporte' : 'Mis actividades de soporte'}
-        description="Lo que quedó registrado al hacer el trabajo: tickets resueltos, actividades relevantes, mantenimientos, préstamos, consumibles, bajas y constataciones"
+        description="Lo que quedó registrado al hacer el trabajo: tickets resueltos, actividades relevantes, mantenimientos, préstamos, consumibles, bajas, constataciones y escalamientos al proveedor"
       />
 
       <Toolbar actions={(

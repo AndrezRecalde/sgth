@@ -152,7 +152,7 @@
   @if ($unidad) en <b>{{ $mayus($unidad) }}</b>@endif,
   según quedaron registradas en el sistema al atender cada caso: tickets de la mesa de ayuda,
   actividades relevantes encargadas por la jefatura, mantenimientos, préstamos de equipos,
-  entregas de consumibles, bajas y constataciones físicas.
+  entregas de consumibles, bajas, constataciones físicas y escalamientos al proveedor.
 </p>
 
 <h3>INDICADORES DE CALIDAD</h3>

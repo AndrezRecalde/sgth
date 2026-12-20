@@ -24,6 +24,13 @@ class EscalamientoProveedor extends Model
 {
     protected $table = 'escalamientos_proveedor';
 
+    /**
+     * El veredicto que resuelve el ticket lo hace en el mismo paso: su
+     * `veredicto_en` y el `resuelto_en` del ticket no se separan más que esto.
+     * Más tarde, el ticket se reabrió y lo resolvió TIC.
+     */
+    public const SEGUNDOS_DEL_MISMO_PASO = 60;
+
     protected $fillable = [
         'ticket_id', 'contrato_vigencia_id', 'numero', 'diagnostico', 'escalado_por', 'escalado_en',
         'recibido_por', 'recibido_en', 'devuelto_por', 'devuelto_en', 'motivo_devolucion',

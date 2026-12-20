@@ -6,12 +6,14 @@ import { ROUTES } from '@/config/routes'
 import { formatFecha } from '@/lib/fecha'
 import type { ActividadSoporte } from '../services/actividadesSoporteService'
 
-/** A dónde lleva la referencia: el ticket, el equipo, el préstamo o la constatación. */
+/** A dónde lleva la referencia: el ticket (también el que fue al proveedor), el equipo, el préstamo o la constatación. */
 export function enlaceDeActividad(a: ActividadSoporte): string | null {
   if (a.id === null) return null
   switch (a.tipo) {
     case 'ticket':
-    case 'actividad': return ROUTES.TIC.TICKET(a.id)
+    case 'actividad':
+    case 'escalamiento':
+    case 'gestion_proveedor': return ROUTES.TIC.TICKET(a.id)
     case 'mantenimiento':
     case 'baja': return ROUTES.TIC.EQUIPO(a.id)
     case 'entrega':
@@ -35,7 +37,8 @@ export const columnasActividades: DataTableColumn<FilaActividad>[] = [
   {
     accessor: 'tipo',
     title: 'Actividad',
-    width: 190,
+    // «Gestionado con el proveedor» (2026-12-20) es la más larga: mide 196 px.
+    width: 220,
     // Es una categoría, no un estado: sin tono (regla 06).
     render: (a) => <StatusBadge>{a.tipo_etiqueta}</StatusBadge>,
   },

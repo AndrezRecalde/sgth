@@ -3,6 +3,7 @@
 namespace App\Policies\Helpdesk;
 
 use App\Enums\Permiso;
+use App\Models\Helpdesk\EscalamientoProveedor;
 use App\Models\Helpdesk\Ticket;
 use App\Models\User;
 use App\Services\Helpdesk\Proveedor\AdministradorDelContrato;
@@ -87,7 +88,9 @@ class TicketPolicy
     /**
      * La constancia de atención técnica (2026-12-11): es de TIC, no del
      * solicitante, aunque él vea su ticket. Quien ve toda la mesa de ayuda, o
-     * el técnico que lo tiene o lo resolvió.
+     * el técnico que lo tiene o lo resolvió. Si pasó por el proveedor, también
+     * el administrador del contrato, que la guarda en el expediente del
+     * contrato (§4.7).
      */
     public function imprimirConstancia(User $user, Ticket $ticket): bool
     {
@@ -99,8 +102,27 @@ class TicketPolicy
             return true;
         }
 
-        return $user->can(Permiso::GESTIONAR_TICKETS->value)
-            && ((int) $ticket->tecnico_id === (int) $user->id || (int) $ticket->resuelto_por === (int) $user->id);
+        if ($user->can(Permiso::GESTIONAR_TICKETS->value)
+            && ((int) $ticket->tecnico_id === (int) $user->id || (int) $ticket->resuelto_por === (int) $user->id)) {
+            return true;
+        }
+
+        return $this->administraSuContrato($user, $ticket);
+    }
+
+    /**
+     * El requerimiento para el proveedor (§4.7): el administrador del contrato
+     * de ese escalamiento, con el que el contrato tiene hoy, o el jefe de TIC
+     * como suplente. Que ya lo hayan recibido lo mira el servicio.
+     */
+    public function imprimirRequerimiento(User $user, Ticket $ticket, EscalamientoProveedor $escalamiento): bool
+    {
+        if ((int) $escalamiento->ticket_id !== (int) $ticket->id) {
+            return false;
+        }
+
+        return $user->can(Permiso::SUPLIR_ADMINISTRADOR_CONTRATO->value)
+            || app(AdministradorDelContrato::class)->es($user, $escalamiento->contrato);
     }
 
     public function create(User $user): bool
