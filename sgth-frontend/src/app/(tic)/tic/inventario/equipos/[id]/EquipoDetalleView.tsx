@@ -17,12 +17,14 @@ import { ProponerBajaModal } from '@/features/inventario-ti/components/ProponerB
 import { TONO_ESTADO_BIEN } from '@/features/inventario-ti/constants/estados'
 import { useEtiquetas } from '@/features/inventario-ti/hooks/useBajas'
 import { useBien } from '@/features/inventario-ti/hooks/useBienes'
+import { usePestanaDeLaFicha } from '@/features/inventario-ti/hooks/usePestanaDeLaFicha'
 
 export function EquipoDetalleView({ id }: { id: number }) {
   const router = useRouter()
   const { hasPermiso } = useAuth()
   const { data: bien, isLoading } = useBien(id)
-  const [pestana, setPestana] = useState<string | null>('datos')
+  // En la dirección, para que «Atrás» desde un ticket del Historial vuelva al Historial.
+  const [pestana, setPestana] = usePestanaDeLaFicha()
   const [proponer, setProponer] = useState(false)
   const etiqueta = useEtiquetas()
 
