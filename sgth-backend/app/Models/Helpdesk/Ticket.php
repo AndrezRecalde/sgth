@@ -156,6 +156,21 @@ class Ticket extends Model
         return $this->hasMany(HistorialEstadoTicket::class)->orderBy('id');
     }
 
+    /**
+     * Cada vez que fue al proveedor de un contrato (§4.9), del último al
+     * primero: uno devuelto, o que volvió sin arreglo, deja paso a otro.
+     */
+    public function escalamientos(): HasMany
+    {
+        return $this->hasMany(EscalamientoProveedor::class)->latest('escalado_en')->orderByDesc('id');
+    }
+
+    /** El que está con el proveedor ahora; a lo más uno (índice parcial). */
+    public function escalamientoAbierto(): HasOne
+    {
+        return $this->hasOne(EscalamientoProveedor::class)->whereNull('veredicto')->whereNull('devuelto_en');
+    }
+
     /** La calificación del solicitante al confirmar la solución. */
     public function encuesta(): HasOne
     {
@@ -219,8 +234,9 @@ class Ticket extends Model
      * Los tickets que el usuario puede ver, con la regla de `TicketPolicy::view`:
      * todos con `ver-tickets-todos`; los que tiene asignados con
      * `gestionar-tickets`, y los sin asignar solo si además reparte
-     * (`asignar-ticket`: la mesa de ayuda centralizada, 2026-11-06); y siempre
-     * los que abrió él.
+     * (`asignar-ticket`: la mesa de ayuda centralizada, 2026-11-06); siempre
+     * los que abrió él, y los escalados al proveedor de un contrato que
+     * administra (§4.4), con el administrador que el contrato tiene hoy.
      */
     public function scopeVisiblesPara(Builder $query, User $user): Builder
     {
@@ -230,14 +246,15 @@ class Ticket extends Model
 
         $atiende = $user->can(Permiso::GESTIONAR_TICKETS->value);
         $propios = $user->servidor_id !== null && $user->can(Permiso::VER_TICKET_PROPIO->value);
+        $administra = $user->servidor_id !== null;
 
-        if (! $atiende && ! $propios) {
+        if (! $atiende && ! $propios && ! $administra) {
             return $query->whereRaw('1 = 0');
         }
 
         $reparte = $user->can(Permiso::ASIGNAR_TICKET->value);
 
-        return $query->where(function (Builder $q) use ($user, $atiende, $propios, $reparte) {
+        return $query->where(function (Builder $q) use ($user, $atiende, $propios, $reparte, $administra) {
             if ($atiende) {
                 $q->orWhere('tecnico_id', $user->id);
                 if ($reparte) {
@@ -246,6 +263,9 @@ class Ticket extends Model
             }
             if ($propios) {
                 $q->orWhere('solicitante_id', $user->servidor_id);
+            }
+            if ($administra) {
+                $q->orWhereHas('escalamientos.contrato', fn (Builder $c) => $c->where('administrador_id', $user->servidor_id));
             }
         });
     }

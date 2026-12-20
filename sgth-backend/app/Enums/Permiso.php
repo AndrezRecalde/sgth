@@ -314,6 +314,11 @@ enum Permiso: string
     // Ver las actividades de soporte de cualquier técnico, no solo las
     // propias: el jefe de TIC y el coordinador (pedido del 2026-12-11).
     case VER_ACTIVIDADES_SOPORTE_TODOS = 'ver-actividades-soporte-todos';
+    // Recibir, devolver y cerrar con el veredicto los tickets escalados al
+    // proveedor de cualquier contrato, cuando su administrador no está: el
+    // jefe de TIC (docs/diseno-mantenimientos-y-proveedor-tic.md, §4.4). Al
+    // administrador no le hace falta: lo es por figurar en el contrato.
+    case SUPLIR_ADMINISTRADOR_CONTRATO = 'suplir-administrador-contrato';
     // Módulo futuro: la base de conocimiento es la fase 5.5 de
     // docs/diseno-subsistema-tic.md, con tickets reales. `tic/base-conocimiento`
     // devuelve una lista vacía y no la pide ninguna pantalla (D7).

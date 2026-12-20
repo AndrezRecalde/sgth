@@ -119,7 +119,7 @@ test('la mesa de ayuda: lo que hay en curso, la cola del técnico y las cifras d
     Ticket::whereKey($sinAsignar)->update(['fecha_vencimiento_sla' => now()->subHour()]);
 
     $jefe = tablero($this->jefe)->assertOk()->json('datos.tickets');
-    expect($jefe['por_estado'])->toBe(['abierto' => 1, 'asignado' => 1, 'en_proceso' => 0, 'pendiente_usuario' => 0])
+    expect($jefe['por_estado'])->toBe(['abierto' => 1, 'asignado' => 1, 'en_proceso' => 0, 'pendiente_usuario' => 0, 'por_proveedor' => 0, 'con_proveedor' => 0])
         ->and($jefe['sin_asignar'])->toBe(1)
         ->and($jefe['vencidos'])->toBe(1)
         ->and($jefe['mes'])->toMatchArray(['abiertos' => 3, 'resueltos' => 1, 'cumplimiento_sla' => 100, 'horas_resolucion' => 2.0, 'satisfaccion' => 4.0, 'encuestas' => 1])

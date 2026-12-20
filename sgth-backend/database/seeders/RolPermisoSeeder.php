@@ -42,6 +42,9 @@ class RolPermisoSeeder extends Seeder
         Permiso::GESTIONAR_PROBLEMAS_FRECUENTES,
         Permiso::DAR_BAJA_BIEN,
         Permiso::VER_ACTIVIDADES_SOPORTE_TODOS,
+        // Suple al administrador de un contrato en los tickets escalados al
+        // proveedor (migración 2027_02_02_000001).
+        Permiso::SUPLIR_ADMINISTRADOR_CONTRATO,
     ];
 
     /**

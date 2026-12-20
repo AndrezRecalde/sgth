@@ -5,6 +5,7 @@ namespace App\Policies\Helpdesk;
 use App\Enums\Permiso;
 use App\Models\Helpdesk\Ticket;
 use App\Models\User;
+use App\Services\Helpdesk\Proveedor\AdministradorDelContrato;
 
 /**
  * Quién ve y quién atiende un ticket (docs/diseno-subsistema-tic.md, 4.4).
@@ -20,6 +21,10 @@ use App\Models\User;
  * - El jefe de TIC y el coordinador de la mesa de ayuda (`ver-tickets-todos`)
  *   ven y atienden todos, reparten con `asignar-ticket` y registran a nombre
  *   de otro con `registrar-ticket-a-nombre`.
+ * - El administrador de un contrato ve los tickets escalados al proveedor de
+ *   ese contrato, y los recibe, los devuelve y los cierra con el veredicto; el
+ *   jefe de TIC lo suple (`suplir-administrador-contrato`). No es un rol: es
+ *   quien figura hoy en el contrato (docs/diseno-mantenimientos-y-proveedor-tic.md, §4.4).
  *
  * El alcance del listado sale de `Ticket::scopeVisiblesPara`, con la misma
  * regla. En qué estado se puede hacer cada cosa lo decide el servicio. admin-ti
@@ -46,7 +51,37 @@ class TicketPolicy
             return true;
         }
 
-        return $user->can(Permiso::VER_TICKET_PROPIO->value) && $this->esSolicitante($user, $ticket);
+        if ($user->can(Permiso::VER_TICKET_PROPIO->value) && $this->esSolicitante($user, $ticket)) {
+            return true;
+        }
+
+        return $this->administraSuContrato($user, $ticket);
+    }
+
+    /**
+     * Recibir, devolver y registrar el veredicto del proveedor: el
+     * administrador del contrato del escalamiento abierto, o el jefe de TIC
+     * como suplente. Si el contrato cambia de administrador, el nuevo.
+     */
+    public function gestionarProveedor(User $user, Ticket $ticket): bool
+    {
+        $abierto = $ticket->escalamientoAbierto()->with('contrato')->first();
+        if (! $abierto) {
+            return false;
+        }
+
+        return $user->can(Permiso::SUPLIR_ADMINISTRADOR_CONTRATO->value)
+            || app(AdministradorDelContrato::class)->es($user, $abierto->contrato);
+    }
+
+    /**
+     * Lo del proveedor que no es del solicitante: el diagnóstico de TIC, el
+     * administrador, la resolución del proveedor y su informe. Quienes leen
+     * las notas internas.
+     */
+    public function verDelProveedor(User $user, Ticket $ticket): bool
+    {
+        return $this->verNotasInternas($user, $ticket);
     }
 
     /**
@@ -126,10 +161,14 @@ class TicketPolicy
         return $this->view($user, $ticket);
     }
 
-    /** Leer y escribir notas internas: la conversación entre quienes atienden. */
+    /**
+     * Leer y escribir notas internas: la conversación entre quienes atienden,
+     * también el administrador del contrato del proveedor (§4.4).
+     */
     public function verNotasInternas(User $user, Ticket $ticket): bool
     {
-        return $user->can(Permiso::GESTIONAR_TICKETS->value) && $this->view($user, $ticket);
+        return ($user->can(Permiso::GESTIONAR_TICKETS->value) && $this->view($user, $ticket))
+            || $this->administraSuContrato($user, $ticket);
     }
 
     /** Lo suyo; lo que nadie tiene, solo para quien reparte. */
@@ -140,6 +179,13 @@ class TicketPolicy
         }
 
         return (int) $ticket->tecnico_id === (int) $user->id;
+    }
+
+    /** Fue al proveedor de un contrato que el usuario administra hoy. */
+    private function administraSuContrato(User $user, Ticket $ticket): bool
+    {
+        return $user->servidor_id !== null
+            && $ticket->escalamientos()->whereHas('contrato', fn ($c) => $c->where('administrador_id', $user->servidor_id))->exists();
     }
 
     private function esSolicitante(User $user, Ticket $ticket): bool

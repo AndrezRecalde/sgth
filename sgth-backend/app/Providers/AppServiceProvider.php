@@ -251,6 +251,10 @@ class AppServiceProvider extends ServiceProvider
             \App\Services\Helpdesk\TicketEstadoService::class
         );
         $this->app->bind(
+            \App\Contracts\Helpdesk\EscalamientoProveedorServiceInterface::class,
+            \App\Services\Helpdesk\Proveedor\EscalamientoProveedorService::class
+        );
+        $this->app->bind(
             CapacitacionServiceInterface::class,
             CapacitacionService::class
         );

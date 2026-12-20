@@ -2,18 +2,38 @@
 
 namespace App\Http\Resources\Helpdesk;
 
+use App\Models\Helpdesk\Ticket;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * Un ticket: quién lo abrió, qué pasa, quién lo atiende y su trámite. Las
- * notas internas solo llegan si quien mira puede leerlas (lo filtra el
- * controlador antes de armar el recurso).
+ * notas internas y lo del proveedor solo llegan si quien mira puede leerlas
+ * (`para`, antes de armar el recurso).
  *
  * @mixin \App\Models\Helpdesk\Ticket
  */
 class TicketResource extends JsonResource
 {
+    /**
+     * El ticket para quien lo pide. Las notas internas son la conversación
+     * entre quienes atienden; el diagnóstico de TIC, el administrador del
+     * contrato y la resolución del proveedor, también (§4.5): el solicitante
+     * ve la etapa, sin nombres.
+     */
+    public static function para(Request $request, Ticket $ticket): self
+    {
+        $user = $request->user();
+        if ($ticket->relationLoaded('comentarios') && ! $user->can('verNotasInternas', $ticket)) {
+            $ticket->setRelation('comentarios', $ticket->comentarios->where('es_interno', false)->values());
+        }
+        if ($ticket->relationLoaded('escalamientos') && ! $user->can('verDelProveedor', $ticket)) {
+            $ticket->unsetRelation('escalamientos');
+        }
+
+        return new self($ticket);
+    }
+
     public function toArray(Request $request): array
     {
         $persona = fn (string $relacion) => $this->whenLoaded($relacion, fn () => $this->{$relacion}?->nombre_completo);
@@ -76,6 +96,17 @@ class TicketResource extends JsonResource
             'tecnico'             => $this->whenLoaded('tecnico', fn () => $this->tecnico ? ['id' => $this->tecnico->id, 'nombre' => $this->tecnico->nombre_completo] : null),
             // Resuelto sin un equipo del inventario: por qué (2026-11-05).
             'motivo_sin_equipo'   => $this->motivo_sin_equipo,
+            // En la bandeja, junto al estado (§4.1): «Subasta Inversa Electrónica · SIE-GADPE-018-2021».
+            'contrato_proveedor'  => $this->whenLoaded('escalamientoAbierto', fn () => $this->escalamientoAbierto?->contrato ? [
+                'proceso'                => $this->escalamientoAbierto->contrato->proceso,
+                'tipo_contrato_etiqueta' => $this->escalamientoAbierto->contrato->tipo_contrato?->etiqueta(),
+            ] : null),
+            // En la ficha (§4.5): cada vez que fue al proveedor, del último al
+            // primero, y si quien mira lo gestiona.
+            'proveedor'           => $this->whenLoaded('escalamientos', fn () => [
+                'puede_gestionar' => (bool) $request->user()?->can('gestionarProveedor', $this->resource),
+                'escalamientos'   => EscalamientoProveedorResource::collection($this->escalamientos)->resolve($request),
+            ]),
             'bien'                => $this->whenLoaded('bien', fn () => $this->bien ? [
                 'id' => $this->bien->id, 'codigo_institucional' => $this->bien->codigo_institucional,
                 'tipo' => $this->bien->tipo?->nombre, 'marca' => $this->bien->marca?->nombre, 'modelo' => $this->bien->modelo,

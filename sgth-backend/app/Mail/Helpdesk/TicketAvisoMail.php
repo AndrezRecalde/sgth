@@ -16,6 +16,10 @@ use Illuminate\Queue\SerializesModels;
  * al técnico cuando le asignan, le escalan o le reabren un ticket; al
  * solicitante cuando TIC le pregunta algo o le resuelve el ticket. Las
  * alertas del SLA van aparte, en `TicketSlaMail`.
+ *
+ * Con el proveedor (docs/diseno-mantenimientos-y-proveedor-tic.md, §4.3): al
+ * administrador del contrato cuando le escalan un ticket, y al técnico cuando
+ * vuelve sin que el proveedor lo resolviera.
  */
 class TicketAvisoMail extends Mailable implements ShouldQueue
 {
@@ -26,6 +30,8 @@ class TicketAvisoMail extends Mailable implements ShouldQueue
         'reabierto' => 'Reabrieron un ticket suyo',
         'pendiente' => 'TIC necesita su respuesta',
         'resuelto'  => 'Su ticket está resuelto',
+        'proveedor' => 'Un ticket necesita atención del proveedor',
+        'volvio_proveedor' => 'Un ticket volvió del proveedor',
     ];
 
     public function __construct(public readonly Ticket $ticket, public readonly string $aviso)
@@ -38,10 +44,10 @@ class TicketAvisoMail extends Mailable implements ShouldQueue
         return ['ticket' => $this->ticket->codigo_ticket, 'aviso' => $this->aviso];
     }
 
-    /** Al técnico, o al solicitante. */
+    /** A quien atiende en TIC (el técnico, o el administrador del contrato), o al solicitante. */
     public function paraTic(): bool
     {
-        return in_array($this->aviso, ['asignado', 'reabierto'], true);
+        return in_array($this->aviso, ['asignado', 'reabierto', 'proveedor', 'volvio_proveedor'], true);
     }
 
     public function envelope(): Envelope
@@ -57,6 +63,12 @@ class TicketAvisoMail extends Mailable implements ShouldQueue
         $ultimaPregunta = $this->aviso === 'pendiente'
             ? $t->comentarios()->where('es_interno', false)->latest('id')->value('comentario')
             : null;
+        // El último escalamiento: el que se avisa, o el que acaba de volver.
+        $escalamiento = in_array($this->aviso, ['proveedor', 'volvio_proveedor'], true)
+            ? $t->escalamientos()->with('contrato')->first()
+            : null;
+        $contrato = $escalamiento?->contrato;
+        $bien = $escalamiento ? $t->bien()->with('tipo:id,nombre', 'marca:id,nombre')->first() : null;
 
         return new Content(
             markdown: 'mail.helpdesk.aviso',
@@ -71,6 +83,13 @@ class TicketAvisoMail extends Mailable implements ShouldQueue
                 'vence'       => $t->fecha_vencimiento_sla?->format('d/m/Y H:i'),
                 'solucion'    => $t->solucion,
                 'pregunta'    => $ultimaPregunta,
+                'requerimiento' => $escalamiento?->numero,
+                'contrato'    => $contrato ? collect([$contrato->tipo_contrato?->etiqueta(), $contrato->proceso])->filter()->implode(' · ') : null,
+                'proveedor'   => $contrato?->proveedor,
+                'equipo'      => $bien ? collect([$bien->codigo_institucional, $bien->tipo?->nombre, $bien->marca?->nombre, $bien->modelo])->filter()->implode(' · ') : null,
+                'diagnostico' => $escalamiento?->diagnostico,
+                'motivo'      => $escalamiento?->motivo_devolucion
+                    ?? ($escalamiento?->veredicto ? "{$escalamiento->veredicto->etiqueta()}: {$escalamiento->resolucion_proveedor}" : null),
                 'url'         => $this->paraTic() ? "{$base}/tic/tickets/{$t->id}" : "{$base}/portal/mis-tickets/{$t->id}",
             ],
         );

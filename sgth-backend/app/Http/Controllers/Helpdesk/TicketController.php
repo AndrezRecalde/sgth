@@ -238,13 +238,9 @@ final class TicketController extends Controller
         return ApiResponse::ok($this->paraQuienMira($request, $ticket), $mensaje);
     }
 
-    /** Las notas internas son la conversación entre quienes atienden: el solicitante no las recibe. */
+    /** Sin las notas internas ni lo del proveedor para el solicitante (`TicketResource::para`). */
     private function paraQuienMira(Request $request, Ticket $ticket): TicketResource
     {
-        if ($ticket->relationLoaded('comentarios') && ! $request->user()->can('verNotasInternas', $ticket)) {
-            $ticket->setRelation('comentarios', $ticket->comentarios->where('es_interno', false)->values());
-        }
-
-        return new TicketResource($ticket);
+        return TicketResource::para($request, $ticket);
     }
 }

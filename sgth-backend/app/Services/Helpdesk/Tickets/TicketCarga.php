@@ -18,6 +18,8 @@ final class TicketCarga
         'solicitante.unidadAdministrativa:id,nombre,acronimo', 'unidadTic:id,nombre',
         'tecnico:id,usuario_ti,email,servidor_id', 'tecnico.servidor:id,nombre,apellido',
         'bien:id,codigo_institucional,modelo,tipo_bien_id,marca_id', 'bien.tipo:id,nombre', 'bien.marca:id,nombre',
+        // El contrato junto al estado, mientras está con el proveedor.
+        'escalamientoAbierto:id,ticket_id,contrato_vigencia_id', 'escalamientoAbierto.contrato:id,proceso,tipo_contrato',
     ];
 
     public function cargar(int $id): Ticket
@@ -29,6 +31,10 @@ final class TicketCarga
             ...$usuario('registradoPor'), ...$usuario('resueltoPor'), ...$usuario('anuladoPor'),
             ...$usuario('comentarios.user'), ...$usuario('historial.usuario'),
             'encuesta',
+            // Lo del proveedor (§4.5), con el administrador que el contrato tiene hoy.
+            'escalamientos.contrato.administrador:id,nombre,apellido',
+            ...$usuario('escalamientos.escaladoPor'), ...$usuario('escalamientos.recibidoPor'),
+            ...$usuario('escalamientos.devueltoPor'), ...$usuario('escalamientos.veredictoPor'),
         ])->findOrFail($id);
     }
 

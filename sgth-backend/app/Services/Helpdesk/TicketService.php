@@ -70,6 +70,10 @@ final class TicketService implements TicketServiceInterface
             ->when($vista === 'en_curso', fn (Builder $q) => $q->whereIn('estado', EstadoTicket::enCurso())
                 ->when(empty($filtros['propios']), fn (Builder $c) => $c->whereNotNull('tecnico_id')))
             ->when($vista === 'vencidos', fn (Builder $q) => $q->vencidos())
+            // Con el proveedor (§4.5): primero los que el administrador
+            // todavía no recibe.
+            ->when($vista === 'proveedor', fn (Builder $q) => $q->whereIn('estado', EstadoTicket::delProveedor())
+                ->orderByRaw('CASE WHEN estado = ? THEN 0 ELSE 1 END', [EstadoTicket::POR_PROVEEDOR->value]))
             ->when($vista === 'resueltos', fn (Builder $q) => $q->where('estado', EstadoTicket::RESUELTO))
             ->when($vista === 'cerrados', fn (Builder $q) => $q->whereIn('estado', [EstadoTicket::CERRADO, EstadoTicket::ANULADO]))
             ->when($filtros['estado'] ?? null, fn (Builder $q, $e) => $q->where('estado', $e))
@@ -107,6 +111,7 @@ final class TicketService implements TicketServiceInterface
             'mios'        => $base()->where('tecnico_id', $user->id)->whereIn('estado', EstadoTicket::enCurso())->count(),
             'en_curso'    => $base()->whereNotNull('tecnico_id')->whereIn('estado', EstadoTicket::enCurso())->count(),
             'vencidos'    => $base()->vencidos()->count(),
+            'proveedor'   => $base()->whereIn('estado', EstadoTicket::delProveedor())->count(),
             'resueltos'   => $base()->where('estado', EstadoTicket::RESUELTO)->count(),
         ];
     }
