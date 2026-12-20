@@ -105,7 +105,11 @@ class TicketResource extends JsonResource
             // primero, y si quien mira lo gestiona.
             'proveedor'           => $this->whenLoaded('escalamientos', fn () => [
                 'puede_gestionar' => (bool) $request->user()?->can('gestionarProveedor', $this->resource),
-                'escalamientos'   => EscalamientoProveedorResource::collection($this->escalamientos)->resolve($request),
+                // La constancia también la imprime el administrador del contrato
+                // (§4.7), que la pantalla no distingue por sus permisos.
+                'puede_imprimir_constancia' => (bool) $request->user()?->can('imprimirConstancia', $this->resource),
+                // Cada uno sabe de qué ticket es sin otra consulta (su requerimiento lo pregunta).
+                'escalamientos'   => EscalamientoProveedorResource::collection($this->escalamientos->each->setRelation('ticket', $this->resource))->resolve($request),
             ]),
             'bien'                => $this->whenLoaded('bien', fn () => $this->bien ? [
                 'id' => $this->bien->id, 'codigo_institucional' => $this->bien->codigo_institucional,

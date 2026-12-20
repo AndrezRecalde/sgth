@@ -7,6 +7,7 @@ use App\Enums\EstadoTicket;
 use App\Enums\Permiso;
 use App\Enums\PrioridadTicket;
 use App\Enums\TipoSoporte;
+use App\Enums\VeredictoProveedor;
 use App\Models\Estructura\UnidadAdministrativa;
 use App\Models\Expediente\Servidor;
 use App\Models\InventarioTi\BienInformatico;
@@ -215,6 +216,17 @@ class Ticket extends Model
     public function scopeDeAtencion(Builder $query): Builder
     {
         return $query->where('tickets.tipo_ticket', '!=', self::ACTIVIDAD_RELEVANTE);
+    }
+
+    /**
+     * Sin los que resolvió el veredicto del proveedor (§4.10): su solución no
+     * es de TIC, aunque `resuelto_por` sea el administrador del contrato.
+     */
+    public function scopeConSolucionDeTic(Builder $query): Builder
+    {
+        return $query->whereDoesntHave('escalamientos', fn (Builder $e) => $e
+            ->whereIn('veredicto', [VeredictoProveedor::ATENDIDO->value, VeredictoProveedor::REEMPLAZADO->value])
+            ->whereRaw('abs(extract(epoch from (escalamientos_proveedor.veredicto_en - tickets.resuelto_en))) <= ?', [EscalamientoProveedor::SEGUNDOS_DEL_MISMO_PASO]));
     }
 
     public function scopeActividadesRelevantes(Builder $query): Builder

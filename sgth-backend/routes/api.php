@@ -1978,6 +1978,9 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
                 }
                 Route::get('tickets/{ticket}/proveedor/{escalamiento}/informe', [EscalamientoProveedorController::class, 'informe'])
                     ->whereNumber('escalamiento')->scopeBindings();
+                // El requerimiento para el proveedor (§4.7): lo imprime el administrador del contrato.
+                Route::get('tickets/{ticket}/proveedor/{escalamiento}/requerimiento', [EscalamientoProveedorController::class, 'requerimiento'])
+                    ->whereNumber('escalamiento')->scopeBindings();
             });
             // Del solicitante; la policy mira que el ticket sea suyo. Anular,
             // también quien reparte el trabajo.

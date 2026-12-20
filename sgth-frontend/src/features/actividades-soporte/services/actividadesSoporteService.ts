@@ -3,14 +3,17 @@ import type { ApiResponse } from '@/types/api'
 
 /** Lo que el sistema registró al hacer el trabajo (`ActividadesSoporteService::TIPOS`). */
 /** `actividad`: lo que encargó el Jefe de TIC y se realizó (2026-12-14). */
-export type TipoActividadSoporte = 'ticket' | 'actividad' | 'mantenimiento' | 'entrega' | 'recepcion' | 'consumible' | 'baja' | 'constatacion'
+/** `escalamiento` y `gestion_proveedor`: lo que escaló al proveedor y lo que gestionó como administrador del contrato (2026-12-20). */
+export type TipoActividadSoporte =
+  | 'ticket' | 'actividad' | 'mantenimiento' | 'entrega' | 'recepcion' | 'consumible' | 'baja' | 'constatacion'
+  | 'escalamiento' | 'gestion_proveedor'
 
 export type ActividadSoporte = {
   tipo: TipoActividadSoporte
   tipo_etiqueta: string
   /** `YYYY-MM-DD`. Sin hora: el informe va por días (2026-12-11). */
   fecha: string
-  /** Folio del ticket o del préstamo, código del equipo, número de la baja o nombre de la constatación. */
+  /** Folio del ticket (también con el proveedor) o del préstamo, código del equipo, número de la baja o nombre de la constatación. */
   referencia: string
   /** Del ticket, el equipo, el préstamo o la constatación, para enlazarlo. */
   id: number | null

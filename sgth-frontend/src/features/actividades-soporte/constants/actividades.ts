@@ -20,7 +20,9 @@ export const TIPOS_ACTIVIDAD: { tipo: TipoActividadSoporte; etiqueta: string; si
   { tipo: 'consumible', etiqueta: 'Consumibles entregados', singular: 'Consumible entregado' },
   { tipo: 'baja', etiqueta: 'Bajas propuestas', singular: 'Baja propuesta' },
   { tipo: 'constatacion', etiqueta: 'Constataciones', singular: 'Constatación' },
+  { tipo: 'escalamiento', etiqueta: 'Escalados al proveedor', singular: 'Escalado al proveedor' },
+  { tipo: 'gestion_proveedor', etiqueta: 'Gestionados con el proveedor', singular: 'Gestionado con el proveedor' },
 ]
 
 /** Lo que no es ticket ni mantenimiento: va en una sola tarjeta, con su desglose. */
-export const OTROS_TIPOS: TipoActividadSoporte[] = ['entrega', 'recepcion', 'consumible', 'baja', 'constatacion']
+export const OTROS_TIPOS: TipoActividadSoporte[] = ['entrega', 'recepcion', 'consumible', 'baja', 'constatacion', 'escalamiento', 'gestion_proveedor']

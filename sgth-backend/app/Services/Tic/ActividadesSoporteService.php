@@ -4,6 +4,7 @@ namespace App\Services\Tic;
 
 use App\Enums\Permiso;
 use App\Enums\TipoMovimientoConsumible;
+use App\Models\Helpdesk\EscalamientoProveedor;
 use App\Models\Helpdesk\Ticket;
 use App\Models\InventarioTi\BajaBien;
 use App\Models\InventarioTi\BienInformatico;
@@ -34,6 +35,10 @@ use Illuminate\Support\Collection;
  * - Bajas que propuso con su informe técnico.
  * - Constataciones: una fila por recorrido y día, con cuántos equipos
  *   escaneó; equipo por equipo llenaban el informe.
+ * - Con el proveedor (2026-12-20; docs/diseno-mantenimientos-y-proveedor-tic.md,
+ *   §4.10): lo que escaló, y lo que gestionó como administrador del contrato
+ *   o su suplente (el veredicto, o la devolución a TIC). El ticket que
+ *   resolvió el veredicto no cuenta como un ticket que él resolvió.
  *
  * Y los indicadores de calidad de sus tickets (2026-12-11): sobre los que él
  * resolvió en el rango —los mismos del detalle—, con `MetricasTickets`, las
@@ -52,6 +57,8 @@ final class ActividadesSoporteService
         'consumible'    => 'Consumible entregado',
         'baja'          => 'Baja propuesta',
         'constatacion'  => 'Constatación física',
+        'escalamiento'  => 'Escalado al proveedor',
+        'gestion_proveedor' => 'Gestionado con el proveedor',
     ];
 
     /** Los mismos, como encabezado de un total («Tickets resueltos: 3»). */
@@ -64,6 +71,12 @@ final class ActividadesSoporteService
         'consumible'    => 'Consumibles entregados',
         'baja'          => 'Bajas propuestas',
         'constatacion'  => 'Constataciones físicas',
+        'escalamiento'  => 'Escalados al proveedor',
+        'gestion_proveedor' => 'Gestionados con el proveedor',
+    ];
+
+    private const RELACIONES_DEL_PROVEEDOR = [
+        'ticket:id,codigo_ticket,asunto,bien_informatico_id', 'ticket.bien:id,codigo_institucional', 'contrato:id,proceso,proveedor',
     ];
 
     /** Los permisos del trabajo de soporte: quien tiene alguno, tiene actividades que ver. */
@@ -90,6 +103,8 @@ final class ActividadesSoporteService
             ->concat($this->consumibles($tecnico, $desde, $hasta))
             ->concat($this->bajas($tecnico, $desde, $hasta))
             ->concat($this->constataciones($tecnico, $desde, $hasta))
+            ->concat($this->escalamientos($tecnico, $desde, $hasta))
+            ->concat($this->gestionesConElProveedor($tecnico, $desde, $hasta))
             // Por día y, dentro del día, por hora; lo que no tiene hora va al
             // principio. La hora solo ordena: el informe no la muestra (pedido
             // del 2026-12-11).
@@ -116,8 +131,9 @@ final class ActividadesSoporteService
      */
     private function indicadores(User $tecnico, Carbon $desde, Carbon $hasta): array
     {
-        // Sin las actividades relevantes: no tienen SLA ni encuesta.
-        $suyos = Ticket::deAtencion()->where('resuelto_por', $tecnico->id);
+        // Sin las actividades relevantes: no tienen SLA ni encuesta. Sin los
+        // que resolvió el proveedor: la solución no es suya.
+        $suyos = Ticket::deAtencion()->conSolucionDeTic()->where('resuelto_por', $tecnico->id);
         $m = $this->metricas->delPeriodo($suyos, $desde, $hasta);
 
         return [
@@ -156,6 +172,8 @@ final class ActividadesSoporteService
             'mantenimientos' => fn ($q) => $q->vigentes()->select('id', 'ticket_id', 'tipo_mantenimiento')->orderBy('id'),
         ])
             ->deAtencion()
+            // El que resolvió el proveedor sale como gestión con el proveedor.
+            ->conSolucionDeTic()
             ->where('resuelto_por', $tecnico->id)
             ->whereBetween('resuelto_en', [$desde, $hasta])
             ->get()
@@ -315,6 +333,57 @@ final class ActividadesSoporteService
                     "Escaneó {$n} " . ($n === 1 ? 'equipo' : 'equipos') . ' en la constatación física', '');
             })
             ->values();
+    }
+
+    /**
+     * Lo que escaló al proveedor de un contrato, el día que lo escaló:
+     * «Escaló TIC-… al proveedor (contrato …)».
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function escalamientos(User $tecnico, Carbon $desde, Carbon $hasta): Collection
+    {
+        return EscalamientoProveedor::with(self::RELACIONES_DEL_PROVEEDOR)
+            ->where('escalado_por', $tecnico->id)
+            ->whereBetween('escalado_en', [$desde, $hasta])
+            ->get()
+            ->map(fn (EscalamientoProveedor $e) => $this->fila('escalamiento', $e->escalado_en, true,
+                (string) $e->ticket?->codigo_ticket, $e->ticket_id,
+                "Escaló {$e->ticket?->codigo_ticket} al proveedor (contrato {$e->contrato?->proceso})",
+                collect([
+                    $e->numero, $e->contrato?->proveedor,
+                    $e->ticket?->bien ? "Equipo {$e->ticket->bien->codigo_institucional}" : null,
+                    $e->ticket?->asunto,
+                ])->filter()->join(' · ')));
+    }
+
+    /**
+     * Lo que gestionó con el proveedor como administrador del contrato, o su
+     * suplente: el veredicto, el día que lo registró, o la devolución a TIC.
+     * Recibirlo solo no cierra nada: sale cuando termina.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function gestionesConElProveedor(User $tecnico, Carbon $desde, Carbon $hasta): Collection
+    {
+        $veredictos = EscalamientoProveedor::with(self::RELACIONES_DEL_PROVEEDOR)
+            ->where('veredicto_por', $tecnico->id)
+            ->whereBetween('veredicto_en', [$desde, $hasta])
+            ->get()
+            ->map(fn (EscalamientoProveedor $e) => $this->fila('gestion_proveedor', $e->veredicto_en, true,
+                (string) $e->ticket?->codigo_ticket, $e->ticket_id,
+                "Gestionó con el proveedor {$e->ticket?->codigo_ticket}",
+                collect([$e->numero, $e->contrato?->proveedor, "Veredicto: {$e->veredicto->etiqueta()}", $e->resolucion_proveedor])->filter()->join(' · ')));
+        $devueltos = EscalamientoProveedor::with(self::RELACIONES_DEL_PROVEEDOR)
+            ->where('devuelto_por', $tecnico->id)
+            ->whereBetween('devuelto_en', [$desde, $hasta])
+            ->get()
+            ->map(fn (EscalamientoProveedor $e) => $this->fila('gestion_proveedor', $e->devuelto_en, true,
+                (string) $e->ticket?->codigo_ticket, $e->ticket_id,
+                "Devolvió {$e->ticket?->codigo_ticket} a TIC sin pasarlo al proveedor",
+                collect([$e->numero, "Motivo: {$e->motivo_devolucion}"])->filter()->join(' · ')));
+
+        return $veredictos->concat($devueltos);
     }
 
     /** @return array<string, mixed> */
