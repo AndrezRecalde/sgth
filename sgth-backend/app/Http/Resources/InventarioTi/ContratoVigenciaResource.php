@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\InventarioTi;
 
+use App\Services\Helpdesk\Proveedor\AdministradorDelContrato;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -9,6 +10,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * Un contrato de vigencia tecnológica, con su cronograma y cuántos equipos
  * cubre. Del archivo dice solo si lo tiene, su nombre y cuándo se subió: el
  * PDF se descarga por su ruta.
+ *
+ * `aviso_administrador` dice por qué su administrador no recibiría el aviso
+ * de un ticket escalado al proveedor (§5): sin él, no se escala a ese contrato.
  *
  * @mixin \App\Models\InventarioTi\ContratoVigencia
  */
@@ -26,6 +30,7 @@ class ContratoVigenciaResource extends JsonResource
             'proveedor'        => $this->proveedor,
             'objeto'           => $this->objeto,
             'administrador_id' => $this->administrador_id,
+            'aviso_administrador' => app(AdministradorDelContrato::class)->problema($this->resource),
             'fecha_inicio'     => $this->fecha_inicio?->toDateString(),
             'fecha_fin'        => $this->fecha_fin?->toDateString(),
             // Vigente mientras no haya pasado su fin; sin fin, se da por vigente.

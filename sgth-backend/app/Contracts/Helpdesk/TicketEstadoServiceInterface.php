@@ -36,7 +36,10 @@ interface TicketEstadoServiceInterface
     /** El solicitante dice que no quedó resuelto. */
     public function reabrir(Ticket $ticket, User $user, string $motivo): Ticket;
 
-    /** A nivel 2 (especialista) o 3 (proveedor), con otro técnico o de vuelta a la cola. */
+    /**
+     * A nivel 2 (especialista), con otro técnico o de vuelta a la cola. El
+     * nivel 3 es el proveedor: va por `EscalamientoProveedorServiceInterface`.
+     */
     public function escalar(Ticket $ticket, int $nivel, string $motivo, ?int $tecnicoId): Ticket;
 
     public function anular(Ticket $ticket, User $user, string $motivo): Ticket;

@@ -140,6 +140,7 @@ use App\Http\Controllers\Helpdesk\CategoriaTicketController;
 use App\Http\Controllers\Helpdesk\ProblemaFrecuenteController;
 use App\Http\Controllers\Helpdesk\BaseConocimientoController;
 use App\Http\Controllers\Helpdesk\ComentarioTicketController;
+use App\Http\Controllers\Helpdesk\EscalamientoProveedorController;
 use App\Http\Controllers\Helpdesk\EncuestaSatisfaccionController;
 use App\Http\Controllers\Helpdesk\SlaController;
 use App\Http\Controllers\Helpdesk\TecnicoDticController;
@@ -1965,6 +1966,18 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
                     'escalar' => 'escalar', 'vincular-bien' => 'vincularBien', 'cambiar-categoria' => 'cambiarCategoria'] as $paso => $metodo) {
                     Route::post("tickets/{ticket}/{$paso}", [TicketController::class, $metodo]);
                 }
+            });
+            // Escalar al proveedor de un contrato (docs/diseno-mantenimientos-y-
+            // proveedor-tic.md, §4): lo escala quien atiende; lo reciben, lo
+            // devuelven y lo cierran el administrador del contrato o el jefe de
+            // TIC. Quién, en `TicketPolicy`; la bandeja pide uno de estos permisos.
+            Route::middleware('permission:gestionar-tickets|ver-tickets-todos')->group(function () {
+                Route::get('tickets/{ticket}/proveedor/contratos', [EscalamientoProveedorController::class, 'contratos']);
+                foreach (['escalar', 'recibir', 'devolver', 'veredicto'] as $paso) {
+                    Route::post("tickets/{ticket}/proveedor/{$paso}", [EscalamientoProveedorController::class, $paso]);
+                }
+                Route::get('tickets/{ticket}/proveedor/{escalamiento}/informe', [EscalamientoProveedorController::class, 'informe'])
+                    ->whereNumber('escalamiento')->scopeBindings();
             });
             // Del solicitante; la policy mira que el ticket sea suyo. Anular,
             // también quien reparte el trabajo.

@@ -264,6 +264,9 @@ test('la migracion pasa los estados viejos a los nuevos segun la custodia', func
     $variosTecnicos = require database_path('migrations/2027_01_21_000000_campanias_con_varios_tecnicos.php');
     // Y la de la constatación por unidades (2026-12-17), de `constataciones`.
     $porUnidades = require database_path('migrations/2027_01_29_000000_constatacion_por_unidades.php');
+    // Y la de los escalamientos al proveedor (2026-12-19), de los contratos y de los mantenimientos.
+    $alProveedor = require database_path('migrations/2027_02_02_000000_escalamientos_al_proveedor.php');
+    $alProveedor->down();
     $porUnidades->down();
     $variosTecnicos->down();
     $altaEnSitio->down();
@@ -305,6 +308,7 @@ test('la migracion pasa los estados viejos a los nuevos segun la custodia', func
     $altaEnSitio->up();
     $variosTecnicos->up();
     $porUnidades->up();
+    $alProveedor->up();
 
     $estado = fn (int $id) => DB::table('bienes_informaticos')->where('id', $id)->value('estado_operativo');
     expect($estado($conCustodio))->toBe('en_uso')

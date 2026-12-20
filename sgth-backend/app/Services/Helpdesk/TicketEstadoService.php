@@ -16,8 +16,8 @@ use App\Models\Helpdesk\Ticket;
 use App\Models\InventarioTi\BienInformatico;
 use App\Models\User;
 use App\Services\Helpdesk\Sla\SlaTicket;
-use App\Services\Helpdesk\Tickets\AvisoTicketService;
 use App\Services\Helpdesk\Tickets\TicketCarga;
+use App\Services\Helpdesk\Tickets\TransicionTicket;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -33,20 +33,14 @@ use Illuminate\Validation\ValidationException;
  * Antes `cambiarEstado` aceptaba cualquier texto y el SLA escribía estados que
  * no existían. Cada cambio deja su historial: quién, cuándo y por qué. Desde
  * la fase 3.5 avisa por correo al técnico (asignado, reabierto) y al
- * solicitante (le preguntan, se resolvió).
+ * solicitante (le preguntan, se resolvió). El paso mismo está en
+ * `TransicionTicket`, que comparte con el trámite del proveedor
+ * (`EscalamientoProveedorService`, 2026-12-19).
  */
 final class TicketEstadoService implements TicketEstadoServiceInterface
 {
     /** De qué estado se puede pasar a cuáles. */
-    public const TRANSICIONES = [
-        'abierto'           => ['asignado', 'en_proceso', 'anulado'],
-        'asignado'          => ['asignado', 'en_proceso', 'abierto', 'anulado'],
-        'en_proceso'        => ['pendiente_usuario', 'resuelto', 'asignado', 'abierto', 'anulado'],
-        'pendiente_usuario' => ['en_proceso', 'resuelto', 'anulado'],
-        'resuelto'          => ['cerrado', 'asignado', 'abierto'],
-        'cerrado'           => [],
-        'anulado'           => [],
-    ];
+    public const TRANSICIONES = TransicionTicket::TRANSICIONES;
 
     /**
      * Una actividad relevante (2026-12-14) se cierra al resolverla: no espera
@@ -58,7 +52,7 @@ final class TicketEstadoService implements TicketEstadoServiceInterface
         private readonly TicketCarga $carga,
         private readonly MantenimientoServiceInterface $mantenimientos,
         private readonly SlaTicket $sla,
-        private readonly AvisoTicketService $avisos,
+        private readonly TransicionTicket $transicion,
         private readonly BajaServiceInterface $bajas,
     ) {}
 
@@ -346,6 +340,11 @@ final class TicketEstadoService implements TicketEstadoServiceInterface
     public function escalar(Ticket $ticket, int $nivel, string $motivo, ?int $tecnicoId): Ticket
     {
         $this->noEnActividad($ticket, 'no se escala: si hace falta, la reasigna quien reparte');
+        // El nivel 3 es el proveedor (§4.2): va con un contrato vigente y el
+        // diagnóstico de TIC, por `EscalamientoProveedorService`.
+        if ($nivel >= 3) {
+            throw ValidationException::withMessages(['nivel' => 'El nivel 3 es el proveedor: escale el ticket al proveedor, con uno de los contratos vigentes y el diagnóstico de TIC.']);
+        }
         $destino = $tecnicoId ? EstadoTicket::ASIGNADO : EstadoTicket::ABIERTO;
 
         return $this->pasar($ticket, $destino, function (Ticket $t) use ($nivel, $motivo, $tecnicoId) {
@@ -380,6 +379,10 @@ final class TicketEstadoService implements TicketEstadoServiceInterface
         if ($ticket->estado->final()) {
             throw new ReglaNegocioException('El ticket ya está cerrado.');
         }
+        // El requerimiento al proveedor nombra el equipo: no cambia mientras lo atiende.
+        if ($ticket->estado->conElProveedor()) {
+            throw new ReglaNegocioException("El ticket {$ticket->codigo_ticket} está con el proveedor: su equipo no se cambia.");
+        }
         if ($bienId && ! BienInformatico::whereKey($bienId)->exists()) {
             throw ValidationException::withMessages(['bien_informatico_id' => 'Ese equipo no está en el inventario.']);
         }
@@ -389,45 +392,10 @@ final class TicketEstadoService implements TicketEstadoServiceInterface
         return $this->carga->cargar($ticket->id);
     }
 
-    /**
-     * Bloquea el ticket, comprueba que la transición exista, aplica el cambio
-     * y lo anota. `$cambio` devuelve el detalle del historial.
-     */
+    /** El paso de estado, con su historial y su aviso (`TransicionTicket`). */
     private function pasar(Ticket $ticket, EstadoTicket $destino, callable $cambio, ?string $aviso = null): Ticket
     {
-        DB::transaction(function () use ($ticket, $destino, $cambio) {
-            $t = Ticket::lockForUpdate()->findOrFail($ticket->id);
-            $anterior = $t->estado;
-
-            if (! in_array($destino->value, self::TRANSICIONES[$anterior->value], true)) {
-                throw new ReglaNegocioException(
-                    "El ticket {$t->codigo_ticket} está " . mb_strtolower($anterior->etiqueta()) . ': no puede pasar a ' . mb_strtolower($destino->etiqueta()) . '.'
-                );
-            }
-
-            $detalle = $cambio($t);
-            // La primera vez que tiene dueño: asignado, o tomado por quien
-            // reparte. Reasignar no la cambia (2026-11-06).
-            if ($t->tecnico_id && ! $t->asignado_en) {
-                $t->forceFill(['asignado_en' => now()]);
-            }
-            // Esperando al usuario, el reloj del SLA se detiene (4.3).
-            if ($anterior === EstadoTicket::PENDIENTE_USUARIO && $destino !== EstadoTicket::PENDIENTE_USUARIO) {
-                $this->sla->reanudar($t);
-            } elseif ($destino === EstadoTicket::PENDIENTE_USUARIO) {
-                $this->sla->pausar($t);
-            }
-            $t->update(['estado' => $destino]);
-            $this->carga->anotar($t, $anterior, $detalle);
-        });
-
-        $resultado = $this->carga->cargar($ticket->id);
-        // Después de confirmar: un correo no sale de un cambio que se deshizo.
-        if ($aviso) {
-            $this->avisos->enviar($resultado, $aviso);
-        }
-
-        return $resultado;
+        return $this->transicion->pasar($ticket, $destino, $cambio, $aviso);
     }
 
     /** Los pasos de la atención a un usuario que una actividad relevante no tiene. */
