@@ -1671,6 +1671,11 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
         Route::get('saldo-consumibles', [ReporteTicController::class, 'saldoConsumibles'])->middleware($inventario);
         Route::get('tickets', [ReporteTicController::class, 'tickets'])->middleware('permission:ver-tickets-todos');
         Route::get('satisfaccion', [ReporteTicController::class, 'satisfaccion'])->middleware('permission:ver-tickets-todos');
+        // El reporte por contrato (PR E): todos a quien ve la mesa entera; al
+        // administrador de un contrato, que es personal de TIC (D2), los suyos.
+        $delProveedor = 'permission:ver-tickets-todos|gestionar-tickets';
+        Route::get('contratos', [ReporteTicController::class, 'contratos'])->middleware($delProveedor);
+        Route::get('contratos/disponibles', [ReporteTicController::class, 'contratosDisponibles'])->middleware($delProveedor);
     });
 
     // Las actividades de soporte técnico de cada persona de TIC (2026-12-11):

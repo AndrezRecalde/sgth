@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Tic;
 
 use App\Exports\Tic\LibroReporteTic;
+use App\Exports\Tic\ReporteContratosExcel;
 use App\Exports\Tic\ReportesTicExcel;
 use App\Http\Controllers\Controller;
 use App\Http\Responses\ApiResponse;
 use App\Services\Tic\Reportes\ReporteInventarioService;
 use App\Enums\TipoConsumible;
 use App\Services\Tic\Reportes\ReporteConsumosService;
+use App\Services\Tic\Reportes\ReporteContratosService;
 use App\Services\Tic\Reportes\ReporteObsolescenciaService;
 use App\Services\Tic\Reportes\ReporteSaldoConsumiblesService;
 use App\Services\Tic\Reportes\ReporteSatisfaccionService;
@@ -18,6 +20,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Facades\Excel;
@@ -129,6 +132,36 @@ final class ReporteTicController extends Controller
             'vista'     => 'pdf.tic.saldo-consumibles',
             'excel'     => fn () => ReportesTicExcel::saldoConsumibles($reporte),
         ]);
+    }
+
+    /**
+     * Los requerimientos al proveedor por contrato (PR E): todos los contratos
+     * a quien ve la mesa entera; al administrador, los que administra hoy.
+     */
+    public function contratos(Request $request, ReporteContratosService $servicio): JsonResponse|BinaryFileResponse|Response
+    {
+        $filtros = $request->validate(['contrato_vigencia_id' => ['nullable', 'integer']], [], ['contrato_vigencia_id' => 'contrato']);
+        [$desde, $hasta] = $this->rango($request);
+        $contratoId = isset($filtros['contrato_vigencia_id']) ? (int) $filtros['contrato_vigencia_id'] : null;
+        $reporte = $servicio->generar($desde, $hasta, $contratoId, $request->user());
+        $uno = $contratoId !== null ? ($reporte['contratos'][0] ?? null) : null;
+        $periodo = 'Escalados del ' . $desde->format('d/m/Y') . ' al ' . $hasta->format('d/m/Y');
+
+        return $this->responder($request, $reporte, [
+            'archivo'   => 'requerimientos-al-proveedor-' . ($uno ? Str::slug($uno['proceso']) . '-' : '') . "{$reporte['desde']}-a-{$reporte['hasta']}",
+            'titulo'    => $uno ? "Requerimientos al proveedor · {$uno['proceso']}" : 'Requerimientos al proveedor por contrato',
+            'subtitulo' => $uno
+                ? $periodo . ($uno['proveedor'] ? " · {$uno['proveedor']}" : '') . ($uno['administrador'] ? " · administra {$uno['administrador']}" : '')
+                : $periodo,
+            'vista'     => 'pdf.tic.contratos',
+            'excel'     => fn () => ReporteContratosExcel::libro($reporte),
+        ]);
+    }
+
+    /** Los contratos que el usuario puede elegir en el reporte por contrato. */
+    public function contratosDisponibles(Request $request, ReporteContratosService $servicio): JsonResponse
+    {
+        return ApiResponse::ok($servicio->disponibles($request->user()), 'Contratos del reporte.');
     }
 
     /** @return array<string, list<mixed>> */

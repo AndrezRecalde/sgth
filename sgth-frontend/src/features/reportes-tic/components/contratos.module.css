@@ -1,0 +1,4 @@
+/* El RP, el folio y las fechas de un requerimiento: nunca se parten en dos renglones. */
+.codigo {
+  white-space: nowrap;
+}

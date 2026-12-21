@@ -21,6 +21,7 @@ const NOMBRE_ARCHIVO: Record<NombreReporteTic, string> = {
   satisfaccion: 'satisfaccion',
   consumos: 'consumo-de-consumibles',
   'saldo-consumibles': 'saldo-de-consumibles',
+  contratos: 'requerimientos-al-proveedor',
 }
 
 /** Descarga un reporte en Excel o en PDF, con los mismos filtros que en pantalla. */
@@ -32,5 +33,18 @@ export function useDescargaReporteTic() {
         `${NOMBRE_ARCHIVO[reporte]}-${hoyIso()}.${formato === 'excel' ? 'xlsx' : 'pdf'}`,
       ),
     onError: notificar.alFallar('No se pudo descargar el reporte'),
+  })
+}
+
+/**
+ * Los contratos del reporte por contrato (D18). Con la lista vacía, quien no
+ * ve toda la mesa no tiene la pestaña.
+ */
+export function useContratosDelReporte(habilitado = true) {
+  return useQuery({
+    queryKey: clavesReportesTic.contratosDisponibles,
+    queryFn: reportesTicService.contratosDisponibles,
+    staleTime: 5 * 60_000,
+    enabled: habilitado,
   })
 }
