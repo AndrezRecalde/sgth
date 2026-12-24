@@ -71,6 +71,8 @@ export const ROUTES = {
     /** Las campañas con que Talento Humano pide la cédula y la papeleta. */
     CAMPANAS_DOCUMENTOS: '/sgth/expediente/campanas-documentos',
     CAMPANA_DOCUMENTOS: (id: number) => `/sgth/expediente/campanas-documentos/${id}`,
+    /** Las de todos los servidores y el archivo mensual para la Contraloría. */
+    DECLARACIONES_JURAMENTADAS: '/sgth/expediente/declaraciones-juramentadas',
     ACCIONES_PERSONAL: '/sgth/expediente/acciones-personal',
     /**
      * Una sección de Acciones de Personal, y en la bandeja un estado (el

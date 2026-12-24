@@ -25,7 +25,7 @@ export function DeclaracionesTab({ servidorId }: Props) {
   const [exportarOpened, { open: abrirExportar, close: cerrarExportar }] = useDisclosure(false)
   const [editItem, setEditItem] = useState<DeclaracionJuramentada | null>(null)
   const { data: declaraciones = [], isLoading, error } = useDeclaraciones(servidorId)
-  const { eliminar } = useDeclaracionMutations(servidorId)
+  const { eliminar } = useDeclaracionMutations()
 
   const verDocumento = (id: number) =>
     declaracionService
@@ -36,7 +36,7 @@ export function DeclaracionesTab({ servidorId }: Props) {
   const columns = getDeclaracionesColumns({
     onVerDocumento: verDocumento,
     onEdit: (item) => { setEditItem(item); open() },
-    onDelete: (id) => eliminar.mutate(id),
+    onDelete: (id) => eliminar.mutate({ servidorId, id }),
   })
 
   return (

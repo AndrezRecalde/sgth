@@ -452,6 +452,12 @@ describe('findNavTrail', () => {
     expect(miga?.href).toBe(ROUTES.SGTH.EXPEDIENTE)
   })
 
+  it('las declaraciones juramentadas son de quien las registra en el expediente', () => {
+    expect(pantallas('sgth', 'admin-uath')).toContain(ROUTES.SGTH.DECLARACIONES_JURAMENTADAS)
+    expect(pantallas('sgth', 'asistente-uath')).toContain(ROUTES.SGTH.DECLARACIONES_JURAMENTADAS)
+    expect(pantallas('sgth', 'auditor')).not.toContain(ROUTES.SGTH.DECLARACIONES_JURAMENTADAS)
+  })
+
   it('elige la entrada más larga que contiene la ruta', () => {
     const miga = findNavTrail('sgth', ...sesion('admin-uath'), `${ROUTES.SGTH.SUBROGACIONES}/3`)
 

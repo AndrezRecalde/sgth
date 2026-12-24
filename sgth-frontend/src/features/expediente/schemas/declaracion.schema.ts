@@ -3,6 +3,8 @@ import { z } from 'zod/v4'
 // Sin «observaciones»: el formulario la pedía, pero la tabla no tiene esa
 // columna ni el backend la valida, así que se descartaba sin aviso.
 export const declaracionSchema = z.object({
+  // En el expediente viene puesto; en la pantalla de todos se elige.
+  servidor_id:       z.number({ message: 'Elija al servidor' }),
   tipo_declaracion:  z.enum([
     'inicio_gestion',
     'periodica',
@@ -10,6 +12,10 @@ export const declaracionSchema = z.object({
   ]),
   fecha_declaracion: z.string().min(1, 'La fecha es requerida'),
   codigo_barras:     z.string().min(1, 'El código de barras es requerido'),
+  // `null`: el vínculo que propone el sistema. Solo se guarda si se cambia.
+  contrato_id:       z.number().nullable(),
+  // Lo que dice la constancia; `null` si aún no se verificó.
+  persona_expuesta:  z.enum(['si', 'no']).nullable(),
   // El PDF escaneado, como campo del formulario (regla 07). Antes vivía en un
   // useState sin validar: los «10 MB» del placeholder no los comprobaba nadie
   // hasta que el backend lo rechazaba.
