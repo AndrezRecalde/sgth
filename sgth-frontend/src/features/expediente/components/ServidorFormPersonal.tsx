@@ -3,13 +3,13 @@
 import {
   TextInput, Select, Grid, } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
-import { Controller, useFormContext } from 'react-hook-form'
+import { Controller, useFormContext, useWatch } from 'react-hook-form'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import type { ServidorBasicoFormData } from '../schemas/servidorBasico.schema'
 import { ESTADO_CIVIL_OPTIONS, GENERO_OPTIONS, TIPO_SANGRE_OPTIONS } from '../constants/servidor'
 import { ServidorFormOrigen } from './ServidorFormOrigen'
 import { toDateValue, fromDateValue } from '@/lib/fecha'
-import { SectionHeading } from '@/components/ui'
+import { AvisoCedula, SectionHeading } from '@/components/ui'
 
 /**
  * Los campos personales de la ficha. Se lee del contexto del formulario para
@@ -20,6 +20,7 @@ export function ServidorFormPersonal() {
   const contained = useContainedInput()
   const form = useFormContext<ServidorBasicoFormData>()
   const { register, formState: { errors } } = form
+  const cedula = useWatch({ control: form.control, name: 'cedula' })
 
   return (
     <Grid>
@@ -46,6 +47,7 @@ export function ServidorFormPersonal() {
           {...register('cedula')}
           error={errors.cedula?.message}
         />
+        <AvisoCedula cedula={cedula} mt="sm" />
       </Grid.Col>
       <Grid.Col span={{ base: 12, sm: 6 }}>
         <TextInput

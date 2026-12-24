@@ -2,9 +2,10 @@
 
 import { Grid, Select, Stack, TextInput } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
-import { Controller, type Control, type FieldErrors, type UseFormRegister } from 'react-hook-form'
-import { SectionHeading } from '@/components/ui'
+import { Controller, useWatch, type Control, type FieldErrors, type UseFormRegister } from 'react-hook-form'
+import { AvisoCedula, SectionHeading } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
+import { cedulaPareceMalEscrita } from '@/lib/cedula'
 import { fromDateValueOrNull, toDateValue } from '@/lib/fecha'
 import type { InscripcionFormData } from '../../schemas/postulante.schema'
 import { ESTADO_CIVIL_OPTIONS, GENERO_OPTIONS, TIPO_SANGRE_OPTIONS } from '../../constants/postulante'
@@ -22,6 +23,7 @@ const Col = ({ md, children }: { md: number; children: React.ReactNode }) => (
 /** Identificación, nombres y datos demográficos del candidato. */
 export function DatosPostulanteCampos({ control, register, errors }: Props) {
   const contained = useContainedInput()
+  const cedula = useWatch({ control, name: 'cedula' })
   const texto = (campo: keyof InscripcionFormData, label: string, placeholder: string, extra: object = {}) => (
     <TextInput label={label} placeholder={placeholder} {...extra} {...contained}
       {...register(campo)} error={errors[campo]?.message} />
@@ -39,6 +41,11 @@ export function DatosPostulanteCampos({ control, register, errors }: Props) {
       <SectionHeading title="Identificación" />
       <Grid>
         <Col md={4}>{texto('cedula', 'Cédula de ciudadanía', '0802704171', { required: true })}</Col>
+        {/* Con esta cédula nace la ficha del servidor si se lo incorpora. En
+            teléfono va bajo su campo; en pantalla ancha, bajo la fila. */}
+        {cedulaPareceMalEscrita(cedula) && (
+          <Grid.Col span={12} order={{ md: 1 }}><AvisoCedula cedula={cedula} /></Grid.Col>
+        )}
         <Col md={4}>{texto('correo', 'Correo electrónico', 'candidato@correo.com',
           { required: true, description: 'Para notificaciones del proceso' })}</Col>
         <Col md={4}>{texto('telefono', 'Teléfono', '0991234567')}</Col>
