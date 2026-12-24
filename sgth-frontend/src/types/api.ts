@@ -1354,9 +1354,44 @@ export type DeclaracionJuramentada = {
   fecha_declaracion: string
   codigo_barras: string
   tipo_declaracion: TipoDeclaracion
-  documento_ruta: string | null
+  /** El vínculo que eligió Talento Humano; `null` si va el que propone el sistema. */
+  contrato_id: number | null
+  /** Lo que dice la constancia; `null` si aún no se verificó. */
+  persona_expuesta: boolean | null
   documento_nombre_archivo: string | null
   created_at?: string
+}
+
+/** Lo que conviene revisar de una fila antes de subir el archivo. */
+export type AvisoDeDeclaracion = {
+  codigo: 'cedula' | 'codigo' | 'repetido' | 'vinculo' | 'duplicado'
+  texto: string
+}
+
+/** Una declaración en la pantalla de todos los servidores (`DeclaracionInformadaResource`). */
+export type DeclaracionInformada = DeclaracionJuramentada & {
+  servidor: { id: number; nombre: string; cedula: string }
+  /** Con qué irá en el archivo: uno de los dos primeros va vacío. */
+  informa: { nombramiento: string; contrato: string; cargo: string }
+  /** Solo en la revisión previa al archivo. */
+  avisos?: AvisoDeDeclaracion[]
+}
+
+export type ResumenDeDeclaraciones = Record<TipoDeclaracion | 'total', number>
+
+export type VinculoParaDeclarar = {
+  id: number
+  etiqueta: string
+  cargo: string | null
+  desde: string | null
+  hasta: string | null
+  nivel_jerarquico_superior: boolean
+}
+
+/** Los vínculos de un servidor y el que propone el sistema para esa declaración. */
+export type VinculosDeDeclaracion = {
+  propuesto_id: number | null
+  vinculos: VinculoParaDeclarar[]
 }
 
 export type DeclaracionExportParams = {

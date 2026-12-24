@@ -7,19 +7,22 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Collection;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class DeclaracionJuramentada extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, LogsActivity, SoftDeletes;
 
     protected $table = 'declaraciones_juramentadas';
 
     protected $fillable = [
         'servidor_id',
+        'contrato_id',
         'fecha_declaracion',
         'codigo_barras',
         'tipo_declaracion',
+        'persona_expuesta',
         'documento_ruta',
         'documento_nombre_archivo',
     ];
@@ -29,6 +32,7 @@ class DeclaracionJuramentada extends Model
         return [
             'tipo_declaracion'  => TipoDeclaracion::class,
             'fecha_declaracion' => 'date',
+            'persona_expuesta'  => 'boolean',
         ];
     }
 
@@ -37,99 +41,21 @@ class DeclaracionJuramentada extends Model
         return $this->belongsTo(Servidor::class);
     }
 
-    /**
-     * La línea del archivo que se entrega a Contraloría.
-     *
-     * Hasta el 2026-10-03 tomaba el contrato VIGENTE HOY y el cargo de la
-     * ficha para todas las declaraciones: una de fin de gestión de quien ya
-     * salió iba sin nombramiento ni contrato, y una de inicio de 2020 con el
-     * cargo actual. Y el cargo salía siempre vacío: leía `puesto->nombre`, una
-     * columna que `puestos` no tiene.
-     *
-     * @param Collection<int, ContratoServidor>|null $contratos los del
-     *        servidor con `puesto.cargo`, para no consultarlos una vez por
-     *        línea al exportar varias.
-     */
-    public function toLineaContraloria(?Collection $contratos = null): string
+    /** El vínculo que eligió Talento Humano; sin él manda `VinculoDeLaDeclaracion`. */
+    public function contrato(): BelongsTo
     {
-        $servidor = $this->servidor;
-        $contratos ??= $servidor->contratos()->with('puesto.cargo')->get();
-        $contrato = $this->contratoDeLaDeclaracion($contratos);
-
-        $cedula          = $servidor->cedula ?? '';
-        $apellidos       = mb_strtoupper(trim(($servidor->apellido ?? '') . ' ' . ($servidor->segundo_apellido ?? '')));
-        $nombres         = mb_strtoupper(trim(($servidor->nombre ?? '') . ' ' . ($servidor->segundo_nombre ?? '')));
-        $tipoNombramiento = '';
-        $tipoContrato     = '';
-
-        if ($contrato) {
-            $tipo = $contrato->tipo_nombramiento->value ?? $contrato->tipo_nombramiento;
-            // La elección popular es un nombramiento, no un contrato: caía en
-            // el `default` de contratos e imprimía «ELECCION_POPULAR».
-            $esNombramiento = in_array($tipo, [
-                'nombramiento_permanente',
-                'nombramiento_provisional',
-                'libre_nombramiento_remocion',
-                'eleccion_popular',
-            ]);
-            if ($esNombramiento) {
-                $tipoNombramiento = match($tipo) {
-                    'nombramiento_permanente'     => 'PERMANENTE',
-                    'nombramiento_provisional'    => 'PROVISIONAL',
-                    'libre_nombramiento_remocion' => 'LIBRE NOMBRAMIENTO Y REMOCION',
-                    'eleccion_popular'            => 'ELECCION POPULAR',
-                    default                       => strtoupper($tipo),
-                };
-            } else {
-                $tipoContrato = match($tipo) {
-                    'servicios_ocasionales'   => 'SERVICIOS OCASIONALES',
-                    'codigo_trabajo'          => 'CONTRATO INDIVIDUAL DE TRABAJO A TIEMPO INDEFINIDO',
-                    'servicios_profesionales' => 'SERVICIOS PROFESIONALES',
-                    default                   => strtoupper($tipo),
-                };
-            }
-        }
-
-        $tipoDeclaracion = $this->tipo_declaracion->etiquetaContraloria();
-        $cargo = mb_strtoupper($contrato?->puesto?->cargo?->nombre ?? '');
-        $codigoBarras = $this->codigo_barras ?? '';
-
-        return implode('|', [
-            $cedula,
-            $apellidos,
-            $nombres,
-            $tipoNombramiento,
-            $tipoContrato,
-            $tipoDeclaracion,
-            $cargo,
-            $codigoBarras,
-        ]);
+        return $this->belongsTo(ContratoServidor::class, 'contrato_id');
     }
 
-    /**
-     * El vínculo al que corresponde la declaración: el vigente en su fecha.
-     * Si no hay ninguno —la de fin de gestión se presenta después de salir;
-     * la de inicio puede ser antes de entrar—, el último que empezó antes, y
-     * si tampoco, el primero que empezó después. Los anulados (borrados) no
-     * cuentan.
-     *
-     * @param Collection<int, ContratoServidor> $contratos
-     */
-    private function contratoDeLaDeclaracion(Collection $contratos): ?ContratoServidor
+    /** Un código corregido o un tipo cambiado no dejaban rastro hasta el 2026-12-24. */
+    public function getActivitylogOptions(): LogOptions
     {
-        $fecha = $this->fecha_declaracion?->toDateString();
-        if ($fecha === null) {
-            return null;
-        }
-
-        $inicio = fn (ContratoServidor $c) => $c->fecha_inicio?->toDateString() ?? '';
-        $fin    = fn (ContratoServidor $c) => $c->fecha_fin?->toDateString();
-        $orden  = fn (ContratoServidor $c) => $inicio($c) . str_pad((string) $c->id, 10, '0', STR_PAD_LEFT);
-
-        return $contratos
-            ->filter(fn ($c) => $inicio($c) <= $fecha && ($fin($c) === null || $fin($c) >= $fecha))
-            ->sortByDesc($orden)->first()
-            ?? $contratos->filter(fn ($c) => $inicio($c) <= $fecha)->sortByDesc($orden)->first()
-            ?? $contratos->filter(fn ($c) => $inicio($c) > $fecha)->sortBy($orden)->first();
+        return LogOptions::defaults()
+            ->logOnly([
+                'servidor_id', 'contrato_id', 'fecha_declaracion', 'codigo_barras',
+                'tipo_declaracion', 'persona_expuesta', 'documento_nombre_archivo',
+            ])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs();
     }
 }

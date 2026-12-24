@@ -4,12 +4,7 @@ import type { DataTableColumn } from 'mantine-datatable'
 import { StatusBadge, TableActions, confirmar } from '@/components/ui'
 import { formatFecha } from '@/lib/fecha'
 import type { DeclaracionJuramentada } from '@/types/api'
-
-const TIPO_LABELS: Record<string, string> = {
-  inicio_gestion: 'Inicio de gestión',
-  periodica: 'Periódica',
-  fin_gestion: 'Fin de gestión',
-}
+import { TIPO_DECLARACION_LABELS } from '../constants/declaraciones'
 
 type Handlers = {
   onVerDocumento: (id: number) => void
@@ -27,7 +22,7 @@ export const getDeclaracionesColumns = (
     // ancha, en un teléfono la columna de acciones taparía el año.
     width: 150,
     render: ({ tipo_declaracion }) => (
-      <StatusBadge>{TIPO_LABELS[tipo_declaracion] ?? tipo_declaracion}</StatusBadge>
+      <StatusBadge>{TIPO_DECLARACION_LABELS[tipo_declaracion]}</StatusBadge>
     ),
   },
   {
@@ -56,7 +51,7 @@ export const getDeclaracionesColumns = (
           label: 'Ver documento',
           // Se abre, no se descarga.
           icon: <IconEye size={14} />,
-          hidden: !item.documento_ruta,
+          hidden: !item.documento_nombre_archivo,
           onClick: () => onVerDocumento(item.id),
         },
         {

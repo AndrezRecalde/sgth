@@ -1,0 +1,180 @@
+<?php
+
+namespace App\Services\Expediente\Declaraciones;
+
+use App\Models\Expediente\DeclaracionJuramentada;
+use App\Support\CedulaEcuador;
+use App\Support\NombreDelServidor;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+
+/**
+ * El archivo .txt que Talento Humano sube cada mes a la Contraloría con las
+ * declaraciones de todos los servidores
+ * (docs/diseno-declaraciones-juramentadas.md, 4.3 y sección 5).
+ *
+ * El rango es por la fecha de la declaración (Talento Humano, 2026-12-24).
+ */
+final class ArchivoContraloria
+{
+    /** Los que tienen los códigos que emite la Contraloría. Es lo observado, no una regla suya. */
+    private const DIGITOS_DEL_CODIGO = 8;
+
+    /**
+     * Las filas del rango, en el orden del archivo, con lo que conviene revisar
+     * de cada una. Ningún aviso impide descargarlo.
+     *
+     * @return Collection<int, DeclaracionInformada>
+     */
+    public function revisar(string $desde, string $hasta): Collection
+    {
+        $filas = DeclaracionesInstitucionales::informar($this->delRango($desde, $hasta));
+
+        $repetidos = $this->mismoCodigo($filas);
+        $deCadaServidor = DeclaracionesInstitucionales::informar(
+            DeclaracionJuramentada::query()
+                ->whereIn('servidor_id', $filas->map(fn (DeclaracionInformada $f) => $f->declaracion->servidor_id)->unique()->values())
+                ->with('servidor')->orderBy('fecha_declaracion')->orderBy('id')->get()
+        )->groupBy(fn (DeclaracionInformada $f) => $f->declaracion->servidor_id);
+
+        return $filas->map(fn (DeclaracionInformada $f) => $f->conAvisos(array_values(array_filter([
+            $this->avisoDeCedula($f),
+            $this->avisoDeCodigo($f),
+            $this->avisoDeRepetido($f, $repetidos->get($f->declaracion->codigo_barras, collect())),
+            $this->avisoDeVinculo($f),
+            $this->avisoDeDuplicado($f, $deCadaServidor->get($f->declaracion->servidor_id, collect())),
+        ]))));
+    }
+
+    /**
+     * El contenido: una declaración por línea, sin encabezado ni líneas vacías.
+     *
+     * @param  list<int>  $excluidas  las que Talento Humano deja fuera
+     */
+    public function texto(string $desde, string $hasta, array $excluidas = []): string
+    {
+        return DeclaracionesInstitucionales::informar(
+            $this->delRango($desde, $hasta)->reject(fn (DeclaracionJuramentada $d) => in_array($d->id, $excluidas, true))->values()
+        )->map(fn (DeclaracionInformada $f) => $f->linea->texto())->implode("\n");
+    }
+
+    /** `declaraciones_01-01-2027_31-01-2027.txt`, como lo nombraba el sistema anterior. */
+    public static function nombre(string $desde, string $hasta): string
+    {
+        return sprintf(
+            'declaraciones_%s_%s.txt',
+            Carbon::parse($desde)->format('d-m-Y'),
+            Carbon::parse($hasta)->format('d-m-Y'),
+        );
+    }
+
+    /** @return Collection<int, DeclaracionJuramentada> por apellidos, nombres y fecha */
+    private function delRango(string $desde, string $hasta): Collection
+    {
+        return DeclaracionJuramentada::query()
+            ->select('declaraciones_juramentadas.*')
+            ->join('servidores', fn ($j) => $j
+                ->on('servidores.id', '=', 'declaraciones_juramentadas.servidor_id')
+                ->whereNull('servidores.deleted_at'))
+            ->whereDate('fecha_declaracion', '>=', $desde)
+            ->whereDate('fecha_declaracion', '<=', $hasta)
+            ->with('servidor')
+            ->orderBy('servidores.apellido')->orderBy('servidores.segundo_apellido')
+            ->orderBy('servidores.nombre')->orderBy('servidores.segundo_nombre')
+            ->orderBy('fecha_declaracion')->orderBy('declaraciones_juramentadas.id')
+            ->get();
+    }
+
+    /**
+     * Las declaraciones de toda la institución que llevan alguno de esos
+     * códigos, agrupadas por código.
+     *
+     * @param  Collection<int, DeclaracionInformada>  $filas
+     * @return Collection<string, Collection<int, DeclaracionJuramentada>>
+     */
+    private function mismoCodigo(Collection $filas): Collection
+    {
+        return DeclaracionJuramentada::query()
+            ->whereHas('servidor')->with('servidor')
+            ->whereIn('codigo_barras', $filas->map(fn (DeclaracionInformada $f) => $f->declaracion->codigo_barras)->unique()->values())
+            ->orderBy('id')->get()
+            ->groupBy('codigo_barras');
+    }
+
+    /** @return array{codigo: string, texto: string}|null */
+    private function avisoDeCedula(DeclaracionInformada $f): ?array
+    {
+        $cedula = $f->linea->cedula;
+
+        return match (true) {
+            preg_match('/^\d{10}$/', $cedula) !== 1 => self::aviso('cedula', 'La cédula no tiene 10 dígitos.'),
+            CedulaEcuador::pareceMalEscrita($cedula) => self::aviso('cedula', 'La cédula puede estar mal escrita: el último dígito no corresponde a los nueve anteriores.'),
+            default => null,
+        };
+    }
+
+    /** @return array{codigo: string, texto: string}|null */
+    private function avisoDeCodigo(DeclaracionInformada $f): ?array
+    {
+        $codigo = $f->linea->codigo;
+
+        return match (true) {
+            preg_match('/^\d+$/', $codigo) !== 1 => self::aviso('codigo', 'El código tiene algo más que números. Lo habitual son 8 dígitos.'),
+            strlen($codigo) !== self::DIGITOS_DEL_CODIGO => self::aviso('codigo', 'El código tiene '.strlen($codigo).' dígitos. Lo habitual son 8.'),
+            default => null,
+        };
+    }
+
+    /**
+     * @param  Collection<int, DeclaracionJuramentada>  $conEseCodigo
+     * @return array{codigo: string, texto: string}|null
+     */
+    private function avisoDeRepetido(DeclaracionInformada $f, Collection $conEseCodigo): ?array
+    {
+        $otra = $conEseCodigo->first(fn (DeclaracionJuramentada $d) => $d->id !== $f->declaracion->id);
+
+        return $otra
+            ? self::aviso('repetido', 'El mismo código está en la declaración de '.NombreDelServidor::de($otra->servidor).'.')
+            : null;
+    }
+
+    /** @return array{codigo: string, texto: string}|null */
+    private function avisoDeVinculo(DeclaracionInformada $f): ?array
+    {
+        return match (true) {
+            $f->vinculo === null     => self::aviso('vinculo', 'No tiene ningún vínculo registrado: irá sin nombramiento, contrato ni cargo.'),
+            $f->linea->cargo === '' => self::aviso('vinculo', 'Su vínculo no tiene cargo: ese campo irá vacío.'),
+            default                  => null,
+        };
+    }
+
+    /**
+     * Dos del mismo tipo y del mismo vínculo en menos de un año. Con una
+     * periódica cada dos años y un solo inicio y un solo fin por vínculo, una de
+     * las dos suele sobrar, o es de otro vínculo.
+     *
+     * @param  Collection<int, DeclaracionInformada>  $suyas
+     * @return array{codigo: string, texto: string}|null
+     */
+    private function avisoDeDuplicado(DeclaracionInformada $f, Collection $suyas): ?array
+    {
+        $esta = $f->declaracion;
+        $otra = $suyas->first(fn (DeclaracionInformada $s) => $s->declaracion->id !== $esta->id
+            && $s->declaracion->tipo_declaracion === $esta->tipo_declaracion
+            && $s->vinculo?->id === $f->vinculo?->id
+            && abs($s->declaracion->fecha_declaracion->diffInDays($esta->fecha_declaracion)) < 365);
+
+        return $otra
+            ? self::aviso('duplicado', sprintf(
+                'Tiene otra del mismo tipo y con el mismo vínculo, del %s.',
+                $otra->declaracion->fecha_declaracion->format('d/m/Y'),
+            ))
+            : null;
+    }
+
+    /** @return array{codigo: string, texto: string} */
+    private static function aviso(string $codigo, string $texto): array
+    {
+        return ['codigo' => $codigo, 'texto' => $texto];
+    }
+}

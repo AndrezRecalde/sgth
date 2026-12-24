@@ -208,6 +208,16 @@ export const NAV_SGTH: NavGroup[] = [
             permiso: 'gestionar-campanas-documentos',
           },
           {
+            // Las de todos los servidores y el archivo que se sube cada mes a
+            // la Contraloría (docs/diseno-declaraciones-juramentadas.md). El
+            // permiso con que se registran en cada expediente. El nombre entero
+            // no cabe en el menú: lo lleva el título de la pantalla.
+            label:   'Declaraciones',
+            href:    ROUTES.SGTH.DECLARACIONES_JURAMENTADAS,
+            icon:    'IconFileCertificate',
+            permiso: 'gestionar-expediente',
+          },
+          {
             label: 'Subrogaciones y encargos',
             href:  ROUTES.SGTH.SUBROGACIONES,
             icon:  'IconArrowsExchange',

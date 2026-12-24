@@ -14,8 +14,8 @@
 <body>
     <h2>DECLARACIONES JURAMENTADAS DE BIENES</h2>
     <p>Contraloría General del Estado - Ecuador</p>
-    <p>Formato: Acuerdo 005-CG-2019 Art.7</p>
-    <p>Servidor: {{ strtoupper(($servidor->apellido ?? '').' '.($servidor->nombre ?? '')) }}</p>
+    <p>Acuerdo 031-CG-2025 de la Contraloría General del Estado</p>
+    <p>Servidor: {{ mb_strtoupper(($servidor->apellido ?? '').' '.($servidor->nombre ?? '')) }}</p>
     <p>Cédula: {{ $servidor->cedula }}</p>
     <p>Período: {{ $fechaInicio }} al {{ $fechaFin }}</p>
     <hr>
