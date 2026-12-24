@@ -47,6 +47,22 @@ final class CalendarioDeLey
         return $dias;
     }
 
+    /**
+     * El día en que se descansaría un feriado de esa fecha, con la regla
+     * general. Para proponerlo al registrar uno local.
+     *
+     * @param  iterable<CarbonImmutable>  $feriados  las fechas de los demás feriados
+     */
+    public function trasladar(CarbonImmutable $fecha, iterable $feriados): CarbonImmutable
+    {
+        $fechas = [];
+        foreach ($feriados as $feriado) {
+            $fechas[$feriado->toDateString()] = true;
+        }
+
+        return $this->descanso(TrasladoFeriado::LEY, $fecha, $fechas);
+    }
+
     /** La fecha del feriado ese año; nula si ese año no existe (un 29 de febrero). */
     private function fecha(FeriadoInstitucional $feriado, int $anio): ?CarbonImmutable
     {

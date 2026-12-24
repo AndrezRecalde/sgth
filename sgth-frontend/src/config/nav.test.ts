@@ -230,10 +230,22 @@ describe('buildNav', () => {
       ROUTES.SGTH.ASISTENCIA_VACACIONES,
       ROUTES.SGTH.ASISTENCIA_LICENCIAS,
       ROUTES.SGTH.ASISTENCIA_PERIODOS,
+      ROUTES.SGTH.ASISTENCIA_FERIADOS,
       ROUTES.SGTH.ASISTENCIA_CONSOLIDADO,
     ])
     // Desde el 2026-12-16 entra por el Inicio, con «Ausentes hoy» y sus bandejas.
     expect(inicioDelSubsistema('sgth', ...sesion('tecnico-asistencia'))).toBe(ROUTES.SGTH.HOME)
+  })
+
+  it('Feriados sale a quien ve la asistencia de todos, y a quien se le da el permiso', () => {
+    for (const rol of ['admin-uath', 'asistente-uath', 'tecnico-asistencia', 'auditor'] as const) {
+      expect(pantallas('sgth', rol), rol).toContain(ROUTES.SGTH.ASISTENCIA_FERIADOS)
+    }
+    expect(pantallas('sgth', 'recepcion')).not.toContain(ROUTES.SGTH.ASISTENCIA_FERIADOS)
+    // Gestionarlo va por permiso, no por rol: por rol, solo el administrador.
+    expect(permisosPorRol['admin-uath']).toContain('gestionar-feriados')
+    expect(permisosPorRol['asistente-uath']).not.toContain('gestionar-feriados')
+    expect(flattenNav('sgth', ['gestionar-feriados'], []).map((p) => p.href)).toContain(ROUTES.SGTH.ASISTENCIA_FERIADOS)
   })
 
   it('el expediente y la asistencia propios del Portal van con sus permisos', () => {

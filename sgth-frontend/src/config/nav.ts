@@ -323,6 +323,14 @@ export const NAV_SGTH: NavGroup[] = [
             permisos: ['gestionar-vacaciones', 'ver-asistencia-todos'],
           },
           {
+            // La consulta quien ve la asistencia de todos. Gestionarla es de
+            // `gestionar-feriados`, que a un asistente se le da por persona.
+            label:    'Feriados',
+            href:     ROUTES.SGTH.ASISTENCIA_FERIADOS,
+            icon:     'IconCalendarStar',
+            permisos: ['ver-asistencia-todos', 'gestionar-feriados'],
+          },
+          {
             // Sin guarda salía también al director y al jefe de unidad, y la
             // ruta les respondía 403.
             label:   'Consolidado de permisos',

@@ -386,6 +386,9 @@ class RolPermisoSeeder extends Seeder
             Permiso::ANULAR_PERMISO_PENDIENTE,
             Permiso::APROBAR_PERMISO_SIRHA7,
             Permiso::GESTIONAR_LICENCIAS,
+            // El calendario de feriados. A un asistente se le da a la persona
+            // desde Usuarios (docs/diseno-feriados.md, D2).
+            Permiso::GESTIONAR_FERIADOS,
             // Opera Recepción y Trabajo Social cuando no hay nadie: antes lo
             // hacía por su rol en la ruta, ahora con los permisos.
             Permiso::CONFIRMAR_RECEPCION,
