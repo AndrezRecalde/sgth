@@ -68,7 +68,7 @@ test('las horas hábiles saltan la noche, el fin de semana y los feriados', func
         ->and($c->horasEntre(Carbon::parse('2026-10-16 16:00'), Carbon::parse('2026-10-19 10:00')))->toBe(3.0);
 
     // El lunes 19 es feriado: salta al martes.
-    FeriadoInstitucional::create(['mes' => 10, 'dia' => 19, 'descripcion' => 'Feriado de prueba', 'es_nacional' => true, 'es_movil' => false]);
+    FeriadoInstitucional::create(['mes' => 10, 'dia' => 19, 'descripcion' => 'Feriado de prueba', 'es_nacional' => true]);
     expect(app(CalendarioHabil::class)->sumarHoras(Carbon::parse('2026-10-16 16:30'), 2)->format('Y-m-d H:i'))->toBe('2026-10-20 09:30');
 });
 

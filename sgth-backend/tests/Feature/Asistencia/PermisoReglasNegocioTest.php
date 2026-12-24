@@ -19,6 +19,7 @@ use App\Models\Estructura\Puesto;
 use App\Models\Estructura\UnidadAdministrativa;
 use App\Models\Expediente\Servidor;
 use App\Models\User;
+use App\Services\Asistencia\Feriados\CalendarioInstitucional;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -95,7 +96,7 @@ function proximoDiaHabil(): Carbon
 {
     $fecha = Carbon::today()->addDay();
 
-    while ($fecha->isWeekend() || FeriadoInstitucional::esFeriado($fecha)->exists()) {
+    while ($fecha->isWeekend() || app(CalendarioInstitucional::class)->esFeriado($fecha)) {
         $fecha->addDay();
     }
 
@@ -253,7 +254,7 @@ test('un permiso personal sí se registra dentro de la tolerancia', function () 
     $ayerHabil = Carbon::today();
     do {
         $ayerHabil->subDay();
-    } while ($ayerHabil->isWeekend() || FeriadoInstitucional::esFeriado($ayerHabil)->exists());
+    } while ($ayerHabil->isWeekend() || app(CalendarioInstitucional::class)->esFeriado($ayerHabil));
 
     crearPermiso(['fecha' => $ayerHabil->toDateString()])->assertStatus(201);
 });
@@ -341,10 +342,10 @@ test('el plazo de 72 horas laborables salta los feriados', function () {
     foreach ([1, 2] as $dias) {
         $feriado = $miercoles->copy()->addDays($dias);
         FeriadoInstitucional::create([
-            'fecha' => $feriado->toDateString(),
+            'mes' => $feriado->month,
+            'dia' => $feriado->day,
             'descripcion' => 'Feriado de prueba',
             'es_nacional' => true,
-            'es_movil' => true,
         ]);
     }
 

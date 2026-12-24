@@ -42,7 +42,7 @@ beforeEach(function () {
     (require database_path('migrations/2027_01_08_000000_crear_permisos_de_pasantias.php'))->up();
     $this->travelTo(Carbon::parse('2027-01-04 10:00'));
     Storage::fake('local');
-    FeriadoInstitucional::create(['mes' => 12, 'dia' => 25, 'descripcion' => 'Navidad', 'es_nacional' => true, 'es_movil' => false]);
+    FeriadoInstitucional::create(['mes' => 12, 'dia' => 25, 'descripcion' => 'Navidad', 'es_nacional' => true]);
 
     $this->planificacion = unidadDePrueba(['nombre' => 'Dirección de Planificación']);
     $this->estudios = unidadDePrueba(['nombre' => 'Jefatura de Estudios', 'nivel' => 2, 'unidad_padre_id' => $this->planificacion->id]);
@@ -326,9 +326,7 @@ it('corregir el horario o registrar un feriado después de confirmar cambia el a
     expect($avance())->toMatchArray(['horas' => 90, 'dias_programados' => 18]);
 
     // El 24 de diciembre pasa a ser feriado: deja de ser un día del horario.
-    // Se mira con un servicio nuevo: dentro de una prueba, el controlador de
-    // las peticiones anteriores ya tiene los feriados en memoria.
-    FeriadoInstitucional::create(['mes' => 12, 'dia' => 24, 'descripcion' => 'Nochebuena', 'es_nacional' => false, 'es_movil' => false]);
+    FeriadoInstitucional::create(['mes' => 12, 'dia' => 24, 'descripcion' => 'Nochebuena', 'es_nacional' => false]);
     expect(app(AsistenciaPasantia::class)->resumen($this->pasantia->fresh('meses')))
         ->toMatchArray(['horas' => 85, 'dias_programados' => 17, 'dias_asistidos' => 17]);
 });
@@ -398,6 +396,8 @@ it('el tutor que deja la institución pierde el acceso, y la ficha y «Mi equipo
 
 it('«Mis pasantes» lee los feriados las mismas veces con una pasantía que con tres', function () {
     $lecturasDeFeriados = function (): int {
+        // Una petición nueva: el calendario se lee una vez en cada una.
+        app()->forgetScopedInstances();
         DB::flushQueryLog();
         DB::enableQueryLog();
         $this->actingAs($this->jefe, 'sanctum')->getJson('/api/v1/autoservicio/mis-pasantes')->assertOk();

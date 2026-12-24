@@ -38,7 +38,7 @@ beforeEach(function () {
     }
     (require database_path('migrations/2027_01_08_000000_crear_permisos_de_pasantias.php'))->up();
     Storage::fake('local');
-    FeriadoInstitucional::create(['mes' => 12, 'dia' => 25, 'descripcion' => 'Navidad', 'es_nacional' => true, 'es_movil' => false]);
+    FeriadoInstitucional::create(['mes' => 12, 'dia' => 25, 'descripcion' => 'Navidad', 'es_nacional' => true]);
 
     $unidad = unidadDePrueba(['nombre' => 'Dirección de Planificación']);
     $puestoJefe = puestoJefeDePrueba($unidad, 'Director de Planificación');

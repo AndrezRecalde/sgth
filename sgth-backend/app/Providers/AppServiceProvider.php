@@ -56,6 +56,7 @@ use App\Contracts\Reporteria\ReporteriaServiceInterface;
 use App\Services\Reporteria\ReporteriaService;
 use App\Contracts\Asistencia\PermisoServiceInterface;
 use App\Services\Asistencia\PermisoService;
+use App\Services\Asistencia\Feriados\CalendarioInstitucional;
 use App\Contracts\Asistencia\VacacionServiceInterface;
 use App\Services\Asistencia\VacacionService;
 use App\Contracts\Autoservicio\AutoservicioServiceInterface;
@@ -76,6 +77,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Uno por petición, y por trabajo de la cola: guarda en memoria el calendario.
+        $this->app->scoped(CalendarioInstitucional::class);
+
         $this->app->bind(
             AuthServiceInterface::class,
             AuthService::class

@@ -114,12 +114,10 @@ test('solicitud_vacacion_descuenta_dias_correctamente', function () {
     if (class_exists(FeriadoInstitucional::class)) {
         $fechaFeriado = $fechaInicio->copy()->addDay();
         FeriadoInstitucional::create([
-            'fecha' => $fechaFeriado,
             'mes' => $fechaFeriado->month,
             'dia' => $fechaFeriado->day,
             'descripcion' => 'Feriado de prueba',
             'es_nacional' => true,
-            'es_movil' => false,
         ]);
     }
 
