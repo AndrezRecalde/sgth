@@ -23,7 +23,9 @@ export const getDeclaracionesColumns = (
   {
     accessor: 'tipo_declaracion',
     title: 'Tipo',
-    width: 110,
+    // «Inicio de gestión» pide 149 px; con 110 la etiqueta tapaba la fecha. Más
+    // ancha, en un teléfono la columna de acciones taparía el año.
+    width: 150,
     render: ({ tipo_declaracion }) => (
       <StatusBadge>{TIPO_LABELS[tipo_declaracion] ?? tipo_declaracion}</StatusBadge>
     ),
