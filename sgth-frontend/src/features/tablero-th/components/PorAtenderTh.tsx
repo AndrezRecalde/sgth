@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { Anchor, Divider, Group, Stack, Text } from '@mantine/core'
 import { SectionCard } from '@/components/ui'
-import { BANDEJAS, GRUPOS } from '../constants/etiquetas'
+import { BANDEJAS, BANDEJAS_DE_UNO, GRUPOS } from '../constants/etiquetas'
 import { usePuedeAbrir } from '../hooks/usePuedeAbrir'
 import type { FilaBandeja, GrupoBandeja } from '../services/inicioThService'
 
@@ -24,7 +24,7 @@ function Fila({ fila }: { fila: FilaBandeja }) {
       {/* Una bandeja vacía no se esconde: «Al día» dice que se revisó. */}
       {fila.total === 0
         ? <Text size="sm" c="dimmed" style={{ whiteSpace: 'nowrap' }}>Al día</Text>
-        : <Text size="lg" fw={700}>{fila.clave === 'novedades_por_entregar' ? 'Pendiente' : fila.total}</Text>}
+        : <Text size="lg" fw={700}>{BANDEJAS_DE_UNO.includes(fila.clave) ? 'Pendiente' : fila.total}</Text>}
     </Group>
   )
 }

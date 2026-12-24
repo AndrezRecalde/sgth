@@ -6,6 +6,7 @@ import { ModalFooter, SgthModal } from '@/components/ui'
 import { formatFecha } from '@/lib/fecha'
 import { useQuitarDia } from '../hooks/useFeriados'
 import type { DiaNoLaborable } from '../services/feriadoService'
+import { AvisoDeTramites } from './AvisoDeTramites'
 
 /**
  * Quitar un día registrado a mano. Si se repite cada año hay que decir desde
@@ -33,6 +34,7 @@ function Contenido({ dia, onClose }: { dia: DiaNoLaborable; onClose: () => void 
             </Stack>
           </Radio.Group>
         )}
+        <AvisoDeTramites fecha={dia.descanso} vuelveAContar />
       </Stack>
       <ModalFooter
         onCancel={onClose}

@@ -84,7 +84,7 @@ export const NAV_SGTH: NavGroup[] = [
         permisos: [
           'ver-estructura', 'ver-asistencia-todos', 'ver-permisos-todos', 'ver-expediente-todos',
           'confirmar-recepcion', 'aprobar-permiso-sirha7', 'validar-trabajo-social',
-          'aprobar-vacaciones', 'gestionar-vacaciones', 'gestionar-licencias',
+          'aprobar-vacaciones', 'gestionar-vacaciones', 'gestionar-licencias', 'gestionar-feriados',
           'gestionar-expediente', 'gestionar-cargas-familiares', 'cargar-documentos', 'gestionar-campanas-documentos',
           'preparar-accion-personal', 'suscribir-accion-personal', 'registrar-accion-personal', 'notificar-accion-personal',
           'entregar-novedades-nomina', 'ver-pasantias', 'ver-sumarios', 'ver-postulantes',

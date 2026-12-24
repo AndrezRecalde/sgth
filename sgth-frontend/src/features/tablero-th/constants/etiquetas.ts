@@ -7,6 +7,9 @@ export function nombreDelPeriodo(periodo: string): string {
   return new Date(`${periodo}-01T00:00:00Z`).toLocaleDateString('es-EC', { timeZone: 'UTC', month: 'long', year: 'numeric' })
 }
 
+/** Las filas que son un solo trámite: «Pendiente» dice más que un 1. */
+export const BANDEJAS_DE_UNO: ClaveBandeja[] = ['calendario_por_confirmar', 'novedades_por_entregar']
+
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 
 /** La ventana de «Próximos plazos» (`PlazosTh::DIAS`): los listados filtran con ella. */
@@ -56,6 +59,12 @@ export const BANDEJAS: Record<ClaveBandeja, {
   licencias_por_aprobar: {
     etiqueta: () => 'Licencias por aprobar',
     href: ROUTES.SGTH.ASISTENCIA_LICENCIAS,
+  },
+  calendario_por_confirmar: {
+    etiqueta: (f) => `Calendario de feriados de ${f.anio} por confirmar`,
+    // Abre en ese año: en diciembre, el siguiente.
+    href: ROUTES.SGTH.ASISTENCIA_FERIADOS,
+    pista: (f) => (f.total ? 'Compárelo con el cronograma oficial' : null),
   },
   titulos_por_validar: {
     etiqueta: () => 'Títulos por validar',

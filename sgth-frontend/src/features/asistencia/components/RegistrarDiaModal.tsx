@@ -12,6 +12,7 @@ import { fromDateValue, hoyIso, toDateValue } from '@/lib/fecha'
 import { useProponerDescanso, useRegistrarDia } from '../hooks/useFeriados'
 import type { CalendarioDeFeriados } from '../services/feriadoService'
 import { noSirveDeDescanso } from '../utils/feriados'
+import { AvisoDeTramites } from './AvisoDeTramites'
 import { diaNoLaborableSchema, type DiaNoLaborableFormData } from './feriado.schema'
 
 const TIPOS = [
@@ -48,7 +49,7 @@ function Formulario({ onClose, calendario }: Omit<Props, 'opened'>) {
     defaultValues: { tipo: 'local', nombre: '', fecha: '', descanso: '', se_repite: false, norma: '' },
   })
   const { obligatorio } = useCamposObligatorios(diaNoLaborableSchema, control)
-  const [tipo, fecha] = useWatch({ control, name: ['tipo', 'fecha'] })
+  const [tipo, fecha, descanso] = useWatch({ control, name: ['tipo', 'fecha', 'descanso'] })
   const esLocal = tipo === 'local'
 
   const ocupado = noSirveDeDescanso(dias)
@@ -194,6 +195,8 @@ function Formulario({ onClose, calendario }: Omit<Props, 'opened'>) {
             )}
           />
         )}
+
+        <AvisoDeTramites fecha={esLocal ? descanso : fecha} />
       </Stack>
     </FormModal>
   )

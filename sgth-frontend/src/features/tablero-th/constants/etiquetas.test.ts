@@ -29,6 +29,17 @@ describe('los enlaces de «Por atender»', () => {
   })
 })
 
+describe('el calendario de feriados', () => {
+  it('dice de qué año es y lleva a su pantalla, con la pista solo si falta', () => {
+    const fila = { grupo: 'asistencia', clave: 'calendario_por_confirmar', total: 1, anio: 2027 } as const
+
+    expect(BANDEJAS.calendario_por_confirmar.etiqueta(fila)).toBe('Calendario de feriados de 2027 por confirmar')
+    expect(BANDEJAS.calendario_por_confirmar.href).toBe('/sgth/asistencia/feriados')
+    expect(BANDEJAS.calendario_por_confirmar.pista?.(fila)).toBe('Compárelo con el cronograma oficial')
+    expect(BANDEJAS.calendario_por_confirmar.pista?.({ ...fila, total: 0 })).toBeNull()
+  })
+})
+
 describe('los enlaces de «Próximos plazos»', () => {
   it('una fila que junta varios lleva al listado de su tipo, filtrado', () => {
     expect(hrefDelTipoDePlazo('contrato')).toBe('/sgth/expediente?situacion=contrato_por_terminar')
