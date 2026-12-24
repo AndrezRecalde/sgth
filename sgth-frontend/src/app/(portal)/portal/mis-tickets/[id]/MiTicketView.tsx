@@ -39,7 +39,7 @@ export function MiTicketView({ id }: { id: number }) {
   }
 
   const final = t.estado === 'cerrado' || t.estado === 'anulado'
-  // Con el proveedor, una sola etapa y sin nombres (§4.5).
+  // Una etapa por cada cambio que lee el servidor, sin nombres (§4.5).
   const seguimiento = etapasParaElSolicitante(t.historial ?? [])
   const mutacion = motivo === 'reabrir' ? reabrir : anular
 
