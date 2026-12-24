@@ -46,12 +46,21 @@ const conDetalle = (principal: React.ReactNode, ...detalles: (string | null | fa
 | Las dos tablas caben a 1366 px sin apretar ninguna columna (la revisión en el
 | navegador las encontró partiendo el RP y el folio en tres renglones): lo
 | secundario va debajo de lo principal, en la misma celda.
+|
+| Todas las columnas llevan ancho, y suman menos de los 993 px que tiene la
+| tabla a 1366. Una sin ancho se encoge a su mínimo cuando la tabla no cabe: en
+| un teléfono, el contrato y el equipo quedaban en 105 px, con una palabra por
+| renglón (revisión con main, 2026-12-21). Con ancho, la tabla se desplaza.
 */
+
+/** El ancho de la tabla en una pantalla de 1366 px; las columnas no lo pasan. */
+export const ANCHO_DE_LA_TABLA = 993
 
 export const columnasContratos: DataTableColumn<ContratoDelReporte>[] = [
   {
     accessor: 'proceso',
     title: 'Contrato',
+    width: 240,
     render: (c) => conDetalle(
       <Text span size="sm" fw={500}>{c.proceso}</Text>,
       [c.tipo, c.proveedor].filter(Boolean).join(' · ') || null,
@@ -91,7 +100,7 @@ export const columnasRequerimientos = (conContrato: boolean): DataTableColumn<Re
       </Stack>
     ),
   },
-  { accessor: 'equipo', title: 'Equipo', render: (f) => f.equipo ?? '—' },
+  { accessor: 'equipo', title: 'Equipo', width: 165, render: (f) => f.equipo ?? '—' },
   {
     accessor: 'escalado_en',
     title: 'Escalado',
