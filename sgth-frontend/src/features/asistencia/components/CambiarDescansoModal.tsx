@@ -63,8 +63,8 @@ function Formulario({ dia, dias, onClose }: { dia: DiaNoLaborable; dias: DiaNoLa
     >
       <Stack gap="sm">
         <Text size="sm">
-          <b>{dia.nombre}</b> es el {diaDeLaSemana(dia.fecha)} {formatFecha(dia.fecha)}. Ahora se descansa
-          el {diaDeLaSemana(dia.descanso)} {formatFecha(dia.descanso)}.
+          <b>{dia.nombre}</b> es el {diaDeLaSemana(dia.fecha)} {formatFecha(dia.fecha)}, y se descansa{' '}
+          {dia.trasladado ? `el ${diaDeLaSemana(dia.descanso)} ${formatFecha(dia.descanso)}` : 'ese mismo día'}.
         </Text>
         <Controller
           name="descanso"

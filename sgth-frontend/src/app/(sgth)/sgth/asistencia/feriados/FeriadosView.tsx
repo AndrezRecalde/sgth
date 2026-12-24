@@ -72,7 +72,8 @@ export function FeriadosView() {
       >
         {calendario && (
           <SgthTable
-            idAccessor="clave"
+            // El Año Nuevo sale dos veces cuando el siguiente se adelanta.
+            idAccessor={(d) => `${d.anio}-${d.clave}`}
             records={calendario.dias}
             columns={columnasFeriados({ calendario, onCambiar: setCambiando, onQuitar: setQuitando })}
           />

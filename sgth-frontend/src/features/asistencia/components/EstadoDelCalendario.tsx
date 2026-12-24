@@ -35,6 +35,9 @@ export function EstadoDelCalendario({ calendario, onConfirmar }: Props) {
     )
   }
 
+  // 2026 sigue abierto y no se pide confirmar: no hay nada que decir.
+  if (!confirmado_en && !cerrado) return null
+
   return (
     <Group gap="xs">
       {confirmado_en && (

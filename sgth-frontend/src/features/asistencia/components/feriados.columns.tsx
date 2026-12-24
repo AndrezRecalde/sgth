@@ -42,9 +42,11 @@ export function columnasFeriados({ calendario, onCambiar, onQuitar }: Opciones):
     {
       accessor: 'descanso',
       title: 'Se descansa',
-      width: 240,
+      // Angosta para que la etiqueta baje y no la corte la columna fija de
+      // acciones en un teléfono.
+      width: 160,
       render: (d) => (
-        <Group gap="xs">
+        <Group gap={4}>
           <Fecha fecha={d.descanso} />
           {d.trasladado && <StatusBadge>Trasladado</StatusBadge>}
         </Group>
