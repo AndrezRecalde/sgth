@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Expediente;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Expediente\StoreDeclaracionJuramentadaRequest;
+use App\Http\Requests\Expediente\VinculosDeDeclaracionRequest;
 use App\Http\Responses\ApiResponse;
 use App\Models\Expediente\DeclaracionJuramentada;
 use App\Models\Expediente\Servidor;
+use App\Services\Expediente\Declaraciones\DeclaracionesInstitucionales;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -21,6 +23,20 @@ class DeclaracionJuramentadaController extends Controller
             ->orderByDesc('id')
             ->get();
         return ApiResponse::ok($declaraciones, 'Declaraciones juramentadas.');
+    }
+
+    /** Con qué vínculo se informaría una declaración de ese tipo y fecha, y los otros que tiene. */
+    public function vinculos(
+        VinculosDeDeclaracionRequest $request,
+        DeclaracionesInstitucionales $declaraciones,
+        int $servidorId
+    ): JsonResponse {
+        Servidor::findOrFail($servidorId);
+
+        return ApiResponse::ok(
+            $declaraciones->vinculosDe($servidorId, $request->tipo(), $request->validated('fecha_declaracion')),
+            'Vínculos del servidor.',
+        );
     }
 
     public function store(
@@ -120,10 +136,8 @@ class DeclaracionJuramentadaController extends Controller
             return ApiResponse::ok([], 'No hay declaraciones en el rango indicado.');
         }
 
-        // Los vínculos una sola vez para todo el archivo, no una por línea.
-        $contratos = $servidor->contratos()->with('puesto.cargo')->get();
         $declaraciones->each->setRelation('servidor', $servidor);
-        $lineas = $declaraciones->map(fn($d) => $d->toLineaContraloria($contratos));
+        $lineas = DeclaracionesInstitucionales::informar($declaraciones)->map(fn ($f) => $f->linea->texto());
         $contenido = $lineas->implode("\n");
         $nombreArchivo = "declaraciones_{$servidor->cedula}_{$request->fecha_inicio}_{$request->fecha_fin}";
 

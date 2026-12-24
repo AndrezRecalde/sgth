@@ -109,6 +109,7 @@ use App\Http\Controllers\Expediente\BuscarServidorController;
 use App\Http\Controllers\Expediente\ExportServidoresController;
 use App\Http\Controllers\Expediente\ContratoServidorController;
 use App\Http\Controllers\Expediente\CuentaBancariaServidorController;
+use App\Http\Controllers\Expediente\DeclaracionesContraloriaController;
 use App\Http\Controllers\Expediente\DeclaracionJuramentadaController;
 use App\Http\Controllers\Expediente\DatosPersonalesServidorController;
 use App\Http\Controllers\Expediente\DiscapacidadCargaFamiliarController;
@@ -946,6 +947,20 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
                     ->whereNumber('campana')->name('excel');
             });
 
+        // Las declaraciones juramentadas de todos los servidores y el archivo
+        // que se sube cada mes a la Contraloría
+        // (docs/diseno-declaraciones-juramentadas.md). El mismo permiso con que
+        // se registran en cada expediente.
+        Route::prefix('declaraciones-juramentadas')
+            ->middleware('permission:gestionar-expediente')
+            ->name('declaraciones-contraloria.')
+            ->group(function () {
+                Route::get('/', [DeclaracionesContraloriaController::class, 'index'])->name('index');
+                Route::get('resumen', [DeclaracionesContraloriaController::class, 'resumen'])->name('resumen');
+                Route::get('revision', [DeclaracionesContraloriaController::class, 'revision'])->name('revision');
+                Route::get('archivo', [DeclaracionesContraloriaController::class, 'archivo'])->name('archivo');
+            });
+
         // La bitácora de lo ya emitido. Mismo permiso que emitir: quien no
         // puede entregar un certificado tampoco tiene por qué saber a quién se
         // le entregó uno ni cuándo.
@@ -1007,6 +1022,7 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
                 Route::get('declaraciones-juramentadas', [DeclaracionJuramentadaController::class, 'index']);
                 Route::post('declaraciones-juramentadas', [DeclaracionJuramentadaController::class, 'store']);
                 Route::delete('declaraciones-juramentadas/{id}', [DeclaracionJuramentadaController::class, 'destroy']);
+                Route::get('declaraciones-juramentadas/vinculos', [DeclaracionJuramentadaController::class, 'vinculos']);
                 Route::get('declaraciones-juramentadas/exportar', [DeclaracionJuramentadaController::class, 'exportar']);
                 Route::get('declaraciones-juramentadas/{id}/documento', [DeclaracionJuramentadaController::class, 'verDocumento']);
                 Route::put('declaraciones-juramentadas/{id}', [DeclaracionJuramentadaController::class, 'update'])->name('declaraciones.update');

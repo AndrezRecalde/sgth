@@ -34,25 +34,11 @@ final class RucEcuador
         $tercero = $digitos[2];
 
         return match (true) {
-            $tercero <= 5  => substr($ruc, 10) !== '000' && self::modulo10($digitos),
+            $tercero <= 5  => substr($ruc, 10) !== '000' && CedulaEcuador::verificadorCorrecto($digitos),
             $tercero === 6 => substr($ruc, 9) !== '0000' && self::modulo11($digitos, [3, 2, 7, 6, 5, 4, 3, 2], 8),
             $tercero === 9 => substr($ruc, 10) !== '000' && self::modulo11($digitos, [4, 3, 2, 7, 6, 5, 4, 3, 2], 9),
             default        => false,
         };
-    }
-
-    /** Cédula: coeficientes 2,1,2,1…; los productos mayores a 9 restan 9. */
-    private static function modulo10(array $d): bool
-    {
-        $suma = 0;
-        for ($i = 0; $i < 9; $i++) {
-            $producto = $d[$i] * ($i % 2 === 0 ? 2 : 1);
-            $suma += $producto > 9 ? $producto - 9 : $producto;
-        }
-
-        $verificador = (10 - $suma % 10) % 10;
-
-        return $verificador === $d[9];
     }
 
     /** @param list<int> $coeficientes */
