@@ -29,6 +29,16 @@ export function useProponerDescanso() {
       .catch(() => null)
 }
 
+/** Los trámites en curso con ese día en su plazo. Sin caché: cambian mientras se atiende. */
+export function useTramitesEnCurso(fecha: string, anterior?: string) {
+  return useQuery({
+    queryKey: ['feriados', 'impacto', fecha, anterior ?? null],
+    queryFn: () => feriadoService.tramitesEnCurso(fecha, anterior),
+    enabled: fecha !== '',
+    staleTime: 0,
+  })
+}
+
 function useAlCambiar() {
   const qc = useQueryClient()
 

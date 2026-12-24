@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Asistencia\StoreDiaNoLaborableRequest;
 use App\Http\Responses\ApiResponse;
 use App\Services\Asistencia\Feriados\GestionCalendarioService;
+use App\Services\Asistencia\Feriados\TramitesEnCurso;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -40,6 +41,21 @@ class FeriadoController extends Controller
             'fecha'    => $fecha->toDateString(),
             'descanso' => $this->calendario->descansoPropuesto($fecha)->toDateString(),
         ], 'Descanso según la ley.');
+    }
+
+    /**
+     * Cuántos trámites en curso tienen ese día en su plazo, para avisarlo antes
+     * de guardar. Con `anterior`, también los del descanso que se mueve.
+     */
+    public function impacto(Request $request, TramitesEnCurso $tramites): JsonResponse
+    {
+        $datos = $request->validate([
+            'fecha'    => ['required', 'date_format:Y-m-d'],
+            'anterior' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+        $dias = array_map(CarbonImmutable::parse(...), array_values(array_filter($datos)));
+
+        return ApiResponse::ok($tramites->conAlguno($dias), 'Trámites en curso con ese día en su plazo.');
     }
 
     public function store(int $anio, StoreDiaNoLaborableRequest $request): JsonResponse

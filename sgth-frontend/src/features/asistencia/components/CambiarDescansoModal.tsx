@@ -3,7 +3,7 @@
 import { Stack, Text, TextInput } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { FormModal } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { useCamposObligatorios } from '@/hooks/useObligatorio'
@@ -12,6 +12,7 @@ import { formatFecha, fromDateValue, toDateValue } from '@/lib/fecha'
 import { useCambiarDescanso } from '../hooks/useFeriados'
 import type { DiaNoLaborable } from '../services/feriadoService'
 import { diaDeLaSemana, noSirveDeDescanso } from '../utils/feriados'
+import { AvisoDeTramites } from './AvisoDeTramites'
 import { cambiarDescansoSchema, type CambiarDescansoFormData } from './feriado.schema'
 
 interface Props {
@@ -38,6 +39,7 @@ function Formulario({ dia, dias, onClose }: { dia: DiaNoLaborable; dias: DiaNoLa
     defaultValues: { descanso: dia.descanso, norma: dia.norma ?? '' },
   })
   const { obligatorio } = useCamposObligatorios(cambiarDescansoSchema, control)
+  const descanso = useWatch({ control, name: 'descanso' })
 
   const guardar = async (v: CambiarDescansoFormData) => {
     try {
@@ -91,6 +93,8 @@ function Formulario({ dia, dias, onClose }: { dia: DiaNoLaborable; dias: DiaNoLa
           {...contained}
           {...register('norma')}
         />
+        {/* El mismo día, para agregarle la norma, no mueve ningún plazo. */}
+        {descanso !== dia.descanso && <AvisoDeTramites fecha={descanso} anterior={dia.descanso} />}
       </Stack>
     </FormModal>
   )

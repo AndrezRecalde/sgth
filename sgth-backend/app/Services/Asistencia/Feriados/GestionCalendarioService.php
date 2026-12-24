@@ -80,9 +80,7 @@ final class GestionCalendarioService
             'anio'            => $anio,
             'anios'           => self::anios(),
             'cerrado'         => ! $this->abierto($anio),
-            // 2026 se guardó con los días que ya se habían descansado (D6): no
-            // hay cronograma que esperar.
-            'por_confirmar'   => $this->abierto($anio) && $anio > self::PRIMER_ANIO && ! $guardado?->confirmado_en,
+            'por_confirmar'   => $this->porConfirmar($anio),
             'puede_gestionar' => $gestiona,
             'confirmado_en'   => $guardado?->confirmado_en?->toIso8601String(),
             'confirmado_por'  => $confirmo?->servidor
@@ -91,6 +89,15 @@ final class GestionCalendarioService
             'norma'           => $guardado?->norma,
             'dias'            => $filas,
         ];
+    }
+
+    /**
+     * Si falta que Talento Humano lo compare con el cronograma oficial. 2026 se
+     * guardó con los días que ya se habían descansado (D6): no hay qué esperar.
+     */
+    public function porConfirmar(int $anio): bool
+    {
+        return $this->abierto($anio) && $anio > self::PRIMER_ANIO && ! $this->calendario->guardado($anio)?->confirmado_en;
     }
 
     /** El día en que se descansaría un feriado local de esa fecha, según la ley. */

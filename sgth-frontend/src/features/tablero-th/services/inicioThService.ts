@@ -25,6 +25,7 @@ export type ClaveBandeja =
   | 'certificados_por_aprobar'
   | 'vacaciones_por_registrar'
   | 'licencias_por_aprobar'
+  | 'calendario_por_confirmar'
   | 'titulos_por_validar'
   | 'cargas_por_validar'
   | 'documentos_por_validar'
@@ -49,6 +50,8 @@ export type FilaBandeja = {
   cesaciones_automaticas?: number
   /** El mes de las novedades (Y-m). */
   periodo?: string
+  /** El año del calendario de feriados. */
+  anio?: number
 }
 
 export type TipoPlazo = 'contrato' | 'periodo_de_prueba' | 'reintegro' | 'subrogacion' | 'convenio_de_pasantia' | 'sumario'

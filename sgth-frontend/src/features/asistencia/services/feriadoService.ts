@@ -46,6 +46,15 @@ export type RegistrarDiaData = {
   norma: string | null
 }
 
+/** Cuántos trámites en curso, con su fecha ya guardada, tienen un día en su plazo. */
+export type TramitesEnCurso = {
+  permisos: number
+  vacaciones: number
+  ingresos: number
+  sumarios: number
+  tickets: number
+}
+
 const URL = '/asistencia/feriados'
 
 const calendario = (r: { data: ApiResponse<CalendarioDeFeriados> }) => r.data.datos
@@ -60,6 +69,10 @@ export const feriadoService = {
     api
       .get<ApiResponse<{ fecha: string; descanso: string }>>(`${URL}/descanso`, { params: { fecha } })
       .then((r) => r.data.datos.descanso),
+
+  /** Con `anterior`, también los del descanso que se mueve, sin repetir. */
+  tramitesEnCurso: (fecha: string, anterior?: string) =>
+    api.get<ApiResponse<TramitesEnCurso>>(`${URL}/impacto`, { params: { fecha, anterior } }).then((r) => r.data.datos),
 
   registrar: (anio: number, datos: RegistrarDiaData) =>
     api.post<ApiResponse<CalendarioDeFeriados>>(`${URL}/${anio}/dias`, datos).then(calendario),
