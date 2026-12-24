@@ -4,7 +4,7 @@ namespace App\Services\Viatico;
 
 use App\Contracts\Viatico\ViaticoServiceInterface;
 use App\Enums\EstadoViatico;
-use App\Models\Asistencia\FeriadoInstitucional;
+use App\Helpers\DiasHabilesHelper;
 use App\Models\Estructura\UnidadAdministrativa;
 use App\Models\Viatico\AutorizacionVuelo;
 use App\Models\Viatico\Viatico;
@@ -26,6 +26,8 @@ use Illuminate\Pagination\LengthAwarePaginator as Paginador;
  */
 final class BandejaViaticoService
 {
+    use DiasHabilesHelper;
+
     /**
      * Qué estados caen en cada pestaña. «Por entregar anticipo» y «listos para
      * la comisión» parten del mismo estado `aprobado` y los separa la
@@ -145,7 +147,7 @@ final class BandejaViaticoService
         // límite cuenta como uno que queda; hoy, no.
         $restantes = 0;
         for ($dia = Carbon::today()->addDay(); $dia->lte($limite->copy()->startOfDay()); $dia->addDay()) {
-            if (! $dia->isWeekend() && ! FeriadoInstitucional::esFeriado($dia)->exists()) {
+            if (! $dia->isWeekend() && ! $this->esFeriado($dia)) {
                 $restantes++;
             }
         }

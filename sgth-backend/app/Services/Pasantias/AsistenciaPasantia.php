@@ -161,7 +161,7 @@ class AsistenciaPasantia
                 'fecha'      => $fecha->toDateString(),
                 'dia'        => $fecha->dayOfWeekIso,
                 'programado' => $programado,
-                'feriado'    => $this->esFeriado($fecha, $this->feriados()),
+                'feriado'    => $this->esFeriado($fecha),
                 'futuro'     => $fecha->gt($hoy),
                 'excepcion'  => $excepcion !== null,
                 'horas'      => $excepcion ? self::horas($excepcion) : ($programado ? $jornada : null),
@@ -421,7 +421,7 @@ class AsistenciaPasantia
     {
         return $fecha->betweenIncluded($pasantia->fecha_inicio, $pasantia->fechaFin())
             && in_array($fecha->dayOfWeekIso, array_map('intval', $pasantia->dias_jornada ?? []), true)
-            && ! $this->esFeriado($fecha, $this->feriados());
+            && ! $this->esFeriado($fecha);
     }
 
     private static function horas(mixed $valor): ?float

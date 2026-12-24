@@ -77,7 +77,7 @@ final class CalendarioHabil
 
     private function esDiaHabil(Carbon $dia): bool
     {
-        return ! $dia->isWeekend() && ! $this->esFeriado($dia, $this->feriados());
+        return ! $dia->isWeekend() && ! $this->esFeriado($dia);
     }
 
     private function inicio(Carbon $dia): Carbon

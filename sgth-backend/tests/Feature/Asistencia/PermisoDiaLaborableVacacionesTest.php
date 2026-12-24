@@ -126,10 +126,10 @@ test('un permiso personal no se registra en fin de semana', function (int $dia, 
 test('ni en un feriado', function () {
     $miercoles = $this->lunes->copy()->addDays(2);
     FeriadoInstitucional::create([
-        'fecha'       => $miercoles->toDateString(),
+        'mes'         => $miercoles->month,
+        'dia'         => $miercoles->day,
         'descripcion' => 'Feriado de prueba',
         'es_nacional' => true,
-        'es_movil'    => true,
     ]);
 
     $respuesta = ($this->crear)(['fecha' => $miercoles->toDateString()]);

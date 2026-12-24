@@ -112,7 +112,7 @@ final class ReglasPrestamoService implements ReglasPrestamoServiceInterface
         if (! $reglas->presta_fines_de_semana && $momento->isWeekend()) {
             return 'cae en fin de semana, y TIC no presta esos días';
         }
-        if (! $reglas->presta_fines_de_semana && $this->esFeriado($momento, $this->feriados())) {
+        if (! $reglas->presta_fines_de_semana && $this->esFeriado($momento)) {
             return 'cae en feriado, y TIC no presta esos días';
         }
 

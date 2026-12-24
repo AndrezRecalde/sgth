@@ -122,7 +122,7 @@ test('el ingreso por acción de personal tiene 3 días hábiles desde el registr
         ->and($accion->presentacion_vence_el->toDateString())->toBe('2026-10-15');
 
     // El miércoles, feriado: se corre al viernes.
-    FeriadoInstitucional::create(['fecha' => '2026-10-14', 'mes' => 10, 'dia' => 14, 'descripcion' => 'Feriado local', 'es_movil' => true]);
+    FeriadoInstitucional::create(['mes' => 10, 'dia' => 14, 'descripcion' => 'Feriado local']);
 
     expect(($this->registrado)()->presentacion_vence_el->toDateString())->toBe('2026-10-16');
 });

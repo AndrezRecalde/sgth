@@ -49,7 +49,7 @@ test('la que termina antes de un día laborable cuenta solo lo pedido', function
 test('el feriado que sigue a la parte también se cuenta', function () {
     FeriadoInstitucional::unguard();
     FeriadoInstitucional::create([
-        'fecha' => '2026-11-27', 'descripcion' => 'Feriado de prueba', 'es_nacional' => false, 'es_movil' => true,
+        'mes' => 11, 'dia' => 27, 'descripcion' => 'Feriado de prueba', 'es_nacional' => false,
     ]);
 
     // De lunes a jueves, con el viernes feriado: hasta el domingo, siete.

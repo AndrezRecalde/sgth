@@ -459,7 +459,7 @@ class PermisoService implements PermisoServiceInterface
         $motivo = match (true) {
             $fecha->isSaturday() => 'es sábado',
             $fecha->isSunday()   => 'es domingo',
-            \App\Models\Asistencia\FeriadoInstitucional::esFeriado($fecha)->exists() => 'es feriado',
+            $this->esFeriado($fecha) => 'es feriado',
             default              => null,
         };
 
@@ -717,7 +717,7 @@ class PermisoService implements PermisoServiceInterface
                 continue;
             }
 
-            if (\App\Models\Asistencia\FeriadoInstitucional::esFeriado($fecha)->exists()) {
+            if ($this->esFeriado($fecha)) {
                 continue;
             }
 

@@ -36,6 +36,10 @@ class DatabaseSeeder extends Seeder
             CatalogoTransporteSeeder::class,
             CategoriaFacturaSeeder::class,
 
+            // Los feriados: sin ellos, los plazos en días hábiles los cuentan
+            // como laborables. Se puede volver a correr sin duplicar.
+            FeriadoInstitucionalSeeder::class,
+
             // Inventario de TIC: tipos, subtipos y ubicaciones de partida. Se
             // puede volver a correr sin duplicar.
             InventarioTiCatalogoSeeder::class,

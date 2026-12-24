@@ -33,7 +33,7 @@ beforeEach(function () {
     BienInformatico::unguard();
     $this->seed(RolPermisoSeeder::class);
     $this->travelTo(Carbon::parse('2026-10-14 09:00'));
-    FeriadoInstitucional::create(['mes' => 10, 'dia' => 9, 'descripcion' => 'Independencia de Guayaquil', 'es_nacional' => true, 'es_movil' => false]);
+    FeriadoInstitucional::create(['mes' => 10, 'dia' => 9, 'descripcion' => 'Independencia de Guayaquil', 'es_nacional' => true]);
 
     $servidor = fn (string $cedula, string $apellido, string $nombre) => Servidor::create([
         'cedula' => $cedula, 'nombre' => $nombre, 'apellido' => $apellido, 'regimen_laboral' => RegimenLaboral::LOSEP, 'estado' => true,
