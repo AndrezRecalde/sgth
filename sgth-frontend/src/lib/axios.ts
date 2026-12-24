@@ -15,6 +15,22 @@ const api = axios.create({
 });
 
 /**
+ * Una subida de archivo no es JSON.
+ *
+ * Con la cabecera JSON por defecto, axios convierte el `FormData` en JSON: el
+ * archivo sale como `{}` y el backend responde «debe ser un archivo». Cada
+ * servicio tenía que acordarse de pedir `multipart/form-data`, y seis veces no
+ * se hizo: el Portal, el PDF del contrato (#844), los memorandos de baja y de
+ * custodia, los adjuntos de comunicados y la declaración juramentada. Sin
+ * cabecera, la pone el navegador, con el límite (`boundary`) que separa las
+ * partes.
+ */
+api.interceptors.request.use((config) => {
+  if (config.data instanceof FormData) config.headers.delete('Content-Type')
+  return config
+})
+
+/**
  * El 401 del login no es una sesión caducada: es una contraseña mal escrita.
  *
  * Se trataba igual que cualquier otro 401, así que un intento fallido
