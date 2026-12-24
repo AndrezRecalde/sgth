@@ -25,6 +25,7 @@ use App\Models\Expediente\SolicitudCargaFamiliar;
 use App\Models\Nomina\EntregaNovedadesNomina;
 use App\Models\User;
 use App\Policies\Asistencia\LicenciaPolicy;
+use App\Services\Asistencia\Feriados\GestionCalendarioService;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -33,15 +34,17 @@ use Illuminate\Database\Eloquent\Builder;
  * permiso del listado al que lleva, y cuenta con la misma regla que él. Sin
  * caché: quien acaba de confirmar un permiso tiene que ver bajar la cifra.
  *
- * @phpstan-type Fila array{grupo: string, clave: string, total: int, vencen_hoy?: int, mas_antiguo?: ?string, campana?: ?string, cesaciones_automaticas?: int, periodo?: string}
+ * @phpstan-type Fila array{grupo: string, clave: string, total: int, vencen_hoy?: int, mas_antiguo?: ?string, campana?: ?string, cesaciones_automaticas?: int, periodo?: string, anio?: int}
  */
 final class BandejasTh
 {
+    public function __construct(private readonly GestionCalendarioService $feriados) {}
+
     /**
      * Las filas que el usuario puede abrir, agrupadas por `grupo`, o null si
      * no le toca ninguna.
      *
-     * @return list<array{grupo: string, clave: string, total: int, vencen_hoy?: int, mas_antiguo?: ?string, campana?: ?string, cesaciones_automaticas?: int, periodo?: string}>|null
+     * @return list<array{grupo: string, clave: string, total: int, vencen_hoy?: int, mas_antiguo?: ?string, campana?: ?string, cesaciones_automaticas?: int, periodo?: string, anio?: int}>|null
      */
     public function para(User $user): ?array
     {
@@ -58,6 +61,7 @@ final class BandejasTh
                 Permiso::APROBAR_PERMISO_SIRHA7->value,
                 Permiso::VALIDAR_TRABAJO_SOCIAL->value,
             ]) ? $this->licenciasPorAprobar($user) : null,
+            $user->can(Permiso::GESTIONAR_FERIADOS->value) ? $this->calendarioPorConfirmar() : null,
 
             // Expediente
             $user->can(Permiso::GESTIONAR_EXPEDIENTE->value) ? $this->titulosPorValidar() : null,
@@ -143,6 +147,30 @@ final class BandejasTh
                 ->whereNull('aprobado_en')
                 ->when($causas !== null, fn (Builder $q) => $q->whereIn('causa', $causas))
                 ->count(),
+        ];
+    }
+
+    /**
+     * El calendario de feriados (docs/diseno-feriados.md, D7): en diciembre, el
+     * del año siguiente, también «Al día» si ya se confirmó; el resto del año,
+     * el que corre, y solo si sigue sin confirmar.
+     *
+     * @return array{grupo: string, clave: string, total: int, anio: int}|null
+     */
+    private function calendarioPorConfirmar(): ?array
+    {
+        $anio = GestionCalendarioService::anioInicial();
+        $falta = $this->feriados->porConfirmar($anio);
+
+        if (! $falta && now()->month !== 12) {
+            return null;
+        }
+
+        return [
+            'grupo' => 'asistencia',
+            'clave' => 'calendario_por_confirmar',
+            'total' => $falta ? 1 : 0,
+            'anio'  => $anio,
         ];
     }
 

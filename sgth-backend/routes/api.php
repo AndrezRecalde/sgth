@@ -1395,6 +1395,7 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
 
         Route::middleware('permission:gestionar-feriados')->group(function () {
             Route::get('descanso', [FeriadoController::class, 'descanso'])->name('asistencia.feriados.descanso');
+            Route::get('impacto', [FeriadoController::class, 'impacto'])->name('asistencia.feriados.impacto');
             Route::post('{anio}/confirmar', [FeriadoController::class, 'confirmar'])
                 ->where('anio', '[0-9]{4}')->name('asistencia.feriados.confirmar');
             Route::post('{anio}/dias', [FeriadoController::class, 'store'])
@@ -1673,7 +1674,7 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
         ->middleware('permission:'.implode('|', [
             'ver-estructura', 'ver-asistencia-todos', 'ver-permisos-todos', 'ver-expediente-todos',
             'confirmar-recepcion', 'aprobar-permiso-sirha7', 'validar-trabajo-social',
-            'aprobar-vacaciones', 'gestionar-vacaciones', 'gestionar-licencias',
+            'aprobar-vacaciones', 'gestionar-vacaciones', 'gestionar-licencias', 'gestionar-feriados',
             'gestionar-expediente', 'gestionar-cargas-familiares', 'cargar-documentos', 'gestionar-campanas-documentos',
             'preparar-accion-personal', 'suscribir-accion-personal', 'registrar-accion-personal', 'notificar-accion-personal',
             'entregar-novedades-nomina', 'ver-pasantias', 'ver-sumarios', 'ver-postulantes',
