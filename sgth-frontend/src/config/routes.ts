@@ -106,6 +106,7 @@ export const ROUTES = {
     // Las licencias con remuneración, fuera de las vacaciones (fase 5.1).
     ASISTENCIA_LICENCIAS:   '/sgth/asistencia/licencias',
     ASISTENCIA_PERIODOS:    '/sgth/asistencia/periodos',
+    ASISTENCIA_FERIADOS:    '/sgth/asistencia/feriados',
     ASISTENCIA_CONSOLIDADO: '/sgth/asistencia/consolidado',
     CERTIFICACIONES_MEDICAS: '/sgth/certificaciones-medicas',
     DISCIPLINARIO:    '/sgth/disciplinario',
