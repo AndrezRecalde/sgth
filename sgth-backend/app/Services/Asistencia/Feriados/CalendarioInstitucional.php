@@ -62,6 +62,7 @@ final class CalendarioInstitucional
                 descanso: $d->fecha_descanso->toImmutable(),
                 feriadoId: $d->feriado_id,
                 norma: $d->norma,
+                id: $d->id,
             ))->all() ?? $this->ley->dias($this->catalogo ??= FeriadoInstitucional::orderBy('id')->get(), $anio);
     }
 
@@ -101,7 +102,8 @@ final class CalendarioInstitucional
         $this->dias = $this->descansos = [];
     }
 
-    private function guardado(int $anio): ?CalendarioFeriados
+    /** El calendario guardado de ese año; nulo si todavía es la propuesta de la ley. */
+    public function guardado(int $anio): ?CalendarioFeriados
     {
         $this->guardados ??= CalendarioFeriados::with('dias')->get()->keyBy('anio');
 

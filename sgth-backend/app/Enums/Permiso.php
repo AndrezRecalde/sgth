@@ -153,6 +153,12 @@ enum Permiso: string
     // Como `ver-asistencia-unidad`: desde el 2026-11-13 solo es guarda del
     // menú de Talento Humano; lo de la unidad sale del puesto de jefatura.
     case VER_VACACIONES_UNIDAD = 'ver-vacaciones-unidad';
+    // El calendario de feriados (docs/diseno-feriados.md, 7.1): registrar,
+    // cambiar, quitar y confirmar el año. Un día mal puesto mueve los plazos de
+    // varios módulos, así que por rol solo va en admin-uath; a un asistente de
+    // Talento Humano TI se lo da como permiso adicional. Consultarlo va con
+    // `ver-asistencia-todos`.
+    case GESTIONAR_FERIADOS = 'gestionar-feriados';
     // Aquí estaba `puede-marcar-online`, retirado el 2026-10-28
     // (docs/plan-roles-y-accesos.md, PR 16): no lo comprobaba nada y se
     // confundía con `marcar-en-linea`, que es el que manda.

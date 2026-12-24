@@ -8,6 +8,7 @@ use App\Http\Controllers\Asistencia\PeriodoVacacionController;
 use App\Http\Controllers\Asistencia\PermisoServidorController;
 use App\Http\Controllers\Asistencia\PermisoSirha7Controller;
 use App\Http\Controllers\Asistencia\CertificadoAprobacionController;
+use App\Http\Controllers\Asistencia\FeriadoController;
 use App\Http\Controllers\Asistencia\LicenciaController;
 use App\Http\Controllers\Asistencia\VacacionController;
 use App\Http\Controllers\Auth\AuthController;
@@ -1384,6 +1385,26 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
                 [PeriodoVacacionController::class, 'vencerExcedente']
             )->name('periodos.vencer-excedente');
         });
+
+    // El calendario de feriados (docs/diseno-feriados.md, sección 7). Un año sin
+    // guardar todavía no tiene ids: `clave` nombra el día en los dos casos.
+    Route::prefix('asistencia/feriados')->group(function () {
+        Route::get('/', [FeriadoController::class, 'index'])
+            ->middleware('permission:ver-asistencia-todos|gestionar-feriados')
+            ->name('asistencia.feriados.index');
+
+        Route::middleware('permission:gestionar-feriados')->group(function () {
+            Route::get('descanso', [FeriadoController::class, 'descanso'])->name('asistencia.feriados.descanso');
+            Route::post('{anio}/confirmar', [FeriadoController::class, 'confirmar'])
+                ->where('anio', '[0-9]{4}')->name('asistencia.feriados.confirmar');
+            Route::post('{anio}/dias', [FeriadoController::class, 'store'])
+                ->where('anio', '[0-9]{4}')->name('asistencia.feriados.dias.store');
+            Route::put('{anio}/dias/{clave}', [FeriadoController::class, 'update'])
+                ->where(['anio' => '[0-9]{4}', 'clave' => '[fd][0-9]{1,18}'])->name('asistencia.feriados.dias.update');
+            Route::delete('{anio}/dias/{clave}', [FeriadoController::class, 'destroy'])
+                ->where(['anio' => '[0-9]{4}', 'clave' => '[fd][0-9]{1,18}'])->name('asistencia.feriados.dias.destroy');
+        });
+    });
 
     // El consolidado es un informe de toda la institución: nombres, cédulas,
     // unidades y horas de ausencia de cada servidor. Estaba abierto a

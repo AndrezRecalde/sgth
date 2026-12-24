@@ -137,6 +137,7 @@ class PermisoController extends Controller
             str_contains($permiso, 'asistencia') ||
             str_contains($permiso, 'permiso') ||
             str_contains($permiso, 'vacacion') ||
+            str_contains($permiso, 'feriados') ||
             $permiso === 'marcar-en-linea'
                 => 'Asistencia',
 
