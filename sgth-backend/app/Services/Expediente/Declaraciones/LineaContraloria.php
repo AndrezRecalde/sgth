@@ -51,9 +51,10 @@ final readonly class LineaContraloria
      * Los textos son los de la pantalla de la Contraloría, menos dos que no
      * menciona:
      * - la elección popular va como PERIODO FIJO (Talento Humano, 2026-12-24);
-     * - los servicios profesionales, por confirmar: Talento Humano dijo que el
-     *   archivo de enero de 2026 se aceptó después de corregirlo, y falta saber
-     *   con qué texto quedaron esas filas. Se cambia aquí y en ningún otro sitio.
+     * - los servicios profesionales van con ese mismo nombre (Talento Humano,
+     *   2026-12-25). El archivo de enero de 2026 se aceptó después de
+     *   corregirlo y ya no lo tienen, así que solo la primera carga dirá si la
+     *   plataforma lo acepta. Se cambia aquí y en ningún otro sitio.
      *
      * @return array{0: string, 1: string}
      */
