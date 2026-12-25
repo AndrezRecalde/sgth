@@ -1,10 +1,15 @@
 import { ROUTES } from '@/config/routes'
-import { formatFechaMes } from '@/lib/fecha'
+import { formatFechaMes, hoyIso, sumarDias, sumarMeses } from '@/lib/fecha'
 import type { ClaveBandeja, FilaBandeja, GrupoBandeja, Plazo, TipoPlazo, TipoSeguimiento } from '../services/inicioThService'
 
 /** El nombre del mes de un período `AAAA-MM`: «noviembre de 2026». */
 export function nombreDelPeriodo(periodo: string): string {
   return new Date(`${periodo}-01T00:00:00Z`).toLocaleDateString('es-EC', { timeZone: 'UTC', month: 'long', year: 'numeric' })
+}
+
+/** «10 de enero». */
+function diaYMes(fecha: string): string {
+  return new Date(`${fecha}T00:00:00Z`).toLocaleDateString('es-EC', { timeZone: 'UTC', day: 'numeric', month: 'long' })
 }
 
 /** Las filas que son un solo trámite: «Pendiente» dice más que un 1. */
@@ -23,6 +28,28 @@ export const GRUPOS: Record<GrupoBandeja, string> = {
 }
 
 /**
+ * A lo que falta hacer con las declaraciones del mes: las que no van en ningún
+ * archivo, el archivo por subir o quién no la ha presentado.
+ */
+function hrefDeLasDeclaraciones({ periodo = '', desde, total, sin_presentar }: FilaBandeja): string {
+  if (desde) {
+    const hasta = sumarDias(sumarMeses(`${periodo}-01`, 1), -1)
+    return ROUTES.SGTH.DECLARACIONES_JURAMENTADAS_EN({ estado: 'por_informar', desde, hasta })
+  }
+  if (total) return ROUTES.SGTH.DECLARACIONES_JURAMENTADAS_EN({ pestana: 'envios' })
+  if (sin_presentar) return ROUTES.SGTH.DECLARACIONES_JURAMENTADAS_EN({ pestana: 'por-presentar', mes: periodo })
+  return ROUTES.SGTH.DECLARACIONES_JURAMENTADAS
+}
+
+function pistaDeLasDeclaraciones({ limite = '', desde, total, sin_presentar }: FilaBandeja): string {
+  return [
+    `${hoyIso() > limite ? 'El plazo terminó el' : 'Hasta el'} ${diaYMes(limite)}`,
+    total > 0 && !desde && 'falta subir el archivo o marcarlo como subido',
+    sin_presentar && `${sin_presentar === 1 ? 'falta' : 'faltan'} ${sin_presentar} por presentar`,
+  ].filter(Boolean).join(' · ')
+}
+
+/**
  * Cada fila de «Por atender»: su nombre, el listado al que lleva y la pista
  * que la acompaña (docs/diseno-inicio-talento-humano.md, 4.3).
  *
@@ -33,7 +60,7 @@ export const GRUPOS: Record<GrupoBandeja, string> = {
  */
 export const BANDEJAS: Record<ClaveBandeja, {
   etiqueta: (f: FilaBandeja) => string
-  href: string
+  href: string | ((f: FilaBandeja) => string)
   pista?: (f: FilaBandeja) => string | null
 }> = {
   permisos_por_confirmar: {
@@ -78,6 +105,11 @@ export const BANDEJAS: Record<ClaveBandeja, {
     etiqueta: () => 'Documentos por validar',
     href: ROUTES.SGTH.DOCUMENTOS_POR_VALIDAR,
     pista: (f) => (f.campana ? `Campaña abierta: ${f.campana}` : null),
+  },
+  declaraciones_por_informar: {
+    etiqueta: (f) => `Declaraciones${f.periodo ? ` de ${nombreDelPeriodo(f.periodo)}` : ''} por informar`,
+    href: hrefDeLasDeclaraciones,
+    pista: pistaDeLasDeclaraciones,
   },
   solicitudes_de_accion: {
     etiqueta: () => 'Solicitudes de acción de personal',

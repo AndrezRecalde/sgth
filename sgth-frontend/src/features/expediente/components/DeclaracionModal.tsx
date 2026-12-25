@@ -2,17 +2,18 @@
 
 import { Button, Grid, Select, Stack, Text } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
-import { Controller, useForm, useWatch, type DefaultValues } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ModalFooter, SgthModal } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { useCamposObligatorios } from '@/hooks/useObligatorio'
 import { erroresAlFormulario } from '@/lib/erroresAlFormulario'
 import { fromDateValue, toDateValue } from '@/lib/fecha'
-import type { DeclaracionJuramentada } from '@/types/api'
+import type { DeclaracionJuramentada, DeclaracionPorPresentar } from '@/types/api'
 import { TIPO_DECLARACION_OPTIONS } from '../constants/declaraciones'
 import { useDeclaracionMutations } from '../hooks/useDeclaracionMutations'
 import { declaracionSchema, type DeclaracionFormData } from '../schemas/declaracion.schema'
+import { valoresDeLaDeclaracion } from '../utils/valoresDeLaDeclaracion'
 import { AvisoDeEnvio } from './AvisoDeEnvio'
 import { BuscarServidorSelect } from './BuscarServidorSelect'
 import { ConstanciaDeLaDeclaracion } from './ConstanciaDeLaDeclaracion'
@@ -24,35 +25,25 @@ interface Props {
   /** El del expediente abierto. Sin él, el formulario pide elegir al servidor. */
   servidorId?: number
   initialValues?: DeclaracionJuramentada | null
-  /** De quién es, al corregirla fuera de su expediente. */
+  /** La fila de «Por presentar»: trae puestos el servidor, el tipo y su vínculo. */
+  falta?: DeclaracionPorPresentar | null
+  /** De quién es, fuera de su expediente. */
   titular?: { nombre: string; cedula: string }
 }
 
-function valoresIniciales(servidorId?: number, d?: DeclaracionJuramentada | null): DefaultValues<DeclaracionFormData> {
-  return {
-    ...(servidorId === undefined ? {} : { servidor_id: servidorId }),
-    tipo_declaracion:  d?.tipo_declaracion ?? 'inicio_gestion',
-    fecha_declaracion: d?.fecha_declaracion?.split('T')[0] ?? '',
-    codigo_barras:     d?.codigo_barras ?? '',
-    contrato_id:       d?.contrato_id ?? null,
-    persona_expuesta:  d?.persona_expuesta == null ? null : d.persona_expuesta ? 'si' : 'no',
-    documento:         null,
-  }
-}
-
 // El padre lo monta con `key` por declaración: los valores iniciales bastan.
-export function DeclaracionModal({ opened, onClose, servidorId, initialValues, titular }: Props) {
+export function DeclaracionModal({ opened, onClose, servidorId, initialValues, falta, titular }: Props) {
   const contained = useContainedInput()
   const { crear, editar } = useDeclaracionMutations()
   const isEditing = !!initialValues
-  const eligeServidor = servidorId === undefined && !isEditing
+  const eligeServidor = servidorId === undefined && !isEditing && !falta
   const guardando = crear.isPending || editar.isPending
 
   const {
     control, handleSubmit, reset, resetField, setError, setValue, formState: { errors },
   } = useForm<DeclaracionFormData>({
     resolver: zodResolver(declaracionSchema),
-    defaultValues: valoresIniciales(initialValues?.servidor_id ?? servidorId, initialValues),
+    defaultValues: valoresDeLaDeclaracion({ servidorId, declaracion: initialValues, falta }),
   })
   const { obligatorio } = useCamposObligatorios(declaracionSchema, control)
   const [elServidor, tipo, fecha, personaExpuesta] = useWatch({
@@ -60,7 +51,7 @@ export function DeclaracionModal({ opened, onClose, servidorId, initialValues, t
   })
 
   const cerrar = () => {
-    reset(valoresIniciales(servidorId))
+    reset(valoresDeLaDeclaracion({ servidorId, falta }))
     onClose()
   }
 
@@ -76,7 +67,7 @@ export function DeclaracionModal({ opened, onClose, servidorId, initialValues, t
 
   // Se quedan el tipo y la fecha: las constancias suelen llegar en grupo.
   const seguirConOtra = ({ tipo_declaracion, fecha_declaracion }: DeclaracionFormData) =>
-    reset({ ...valoresIniciales(servidorId), tipo_declaracion, fecha_declaracion })
+    reset({ ...valoresDeLaDeclaracion({ servidorId }), tipo_declaracion, fecha_declaracion })
 
   return (
     <SgthModal
@@ -183,7 +174,7 @@ export function DeclaracionModal({ opened, onClose, servidorId, initialValues, t
           onCancel={cerrar}
           submitLabel={isEditing ? 'Guardar cambios' : 'Registrar declaración'}
           submitting={guardando}
-          leftSection={!isEditing && (
+          leftSection={!isEditing && !falta && (
             <Button variant="subtle" disabled={guardando} onClick={handleSubmit(guardar(seguirConOtra))}>
               Registrar y seguir con otra
             </Button>

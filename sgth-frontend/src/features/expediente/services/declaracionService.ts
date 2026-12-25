@@ -1,6 +1,6 @@
 import api from '@/lib/axios'
 import type {
-  ApiResponse, DeclaracionExportParams, DeclaracionInformada, DeclaracionJuramentada,
+  ApiResponse, DeclaracionExportParams, DeclaracionInformada, DeclaracionJuramentada, DeclaracionPorPresentar,
   EstadoDeclaracion, ResumenDeDeclaraciones, TipoDeclaracion, TipoNombramiento, VinculosDeDeclaracion,
 } from '@/types/api'
 import type { DeclaracionFormData } from '../schemas/declaracion.schema'
@@ -99,5 +99,11 @@ export const declaracionService = {
   revision: (hasta: string) =>
     api
       .get<ApiResponse<DeclaracionInformada[]>>(`${TODAS}/revision`, { params: { hasta } })
+      .then((r) => r.data.datos ?? []),
+
+  /** Quién entró, salió o cumple dos años ese mes (`AAAA-MM`) y no tiene su declaración. */
+  porPresentar: (mes: string) =>
+    api
+      .get<ApiResponse<DeclaracionPorPresentar[]>>(`${TODAS}/por-presentar`, { params: { mes } })
       .then((r) => r.data.datos ?? []),
 }

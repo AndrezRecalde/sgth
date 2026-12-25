@@ -73,6 +73,10 @@ export const ROUTES = {
     CAMPANA_DOCUMENTOS: (id: number) => `/sgth/expediente/campanas-documentos/${id}`,
     /** Las de todos los servidores y el archivo mensual para la Contraloría. */
     DECLARACIONES_JURAMENTADAS: '/sgth/expediente/declaraciones-juramentadas',
+    /** Una de sus pestañas o de sus filtros (el Inicio de Talento Humano). */
+    DECLARACIONES_JURAMENTADAS_EN: (
+      destino: { pestana: 'envios' } | { pestana: 'por-presentar'; mes: string } | { estado: string; desde: string; hasta: string },
+    ) => `/sgth/expediente/declaraciones-juramentadas?${new URLSearchParams(destino)}`,
     ACCIONES_PERSONAL: '/sgth/expediente/acciones-personal',
     /**
      * Una sección de Acciones de Personal, y en la bandeja un estado (el

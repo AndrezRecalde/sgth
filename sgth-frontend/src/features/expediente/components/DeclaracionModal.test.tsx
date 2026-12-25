@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MantineProvider } from '@mantine/core'
 import { theme } from '@/config/mantine.theme'
 import { formatFecha, hoyIso } from '@/lib/fecha'
-import type { DeclaracionJuramentada, VinculosDeDeclaracion } from '@/types/api'
+import type { DeclaracionJuramentada, DeclaracionPorPresentar, VinculosDeDeclaracion } from '@/types/api'
 import { DeclaracionModal } from './DeclaracionModal'
 
 const { crear, editar } = vi.hoisted(() => ({ crear: vi.fn(), editar: vi.fn() }))
@@ -35,6 +35,11 @@ vi.mock('./BuscarServidorSelect', () => ({
 const GUARDADA: DeclaracionJuramentada = {
   id: 9, servidor_id: 7, fecha_declaracion: '2026-01-05', codigo_barras: '10000001', tipo_declaracion: 'fin_gestion',
   contrato_id: 3, persona_expuesta: false, documento_nombre_archivo: null, envio: null,
+}
+
+const FALTA: DeclaracionPorPresentar = {
+  id: 'fin_gestion-3', servidor: { id: 7, nombre: 'Bone Luis', cedula: '0800000001' }, tipo_declaracion: 'fin_gestion',
+  contrato_id: 3, vinculo: 'Vínculo 3', cargo: null, fecha: '2026-01-15', limite: '2026-02-12', dias_restantes: 3,
 }
 
 const pintar = (cambios: Partial<React.ComponentProps<typeof DeclaracionModal>> = {}) =>
@@ -86,6 +91,24 @@ describe('DeclaracionModal', () => {
 
     await waitFor(() => expect(editar).toHaveBeenCalled())
     expect(editar.mock.calls[0][0]).toMatchObject({ id: 9, data: { servidor_id: 7, contrato_id: 3, persona_expuesta: 'no' } })
+  })
+
+  // Presentada tarde, la regla por la fecha la atribuiría al vínculo que siguió.
+  it('desde «Por presentar» registra la de ese servidor, ese tipo y ese vínculo', async () => {
+    const onClose = vi.fn()
+    pintar({ onClose, falta: FALTA, titular: FALTA.servidor })
+    expect(screen.getByText('Bone Luis')).toBeTruthy()
+    expect(screen.queryByText(/^Servidor:/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Registrar y seguir con otra' })).toBeNull()
+
+    fireEvent.click(screen.getByLabelText(/Fecha de declaración/))
+    fireEvent.click(document.querySelector('table button:not([data-outside])')!)
+    fireEvent.change(screen.getByLabelText(/Código de barras/), { target: { value: '10000002' } })
+    pulsar('Registrar declaración')
+
+    await waitFor(() => expect(crear).toHaveBeenCalled())
+    expect(crear.mock.calls[0][0]).toMatchObject({ servidor_id: 7, tipo_declaracion: 'fin_gestion', contrato_id: 3 })
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
   })
 
   // Cada tipo propone su vínculo: el que se eligió para un fin de gestión no

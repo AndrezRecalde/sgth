@@ -76,9 +76,9 @@ export function VinculoDeLaDeclaracion({
       ) : (
         <Select
           label="Se informará con este vínculo"
-          description={value === null
+          description={elegidoId === propuesto_id
             ? 'Lo propone el sistema por el tipo y la fecha. Cámbielo si es de otro.'
-            : 'Elegido a mano: no es el que propone el sistema.'}
+            : 'No es el que propone el sistema por el tipo y la fecha. Revise que sea el correcto.'}
           data={vinculos.map((v) => ({ value: String(v.id), label: conSusFechas(v) }))}
           allowDeselect={false}
           {...contained}

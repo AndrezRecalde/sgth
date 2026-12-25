@@ -11,18 +11,20 @@ function Fila({ fila }: { fila: FilaBandeja }) {
   const puedeAbrir = usePuedeAbrir()
   const config = BANDEJAS[fila.clave]
   const etiqueta = config.etiqueta(fila)
+  const href = typeof config.href === 'string' ? config.href : config.href(fila)
   const pista = config.pista?.(fila)
 
   return (
     <Group justify="space-between" gap="sm" wrap="nowrap" align="flex-start">
       <Stack gap={0} style={{ minWidth: 0 }}>
-        {puedeAbrir(config.href)
-          ? <Anchor size="sm" fw={500} component={Link} href={config.href}>{etiqueta}</Anchor>
+        {puedeAbrir(href)
+          ? <Anchor size="sm" fw={500} component={Link} href={href}>{etiqueta}</Anchor>
           : <Text size="sm" fw={500}>{etiqueta}</Text>}
         {pista && <Text size="xs" c="dimmed">{pista}</Text>}
       </Stack>
-      {/* Una bandeja vacía no se esconde: «Al día» dice que se revisó. */}
-      {fila.total === 0
+      {/* Una bandeja vacía no se esconde: «Al día» dice que se revisó. No lo está
+          la que sigue esperando a quien no ha presentado lo suyo. */}
+      {fila.total === 0 && !fila.sin_presentar
         ? <Text size="sm" c="dimmed" style={{ whiteSpace: 'nowrap' }}>Al día</Text>
         : <Text size="lg" fw={700}>{BANDEJAS_DE_UNO.includes(fila.clave) ? 'Pendiente' : fila.total}</Text>}
     </Group>

@@ -70,7 +70,7 @@ describe('VinculoDeLaDeclaracion', () => {
 
   it('volver al propuesto no lo fija: sigue la regla del sistema', () => {
     pintar({ value: 2 })
-    expect(screen.getByText(/Elegido a mano/)).toBeTruthy()
+    expect(screen.getByText(/No es el que propone el sistema/)).toBeTruthy()
     elegir(/Vínculo 1/)
 
     expect(alElegir).toHaveBeenCalledWith(null)
@@ -81,6 +81,13 @@ describe('VinculoDeLaDeclaracion', () => {
     pintar({ value: 9 })
 
     expect(alElegir).toHaveBeenCalledWith(null)
+  })
+
+  it('el que trae «Por presentar», si coincide con el propuesto, no avisa de nada', () => {
+    pintar({ value: 1 })
+
+    expect(screen.getByText(/Lo propone el sistema/)).toBeTruthy()
+    expect(alElegir).not.toHaveBeenCalled()
   })
 
   it('un elegido que sigue vigente no se toca', () => {

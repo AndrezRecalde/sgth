@@ -2,11 +2,11 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Select, SimpleGrid, Stack, TextInput } from '@mantine/core'
+import { Select, Stack, TextInput } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { useDebouncedValue } from '@mantine/hooks'
-import { IconDoorExit, IconFileCertificate, IconRefresh, IconUserPlus } from '@tabler/icons-react'
-import { DataState, PAGINACION_ES, SgthTable, StatCard, Toolbar, confirmar, notificar } from '@/components/ui'
+import { IconFileCertificate } from '@tabler/icons-react'
+import { DataState, PAGINACION_ES, SgthTable, Toolbar, confirmar, notificar } from '@/components/ui'
 import { ROUTES } from '@/config/routes'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { abrirArchivo } from '@/lib/archivo'
@@ -18,14 +18,18 @@ import { ESTADO_DECLARACION_OPTIONS, TIPO_DECLARACION_LABELS, TIPO_DECLARACION_O
 import { useDeclaracionMutations } from '../hooks/useDeclaracionMutations'
 import { useResumenDeDeclaraciones, useTodasLasDeclaraciones } from '../hooks/useDeclaraciones'
 import { declaracionService, type FiltrosDeclaraciones } from '../services/declaracionService'
+import type { DestinoDeDeclaraciones } from '../utils/destinoDeDeclaraciones'
 import { alEliminarla } from '../utils/envioDeLaDeclaracion'
 import { mesAnterior } from '../utils/rangoDeDeclaraciones'
 import { TIPO_NOMBRAMIENTO_OPTIONS } from '../utils/tipoNombramientoOptions'
+import { ResumenPorTipo } from './ResumenPorTipo'
 import { getDeclaracionesInformadasColumns } from './declaracionesInformadas.columns'
 
 type Rango = [string | null, string | null]
 
 interface Props {
+  /** Los filtros con que llega desde el Inicio de Talento Humano. */
+  inicial?: Pick<DestinoDeDeclaraciones, 'desde' | 'hasta' | 'estado'>
   onEditar: (d: DeclaracionInformada) => void
   /** El botón de registrar, para cuando la lista sale vacía. */
   registrar: React.ReactNode
@@ -36,13 +40,16 @@ interface Props {
  * (docs/diseno-declaraciones-juramentadas.md, 4.1). Abre en el mes anterior, el
  * que toca informar.
  */
-export function DeclaracionesRegistradas({ onEditar, registrar }: Props) {
+export function DeclaracionesRegistradas({ inicial, onEditar, registrar }: Props) {
   const router = useRouter()
   const compacto = useContainedInput('sm')
-  const [rango, setRango] = useState<Rango>(() => { const m = mesAnterior(); return [m.desde, m.hasta] })
+  const [rango, setRango] = useState<Rango>(() => {
+    const { desde, hasta } = inicial?.desde && inicial.hasta ? inicial : mesAnterior()
+    return [desde ?? null, hasta ?? null]
+  })
   const [tipo, setTipo] = useState<TipoDeclaracion | null>(null)
   const [vinculo, setVinculo] = useState<TipoNombramiento | null>(null)
-  const [estado, setEstado] = useState<EstadoDeclaracion | null>(null)
+  const [estado, setEstado] = useState<EstadoDeclaracion | null>(inicial?.estado ?? null)
   const [buscar, setBuscar] = useState('')
   const [buscarDiferido] = useDebouncedValue(buscar.trim(), 300)
   const [page, setPage] = useState(1)
@@ -79,12 +86,7 @@ export function DeclaracionesRegistradas({ onEditar, registrar }: Props) {
 
   return (
     <Stack gap="md">
-      <SimpleGrid cols={{ base: 2, md: 4 }}>
-        <StatCard label="Total" value={resumen?.total ?? 0} icon={IconFileCertificate} loading={!resumen} />
-        <StatCard label="Inicio de gestión" value={resumen?.inicio_gestion ?? 0} icon={IconUserPlus} loading={!resumen} />
-        <StatCard label="Periódica" value={resumen?.periodica ?? 0} icon={IconRefresh} loading={!resumen} />
-        <StatCard label="Fin de gestión" value={resumen?.fin_gestion ?? 0} icon={IconDoorExit} loading={!resumen} />
-      </SimpleGrid>
+      <ResumenPorTipo resumen={resumen} />
 
       <Toolbar>
         <TextInput

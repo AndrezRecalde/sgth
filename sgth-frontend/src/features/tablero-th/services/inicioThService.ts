@@ -29,6 +29,7 @@ export type ClaveBandeja =
   | 'titulos_por_validar'
   | 'cargas_por_validar'
   | 'documentos_por_validar'
+  | 'declaraciones_por_informar'
   | 'solicitudes_de_accion'
   | 'acciones_por_suscribir'
   | 'acciones_por_registrar'
@@ -48,8 +49,16 @@ export type FilaBandeja = {
   campana?: string | null
   /** Borradores que son cesaciones por contrato vencido. */
   cesaciones_automaticas?: number
-  /** El mes de las novedades (Y-m). */
+  /** El mes de las novedades o de las declaraciones (Y-m). */
   periodo?: string
+  /** La declaración por informar más antigua; vacío si todas van ya en un archivo. */
+  desde?: string | null
+  /** Las que van en un archivo sin marcar como subido. */
+  en_archivo?: number
+  /** A quiénes les tocaba declarar ese mes y no la tienen registrada. */
+  sin_presentar?: number
+  /** Hasta cuándo se informa a la Contraloría (Y-m-d). */
+  limite?: string
   /** El año del calendario de feriados. */
   anio?: number
 }
