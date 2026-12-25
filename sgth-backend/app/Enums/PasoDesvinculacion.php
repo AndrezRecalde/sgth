@@ -70,9 +70,14 @@ enum PasoDesvinculacion: string
         return in_array($this, [self::VACACIONES, self::INDEMNIZACION], true);
     }
 
-    /** Lo que no le toca al contrato civil: no es servidor (TH N6). */
+    /**
+     * Lo que no le toca al contrato civil: no es servidor (TH N6). La
+     * declaración de fin de gestión sí: la presenta todo el que preste
+     * servicios en el sector público (Acuerdo 031-CG-2025, art. 1; Talento
+     * Humano, 2026-12-25).
+     */
     public function noAplicaAServiciosProfesionales(): bool
     {
-        return in_array($this, [self::VACACIONES, self::INDEMNIZACION, self::DECLARACION, self::REINGRESO], true);
+        return in_array($this, [self::VACACIONES, self::INDEMNIZACION, self::REINGRESO], true);
     }
 }

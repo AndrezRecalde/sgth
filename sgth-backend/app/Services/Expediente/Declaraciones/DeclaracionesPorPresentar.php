@@ -186,9 +186,9 @@ final class DeclaracionesPorPresentar
 
     /**
      * Las salidas en que Talento Humano marcó que la declaración no aplica, por
-     * ejemplo por fallecimiento. No cuenta el «no aplica» que el sistema pone
-     * solo a los servicios profesionales: ellos también la presentan, y son 8
-     * de los 11 fines de gestión que se informaron en enero de 2026.
+     * ejemplo por fallecimiento. No cuenta el que nadie registró: hasta el
+     * 2026-12-25 el sistema se lo ponía a los servicios profesionales, que
+     * también la presentan, y así quedó en las salidas ya cerradas.
      *
      * @return Collection<int, int>  por contrato
      */

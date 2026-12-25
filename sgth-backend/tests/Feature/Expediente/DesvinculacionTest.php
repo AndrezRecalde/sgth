@@ -126,9 +126,45 @@ test('al contrato civil, lo que no le toca no aplica desde que nace', function (
 
     expect($pasos['vacaciones']['estado'])->toBe('no_aplica')
         ->and($pasos['indemnizacion']['estado'])->toBe('no_aplica')
-        ->and($pasos['declaracion']['estado'])->toBe('no_aplica')
         ->and($pasos['reingreso']['estado'])->toBe('no_aplica')
-        ->and($pasos['certificado']['estado'])->toBe('pendiente');
+        ->and($pasos['certificado']['estado'])->toBe('pendiente')
+        // La de fin de gestión sí la presenta (Talento Humano, 2026-12-25).
+        ->and($pasos['declaracion']['estado'])->toBe('pendiente');
+});
+
+test('la declaración del contrato civil queda hecha al registrarla', function () {
+    $civil = ($this->servidor)('servicios_profesionales');
+    $cesacion = ($this->cesar)($civil, SubtipoMovimientoPersonal::TERMINACION_MUTUO_ACUERDO);
+    $desvinculacion = Desvinculacion::where('movimiento_cierre_id', $cesacion->id)->sole();
+
+    DeclaracionJuramentada::create([
+        'servidor_id' => $civil->id, 'fecha_declaracion' => '2026-10-19', 'codigo_barras' => 'CGE-321', 'tipo_declaracion' => 'fin_gestion',
+    ]);
+
+    expect(($this->pasos)($desvinculacion)['declaracion']['estado'])->toBe('hecho');
+});
+
+test('la migración devuelve a pendiente solo el «no aplica» automático de las salidas abiertas', function () {
+    $delSistema = ['estado' => 'no_aplica', 'nota' => 'Servicios Profesionales: es un contrato civil, no un servidor (TH N6).', 'registrado_por' => null];
+    $salida = function (array $paso, string $estado = Desvinculacion::ABIERTA) {
+        $cesacion = ($this->cesar)(($this->servidor)('servicios_profesionales'), SubtipoMovimientoPersonal::TERMINACION_MUTUO_ACUERDO);
+        $desvinculacion = Desvinculacion::where('movimiento_cierre_id', $cesacion->id)->sole();
+        $desvinculacion->update(['estado' => $estado]);
+        $desvinculacion->pasos()->where('paso', 'declaracion')->update([...$paso, 'registrado_en' => now()]);
+
+        return $desvinculacion;
+    };
+    $abierta = $salida($delSistema);
+    $cerrada = $salida($delSistema, Desvinculacion::CERRADA);
+    $decidida = $salida(['estado' => 'no_aplica', 'nota' => 'Falleció.', 'registrado_por' => $this->director->id]);
+
+    (require database_path('migrations/2027_02_06_000000_declaracion_de_servicios_profesionales.php'))->up();
+
+    $paso = fn (Desvinculacion $d, string $cual = 'declaracion') => $d->pasos()->where('paso', $cual)->sole();
+    expect($paso($abierta))->estado->toBe('pendiente')->nota->toBeNull()->registrado_en->toBeNull()
+        ->and($paso($abierta, 'vacaciones')->estado)->toBe('no_aplica')
+        ->and($paso($cerrada)->estado)->toBe('no_aplica')
+        ->and($paso($decidida))->estado->toBe('no_aplica')->nota->toBe('Falleció.');
 });
 
 // ── Los pasos que se leen ───────────────────────────────────────
