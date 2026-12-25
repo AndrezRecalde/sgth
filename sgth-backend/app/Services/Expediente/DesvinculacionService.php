@@ -11,7 +11,6 @@ use App\Enums\TipoNombramiento;
 use App\Exceptions\ReglaNegocioException;
 use App\Models\Comunicacion\Credencial;
 use App\Models\Expediente\ContratoServidor;
-use App\Models\Expediente\DeclaracionJuramentada;
 use App\Models\Expediente\Desvinculacion;
 use App\Models\Expediente\DesvinculacionPaso;
 use App\Models\Expediente\EmisionCertificadoLaboral;
@@ -21,6 +20,7 @@ use App\Models\InventarioTi\PrestamoEquipo;
 use App\Models\User;
 use App\Services\Bienes\BienesACargo;
 use App\Services\Bienes\Olympo\BienOlympo;
+use App\Services\Expediente\Declaraciones\DeclaracionesPorPresentar;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -422,11 +422,10 @@ class DesvinculacionService
                 ? [$hecho, "Se emitió el {$emision->codigo} el {$emision->emitido_en->format('d/m/Y')}.", []]
                 : [$pendiente, 'Se emite desde el expediente, después de la salida.', []],
 
-            PasoDesvinculacion::DECLARACION => ($declaracion = DeclaracionJuramentada::where('servidor_id', $servidorId)
-                ->where('tipo_declaracion', TipoDeclaracion::FIN_GESTION->value)
-                ->whereDate('fecha_declaracion', '>=', $desvinculacion->contrato?->fecha_inicio?->toDateString() ?? $desvinculacion->fecha_salida->toDateString())
-                ->orderByDesc('fecha_declaracion')
-                ->first())
+            // La misma regla que «Por presentar» de Declaraciones juramentadas.
+            PasoDesvinculacion::DECLARACION => ($declaracion = DeclaracionesPorPresentar::registrada(
+                $servidorId, $desvinculacion->contrato_id, TipoDeclaracion::FIN_GESTION,
+            ))
                 ? [$hecho, "Registrada la del {$declaracion->fecha_declaracion->format('d/m/Y')}.", []]
                 : [$pendiente, 'La presenta ante la Contraloría al terminar sus funciones, y se registra en el expediente.', []],
 

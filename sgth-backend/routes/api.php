@@ -959,6 +959,7 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
                 Route::get('/', [DeclaracionesContraloriaController::class, 'index'])->name('index');
                 Route::get('resumen', [DeclaracionesContraloriaController::class, 'resumen'])->name('resumen');
                 Route::get('revision', [DeclaracionesContraloriaController::class, 'revision'])->name('revision');
+                Route::get('por-presentar', [DeclaracionesContraloriaController::class, 'porPresentar'])->name('por-presentar');
 
                 // Los archivos generados y si ya se subieron.
                 Route::get('envios', [EnviosDeclaracionesController::class, 'index'])->name('envios.index');

@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Expediente;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Expediente\FiltrosDeclaracionesRequest;
+use App\Http\Requests\Expediente\PorPresentarRequest;
 use App\Http\Requests\Expediente\RevisionContraloriaRequest;
 use App\Http\Resources\Expediente\DeclaracionInformadaResource;
+use App\Http\Resources\Expediente\DeclaracionPorPresentarResource;
 use App\Http\Responses\ApiResponse;
 use App\Services\Expediente\Declaraciones\ArchivoContraloria;
 use App\Services\Expediente\Declaraciones\DeclaracionesInstitucionales;
+use App\Services\Expediente\Declaraciones\DeclaracionesPorPresentar;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -54,6 +57,15 @@ final class DeclaracionesContraloriaController extends Controller
         return ApiResponse::ok(
             DeclaracionInformadaResource::collection($this->archivo->revisar($request->validated('hasta'))),
             'Revisión del archivo para la Contraloría.',
+        );
+    }
+
+    /** Quién entró, salió o cumple dos años ese mes y no tiene su declaración. */
+    public function porPresentar(PorPresentarRequest $request, DeclaracionesPorPresentar $faltan): JsonResponse
+    {
+        return ApiResponse::ok(
+            DeclaracionPorPresentarResource::collection($faltan->delMes($request->validated('mes'))),
+            'Declaraciones por presentar.',
         );
     }
 }

@@ -63,6 +63,25 @@ final class ArchivoContraloria
             ->map(fn (DeclaracionInformada $f) => $f->linea->texto())->implode("\n");
     }
 
+    /**
+     * Cuántas no se han informado hasta ese día: las que no van en ningún
+     * archivo, las que van en uno sin marcar como subido, y desde qué fecha hay
+     * de las primeras.
+     *
+     * @return array{por_informar: int, en_archivo: int, desde: string|null}
+     */
+    public function sinInformar(string $hasta): array
+    {
+        $hastaEseDia = fn () => DeclaracionJuramentada::query()
+            ->whereHas('servidor')->whereDate('fecha_declaracion', '<=', $hasta);
+
+        return [
+            'por_informar' => $hastaEseDia()->whereNull('envio_id')->count(),
+            'en_archivo'   => $hastaEseDia()->whereHas('envio', fn (Builder $q) => $q->whereNull('subido_en'))->count(),
+            'desde'        => $hastaEseDia()->whereNull('envio_id')->min('fecha_declaracion'),
+        ];
+    }
+
     /** `declaraciones_01-01-2027_31-01-2027.txt`, como lo nombraba el sistema anterior. */
     public static function nombre(string $desde, string $hasta): string
     {

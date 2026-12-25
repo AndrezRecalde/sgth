@@ -26,6 +26,8 @@ use App\Models\Nomina\EntregaNovedadesNomina;
 use App\Models\User;
 use App\Policies\Asistencia\LicenciaPolicy;
 use App\Services\Asistencia\Feriados\GestionCalendarioService;
+use App\Services\Expediente\Declaraciones\ArchivoContraloria;
+use App\Services\Expediente\Declaraciones\DeclaracionesPorPresentar;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -34,17 +36,24 @@ use Illuminate\Database\Eloquent\Builder;
  * permiso del listado al que lleva, y cuenta con la misma regla que él. Sin
  * caché: quien acaba de confirmar un permiso tiene que ver bajar la cifra.
  *
- * @phpstan-type Fila array{grupo: string, clave: string, total: int, vencen_hoy?: int, mas_antiguo?: ?string, campana?: ?string, cesaciones_automaticas?: int, periodo?: string, anio?: int}
+ * @phpstan-type Fila array{grupo: string, clave: string, total: int, vencen_hoy?: int, mas_antiguo?: ?string, campana?: ?string, cesaciones_automaticas?: int, periodo?: string, anio?: int, desde?: ?string, en_archivo?: int, sin_presentar?: int, limite?: string}
  */
 final class BandejasTh
 {
-    public function __construct(private readonly GestionCalendarioService $feriados) {}
+    /** Las declaraciones se informan en los diez primeros días de cada mes (Acuerdo 031-CG-2025, art. 11). */
+    private const DIA_LIMITE_DE_LA_CONTRALORIA = 10;
+
+    public function __construct(
+        private readonly GestionCalendarioService $feriados,
+        private readonly ArchivoContraloria $contraloria,
+        private readonly DeclaracionesPorPresentar $porPresentar,
+    ) {}
 
     /**
      * Las filas que el usuario puede abrir, agrupadas por `grupo`, o null si
      * no le toca ninguna.
      *
-     * @return list<array{grupo: string, clave: string, total: int, vencen_hoy?: int, mas_antiguo?: ?string, campana?: ?string, cesaciones_automaticas?: int, periodo?: string, anio?: int}>|null
+     * @return list<array{grupo: string, clave: string, total: int, vencen_hoy?: int, mas_antiguo?: ?string, campana?: ?string, cesaciones_automaticas?: int, periodo?: string, anio?: int, desde?: ?string, en_archivo?: int, sin_presentar?: int, limite?: string}>|null
      */
     public function para(User $user): ?array
     {
@@ -67,6 +76,7 @@ final class BandejasTh
             $user->can(Permiso::GESTIONAR_EXPEDIENTE->value) ? $this->titulosPorValidar() : null,
             $user->can(Permiso::GESTIONAR_CARGAS_FAMILIARES->value) ? $this->cargasPorValidar() : null,
             $user->can(Permiso::CARGAR_DOCUMENTOS->value) ? $this->documentosPorValidar() : null,
+            $user->can(Permiso::GESTIONAR_EXPEDIENTE->value) ? $this->declaracionesPorInformar() : null,
 
             // Acciones de personal, por paso
             $user->can(Permiso::PREPARAR_ACCION_PERSONAL->value) ? $this->solicitudesDeAccion() : null,
@@ -202,6 +212,42 @@ final class BandejasTh
             'clave'   => 'documentos_por_validar',
             'total'   => EntregaDocumento::where('estado', EstadoEntregaDocumento::POR_VALIDAR->value)->count(),
             'campana' => CampanaDocumentos::abiertas()->orderBy('cierra_el')->orderBy('id')->value('nombre'),
+        ];
+    }
+
+    /**
+     * Las declaraciones juramentadas del mes anterior que faltan por informar a
+     * la Contraloría (docs/diseno-declaraciones-juramentadas.md, 4.6): del 1 al
+     * 10, siempre; después, solo si queda alguna. También las de antes que
+     * nadie informó.
+     *
+     * Generar el archivo no es informarlo: si ya van todas en uno, cuenta esas
+     * hasta que se marque como subido. `sin_presentar`: a quiénes les tocaba ese
+     * mes y no tienen ninguna registrada. Sin esa cifra, un mes que nadie ha
+     * registrado diría «Al día».
+     *
+     * @return array{grupo: string, clave: string, total: int, periodo: string, desde: ?string, en_archivo: int, sin_presentar: int, limite: string}|null
+     */
+    private function declaracionesPorInformar(): ?array
+    {
+        $mes = today()->startOfMonth()->subMonth();
+        $sinInformar = $this->contraloria->sinInformar($mes->copy()->endOfMonth()->toDateString());
+        $total = $sinInformar['por_informar'] ?: $sinInformar['en_archivo'];
+
+        if ($total === 0 && today()->day > self::DIA_LIMITE_DE_LA_CONTRALORIA) {
+            return null;
+        }
+
+        return [
+            'grupo'         => 'expediente',
+            'clave'         => 'declaraciones_por_informar',
+            'total'         => $total,
+            'periodo'       => $mes->format('Y-m'),
+            // Vacío si ninguna falta por poner en un archivo.
+            'desde'         => $sinInformar['desde'],
+            'en_archivo'    => $sinInformar['en_archivo'],
+            'sin_presentar' => $this->porPresentar->delMes($mes->format('Y-m'))->count(),
+            'limite'        => today()->setDay(self::DIA_LIMITE_DE_LA_CONTRALORIA)->toDateString(),
         ];
     }
 
