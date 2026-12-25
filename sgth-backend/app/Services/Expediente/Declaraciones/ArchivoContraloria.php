@@ -5,6 +5,7 @@ namespace App\Services\Expediente\Declaraciones;
 use App\Models\Expediente\DeclaracionJuramentada;
 use App\Support\CedulaEcuador;
 use App\Support\NombreDelServidor;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -21,14 +22,19 @@ final class ArchivoContraloria
     private const DIGITOS_DEL_CODIGO = 8;
 
     /**
-     * Las filas del rango, en el orden del archivo, con lo que conviene revisar
-     * de cada una. Ningún aviso impide descargarlo.
+     * Las que siguen por informar hasta ese día, en el orden del archivo, con lo
+     * que conviene revisar de cada una. Ningún aviso impide generarlo.
+     *
+     * Sin fecha de inicio: una registrada tarde, con la fecha de un mes que ya se
+     * informó, entra en el siguiente archivo en lugar de perderse (4.3).
      *
      * @return Collection<int, DeclaracionInformada>
      */
-    public function revisar(string $desde, string $hasta): Collection
+    public function revisar(string $hasta): Collection
     {
-        $filas = DeclaracionesInstitucionales::informar($this->delRango($desde, $hasta));
+        $filas = DeclaracionesInstitucionales::informar(
+            $this->enOrden()->whereNull('envio_id')->whereDate('fecha_declaracion', '<=', $hasta)->get()
+        );
 
         $repetidos = $this->mismoCodigo($filas);
         $deCadaServidor = DeclaracionesInstitucionales::informar(
@@ -49,13 +55,12 @@ final class ArchivoContraloria
     /**
      * El contenido: una declaración por línea, sin encabezado ni líneas vacías.
      *
-     * @param  list<int>  $excluidas  las que Talento Humano deja fuera
+     * @param  Collection<int, int>  $ids  las declaraciones que lleva
      */
-    public function texto(string $desde, string $hasta, array $excluidas = []): string
+    public function texto(Collection $ids): string
     {
-        return DeclaracionesInstitucionales::informar(
-            $this->delRango($desde, $hasta)->reject(fn (DeclaracionJuramentada $d) => in_array($d->id, $excluidas, true))->values()
-        )->map(fn (DeclaracionInformada $f) => $f->linea->texto())->implode("\n");
+        return DeclaracionesInstitucionales::informar($this->enOrden()->whereKey($ids)->get())
+            ->map(fn (DeclaracionInformada $f) => $f->linea->texto())->implode("\n");
     }
 
     /** `declaraciones_01-01-2027_31-01-2027.txt`, como lo nombraba el sistema anterior. */
@@ -68,21 +73,18 @@ final class ArchivoContraloria
         );
     }
 
-    /** @return Collection<int, DeclaracionJuramentada> por apellidos, nombres y fecha */
-    private function delRango(string $desde, string $hasta): Collection
+    /** @return Builder<DeclaracionJuramentada> por apellidos, nombres y fecha */
+    private function enOrden(): Builder
     {
         return DeclaracionJuramentada::query()
             ->select('declaraciones_juramentadas.*')
             ->join('servidores', fn ($j) => $j
                 ->on('servidores.id', '=', 'declaraciones_juramentadas.servidor_id')
                 ->whereNull('servidores.deleted_at'))
-            ->whereDate('fecha_declaracion', '>=', $desde)
-            ->whereDate('fecha_declaracion', '<=', $hasta)
-            ->with('servidor')
+            ->with(['servidor', 'envio'])
             ->orderBy('servidores.apellido')->orderBy('servidores.segundo_apellido')
             ->orderBy('servidores.nombre')->orderBy('servidores.segundo_nombre')
-            ->orderBy('fecha_declaracion')->orderBy('declaraciones_juramentadas.id')
-            ->get();
+            ->orderBy('fecha_declaracion')->orderBy('declaraciones_juramentadas.id');
     }
 
     /**

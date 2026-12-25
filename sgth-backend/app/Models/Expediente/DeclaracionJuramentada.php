@@ -47,6 +47,12 @@ class DeclaracionJuramentada extends Model
         return $this->belongsTo(ContratoServidor::class, 'contrato_id');
     }
 
+    /** El archivo para la Contraloría que la lleva. Vacío: está por informar. */
+    public function envio(): BelongsTo
+    {
+        return $this->belongsTo(EnvioDeclaraciones::class, 'envio_id');
+    }
+
     /** Un código corregido o un tipo cambiado no dejaban rastro hasta el 2026-12-24. */
     public function getActivitylogOptions(): LogOptions
     {

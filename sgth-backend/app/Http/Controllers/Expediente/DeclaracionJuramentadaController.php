@@ -19,9 +19,11 @@ class DeclaracionJuramentadaController extends Controller
     {
         $servidor = Servidor::findOrFail($servidorId);
         $declaraciones = $servidor->declaracionesJuramentadas()
+            ->with('envio')
             ->orderByDesc('fecha_declaracion')
             ->orderByDesc('id')
-            ->get();
+            ->get()
+            ->map(fn (DeclaracionJuramentada $d) => [...$d->attributesToArray(), 'envio' => $d->envio?->enLaDeclaracion()]);
         return ApiResponse::ok($declaraciones, 'Declaraciones juramentadas.');
     }
 
