@@ -1348,6 +1348,15 @@ export type TipoDeclaracion =
   | 'periodica'
   | 'fin_gestion'
 
+/** El archivo para la Contraloría que lleva una declaración. Sin `subido_en`, todavía no se sube. */
+export type EnvioDeLaDeclaracion = {
+  id: number
+  generado_en: string
+  subido_en: string | null
+}
+
+export type EstadoDeclaracion = 'por_informar' | 'en_archivo' | 'informada'
+
 export type DeclaracionJuramentada = {
   id: number
   servidor_id: number
@@ -1359,7 +1368,23 @@ export type DeclaracionJuramentada = {
   /** Lo que dice la constancia; `null` si aún no se verificó. */
   persona_expuesta: boolean | null
   documento_nombre_archivo: string | null
+  /** `null` si sigue por informar. */
+  envio: EnvioDeLaDeclaracion | null
   created_at?: string
+}
+
+/** Un archivo generado para la Contraloría (`EnvioDeclaracionesResource`). */
+export type EnvioDeclaraciones = {
+  id: number
+  desde: string
+  hasta: string
+  filas: number
+  nombre_archivo: string
+  generado_en: string
+  generado_por: string | null
+  subido_en: string | null
+  subido_por: string | null
+  nota: string | null
 }
 
 /** Lo que conviene revisar de una fila antes de subir el archivo. */

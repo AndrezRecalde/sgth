@@ -34,7 +34,7 @@ vi.mock('./BuscarServidorSelect', () => ({
 
 const GUARDADA: DeclaracionJuramentada = {
   id: 9, servidor_id: 7, fecha_declaracion: '2026-01-05', codigo_barras: '10000001', tipo_declaracion: 'fin_gestion',
-  contrato_id: 3, persona_expuesta: false, documento_nombre_archivo: null,
+  contrato_id: 3, persona_expuesta: false, documento_nombre_archivo: null, envio: null,
 }
 
 const pintar = (cambios: Partial<React.ComponentProps<typeof DeclaracionModal>> = {}) =>
@@ -71,6 +71,13 @@ describe('DeclaracionModal', () => {
 
     expect(screen.getByText('Bone Luis')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Registrar y seguir con otra' })).toBeNull()
+  })
+
+  // En las dos pantallas donde se corrige: el expediente y la lista de todos.
+  it('si ya se informó, avisa de que corregirla aquí no la corrige en la Contraloría', () => {
+    pintar({ servidorId: 7, initialValues: { ...GUARDADA, envio: { id: 3, generado_en: '2026-02-03', subido_en: '2026-02-05' } } })
+
+    expect(screen.getByText(/Se informó a la Contraloría el 05\/02\/2026/)).toBeTruthy()
   })
 
   it('al editar conserva el vínculo elegido y lo que dice la constancia', async () => {

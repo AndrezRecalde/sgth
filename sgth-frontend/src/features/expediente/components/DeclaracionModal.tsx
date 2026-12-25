@@ -13,6 +13,7 @@ import type { DeclaracionJuramentada } from '@/types/api'
 import { TIPO_DECLARACION_OPTIONS } from '../constants/declaraciones'
 import { useDeclaracionMutations } from '../hooks/useDeclaracionMutations'
 import { declaracionSchema, type DeclaracionFormData } from '../schemas/declaracion.schema'
+import { AvisoDeEnvio } from './AvisoDeEnvio'
 import { BuscarServidorSelect } from './BuscarServidorSelect'
 import { ConstanciaDeLaDeclaracion } from './ConstanciaDeLaDeclaracion'
 import { VinculoDeLaDeclaracion } from './VinculoDeLaDeclaracion'
@@ -94,6 +95,7 @@ export function DeclaracionModal({ opened, onClose, servidorId, initialValues, t
               <Text span c="dimmed"> · {titular.cedula}</Text>
             </Text>
           )}
+          {initialValues?.envio && <AvisoDeEnvio envio={initialValues.envio} />}
           {eligeServidor && (
             <BuscarServidorSelect
               label="Servidor"

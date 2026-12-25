@@ -5,6 +5,7 @@ import { StatusBadge, TableActions, confirmar } from '@/components/ui'
 import { formatFecha } from '@/lib/fecha'
 import type { DeclaracionJuramentada } from '@/types/api'
 import { TIPO_DECLARACION_LABELS } from '../constants/declaraciones'
+import { alEliminarla } from '../utils/envioDeLaDeclaracion'
 
 type Handlers = {
   onVerDocumento: (id: number) => void
@@ -65,7 +66,7 @@ export const getDeclaracionesColumns = (
           color: 'red',
           onClick: () => confirmar({
             title: 'Eliminar declaración',
-            message: 'Se eliminará esta declaración juramentada del expediente. No se puede deshacer.',
+            message: `Se eliminará esta declaración juramentada del expediente. ${alEliminarla(item.envio)}`,
             destructiva: true,
             onConfirm: () => onDelete(Number(item.id)),
           }),

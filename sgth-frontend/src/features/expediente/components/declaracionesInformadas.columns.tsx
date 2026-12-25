@@ -5,7 +5,8 @@ import { StatusBadge, TableActions } from '@/components/ui'
 import { SEMANTIC_COLOR } from '@/config/design.tokens'
 import { formatFecha } from '@/lib/fecha'
 import type { DeclaracionInformada } from '@/types/api'
-import { TIPO_DECLARACION_LABELS } from '../constants/declaraciones'
+import { ESTADO_DECLARACION_LABELS, TIPO_DECLARACION_LABELS, TONO_ESTADO_DECLARACION } from '../constants/declaraciones'
+import { estadoDe } from '../utils/envioDeLaDeclaracion'
 
 type Columna = DataTableColumn<DeclaracionInformada>
 
@@ -66,6 +67,23 @@ const CODIGO: Columna = {
   render: (d) => <Text size="sm" ff="monospace">{d.codigo_barras}</Text>,
 }
 
+/** En qué va frente a la Contraloría, y desde cuándo. */
+const ESTADO: Columna = {
+  accessor: 'envio',
+  title: 'Estado',
+  width: 130,
+  render: ({ envio }) => {
+    const estado = estadoDe(envio)
+
+    return (
+      <Stack gap={2} align="flex-start">
+        <StatusBadge tone={TONO_ESTADO_DECLARACION[estado]}>{ESTADO_DECLARACION_LABELS[estado]}</StatusBadge>
+        {envio && <Text size="xs" c="dimmed">{formatFecha(envio.subido_en ?? envio.generado_en)}</Text>}
+      </Stack>
+    )
+  },
+}
+
 const DECLARACION_CON_CODIGO: Columna = {
   ...DECLARACION,
   render: (d) => (
@@ -87,7 +105,7 @@ interface AccionesDelListado {
 /** Las de todos los servidores (docs/diseno-declaraciones-juramentadas.md, 4.1). */
 export function getDeclaracionesInformadasColumns(a: AccionesDelListado): Columna[] {
   return [
-    SERVIDOR, DECLARACION, VINCULO, CODIGO,
+    SERVIDOR, DECLARACION, VINCULO, CODIGO, ESTADO,
     {
       accessor: 'acciones',
       title: '',
