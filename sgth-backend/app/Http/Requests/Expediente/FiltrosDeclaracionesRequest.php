@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Expediente;
 
+use App\Enums\EstadoDeclaracion;
 use App\Enums\TipoDeclaracion;
 use App\Enums\TipoNombramiento;
 use Illuminate\Foundation\Http\FormRequest;
@@ -23,6 +24,7 @@ class FiltrosDeclaracionesRequest extends FormRequest
             'hasta'    => ['nullable', 'date_format:Y-m-d', 'after_or_equal:desde'],
             'tipo'     => ['nullable', Rule::enum(TipoDeclaracion::class)],
             'vinculo'  => ['nullable', Rule::enum(TipoNombramiento::class)],
+            'estado'   => ['nullable', Rule::enum(EstadoDeclaracion::class)],
             'buscar'   => ['nullable', 'string', 'max:100'],
             'page'     => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],

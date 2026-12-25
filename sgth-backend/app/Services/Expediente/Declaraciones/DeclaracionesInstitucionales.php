@@ -2,6 +2,7 @@
 
 namespace App\Services\Expediente\Declaraciones;
 
+use App\Enums\EstadoDeclaracion;
 use App\Enums\TipoDeclaracion;
 use App\Enums\TipoNombramiento;
 use App\Models\Expediente\ContratoServidor;
@@ -15,7 +16,7 @@ use Illuminate\Support\Collection;
  * (docs/diseno-declaraciones-juramentadas.md, 4.1). Cada una sale con el
  * vínculo y el cargo con que se informará.
  *
- * @phpstan-type Filtros array{desde?: string|null, hasta?: string|null, tipo?: string|null, vinculo?: string|null, buscar?: string|null}
+ * @phpstan-type Filtros array{desde?: string|null, hasta?: string|null, tipo?: string|null, vinculo?: string|null, estado?: string|null, buscar?: string|null}
  */
 final class DeclaracionesInstitucionales
 {
@@ -25,7 +26,7 @@ final class DeclaracionesInstitucionales
     public function listar(array $filtros, int $porPagina): LengthAwarePaginator
     {
         $pagina = $this->filtrar($filtros)
-            ->with('servidor')
+            ->with(['servidor', 'envio'])
             ->orderByDesc('fecha_declaracion')->orderByDesc('id')
             ->paginate($porPagina);
 
@@ -111,7 +112,12 @@ final class DeclaracionesInstitucionales
             ->whereHas('servidor')
             ->when($filtros['desde'] ?? null, fn (Builder $q, string $d) => $q->whereDate('fecha_declaracion', '>=', $d))
             ->when($filtros['hasta'] ?? null, fn (Builder $q, string $h) => $q->whereDate('fecha_declaracion', '<=', $h))
-            ->when($filtros['tipo'] ?? null, fn (Builder $q, string $t) => $q->where('tipo_declaracion', $t));
+            ->when($filtros['tipo'] ?? null, fn (Builder $q, string $t) => $q->where('tipo_declaracion', $t))
+            ->when(EstadoDeclaracion::tryFrom($filtros['estado'] ?? ''), fn (Builder $q, EstadoDeclaracion $e) => match ($e) {
+                EstadoDeclaracion::POR_INFORMAR => $q->whereNull('envio_id'),
+                EstadoDeclaracion::EN_ARCHIVO   => $q->whereHas('envio', fn (Builder $s) => $s->whereNull('subido_en')),
+                EstadoDeclaracion::INFORMADA    => $q->whereHas('envio', fn (Builder $s) => $s->whereNotNull('subido_en')),
+            });
 
         $this->buscar($consulta, $filtros['buscar'] ?? null);
 

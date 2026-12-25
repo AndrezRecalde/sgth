@@ -111,6 +111,7 @@ use App\Http\Controllers\Expediente\ContratoServidorController;
 use App\Http\Controllers\Expediente\CuentaBancariaServidorController;
 use App\Http\Controllers\Expediente\DeclaracionesContraloriaController;
 use App\Http\Controllers\Expediente\DeclaracionJuramentadaController;
+use App\Http\Controllers\Expediente\EnviosDeclaracionesController;
 use App\Http\Controllers\Expediente\DatosPersonalesServidorController;
 use App\Http\Controllers\Expediente\DiscapacidadCargaFamiliarController;
 use App\Http\Controllers\Expediente\DiscapacidadServidorController;
@@ -958,7 +959,18 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'usuario-activo', 'primer-login
                 Route::get('/', [DeclaracionesContraloriaController::class, 'index'])->name('index');
                 Route::get('resumen', [DeclaracionesContraloriaController::class, 'resumen'])->name('resumen');
                 Route::get('revision', [DeclaracionesContraloriaController::class, 'revision'])->name('revision');
-                Route::get('archivo', [DeclaracionesContraloriaController::class, 'archivo'])->name('archivo');
+
+                // Los archivos generados y si ya se subieron.
+                Route::get('envios', [EnviosDeclaracionesController::class, 'index'])->name('envios.index');
+                Route::post('envios', [EnviosDeclaracionesController::class, 'store'])->name('envios.store');
+                Route::get('envios/{envio}/archivo', [EnviosDeclaracionesController::class, 'archivo'])
+                    ->whereNumber('envio')->name('envios.archivo');
+                Route::put('envios/{envio}/subido', [EnviosDeclaracionesController::class, 'subido'])
+                    ->whereNumber('envio')->name('envios.subido');
+                Route::delete('envios/{envio}/subido', [EnviosDeclaracionesController::class, 'quitarSubido'])
+                    ->whereNumber('envio')->name('envios.quitar-subido');
+                Route::delete('envios/{envio}', [EnviosDeclaracionesController::class, 'destroy'])
+                    ->whereNumber('envio')->name('envios.destroy');
             });
 
         // La bitácora de lo ya emitido. Mismo permiso que emitir: quien no

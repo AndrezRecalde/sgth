@@ -1,8 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { TipoDeclaracion } from '@/types/api'
-import {
-  declaracionService, type FiltrosDeclaraciones, type RangoDelArchivo,
-} from '../services/declaracionService'
+import { declaracionService, type FiltrosDeclaraciones } from '../services/declaracionService'
 
 /*
 | Todas las claves cuelgan de `declaraciones`: guardar una desde el expediente
@@ -30,8 +28,8 @@ export function useTodasLasDeclaraciones(filtros: FiltrosDeclaraciones, page: nu
 }
 
 /** Cuántas hay de cada tipo. No depende del filtro del tipo. */
-export function useResumenDeDeclaraciones({ desde, hasta, vinculo, buscar }: FiltrosDeclaraciones) {
-  const filtros = { desde, hasta, vinculo, buscar }
+export function useResumenDeDeclaraciones({ desde, hasta, vinculo, estado, buscar }: FiltrosDeclaraciones) {
+  const filtros = { desde, hasta, vinculo, estado, buscar }
 
   return useQuery({
     queryKey: [CLAVE_DECLARACIONES, 'resumen', filtros],
@@ -41,11 +39,11 @@ export function useResumenDeDeclaraciones({ desde, hasta, vinculo, buscar }: Fil
 }
 
 /** Las filas del archivo para la Contraloría, con sus avisos. Solo se piden con su ventana abierta. */
-export function useRevisionDelArchivo(rango: RangoDelArchivo | null, abierto: boolean) {
+export function useRevisionDelArchivo(hasta: string | null, abierto: boolean) {
   return useQuery({
-    queryKey: [CLAVE_DECLARACIONES, 'revision', rango],
-    queryFn:  () => declaracionService.revision(rango!),
-    enabled:  abierto && rango !== null,
+    queryKey: [CLAVE_DECLARACIONES, 'revision', hasta],
+    queryFn:  () => declaracionService.revision(hasta!),
+    enabled:  abierto && hasta !== null,
   })
 }
 

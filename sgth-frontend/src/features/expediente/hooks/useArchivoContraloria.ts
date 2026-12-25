@@ -1,11 +1,12 @@
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { notificar } from '@/components/ui'
 import { guardarArchivo } from '@/lib/archivo'
 import { plural } from '@/lib/plural'
 import { getApiErrorMessage, type DeclaracionInformada } from '@/types/api'
-import { declaracionService, type RangoDelArchivo } from '../services/declaracionService'
+import { envioDeclaracionesService } from '../services/envioDeclaracionesService'
 import { mesAnterior } from '../utils/rangoDeDeclaraciones'
-import { useRevisionDelArchivo } from './useDeclaraciones'
+import { CLAVE_DECLARACIONES, useRevisionDelArchivo } from './useDeclaraciones'
 
 type Fechas = [string | null, string | null]
 
@@ -14,19 +15,22 @@ type Fechas = [string | null, string | null]
  * dejan fuera. Se recuerdan las de fuera y no las marcadas: así una declaración
  * que se registra o se corrige con la ventana abierta entra sola.
  */
-export function useArchivoContraloria(abierto: boolean, alDescargar: () => void) {
+export function useArchivoContraloria(abierto: boolean, alGenerar: () => void) {
+  const qc = useQueryClient()
   const [fechas, setFechas] = useState<Fechas>(() => {
     const { desde, hasta } = mesAnterior()
     return [desde, hasta]
   })
   const [fuera, setFuera] = useState<number[]>([])
-  const [descargando, setDescargando] = useState(false)
+  const [generando, setGenerando] = useState(false)
 
   const [desde, hasta] = fechas
-  const rango: RangoDelArchivo | null = desde && hasta ? { desde, hasta } : null
-  const revision = useRevisionDelArchivo(rango, abierto)
+  const rango = desde && hasta ? { desde, hasta } : null
+  const revision = useRevisionDelArchivo(rango?.hasta ?? null, abierto)
   const filas = rango ? revision.data ?? [] : []
   const incluidas = filas.filter((f) => !fuera.includes(f.id))
+  // Con fecha de antes del rango y sin informar: se registraron tarde.
+  const anteriores = rango ? filas.filter((f) => f.fecha_declaracion < rango.desde) : []
 
   const cambiarFechas = (nuevas: Fechas) => {
     setFechas(nuevas)
@@ -43,24 +47,36 @@ export function useArchivoContraloria(abierto: boolean, alDescargar: () => void)
     ])
   }
 
-  const descargar = async () => {
+  const generar = async () => {
     if (!rango) return
-    setDescargando(true)
+    setGenerando(true)
     try {
-      const { blob, nombre } = await declaracionService.archivo(rango, fuera)
-      guardarArchivo(blob, nombre ?? `declaraciones_${rango.desde}_${rango.hasta}.txt`)
-      notificar.exito(
-        'Archivo descargado',
-        `Lleva ${plural(incluidas.length, 'declaración', 'declaraciones')}. Al subirlo a la Contraloría, elija el separador «Pipe (|)».`,
-        { autoClose: 12_000 },
-      )
-      alDescargar()
+      const envio = await envioDeclaracionesService.generar(rango, incluidas.map((f) => f.id))
+      await descargar(envio.id, envio.filas)
+      alGenerar()
     } catch (e) {
-      notificar.error('No se pudo descargar el archivo para la Contraloría', getApiErrorMessage(e))
+      notificar.error('No se pudo generar el archivo para la Contraloría', getApiErrorMessage(e))
     } finally {
-      setDescargando(false)
+      // También si falla: pudo ser porque la lista ya había cambiado.
+      void qc.invalidateQueries({ queryKey: [CLAVE_DECLARACIONES] })
+      setGenerando(false)
     }
   }
 
-  return { fechas, cambiarFechas, revision, filas, incluidas, marcar, descargar, descargando, hayRango: rango !== null }
+  return { fechas, cambiarFechas, revision, filas, anteriores, incluidas, marcar, generar, generando, rango }
+}
+
+/** El archivo ya está guardado: si la descarga falla, no se pierde. */
+async function descargar(envio: number, filas: number) {
+  try {
+    const { blob, nombre } = await envioDeclaracionesService.archivo(envio)
+    guardarArchivo(blob, nombre ?? `declaraciones-${envio}.txt`)
+    notificar.exito(
+      'Archivo generado',
+      `Lleva ${plural(filas, 'declaración', 'declaraciones')}. Al subirlo a la Contraloría, elija el separador «Pipe (|)», y cuando lo acepte márquelo en «Envíos» como subido.`,
+      { autoClose: 15_000 },
+    )
+  } catch (e) {
+    notificar.aviso('El archivo se generó, pero no se descargó', `Está en «Envíos»: descárguelo desde ahí. ${getApiErrorMessage(e)}`)
+  }
 }

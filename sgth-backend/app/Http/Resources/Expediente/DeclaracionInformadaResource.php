@@ -33,6 +33,8 @@ class DeclaracionInformadaResource extends JsonResource
             // El que eligió Talento Humano; vacío si va el que propone el sistema.
             'contrato_id'              => $declaracion->contrato_id,
             'documento_nombre_archivo' => $declaracion->documento_nombre_archivo,
+            // El archivo que la lleva; vacío si sigue por informar.
+            'envio'                    => $declaracion->envio?->enLaDeclaracion(),
             // Con qué irá en el archivo. Uno de los dos primeros va vacío.
             'informa'                  => [
                 'nombramiento' => $this->linea->nombramiento,

@@ -11,7 +11,7 @@ import { getDeclaracionesInformadasColumns, getRevisionDelArchivoColumns } from 
 
 const DECLARACION: DeclaracionInformada = {
   id: 1, servidor_id: 7, fecha_declaracion: '2026-01-05', codigo_barras: '10000001', tipo_declaracion: 'fin_gestion',
-  contrato_id: null, persona_expuesta: null, documento_nombre_archivo: null,
+  contrato_id: null, persona_expuesta: null, documento_nombre_archivo: null, envio: null,
   servidor: { id: 7, nombre: 'Bone Luis', cedula: '0800000001' },
   informa: { nombramiento: '', contrato: 'SERVICIOS OCASIONALES', cargo: 'TÉCNICO' },
 }
@@ -43,6 +43,16 @@ describe('las columnas de las declaraciones de todos los servidores', () => {
   it('«Ver constancia» solo sale si se adjuntó', () => {
     expect(acciones(DECLARACION)[0]).toMatchObject({ label: 'Ver constancia', hidden: true })
     expect(acciones({ ...DECLARACION, documento_nombre_archivo: 'c.pdf' })[0].hidden).toBe(false)
+  })
+
+  it('el estado sale del archivo que la lleva, con su fecha', () => {
+    celda(listado, 'envio', DECLARACION)
+    celda(listado, 'envio', { ...DECLARACION, envio: { id: 3, generado_en: '2026-02-03', subido_en: null } })
+    celda(listado, 'envio', { ...DECLARACION, envio: { id: 3, generado_en: '2026-02-03', subido_en: '2026-02-05' } })
+
+    expect(screen.getByText('Por informar')).toBeTruthy()
+    expect(screen.getByText('En archivo').closest('div')!.parentElement!.textContent).toContain('03/02/2026')
+    expect(screen.getByText('Informada').closest('div')!.parentElement!.textContent).toContain('05/02/2026')
   })
 
   it('la revisión enumera los avisos de la fila', () => {

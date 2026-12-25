@@ -1,9 +1,7 @@
 <?php
 
 use App\Enums\TipoNombramiento;
-use App\Models\Expediente\ContratoServidor;
 use App\Models\Expediente\DeclaracionJuramentada;
-use App\Models\Expediente\Servidor;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -14,75 +12,16 @@ uses(Tests\TestCase::class, RefreshDatabase::class);
 
 /*
  * «Declaraciones juramentadas»: las de todos los servidores y el archivo para
- * la Contraloría (docs/diseno-declaraciones-juramentadas.md, PR 1).
+ * la Contraloría (docs/diseno-declaraciones-juramentadas.md, PR 1). Los envíos
+ * se prueban en EnviosDeclaracionesTest.
  */
 
-const RUTA_DECLARACIONES = '/api/v1/expediente/declaraciones-juramentadas';
-
-beforeEach(function () {
-    Role::firstOrCreate(['name' => 'admin-uath', 'guard_name' => 'sanctum']);
-    $this->uath = User::factory()->create();
-    $this->uath->assignRole('admin-uath');
-    $this->actingAs($this->uath, 'sanctum');
-
-    $this->unidad = unidadDePrueba(['nombre' => 'Unidad de Declaraciones']);
-    $this->cargos = [];
-    $this->cedulas = 0;
-});
-
-/** Un servidor con una cédula que cumple el dígito verificador. */
-function declaranteDePrueba(object $prueba, string $apellido, string $nombre = 'Ana', ?string $cedula = null): Servidor
-{
-    if ($cedula === null) {
-        $nueve = '08'.str_pad((string) ++$prueba->cedulas, 7, '0', STR_PAD_LEFT);
-        $suma = 0;
-        foreach (str_split($nueve) as $i => $digito) {
-            $producto = $digito * ($i % 2 === 0 ? 2 : 1);
-            $suma += $producto > 9 ? $producto - 9 : $producto;
-        }
-        $cedula = $nueve.((10 - $suma % 10) % 10);
-    }
-
-    return Servidor::forceCreate([
-        'cedula' => $cedula, 'nombre' => $nombre, 'apellido' => $apellido,
-        'unidad_administrativa_id' => $prueba->unidad->id, 'regimen_laboral' => 'losep', 'estado' => true,
-    ]);
-}
-
-function vinculoDeclaradoDePrueba(object $prueba, Servidor $servidor, string $modalidad, string $cargo, string $desde, ?string $hasta = null, ?string $estado = null): ContratoServidor
-{
-    return ContratoServidor::create([
-        'servidor_id' => $servidor->id, 'tipo_nombramiento' => $modalidad,
-        'unidad_administrativa_id' => $prueba->unidad->id,
-        'puesto_id' => ($prueba->cargos[$cargo] ??= puestoDePrueba($prueba->unidad, $cargo))->id,
-        'fecha_inicio' => $desde,
-        // La base no admite estas tres sin fecha de término.
-        'fecha_fin' => $hasta ?? (in_array($modalidad, ['servicios_ocasionales', 'servicios_profesionales', 'eleccion_popular'], true) ? '2026-12-31' : null),
-        'estado' => $estado ?? ($hasta === null ? 'vigente' : 'terminado'),
-    ]);
-}
-
-function declaracionDePrueba(Servidor $servidor, string $tipo, string $fecha, string $codigo, array $mas = []): DeclaracionJuramentada
-{
-    return DeclaracionJuramentada::create([
-        'servidor_id' => $servidor->id, 'tipo_declaracion' => $tipo,
-        'fecha_declaracion' => $fecha, 'codigo_barras' => $codigo, ...$mas,
-    ]);
-}
-
-/** Las líneas del archivo, cada una partida en sus ocho campos. */
-function lineasDelArchivo(object $prueba, string $desde = '2026-01-01', string $hasta = '2026-01-31', array $mas = []): array
-{
-    $texto = $prueba->get(RUTA_DECLARACIONES.'/archivo?'.http_build_query(['desde' => $desde, 'hasta' => $hasta, ...$mas]))
-        ->assertOk()->getContent();
-
-    return array_map(fn (string $l) => explode('|', $l), explode("\n", $texto));
-}
+beforeEach(fn () => prepararDeclaraciones($this));
 
 /** Los avisos de cada fila de la revisión, por el código de su declaración. */
-function avisosDeLaRevision(object $prueba, string $desde = '2026-01-01', string $hasta = '2026-01-31'): array
+function avisosDeLaRevision(object $prueba, string $hasta = '2026-01-31'): array
 {
-    return collect($prueba->getJson(RUTA_DECLARACIONES."/revision?desde={$desde}&hasta={$hasta}")->assertOk()->json('datos'))
+    return collect($prueba->getJson(RUTA_DECLARACIONES."/revision?hasta={$hasta}")->assertOk()->json('datos'))
         ->mapWithKeys(fn (array $f) => [$f['codigo_barras'] => array_column($f['avisos'], 'codigo')])
         ->all();
 }
@@ -162,15 +101,15 @@ test('el archivo va por apellidos, sin encabezado ni líneas vacías y con su no
         vinculoDeclaradoDePrueba($this, $servidor, 'nombramiento_permanente', 'Analista', '2026-01-02');
         declaracionDePrueba($servidor, 'inicio_gestion', '2026-01-31', $codigo);
     }
-    // Fuera del rango por un día.
+    // Fuera por un día.
     declaracionDePrueba(declaranteDePrueba($this, 'Bone'), 'periodica', '2026-02-01', '10000004');
 
-    $respuesta = $this->get(RUTA_DECLARACIONES.'/archivo?desde=2026-01-01&hasta=2026-01-31')->assertOk();
+    $respuesta = $this->get(RUTA_DECLARACIONES.'/envios/'.generarEnvio($this).'/archivo')->assertOk();
 
     expect($respuesta->headers->get('Content-Disposition'))
-        ->toBe('attachment; filename="declaraciones_01-01-2026_31-01-2026.txt"')
+        ->toBe('attachment; filename=declaraciones_01-01-2026_31-01-2026.txt')
         ->and($respuesta->headers->get('Content-Type'))->toBe('text/plain; charset=UTF-8')
-        ->and(array_map(fn ($l) => explode('|', $l)[1], explode("\n", $respuesta->getContent())))
+        ->and(array_map(fn ($l) => explode('|', $l)[1], explode("\n", $respuesta->streamedContent())))
         ->toBe(['ALVARADO', 'MINA', 'ZAMBRANO']);
 });
 
@@ -184,35 +123,15 @@ test('nada de lo escrito en una ficha parte la línea', function () {
     ]);
 });
 
-test('las filas que se dejan fuera no van en el archivo', function () {
-    $ana = declaranteDePrueba($this, 'Alvarado');
-    vinculoDeclaradoDePrueba($this, $ana, 'nombramiento_permanente', 'Analista', '2026-01-02');
-    $fuera = declaracionDePrueba($ana, 'inicio_gestion', '2026-01-05', '10000001');
-    $dentro = declaracionDePrueba($ana, 'periodica', '2026-01-06', '10000002');
-
-    expect(array_column(lineasDelArchivo($this, mas: ['excluidas' => [$fuera->id]]), 7))->toBe(['10000002']);
-
-    $this->getJson(RUTA_DECLARACIONES.'/archivo?'.http_build_query([
-        'desde' => '2026-01-01', 'hasta' => '2026-01-31', 'excluidas' => [$fuera->id, $dentro->id],
-    ]))->assertUnprocessable();
-});
-
-test('sin declaraciones en el rango no se descarga un archivo vacío', function () {
-    $this->getJson(RUTA_DECLARACIONES.'/archivo?desde=2026-01-01&hasta=2026-01-31')
-        ->assertUnprocessable()
-        ->assertJsonPath('mensaje', 'No hay declaraciones para el archivo en ese rango de fechas.');
-    $this->getJson(RUTA_DECLARACIONES.'/archivo')
-        ->assertUnprocessable()
-        ->assertJsonStructure(['errores' => ['desde', 'hasta']]);
-});
-
 test('más declaraciones no hacen más consultas', function () {
     $consultas = function (): int {
         DB::enableQueryLog();
         DB::flushQueryLog();
-        $this->getJson(RUTA_DECLARACIONES.'/revision?desde=2026-01-01&hasta=2026-01-31')->assertOk();
-        lineasDelArchivo($this);
+        $envio = generarEnvio($this);
+        textoDelEnvio($this, $envio);
         $this->getJson(RUTA_DECLARACIONES.'?per_page=100&vinculo=nombramiento_permanente')->assertOk();
+        // Descartado, sus declaraciones vuelven para la siguiente medida.
+        $this->deleteJson(RUTA_DECLARACIONES."/envios/{$envio}")->assertOk();
 
         return count(DB::getQueryLog());
     };
@@ -251,19 +170,20 @@ test('la revisión avisa de la cédula, del código y del vínculo que falta', f
         'AB-00001' => ['cedula', 'codigo', 'vinculo'],
     ]);
 
-    $textos = array_column($this->getJson(RUTA_DECLARACIONES.'/revision?desde=2026-01-01&hasta=2026-01-31')->json('datos.0.avisos'), 'texto');
+    $textos = array_column($this->getJson(RUTA_DECLARACIONES.'/revision?hasta=2026-01-31')->json('datos.0.avisos'), 'texto');
     expect($textos[1])->toBe('El código tiene 7 dígitos. Lo habitual son 8.');
 });
 
 test('la revisión avisa del código que ya está en otro servidor, y dice en cuál', function () {
-    foreach (['Alvarado', 'Bone'] as $apellido) {
+    foreach (['Bone' => '2025-06-01', 'Alvarado' => '2026-01-05'] as $apellido => $fecha) {
         $servidor = declaranteDePrueba($this, $apellido);
         vinculoDeclaradoDePrueba($this, $servidor, 'nombramiento_permanente', 'Analista', '2025-01-02');
-        // Solo una entra en el rango: el código se busca en toda la institución.
-        declaracionDePrueba($servidor, 'periodica', $apellido === 'Bone' ? '2025-06-01' : '2026-01-05', '10000001');
+        $suyas[$apellido] = declaracionDePrueba($servidor, 'periodica', $fecha, '10000001');
     }
+    // Ya informada, no entra en el archivo: el código se busca en toda la institución.
+    informarDePrueba($this, $suyas['Bone'], '2025-07-05');
 
-    $this->getJson(RUTA_DECLARACIONES.'/revision?desde=2026-01-01&hasta=2026-01-31')
+    $this->getJson(RUTA_DECLARACIONES.'/revision?hasta=2026-01-31')
         ->assertOk()
         ->assertJsonCount(1, 'datos')
         ->assertJsonPath('datos.0.avisos.0.codigo', 'repetido')
@@ -277,7 +197,7 @@ test('la revisión avisa de dos iguales del mismo vínculo, y no de fin e inicio
     declaracionDePrueba($ana, 'fin_gestion', '2026-01-10', '10000001');
     declaracionDePrueba($ana, 'inicio_gestion', '2026-01-10', '10000002');
     // El inicio del vínculo anterior, el año pasado: es de otro vínculo.
-    declaracionDePrueba($ana, 'inicio_gestion', '2025-01-10', '10000003');
+    informarDePrueba($this, declaracionDePrueba($ana, 'inicio_gestion', '2025-01-10', '10000003'), '2025-02-05');
 
     expect(avisosDeLaRevision($this))->toBe(['10000001' => [], '10000002' => []]);
 
@@ -334,7 +254,7 @@ test('sin el permiso del expediente no se ve ni se descarga', function () {
     $otro->assignRole('servidor');
     $this->actingAs($otro, 'sanctum');
 
-    foreach (['', '/resumen', '/revision?desde=2026-01-01&hasta=2026-01-31', '/archivo?desde=2026-01-01&hasta=2026-01-31'] as $ruta) {
+    foreach (['', '/resumen', '/revision?hasta=2026-01-31', '/envios'] as $ruta) {
         $this->getJson(RUTA_DECLARACIONES.$ruta)->assertForbidden();
     }
 });

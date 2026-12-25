@@ -1,8 +1,7 @@
 import api from '@/lib/axios'
-import { nombreDelArchivo } from '@/lib/archivo'
 import type {
   ApiResponse, DeclaracionExportParams, DeclaracionInformada, DeclaracionJuramentada,
-  ResumenDeDeclaraciones, TipoDeclaracion, TipoNombramiento, VinculosDeDeclaracion,
+  EstadoDeclaracion, ResumenDeDeclaraciones, TipoDeclaracion, TipoNombramiento, VinculosDeDeclaracion,
 } from '@/types/api'
 import type { DeclaracionFormData } from '../schemas/declaracion.schema'
 
@@ -12,12 +11,11 @@ export type FiltrosDeclaraciones = {
   hasta?: string
   tipo?: TipoDeclaracion
   vinculo?: TipoNombramiento
+  estado?: EstadoDeclaracion
   buscar?: string
 }
 
-export type RangoDelArchivo = { desde: string; hasta: string }
-
-const TODAS = '/expediente/declaraciones-juramentadas'
+export const TODAS = '/expediente/declaraciones-juramentadas'
 
 const base = (servidorId: number) =>
   `/expediente/servidores/${servidorId}/declaraciones-juramentadas`
@@ -97,15 +95,9 @@ export const declaracionService = {
   resumen: (filtros: FiltrosDeclaraciones) =>
     api.get<ApiResponse<ResumenDeDeclaraciones>>(`${TODAS}/resumen`, { params: filtros }).then((r) => r.data.datos),
 
-  /** Las filas que llevaría el archivo, con lo que conviene revisar antes. */
-  revision: (rango: RangoDelArchivo) =>
+  /** Las que siguen por informar hasta ese día, con lo que conviene revisar de cada una. */
+  revision: (hasta: string) =>
     api
-      .get<ApiResponse<DeclaracionInformada[]>>(`${TODAS}/revision`, { params: rango })
+      .get<ApiResponse<DeclaracionInformada[]>>(`${TODAS}/revision`, { params: { hasta } })
       .then((r) => r.data.datos ?? []),
-
-  /** El .txt para la Contraloría, sin las filas que se dejan fuera. */
-  archivo: (rango: RangoDelArchivo, excluidas: number[]) =>
-    api
-      .get<Blob>(`${TODAS}/archivo`, { params: { ...rango, excluidas }, responseType: 'blob' })
-      .then((r) => ({ blob: r.data, nombre: nombreDelArchivo(r.headers?.['content-disposition']) })),
 }
