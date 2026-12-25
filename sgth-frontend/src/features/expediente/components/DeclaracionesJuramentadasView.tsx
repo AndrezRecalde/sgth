@@ -2,29 +2,34 @@
 
 import { useState } from 'react'
 import { Button, Tabs } from '@mantine/core'
-import { IconFileCertificate, IconFileDownload, IconFileExport, IconPlus } from '@tabler/icons-react'
+import { IconFileCertificate, IconFileDownload, IconFileExport, IconPlus, IconUserQuestion } from '@tabler/icons-react'
 import { PageHeader, PageShell } from '@/components/ui'
-import type { DeclaracionInformada } from '@/types/api'
+import type { DeclaracionInformada, DeclaracionPorPresentar } from '@/types/api'
+import type { DestinoDeDeclaraciones } from '../utils/destinoDeDeclaraciones'
 import { ArchivoContraloriaModal } from './ArchivoContraloriaModal'
 import { DeclaracionModal } from './DeclaracionModal'
+import { DeclaracionesPorPresentar } from './DeclaracionesPorPresentar'
 import { DeclaracionesRegistradas } from './DeclaracionesRegistradas'
 import { EnviosDeDeclaraciones } from './EnviosDeDeclaraciones'
 
+/** Cerrado, o para corregir una, para registrar la que falta o para una nueva. */
+type Formulario = { corrige?: DeclaracionInformada; falta?: DeclaracionPorPresentar } | null
+
 /**
- * Las declaraciones de todos los servidores y los archivos que se suben cada
- * mes a la Contraloría (docs/diseno-declaraciones-juramentadas.md).
+ * Las declaraciones de todos los servidores, quién falta por presentar la suya y
+ * los archivos que se suben cada mes a la Contraloría
+ * (docs/diseno-declaraciones-juramentadas.md).
  */
-export function DeclaracionesJuramentadasView() {
-  const [pestana, setPestana] = useState('registradas')
-  // `null` cerrado; `'nueva'` para registrar; una declaración para editarla.
-  const [formulario, setFormulario] = useState<DeclaracionInformada | 'nueva' | null>(null)
+export function DeclaracionesJuramentadasView({ destino = {} }: { destino?: DestinoDeDeclaraciones }) {
+  const [pestana, setPestana] = useState<string>(destino.pestana ?? 'registradas')
+  const [formulario, setFormulario] = useState<Formulario>(null)
   // Cambia en cada apertura: el archivo empieza siempre en el mes anterior.
   const [archivo, setArchivo] = useState({ abierto: false, vez: 0 })
-  const enEdicion = formulario === 'nueva' ? null : formulario
   const cerrarArchivo = () => setArchivo((a) => ({ ...a, abierto: false }))
+  const corregir = (corrige: DeclaracionInformada) => setFormulario({ corrige })
 
   const registrar = (
-    <Button variant="light" leftSection={<IconPlus size={16} />} onClick={() => setFormulario('nueva')}>
+    <Button variant="light" leftSection={<IconPlus size={16} />} onClick={() => setFormulario({})}>
       Registrar declaración
     </Button>
   )
@@ -49,12 +54,20 @@ export function DeclaracionesJuramentadasView() {
       <Tabs value={pestana} onChange={(v) => { if (v) setPestana(v) }}>
         <Tabs.List mb="md">
           <Tabs.Tab value="registradas" leftSection={<IconFileCertificate size={16} />}>Registradas</Tabs.Tab>
+          <Tabs.Tab value="por-presentar" leftSection={<IconUserQuestion size={16} />}>Por presentar</Tabs.Tab>
           <Tabs.Tab value="envios" leftSection={<IconFileExport size={16} />}>Envíos</Tabs.Tab>
         </Tabs.List>
         {/* `keepMounted`: el tema desmonta la pestaña que no se ve, y al volver
-            de «Envíos» se habrían perdido los filtros. */}
+            de otra se habrían perdido los filtros. */}
         <Tabs.Panel value="registradas" keepMounted>
-          <DeclaracionesRegistradas onEditar={setFormulario} registrar={registrar} />
+          <DeclaracionesRegistradas inicial={destino} onEditar={corregir} registrar={registrar} />
+        </Tabs.Panel>
+        <Tabs.Panel value="por-presentar" keepMounted>
+          <DeclaracionesPorPresentar
+            activa={pestana === 'por-presentar'}
+            mesInicial={destino.mes}
+            onRegistrar={(falta) => setFormulario({ falta })}
+          />
         </Tabs.Panel>
         <Tabs.Panel value="envios">
           <EnviosDeDeclaraciones generar={generar} />
@@ -66,15 +79,16 @@ export function DeclaracionesJuramentadasView() {
         opened={archivo.abierto}
         onClose={cerrarArchivo}
         onGenerado={() => { cerrarArchivo(); setPestana('envios') }}
-        onEditar={setFormulario}
+        onEditar={corregir}
       />
       {/* Después del archivo: se abre encima al corregir una de sus filas. */}
       <DeclaracionModal
-        key={enEdicion?.id ?? 'nueva'}
+        key={formulario?.corrige?.id ?? formulario?.falta?.id ?? 'nueva'}
         opened={formulario !== null}
         onClose={() => setFormulario(null)}
-        initialValues={enEdicion}
-        titular={enEdicion?.servidor}
+        initialValues={formulario?.corrige}
+        falta={formulario?.falta}
+        titular={(formulario?.corrige ?? formulario?.falta)?.servidor}
       />
     </PageShell>
   )

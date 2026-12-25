@@ -47,6 +47,15 @@ export function useRevisionDelArchivo(hasta: string | null, abierto: boolean) {
   })
 }
 
+/** Quién debería tener una declaración de ese mes y no la tiene. Solo se pide con su pestaña a la vista. */
+export function useDeclaracionesPorPresentar(mes: string, activa: boolean) {
+  return useQuery({
+    queryKey: [CLAVE_DECLARACIONES, 'por-presentar', mes],
+    queryFn:  () => declaracionService.porPresentar(mes),
+    enabled:  activa,
+  })
+}
+
 /** Con qué vínculo se informaría una declaración de ese tipo y fecha. */
 export function useVinculosDeDeclaracion(servidorId: number | undefined, tipo: TipoDeclaracion, fecha: string) {
   return useQuery({

@@ -1404,6 +1404,23 @@ export type DeclaracionInformada = DeclaracionJuramentada & {
 
 export type ResumenDeDeclaraciones = Record<TipoDeclaracion | 'total', number>
 
+/** Quién debería tener una declaración y no la tiene (`DeclaracionPorPresentarResource`). */
+export type DeclaracionPorPresentar = {
+  /** Su tipo y su vínculo: todavía no existe. */
+  id: string
+  servidor: { id: number; nombre: string; cedula: string }
+  tipo_declaracion: TipoDeclaracion
+  contrato_id: number
+  vinculo: string
+  cargo: string | null
+  /** El ingreso, la salida o la última declaración. */
+  fecha: string
+  /** Hasta cuándo la presenta. */
+  limite: string
+  /** Negativo si el plazo ya pasó. */
+  dias_restantes: number
+}
+
 export type VinculoParaDeclarar = {
   id: number
   etiqueta: string
