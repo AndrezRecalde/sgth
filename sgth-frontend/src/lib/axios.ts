@@ -65,6 +65,9 @@ api.interceptors.response.use(
       if (typeof window !== 'undefined') {
         useAuthStore.getState().clearAuth();
         if (window.location.pathname !== '/login' || !window.location.search.includes('logout=true')) {
+          // Con recarga, y no con el router: la sesión caducó y la caché de
+          // TanStack Query guarda datos de quien la tenía.
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
           window.location.href = '/login?logout=true';
         }
       }
