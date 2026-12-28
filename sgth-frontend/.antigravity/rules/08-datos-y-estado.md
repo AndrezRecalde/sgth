@@ -138,6 +138,11 @@ el éxito 5 segundos, el aviso 9 y **el error no se cierra solo**, porque es el
 normal, o `false` para el que no se puede perder: la alerta de alergia al
 emitir una receta. A un error no hace falta pasárselo.
 
+**Un error que deja de ser cierto se retira.** Como no se cierra solo, si al
+reintentar la acción sale bien el aviso rojo se quedaría contradiciéndola. Se
+muestra con un `id` y el siguiente intento lo cierra con `notificar.cerrar(id)`
+en su `onMutate`, como en `useLogin`.
+
 **El título dice qué pasó y con qué**: "Servidor creado" es mejor que
 "Operación exitosa", y "No se pudo anular el viático" es mucho mejor que
 "Error". Había 105 notificaciones tituladas «Error»: la misma caja roja para un

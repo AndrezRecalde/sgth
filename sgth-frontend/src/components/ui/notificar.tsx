@@ -73,6 +73,8 @@ interface Opciones {
    * al emitir una receta no se cierra sola—.
    */
   autoClose?: number | false
+  /** Nombre fijo, para poder retirarlo después con `notificar.cerrar(id)`. */
+  id?: string
 }
 
 let secuencia = 0
@@ -85,6 +87,13 @@ export const notificar = {
   exito: (title: string, message?: React.ReactNode, opciones?: Opciones) => mostrar('exito', title, message, opciones),
   error: (title: string, message?: React.ReactNode, opciones?: Opciones) => mostrar('error', title, message, opciones),
   aviso: (title: string, message?: React.ReactNode, opciones?: Opciones) => mostrar('aviso', title, message, opciones),
+
+  /**
+   * Retira un aviso que dejó de ser cierto, por el `id` con el que se mostró.
+   * Hace falta sobre todo con un error, que no se cierra solo: el del ingreso
+   * fallido seguía en pantalla después de entrar bien.
+   */
+  cerrar: (id: string) => { notifications.hide(id) },
 
   /** Manejador de error para `onError`: el título dice qué falló; el mensaje, lo que respondió el API. */
   alFallar: (title: string) => (error: unknown) => mostrar('error', title, getApiErrorMessage(error)),
