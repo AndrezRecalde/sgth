@@ -27,6 +27,8 @@ export function useCerrarSesion() {
     }
 
     clearAuth()
+    // La recarga es a propósito (ver arriba): `router.push` dejaría la caché.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.href = `${ROUTES.AUTH.LOGIN}?logout=true`
   }
 

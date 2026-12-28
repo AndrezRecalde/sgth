@@ -9,7 +9,7 @@ las versiones viejas.
 
 ```
 Node.js                22 o más    lo exige `@mantine/dropzone` desde la 9.6
-Next.js                16.2.6      App Router
+Next.js                16.5.3      App Router
 React                  19.2.4
 TypeScript             5.x         strict: true
 @mantine/core          9.9.2       v9, NO v8
@@ -31,7 +31,7 @@ echarts + echarts-for-react         estándar de gráficas
 react-easy-crop        6.2.3       recorte 3:4 de la foto del servidor (versión fija)
 
 Solo para pruebas (versiones fijas):
-vitest                 5.0.4       con vite 8.3.4
+vitest                 5.0.4       con vite 8.4.6
 jsdom                  30.1.2      el DOM de las pruebas de componentes
 @testing-library/react 16.3.3      con @testing-library/dom 10.4.2
 ```
