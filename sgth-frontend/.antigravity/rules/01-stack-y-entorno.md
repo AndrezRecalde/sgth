@@ -8,16 +8,17 @@ documentación anterior, y buena parte de lo que circula en internet describe
 las versiones viejas.
 
 ```
+Node.js                22 o más    lo exige `@mantine/dropzone` desde la 9.6
 Next.js                16.2.6      App Router
 React                  19.2.4
 TypeScript             5.x         strict: true
-@mantine/core          9.2.1       v9, NO v8
-@mantine/hooks         9.2.1
-@mantine/dates         9.2.1
-@mantine/dropzone      9.2.1
-@mantine/modals        9.2.1
-@mantine/notifications 9.2.1
-@mantine/tiptap        9.2.1
+@mantine/core          9.9.2       v9, NO v8
+@mantine/hooks         9.9.2
+@mantine/dates         9.9.2
+@mantine/dropzone      9.9.2
+@mantine/modals        9.9.2
+@mantine/notifications 9.9.2
+@mantine/tiptap        9.9.2
 mantine-datatable      9.2.2
 @tabler/icons-react    3.x
 @tanstack/react-query  5.x
@@ -51,6 +52,7 @@ errores en este repositorio:
 | `<Collapse in={abierto}>` | `<Collapse expanded={abierto}>` |
 | `<html suppressHydrationWarning>` | `<html {...mantineHtmlProps}>` |
 | `NumberInput` siempre entrega número | Entrega texto con «1850.40» o «1850.»: `numeroDe(v)` de `@/lib/numero` ([09](09-prohibiciones.md)) |
+| `Dropzone` con `multiple={false}` rechazaba los dos archivos soltados a la vez | Acepta el primero y rechaza el otro, y corren `onDrop` y `onReject`: `soloUnArchivo()` de `@/lib/soloUnArchivo` |
 
 Ante la duda, **lee el tipo instalado** en vez de recordarlo:
 

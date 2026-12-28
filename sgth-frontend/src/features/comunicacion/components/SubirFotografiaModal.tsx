@@ -6,6 +6,7 @@ import { Dropzone } from '@mantine/dropzone'
 import { IconPhoto, IconUpload, IconX } from '@tabler/icons-react'
 import Cropper, { type Area, type Point } from 'react-easy-crop'
 import { ModalFooter, SgthModal, notificar } from '@/components/ui'
+import { soloUnArchivo } from '@/lib/soloUnArchivo'
 import { useMutacionesFotografia } from '../hooks/useFotografias'
 import type { ServidorConFotografia } from '../services/tipos'
 import { PROPORCION, RECORTE_MINIMO, recortarFoto, recorteSuficiente } from '../utils/recortarFoto'
@@ -42,8 +43,7 @@ export function SubirFotografiaModal({ servidor, onClose }: Props) {
     setEncuadre({ x: 0, y: 0 })
   }
 
-  const elegir = (archivo: File | undefined) => {
-    if (!archivo) return
+  const elegir = (archivo: File) => {
     soltar()
     setUrl(URL.createObjectURL(archivo))
   }
@@ -80,11 +80,13 @@ export function SubirFotografiaModal({ servidor, onClose }: Props) {
 
         {!url ? (
           <Dropzone
-            onDrop={(archivos) => elegir(archivos[0])}
-            onReject={() => notificar.error('La imagen no sirve', `Se acepta JPG, PNG o WebP de hasta ${PESO_MAXIMO_MB} MB.`)}
+            {...soloUnArchivo({
+              onArchivo: elegir,
+              onRechazo: (mensaje) => notificar.error('La imagen no sirve', mensaje),
+              noSirve: `Se acepta JPG, PNG o WebP de hasta ${PESO_MAXIMO_MB} MB.`,
+            })}
             accept={TIPOS}
             maxSize={PESO_MAXIMO_MB * 1024 * 1024}
-            multiple={false}
           >
             <Group justify="center" gap="xl" mih={160}>
               <Dropzone.Accept><IconUpload size={32} color="var(--sgth-accent)" /></Dropzone.Accept>

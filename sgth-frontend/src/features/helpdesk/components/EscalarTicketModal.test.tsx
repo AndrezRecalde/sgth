@@ -101,7 +101,8 @@ describe('EscalarTicketModal: al proveedor', () => {
 
     fireEvent.click(contratoElegido())
     expect(screen.getByText('El administrador del contrato no tiene cuenta en el SGTH: no recibiría el aviso.')).toBeTruthy()
-    expect(screen.getByRole('option', { name: /IC-2026-004/ }).hasAttribute('data-combobox-disabled')).toBe(true)
+    // La lista está oculta hasta que Mantine calcula dónde va.
+    expect((await screen.findByRole('option', { name: /IC-2026-004/ })).hasAttribute('data-combobox-disabled')).toBe(true)
     fireEvent.click(screen.getByRole('option', { name: /RE-2026-07/ }))
 
     expect(await screen.findByText(/El equipo 001774 no figura en ese contrato/)).toBeTruthy()
