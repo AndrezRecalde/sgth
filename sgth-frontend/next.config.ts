@@ -17,6 +17,12 @@ const BACKEND_URL = process.env.BACKEND_URL ?? "http://sgth.test";
 const nextConfig: NextConfig = {
   experimental: {
     turbopackFileSystemCacheForDev: true,
+    // Con `proxy.ts`, Next guarda en memoria lo que reenvía a Laravel y lo
+    // corta en 10 MB: la petición llega incompleta y muere sin respuesta. Lo más
+    // grande que ofrece la interfaz es una tanda de la carga masiva de fotos
+    // (10 de hasta 10 MB); el resto es lo que añade el formulario. Lo vigila
+    // `src/config/limiteDeSubida.test.ts`.
+    proxyClientMaxBodySize: "110mb",
   },
 
   async rewrites() {
