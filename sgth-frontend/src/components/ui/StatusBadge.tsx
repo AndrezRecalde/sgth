@@ -1,7 +1,8 @@
 import { Badge, type BadgeProps } from '@mantine/core'
 import { SEMANTIC_COLOR, type SemanticTone } from '@/config/design.tokens'
+import classes from './StatusBadge.module.css'
 
-type Props = Omit<BadgeProps, 'color' | 'variant' | 'circle' | 'gradient'> & {
+type Props = Omit<BadgeProps, 'color' | 'variant' | 'circle' | 'gradient' | 'classNames'> & {
   /** Qué significa. Sin tono, la etiqueta es neutra. */
   tone?: SemanticTone
   /** `dot` para una marca discreta; `outline` para códigos; `filled` solo para alertas. */
@@ -37,6 +38,7 @@ export function StatusBadge({ tone = 'neutral', variant = 'light', size = 'sm', 
   return (
     <Badge
       {...props}
+      classNames={classes}
       variant={variant}
       color={SEMANTIC_COLOR[tone]}
       size={size}

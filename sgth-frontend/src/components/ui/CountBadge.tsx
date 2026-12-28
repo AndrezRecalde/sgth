@@ -1,7 +1,8 @@
 import { Badge, type BadgeProps } from '@mantine/core'
 import { SEMANTIC_COLOR, type SemanticTone } from '@/config/design.tokens'
+import classes from './CountBadge.module.css'
 
-type Props = Omit<BadgeProps, 'color' | 'variant' | 'circle' | 'gradient'> & {
+type Props = Omit<BadgeProps, 'color' | 'variant' | 'circle' | 'gradient' | 'classNames'> & {
   /** Solo si el número es bueno o malo: 3 observados es `danger`, 3 entregas no. */
   tone?: SemanticTone
   /** Relleno, para el contador que pide acción (la bandeja con pendientes). */
@@ -19,7 +20,7 @@ export function CountBadge({ tone = 'neutral', destacado = false, size = 'sm', .
   return (
     <Badge
       {...props}
-      circle
+      classNames={classes}
       variant={destacado ? 'filled' : 'light'}
       color={SEMANTIC_COLOR[tone]}
       size={size}

@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { Badge, Tooltip, UnstyledButton } from '@mantine/core'
+import { Tooltip, UnstyledButton } from '@mantine/core'
+import { CountBadge } from '@/components/ui'
 import { getNavIcon } from '@/lib/tablerIcons'
 import classes from './Sidebar.module.css'
 
@@ -48,9 +49,9 @@ export function NavItem({
         <>
           <span className={classes.itemLabel}>{label}</span>
           {badge && (
-            <Badge size="xs" color="red" circle variant="filled">
+            <CountBadge size="xs" tone="danger" destacado>
               {badge}
-            </Badge>
+            </CountBadge>
           )}
         </>
       )}
