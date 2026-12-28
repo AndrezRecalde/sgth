@@ -21,7 +21,7 @@ del módulo.
 | `SectionHeading` | Título de sección en un panel o un cajón | El hermano compacto: mismo `h3`, sin tarjeta |
 | `StatCard` | Indicador numérico de un tablero | `tone` solo si el número es bueno o malo |
 | `StatusBadge` | Toda etiqueta: estado, señal o categoría | Recibe un tono, no un color; sin tono es neutra |
-| `CountBadge` | Una cifra suelta en una pastilla | `destacado` si pide acción |
+| `CountBadge` | Una cifra suelta en una pastilla | `destacado` si pide acción; se alarga con el número |
 | `LegendBadge` | Leyenda de un gráfico | Único que recibe color: el color es el dato |
 | `DetailList` | Pares etiqueta/valor de un detalle | Valor ausente se dibuja como guion |
 | `DataState` | Los cuatro estados de una consulta | Envuelve la tabla o la lista |
@@ -171,6 +171,10 @@ danger    terminó mal o se anuló        rechazado, anulado, cancelado, vencido
 info      en curso, sin nada que hacer  en proceso, en comisión, en evaluación
 neutral   ni empezó ni cuenta           borrador, cerrado, contabilizado, categorías
 ```
+
+**Una etiqueta no se encoge.** En una fila que no parte (`wrap="nowrap"`) cede
+el texto de al lado, así que ese texto tiene que poder cortarse o partir línea.
+Si ni así caben los dos, la fila parte: es lo que hace `IndicadorCard`.
 
 `variant="dot"` para una marca discreta, `outline` para un código (CIE-10,
 lote). `filled` solo para una alerta; nunca en una categoría.

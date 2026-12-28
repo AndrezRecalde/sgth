@@ -1,0 +1,9 @@
+/*
+ * La etiqueta no se encoge: en una fila que no parte, la que cede es la
+ * descripción de al lado. Antes «Cumple» se leía «C…» y un código CIE-10, «J…».
+ * El tope conserva los puntos suspensivos en una más ancha que su fila.
+ */
+.root {
+  flex-shrink: 0;
+  max-width: 100%;
+}

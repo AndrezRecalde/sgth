@@ -31,7 +31,7 @@ export function VarianteCard({ variante, enUso, onSubir, onHistorial }: Props) {
         {/* Un título largo se parte en dos líneas; la etiqueta no se corta. */}
         <Group justify="space-between" wrap="nowrap" align="flex-start">
           <Text fw={600} style={{ minWidth: 0 }}>{variante.etiqueta}</Text>
-          <StatusBadge size="xs" style={{ flexShrink: 0 }}>{variante.obligatoria ? 'Obligatoria' : 'Opcional'}</StatusBadge>
+          <StatusBadge size="xs">{variante.obligatoria ? 'Obligatoria' : 'Opcional'}</StatusBadge>
         </Group>
 
         {vigente ? (

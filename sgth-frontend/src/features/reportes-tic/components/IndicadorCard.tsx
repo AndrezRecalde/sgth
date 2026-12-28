@@ -15,7 +15,8 @@ export function IndicadorCard({ indicador: i }: { indicador: IndicadorTickets })
   return (
     <Paper withBorder radius="lg" p="lg" h="100%">
       <Stack gap={6}>
-        <Group justify="space-between" align="flex-start" wrap="nowrap" gap="xs">
+        {/* Parte la línea: con cinco tarjetas por fila, el nombre y el estado no caben juntos. */}
+        <Group justify="space-between" align="flex-start" gap={6}>
           <Text size="xs" c="dimmed" fw={600} tt="uppercase" style={{ letterSpacing: '0.04em' }}>
             {i.nombre}
           </Text>

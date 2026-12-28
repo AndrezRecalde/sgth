@@ -1,0 +1,10 @@
+/*
+ * Redondo con una cifra y alargado con más. Antes iba con el `circle` de
+ * Mantine, que fija el ancho igual al alto: de «10» solo cabía «1…».
+ */
+.root {
+  display: flex;
+  flex-shrink: 0;
+  min-width: var(--badge-height);
+  padding-inline: calc(0.1875rem * var(--mantine-scale));
+}

@@ -9,6 +9,9 @@ import { getApiErrorMessage, type LoginResponse } from '@/types/api'
 import { notificar } from '@/components/ui'
 import { ROUTES } from '@/config/routes'
 
+/** Un solo aviso de ingreso fallido: cada intento retira el del anterior. */
+const AVISO_INGRESO = 'sgth-ingreso-fallido'
+
 export function useLogin() {
   const router = useRouter()
   const { setAuth } = useAuth()
@@ -34,6 +37,7 @@ export function useLogin() {
 
   return useMutation({
     mutationFn: authService.login,
+    onMutate: () => notificar.cerrar(AVISO_INGRESO),
     onSuccess: (data: LoginResponse) => {
       // El token no llega aquí: lo dejó el backend en una cookie HttpOnly.
       setAuth(data.usuario)
@@ -50,6 +54,7 @@ export function useLogin() {
       notificar.error(
         'No se pudo iniciar sesión',
         getApiErrorMessage(error, 'Error inesperado. Intente nuevamente.'),
+        { id: AVISO_INGRESO },
       )
     },
   })
