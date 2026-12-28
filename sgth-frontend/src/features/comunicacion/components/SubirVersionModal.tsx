@@ -11,6 +11,7 @@ import { ModalFooter, SgthModal, notificar } from '@/components/ui'
 import { useContainedInput } from '@/hooks/useContainedInput'
 import { erroresAlFormulario } from '@/lib/erroresAlFormulario'
 import { fromDateValueOrNull, toDateValue } from '@/lib/fecha'
+import { soloUnArchivo } from '@/lib/soloUnArchivo'
 import { PESO_MAXIMO_LOGO_MB, REGLAS_VARIANTE } from '../constants/identidad'
 import { useMutacionesIdentidad } from '../hooks/useIdentidad'
 import { versionIdentidadSchema, type VersionIdentidadFormData } from '../schemas/versionIdentidad.schema'
@@ -55,8 +56,8 @@ export function SubirVersionModal({ variante, datos, onClose }: Props) {
     onClose()
   }
 
-  const elegir = async (archivo: File | undefined, alCambiar: (f: File) => void) => {
-    if (!archivo || !variante) return
+  const elegir = async (archivo: File, alCambiar: (f: File) => void) => {
+    if (!variante) return
     soltarVista()
     alCambiar(archivo)
     const url = URL.createObjectURL(archivo)
@@ -88,11 +89,13 @@ export function SubirVersionModal({ variante, datos, onClose }: Props) {
             render={({ field }) => (
               <div>
                 <Dropzone
-                  onDrop={(archivos) => elegir(archivos[0], field.onChange)}
-                  onReject={() => notificar.error('El archivo no sirve', `Se acepta ${tipos.includes('image/jpeg') ? 'PNG o JPG' : 'PNG'} de hasta ${PESO_MAXIMO_LOGO_MB} MB.`)}
+                  {...soloUnArchivo({
+                    onArchivo: (archivo) => elegir(archivo, field.onChange),
+                    onRechazo: (mensaje) => notificar.error('El archivo no sirve', mensaje),
+                    noSirve: `Se acepta ${tipos.includes('image/jpeg') ? 'PNG o JPG' : 'PNG'} de hasta ${PESO_MAXIMO_LOGO_MB} MB.`,
+                  })}
                   accept={tipos}
                   maxSize={PESO_MAXIMO_LOGO_MB * 1024 * 1024}
-                  multiple={false}
                 >
                   <Group justify="center" gap="lg" mih={90}>
                     <Dropzone.Accept><IconUpload size={28} color="var(--sgth-accent)" /></Dropzone.Accept>

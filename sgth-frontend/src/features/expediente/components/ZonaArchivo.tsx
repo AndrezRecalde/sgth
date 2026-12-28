@@ -3,13 +3,14 @@
 import { Group, Input, Text } from '@mantine/core'
 import { Dropzone } from '@mantine/dropzone'
 import { IconFile, IconUpload, IconX } from '@tabler/icons-react'
+import { soloUnArchivo } from '@/lib/soloUnArchivo'
 
 interface Props {
   value: File | null | undefined
   onChange: (archivo: File | null) => void
   /** El error del formulario, bajo la zona como el de cualquier campo. */
   error?: string
-  /** Se avisa cuando el archivo no cumple tipo o tamaño. */
+  /** Se avisa cuando no cumple tipo o tamaño, o cuando se suelta más de uno. */
   onRechazo: (mensaje: string) => void
   /** Tipos MIME aceptados: los mismos que valida el backend. */
   accept: string[]
@@ -29,11 +30,9 @@ export function ZonaArchivo({
   return (
     <div>
       <Dropzone
-        onDrop={(archivos) => onChange(archivos[0] ?? null)}
-        onReject={() => onRechazo(`El archivo no sirve. Se acepta: ${formatos}.`)}
+        {...soloUnArchivo({ onArchivo: onChange, onRechazo, noSirve: `El archivo no sirve. Se acepta: ${formatos}.` })}
         maxSize={maxMb * 1024 * 1024}
         accept={accept}
-        multiple={false}
       >
         <Group justify="center" gap="xl" mih={80}>
           <Dropzone.Accept>
