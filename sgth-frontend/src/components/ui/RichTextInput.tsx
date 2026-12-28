@@ -1,11 +1,36 @@
 'use client'
 
-import { RichTextEditor } from '@mantine/tiptap'
+import { RichTextEditor, type RichTextEditorLabels } from '@mantine/tiptap'
 import { useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Highlight from '@tiptap/extension-highlight'
 import { Text, Stack } from '@mantine/core'
 import { useEffect } from 'react'
+
+/**
+ * Los textos de la barra: el que sale al pasar el ratón por cada botón y los
+ * del cuadro de enlace. Mantine los trae en inglés, así que un botón que se
+ * agregue a la barra necesita aquí el suyo.
+ */
+const TEXTOS: Partial<RichTextEditorLabels> = {
+  h2ControlLabel:              'Título',
+  h3ControlLabel:              'Subtítulo',
+  blockquoteControlLabel:      'Cita',
+  boldControlLabel:            'Negrita',
+  italicControlLabel:          'Cursiva',
+  underlineControlLabel:       'Subrayado',
+  highlightControlLabel:       'Resaltar',
+  bulletListControlLabel:      'Lista con viñetas',
+  orderedListControlLabel:     'Lista numerada',
+  linkControlLabel:            'Enlace',
+  unlinkControlLabel:          'Quitar el enlace',
+  clearFormattingControlLabel: 'Quitar el formato',
+  linkEditorInputLabel:        'Dirección del enlace',
+  linkEditorInputPlaceholder:  'https://ejemplo.com/',
+  linkEditorExternalLink:      'Se abre en otra pestaña',
+  linkEditorInternalLink:      'Se abre en la misma pestaña',
+  linkEditorSave:              'Guardar',
+}
 
 interface Props {
   label:        string
@@ -97,6 +122,7 @@ export function RichTextInput({
       )}
       <RichTextEditor
         editor={editor}
+        labels={TEXTOS}
         style={{
           border: error
             ? '1px solid var(--mantine-color-red-6)'
